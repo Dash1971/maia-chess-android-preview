@@ -514,3 +514,11 @@ The editor’s Rotate position 180° action changes the actual placement; it is 
 the existing Lichess Flip board view action. The pinned catalogs have no matching
 action. All ten languages use dedicated contextual wording, including the menu’s
 accessible label. Existing chess terms are retained; native review remains pending.
+
+## Open Brilly Finder credits — 2.7 draft
+
+The existing About review credit now distinguishes En Croissant's move grades
+from Open Brilly Finder's Brilliant classification. This is app-specific project
+attribution, with no equivalent Lichess string. All ten catalogs retain the
+project names and translate the explanation; move-grade names are unchanged.
+These translations remain provisional pending native-speaker review.
