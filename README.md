@@ -29,6 +29,8 @@ Report reproducible bugs in the tracker for the channel you use; see
 
 ## Current Preview status
 
+The 2.7.0-beta.1 candidate combines offline scanning, fourteen endgame drills and Open Brilly Finder, plus an upstream Stockfish output-buffer race fix. It is under exact-source qualification in [release candidate #288](https://github.com/Dash1971/maia-chess-android-preview/pull/288), not yet published. The published release below remains the installable version until qualification and the publication decision are complete.
+
 [Preview 2.6.0-beta.13](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.6.0-beta.13)
 is published. It uses the **79M Maia-3 model**. Grand Kingdom has passed user
 acceptance; Pegasus and the former camera/image prototype are withdrawn.
@@ -70,24 +72,26 @@ covers features already released in Stable.
 
 ## Roadmap
 
-**Endgame drills: 2.7 draft**
+**Endgame drills: 2.7 Preview candidate**
 
 [Practice fourteen endgames](docs/ENDGAME_DRILLS_27.md), starting with pawn wins and draw defense, plus Lucena and Philidor,
 from **Home → ⋮ → Endgame drills**. Random bare mating starts, 512 layouts per
 constrained variant, first-move clock activation and optional saving to Recent games.
 This has not been published.
 
-**Offline board scanning: 2.7 draft**
+**Offline board scanning: 2.7 Preview candidate**
 
-The [2.7 draft](docs/BOARD_SCANNER_27.md) adds Open Board Scanner through **Home → ⋮ → Scan board** and the camera button in Board Editor, matching Lichess’s photo flow. This has not been published. Its board-finder and piece-reader models total **3.5 MB**
+The [2.7 candidate](docs/BOARD_SCANNER_27.md) adds Open Board Scanner through **Home → ⋮ → Scan board** and the camera button in Board Editor, matching Lichess’s photo flow. This has not been published. Its board-finder and piece-reader models total **3.5 MB**
 and run entirely offline, reading screenshots and photos of printed chess diagrams.
-In our desktop test, it read all 64 squares correctly in **87 of 88 photos**.
-See the [results and visual comparison](https://github.com/Dash1971/open-board-scanner/blob/main/REPORT.md).
+The [feature guide](docs/BOARD_SCANNER_27.md) records the pinned v7 results,
+training disclosures and limits. Generated integration fixtures check the port;
+they do not establish independent accuracy or phone performance.
 
 **The code and model weights are published under AGPL-3.0-only**, the same
 licence as Mobile Maia. Training included noncommercial piece artwork and
-copyrighted diagram photos. Our understanding is that the trained weights are
-not derivative works of those images; before publication, F-Droid acceptance of this licensing basis still needs to be clarified. The
+copyrighted diagram photos. F-Droid acceptance of this training-data/licensing basis remains unresolved.
+Preview publication requires maintainer direction recorded in the release evidence;
+this candidate does not claim F-Droid approval. The
 [model licence and provenance](https://github.com/Dash1971/open-board-scanner/blob/main/MODEL-LICENSE.md)
 sets out the details.
 
@@ -106,7 +110,7 @@ We are considering tappable analysis candidates that show Maia’s move probabil
 
 **Open Brilly Finder — target 2.7**
 
-The [draft integration](docs/OPEN_BRILLY_FINDER_27.md) replaces Brilliant-move
+The [2.7 candidate integration](docs/OPEN_BRILLY_FINDER_27.md) replaces Brilliant-move
 classification with [Open Brilly Finder](https://github.com/Dash1971/open-brilly-finder),
 using existing offline Stockfish analysis and a 469 KiB model. Host parity and
 review tests pass; Android performance and release qualification remain pending.
@@ -331,7 +335,7 @@ Game Review's move-classification and sacrifice-detection heuristics are
 adapted and translated to Dart from
 [En Croissant](https://github.com/franciscoBSalgueiro/en-croissant), the
 open-source chess GUI by Francisco Salgueiro and contributors. Mobile Maia
-retains those rules for other move grades. The 2.7 draft uses
+retains those rules for other move grades. The 2.7 candidate uses
 [Open Brilly Finder](https://github.com/Dash1971/open-brilly-finder) for Brilliant
 moves, with Dart feature extraction and background model inference. The pinned
 upstream revision and licence details are recorded in

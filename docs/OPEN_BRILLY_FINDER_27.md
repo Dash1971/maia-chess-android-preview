@@ -1,6 +1,6 @@
 # Open Brilly Finder — target Preview 2.7
 
-Draft implementation for [#273](https://github.com/Dash1971/maia-chess-android-preview/issues/273).
+Candidate implementation for [#273](https://github.com/Dash1971/maia-chess-android-preview/issues/273).
 Not published. Android performance and exact-source release qualification remain
 pending; the checks below are host tests. Stable is unchanged.
 

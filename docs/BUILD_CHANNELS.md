@@ -93,3 +93,7 @@ for dated evidence.
 - <a id="stable-24-promotion-boundary"></a>[Stable 2.4 promotion boundary](releases/HISTORY.md#stable-24-promotion-boundary)
 
 </details>
+
+## 2.7 Preview candidate
+
+Release candidate #288 combines Open Board Scanner, Open Brilly Finder and fourteen endgame drills, plus deterministic reset verification and the upstream Stockfish output-buffer correction. It is not published. Exact-source CI/reproduction, signing, native/upgrade and installed changed-feature checks remain required. The current public Preview stays beta.13 until publication succeeds. Stable/Dev publication is separate.

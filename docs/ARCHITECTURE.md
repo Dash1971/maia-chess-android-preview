@@ -17,7 +17,7 @@ engine/storage work consistent across the shared parts.
 | `lib/src/pgn_analysis.dart` | Portable PGN evaluation/NAG annotations, restoration and analysis-free exports. |
 | `lib/src/chessnut.dart` / electronic-board parts | Connection ownership, board snapshots and game handoff. |
 
-The 2.7 draft loads a checksum-verified Open Brilly Finder model, then runs
+The 2.7 candidate loads a checksum-verified Open Brilly Finder model, then runs
 feature extraction and tree inference in the cancellable classification isolate.
 It reuses Stockfish root lines and the existing bounded annotation-confirmation
 searches. [Integration contract and validation](OPEN_BRILLY_FINDER_27.md).

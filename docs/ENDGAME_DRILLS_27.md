@@ -1,6 +1,6 @@
-# Endgame drills — Preview 2.7 draft
+# Endgame drills — Preview 2.7 candidate
 
-Status: implementation proposed in a draft PR. Not yet published. See
+Status: implemented in the 2.7 Preview candidate; not yet published. See
 [issue #285 and the reviewed specification](https://github.com/Dash1971/maia-chess-android-preview/issues/285#issuecomment-7250859581).
 The entry uses the Home tools menu introduced by [scanner PR #283](https://github.com/Dash1971/maia-chess-android-preview/pull/283).
 

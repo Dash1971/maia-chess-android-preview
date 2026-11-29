@@ -1,4 +1,4 @@
-# Offline board scanning — Preview 2.7 draft
+# Offline board scanning — Preview 2.7 candidate
 
 In Board Editor, tap the outlined camera beside Share, then **Take a photo** or
 **Choose a photo**. Recognition reads the image locally and loads the pieces into
@@ -85,8 +85,8 @@ training artwork, copyrighted diagram photos and scans, app screenshots, artwork
 of unstated terms, and publisher/teacher PDFs. The v7 notice adds 105 books and
 magazines, including 23 free PDFs, some marked all rights reserved or for
 noncommercial use. F-Droid acceptance of
-that licensing basis remains unresolved. This draft does not claim F-Droid
-approval or authorize publication. The original withdrawn scanner/model and
+that licensing basis remains unresolved. This candidate does not claim F-Droid approval. Maintainer direction for
+Preview publication is recorded in the release evidence. The original withdrawn scanner/model and
 Pegasus remain withdrawn. Stable 2.6 is unchanged.
 
 ## Image handling
