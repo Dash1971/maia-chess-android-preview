@@ -1,0 +1,307 @@
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:chessground/chessground.dart' as cg;
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:maia_chess/main.dart';
+import 'package:maia_chess/l10n/app_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'endgame_drill_controller_test.dart'
+    show MemoryDrillStore, FixedPositions, policy;
+
+void main() {
+  late MemoryDrillStore store;
+  late EndgameDrillController controller;
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    store = MemoryDrillStore();
+    controller = EndgameDrillController(
+      store: store,
+      positions: FixedPositions(),
+      evaluator: (_, _) async => policy(),
+    );
+  });
+  tearDown(() => controller.dispose());
+  Future<void> mount(
+    WidgetTester tester, {
+    Size size = const Size(390, 844),
+    double scale = 1,
+    Locale locale = const Locale('en'),
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: locale,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(scale)),
+          child: child!,
+        ),
+        home: EndgameDrillsPage(controller: controller),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> start(WidgetTester tester) async {
+    final button = find.byKey(const ValueKey('start-drill'));
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+  }
+
+  Future<void> unmount(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+  }
+
+  void selectKind(WidgetTester tester, EndgameKind kind) => tester
+      .widget<DropdownButtonFormField<EndgameKind>>(
+        find.byType(DropdownButtonFormField<EndgameKind>),
+      )
+      .onChanged!(kind);
+
+  testWidgets(
+    'setup has twelve drills, No pawns initially off, no color selector',
+    (tester) async {
+      await mount(tester);
+      final field = tester.widget<DropdownButtonFormField<EndgameKind>>(
+        find.byType(DropdownButtonFormField<EndgameKind>),
+      );
+      expect(field.initialValue, EndgameKind.queen);
+      expect(
+        tester
+            .widget<CheckboxListTile>(
+              find.byKey(const ValueKey('drill-no-pawns')),
+            )
+            .value,
+        false,
+      );
+      expect(find.text('White'), findsNothing);
+      expect(find.text('Black'), findsNothing);
+      expect(find.text('Random'), findsNothing);
+      expect(find.byType(Slider), findsOneWidget);
+      await unmount(tester);
+    },
+  );
+  testWidgets(
+    'pawn preference survives fixed-structure drills without removing required pawns',
+    (tester) async {
+      await mount(tester);
+      await tester.tap(find.byKey(const ValueKey('drill-no-pawns')));
+      await tester.pump();
+      for (final kind in EndgameKind.values) {
+        selectKind(tester, kind);
+        await tester.pump();
+        expect(
+          find.byKey(const ValueKey('drill-no-pawns')),
+          kind.optionalPawns ? findsOneWidget : findsNothing,
+        );
+      }
+      selectKind(tester, EndgameKind.queen);
+      await tester.pump();
+      expect(
+        tester
+            .widget<CheckboxListTile>(
+              find.byKey(const ValueKey('drill-no-pawns')),
+            )
+            .value,
+        true,
+      );
+      await unmount(tester);
+    },
+  );
+  testWidgets('custom seconds validation; no bossy confirmation', (
+    tester,
+  ) async {
+    await mount(tester);
+    tester
+        .widget<DropdownButtonFormField<String>>(
+          find.byType(DropdownButtonFormField<String>),
+        )
+        .onChanged!('custom');
+    await tester.pump();
+    await tester.enterText(find.byType(TextField).first, '0');
+    await tester.pump();
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const ValueKey('start-drill')))
+          .onPressed,
+      isNull,
+    );
+    await tester.enterText(find.byType(TextField).first, '90');
+    await tester.enterText(find.byType(TextField).last, '2');
+    await tester.pump();
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const ValueKey('start-drill')))
+          .onPressed,
+      isNotNull,
+    );
+    expect(find.byType(CheckboxListTile), findsOneWidget);
+    await start(tester);
+    expect(controller.config!.seconds, 90);
+    expect(controller.config!.increment, 2);
+    await unmount(tester);
+  });
+  testWidgets(
+    'New position and Retry are clear; Save is only an explicit menu action',
+    (tester) async {
+      await mount(tester);
+      await start(tester);
+      expect(find.text('New position'), findsOneWidget);
+      expect(find.text('Next position'), findsNothing);
+      expect(find.text('Save game'), findsNothing);
+      expect(store.archives, isEmpty);
+      await tester.tap(find.byKey(const ValueKey('drill-menu')));
+      await tester.pumpAndSettle();
+      expect(controller.paused, true);
+      expect(find.text('Save game'), findsOneWidget);
+      await tester.tap(find.text('Save game'));
+      await tester.pumpAndSettle();
+      expect(find.text('Saved to Recent games'), findsOneWidget);
+      expect(store.archives.length, 1);
+      await unmount(tester);
+    },
+  );
+  testWidgets(
+    'Back pauses and returns to setup; Resume preserves assigned color',
+    (tester) async {
+      await mount(tester);
+      await start(tester);
+      final root = controller.start!.fen, color = controller.playerWhite;
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Endgame drills'), findsOneWidget);
+      expect(find.text('Resume drill'), findsOneWidget);
+      await tester.ensureVisible(find.text('Resume drill'));
+      await tester.tap(find.text('Resume drill'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(controller.start!.fen, root);
+      expect(controller.playerWhite, color);
+      expect(find.byType(cg.Chessboard), findsOneWidget);
+      await unmount(tester);
+    },
+  );
+  testWidgets(
+    'Resume and New position keep the attempt settings after setup edits',
+    (tester) async {
+      await mount(tester);
+      await start(tester);
+      final original = controller.config!;
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('drill-no-pawns')));
+      await tester.pump();
+      tester
+          .widget<DropdownButtonFormField<String>>(
+            find.byType(DropdownButtonFormField<String>),
+          )
+          .onChanged!('custom');
+      await tester.pump();
+      await tester.enterText(find.byType(TextField).first, '0');
+      await tester.pump();
+      await tester.ensureVisible(find.text('Resume drill'));
+      await tester.tap(find.text('Resume drill'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(controller.config!.toJson(), original.toJson());
+      final id = controller.attemptId;
+      await tester.ensureVisible(find.text('New position'));
+      await tester.tap(find.text('New position'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(controller.attemptId, isNot(id));
+      expect(controller.config!.toJson(), original.toJson());
+      expect(store.archives, isEmpty);
+      await unmount(tester);
+    },
+  );
+  testWidgets('preparing indicator waits 300ms and Cancel keeps setup', (
+    tester,
+  ) async {
+    final pending = Completer<Float32List?>();
+    controller.dispose();
+    controller = EndgameDrillController(
+      store: store,
+      positions: FixedPositions(),
+      evaluator: (_, _) => pending.future,
+    );
+    await mount(tester);
+    await tester.tap(find.byKey(const ValueKey('start-drill')));
+    await tester.pump();
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    await tester.pump(const Duration(milliseconds: 299));
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    await tester.pump(const Duration(milliseconds: 2));
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pump();
+    expect(
+      find.byWidgetPredicate((w) => w is PopScope && w.canPop),
+      findsOneWidget,
+    );
+    pending.complete(policy());
+    await tester.pumpAndSettle();
+    expect(controller.hasAttempt, false);
+    expect(store.data, isNull);
+    await unmount(tester);
+  });
+  for (final size in [
+    const Size(320, 640),
+    const Size(844, 390),
+    const Size(768, 1024),
+    const Size(1024, 768),
+  ]) {
+    for (final scale in [1.0, 2.0]) {
+      testWidgets(
+        'setup and fixed square board fit $size at text scale $scale',
+        (tester) async {
+          await mount(tester, size: size, scale: scale);
+          selectKind(tester, EndgameKind.rookThreePawns);
+          await tester.pump();
+          expect(tester.takeException(), isNull);
+          await start(tester);
+          final grid = find.byType(cg.Chessboard);
+          expect(grid, findsOneWidget);
+          final rect = tester.getRect(grid);
+          expect(rect.width, closeTo(rect.height, .1));
+          expect(rect.left, greaterThanOrEqualTo(0));
+          expect(rect.right, lessThanOrEqualTo(size.width));
+          expect(rect.bottom, lessThanOrEqualTo(size.height));
+          expect(tester.takeException(), isNull);
+          await unmount(tester);
+        },
+      );
+    }
+  }
+  for (final locale in AppLocalizations.supportedLocales) {
+    testWidgets(
+      'drill setup and menu are localized for ${locale.languageCode}',
+      (tester) async {
+        await mount(tester, locale: locale);
+        final s = AppLocalizations.of(
+          tester.element(find.byType(EndgameDrillsPage)),
+        )!;
+        expect(find.text(s.endgameDrills), findsOneWidget);
+        expect(find.text(s.drillNoPawns), findsOneWidget);
+        await start(tester);
+        await tester.tap(find.byKey(const ValueKey('drill-menu')));
+        await tester.pumpAndSettle();
+        expect(find.text(s.drillSaveGame), findsOneWidget);
+        expect(find.text(s.drillNewPosition), findsWidgets);
+        expect(tester.takeException(), isNull);
+        await unmount(tester);
+      },
+    );
+  }
+}

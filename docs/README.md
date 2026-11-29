@@ -24,6 +24,7 @@ Start with the [app README](../README.md), [Stable user guide](https://github.co
 
 ## Feature and design references
 
+- [Endgame drills for 2.7 (draft)](ENDGAME_DRILLS_27.md)
 - [Offline board scanning for 2.7 (draft)](BOARD_SCANNER_27.md)
 
 - [Adaptive layouts for 2.6](ADAPTIVE_LAYOUTS_26.md)

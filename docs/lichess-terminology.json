@@ -2587,6 +2587,38 @@
           "reason": "Import an existing PGN file into saved games, not conversion into the PGN format."
         }
       }
+    },
+    "drillCheckmate": {
+      "upstream_key": "checkmate",
+      "upstream": {
+        "en": "Checkmate",
+        "ja": "チェックメイト",
+        "zh": "将杀",
+        "ko": "체크메이트",
+        "es": "Jaque mate",
+        "de": "Schachmatt",
+        "fr": "Échec et mat",
+        "ru": "Мат",
+        "hi": "शह और मात",
+        "pt": "Xeque-mate"
+      },
+      "adaptations": {}
+    },
+    "drillDraw": {
+      "upstream_key": "draw",
+      "upstream": {
+        "en": "Draw",
+        "ja": "引き分け",
+        "zh": "平局",
+        "ko": "무승부",
+        "es": "Tablas",
+        "de": "Remis",
+        "fr": "Partie nulle",
+        "ru": "Ничья",
+        "hi": "खेल बराबरी पे समाप्त",
+        "pt": "Empate"
+      },
+      "adaptations": {}
     }
   }
 }

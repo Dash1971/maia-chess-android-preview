@@ -70,6 +70,13 @@ covers features already released in Stable.
 
 ## Roadmap
 
+**Endgame drills: 2.7 draft**
+
+[Practice twelve endgames](docs/ENDGAME_DRILLS_27.md), including Lucena and Philidor,
+from **Home → ⋮ → Endgame drills**. Random bare mating starts, 512 layouts per
+constrained variant, player-only clocks and optional saving to Recent games.
+This has not been published.
+
 **Offline board scanning: 2.7 draft**
 
 The [2.7 draft](docs/BOARD_SCANNER_27.md) adds Open Board Scanner through **Home → ⋮ → Scan board** and the camera button in Board Editor, matching Lichess’s photo flow. This has not been published. Its board-finder and piece-reader models total **3.5 MB**

@@ -1767,4 +1767,120 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get editorRotatePosition => 'Girar a posição em 180°';
+
+  @override
+  String get endgameDrills => 'Treino de finais';
+
+  @override
+  String get drill => 'Exercício';
+
+  @override
+  String get drillNoPawns => 'Sem peões';
+
+  @override
+  String get drillQueen => 'Dama contra rei';
+
+  @override
+  String get drillTwoQueens => 'Duas damas contra rei';
+
+  @override
+  String get drillQueenRook => 'Dama e torre contra rei';
+
+  @override
+  String get drillTwoRooks => 'Duas torres contra rei';
+
+  @override
+  String get drillRook => 'Torre contra rei';
+
+  @override
+  String get drillBishops => 'Dois bispos contra rei';
+
+  @override
+  String get drillBishopKnight => 'Bispo e cavalo contra rei';
+
+  @override
+  String get drillTwoPawns => 'Dois peões ligados contra rei';
+
+  @override
+  String get drillRookPawn => 'Torre e peão contra rei';
+
+  @override
+  String get drillRookThreePawns => 'Torre e três peões ligados contra torre';
+
+  @override
+  String get drillLucena => 'Posição de Lucena';
+
+  @override
+  String get drillPhilidor => 'Posição de Philidor';
+
+  @override
+  String get drillCheckmateGoal => 'Dar xeque-mate em Maia';
+
+  @override
+  String get drillWinGoal => 'Vencer a partida';
+
+  @override
+  String get drillDrawGoal => 'Manter o empate';
+
+  @override
+  String get drillWithPawns => 'Com peões';
+
+  @override
+  String get drillYourTime => 'Seu tempo';
+
+  @override
+  String get drillClockHelp =>
+      'Seu relógio corre apenas na sua vez. Maia responde sem atraso artificial de reflexão.';
+
+  @override
+  String get drillStart => 'Iniciar exercício';
+
+  @override
+  String get drillResume => 'Retomar exercício';
+
+  @override
+  String get drillNewPosition => 'Nova posição';
+
+  @override
+  String get drillPaused => 'Pausado';
+
+  @override
+  String get drillNoClock => 'Sem relógio';
+
+  @override
+  String get drillCheckmate => 'Xeque-mate';
+
+  @override
+  String get drillCheckmated => 'Você levou xeque-mate';
+
+  @override
+  String get drillDrawHeld => 'Empate mantido';
+
+  @override
+  String get drillDraw => 'Empate';
+
+  @override
+  String get drillTimeUp => 'Tempo esgotado';
+
+  @override
+  String get drillTimeoutHelp =>
+      'A tentativa terminou. A partida está incompleta.';
+
+  @override
+  String get drillPositionUnavailable =>
+      'Posição indisponível. Seu exercício atual foi mantido.';
+
+  @override
+  String get drillSaveGame => 'Salvar partida';
+
+  @override
+  String get drillSaved => 'Salva em partidas recentes';
+
+  @override
+  String get drillStorageError =>
+      'Não foi possível salvar o exercício. Tente novamente antes de continuar.';
+
+  @override
+  String get drillTimeInvalid =>
+      'Use de 1 a 3600 segundos e um incremento de 0 a 30 segundos.';
 }

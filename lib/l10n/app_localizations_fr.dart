@@ -1761,4 +1761,120 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get editorRotatePosition => 'Tourner la position de 180°';
+
+  @override
+  String get endgameDrills => 'Exercices de finales';
+
+  @override
+  String get drill => 'Exercice';
+
+  @override
+  String get drillNoPawns => 'Sans pions';
+
+  @override
+  String get drillQueen => 'Dame contre roi';
+
+  @override
+  String get drillTwoQueens => 'Deux dames contre roi';
+
+  @override
+  String get drillQueenRook => 'Dame et tour contre roi';
+
+  @override
+  String get drillTwoRooks => 'Deux tours contre roi';
+
+  @override
+  String get drillRook => 'Tour contre roi';
+
+  @override
+  String get drillBishops => 'Deux fous contre roi';
+
+  @override
+  String get drillBishopKnight => 'Fou et cavalier contre roi';
+
+  @override
+  String get drillTwoPawns => 'Deux pions liés contre roi';
+
+  @override
+  String get drillRookPawn => 'Tour et pion contre roi';
+
+  @override
+  String get drillRookThreePawns => 'Tour et trois pions liés contre tour';
+
+  @override
+  String get drillLucena => 'Position de Lucena';
+
+  @override
+  String get drillPhilidor => 'Position de Philidor';
+
+  @override
+  String get drillCheckmateGoal => 'Mater Maia';
+
+  @override
+  String get drillWinGoal => 'Gagner la partie';
+
+  @override
+  String get drillDrawGoal => 'Tenir la nulle';
+
+  @override
+  String get drillWithPawns => 'Avec pions';
+
+  @override
+  String get drillYourTime => 'Votre temps';
+
+  @override
+  String get drillClockHelp =>
+      'Votre pendule tourne uniquement pendant votre tour. Maia répond sans délai de réflexion simulé.';
+
+  @override
+  String get drillStart => 'Commencer l’exercice';
+
+  @override
+  String get drillResume => 'Reprendre l’exercice';
+
+  @override
+  String get drillNewPosition => 'Nouvelle position';
+
+  @override
+  String get drillPaused => 'En pause';
+
+  @override
+  String get drillNoClock => 'Sans pendule';
+
+  @override
+  String get drillCheckmate => 'Échec et mat';
+
+  @override
+  String get drillCheckmated => 'Vous êtes mat';
+
+  @override
+  String get drillDrawHeld => 'Nulle tenue';
+
+  @override
+  String get drillDraw => 'Partie nulle';
+
+  @override
+  String get drillTimeUp => 'Temps écoulé';
+
+  @override
+  String get drillTimeoutHelp =>
+      'La tentative est terminée. La partie reste inachevée.';
+
+  @override
+  String get drillPositionUnavailable =>
+      'Position indisponible. Votre exercice actuel a été conservé.';
+
+  @override
+  String get drillSaveGame => 'Enregistrer la partie';
+
+  @override
+  String get drillSaved => 'Enregistrée dans les parties récentes';
+
+  @override
+  String get drillStorageError =>
+      'Impossible d’enregistrer l’exercice. Réessayez avant de continuer.';
+
+  @override
+  String get drillTimeInvalid =>
+      'Choisissez 1 à 3600 secondes et un incrément de 0 à 30 secondes.';
 }

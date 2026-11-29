@@ -514,3 +514,12 @@ The editor’s Rotate position 180° action changes the actual placement; it is 
 the existing Lichess Flip board view action. The pinned catalogs have no matching
 action. All ten languages use dedicated contextual wording, including the menu’s
 accessible label. Existing chess terms are retained; native review remains pending.
+
+## Endgame drills (2.7 draft)
+
+The drill result headings use the pinned `checkmate` and `draw` strings in all
+ten locales. Drill names combine the existing chess-piece terminology; Lucena
+and Philidor use localized position names. Setup actions, player-only clock
+help and explicit saving are app-specific. New position means another start
+for the same drill, rather than another drill category. No color selector is
+added to drill setup.

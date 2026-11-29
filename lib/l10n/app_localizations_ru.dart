@@ -1787,4 +1787,119 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get editorRotatePosition => 'Повернуть позицию на 180°';
+
+  @override
+  String get endgameDrills => 'Тренировка эндшпиля';
+
+  @override
+  String get drill => 'Упражнение';
+
+  @override
+  String get drillNoPawns => 'Без пешек';
+
+  @override
+  String get drillQueen => 'Ферзь против короля';
+
+  @override
+  String get drillTwoQueens => 'Два ферзя против короля';
+
+  @override
+  String get drillQueenRook => 'Ферзь и ладья против короля';
+
+  @override
+  String get drillTwoRooks => 'Две ладьи против короля';
+
+  @override
+  String get drillRook => 'Ладья против короля';
+
+  @override
+  String get drillBishops => 'Два слона против короля';
+
+  @override
+  String get drillBishopKnight => 'Слон и конь против короля';
+
+  @override
+  String get drillTwoPawns => 'Две связанные пешки против короля';
+
+  @override
+  String get drillRookPawn => 'Ладья и пешка против короля';
+
+  @override
+  String get drillRookThreePawns => 'Ладья и три связанные пешки против ладьи';
+
+  @override
+  String get drillLucena => 'Позиция Лусены';
+
+  @override
+  String get drillPhilidor => 'Позиция Филидора';
+
+  @override
+  String get drillCheckmateGoal => 'Поставьте мат Maia';
+
+  @override
+  String get drillWinGoal => 'Выиграйте партию';
+
+  @override
+  String get drillDrawGoal => 'Удержите ничью';
+
+  @override
+  String get drillWithPawns => 'С пешками';
+
+  @override
+  String get drillYourTime => 'Ваше время';
+
+  @override
+  String get drillClockHelp =>
+      'Ваши часы идут только в ваш ход. Maia отвечает без искусственной задержки.';
+
+  @override
+  String get drillStart => 'Начать упражнение';
+
+  @override
+  String get drillResume => 'Продолжить упражнение';
+
+  @override
+  String get drillNewPosition => 'Новая позиция';
+
+  @override
+  String get drillPaused => 'Приостановлено';
+
+  @override
+  String get drillNoClock => 'Без часов';
+
+  @override
+  String get drillCheckmate => 'Мат';
+
+  @override
+  String get drillCheckmated => 'Вам поставлен мат';
+
+  @override
+  String get drillDrawHeld => 'Ничья удержана';
+
+  @override
+  String get drillDraw => 'Ничья';
+
+  @override
+  String get drillTimeUp => 'Время вышло';
+
+  @override
+  String get drillTimeoutHelp => 'Попытка завершена. Партия не окончена.';
+
+  @override
+  String get drillPositionUnavailable =>
+      'Позиция недоступна. Текущее упражнение сохранено.';
+
+  @override
+  String get drillSaveGame => 'Сохранить партию';
+
+  @override
+  String get drillSaved => 'Сохранено в недавних партиях';
+
+  @override
+  String get drillStorageError =>
+      'Не удалось сохранить упражнение. Повторите попытку перед продолжением.';
+
+  @override
+  String get drillTimeInvalid =>
+      'Укажите 1–3600 секунд и добавление 0–30 секунд.';
 }

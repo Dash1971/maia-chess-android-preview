@@ -1602,4 +1602,115 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get editorRotatePosition => '将局面旋转180°';
+
+  @override
+  String get endgameDrills => '残局练习';
+
+  @override
+  String get drill => '练习';
+
+  @override
+  String get drillNoPawns => '无兵';
+
+  @override
+  String get drillQueen => '后对王';
+
+  @override
+  String get drillTwoQueens => '双后对王';
+
+  @override
+  String get drillQueenRook => '后车对王';
+
+  @override
+  String get drillTwoRooks => '双车对王';
+
+  @override
+  String get drillRook => '车对王';
+
+  @override
+  String get drillBishops => '双象对王';
+
+  @override
+  String get drillBishopKnight => '象马对王';
+
+  @override
+  String get drillTwoPawns => '双连兵对王';
+
+  @override
+  String get drillRookPawn => '车兵对王';
+
+  @override
+  String get drillRookThreePawns => '车与三连兵对车';
+
+  @override
+  String get drillLucena => '卢塞纳局面';
+
+  @override
+  String get drillPhilidor => '菲利多尔局面';
+
+  @override
+  String get drillCheckmateGoal => '将死 Maia';
+
+  @override
+  String get drillWinGoal => '赢下对局';
+
+  @override
+  String get drillDrawGoal => '守和';
+
+  @override
+  String get drillWithPawns => '有兵';
+
+  @override
+  String get drillYourTime => '你的用时';
+
+  @override
+  String get drillClockHelp => '仅在你的回合计时。Maia 应手不添加模拟思考延迟。';
+
+  @override
+  String get drillStart => '开始练习';
+
+  @override
+  String get drillResume => '继续练习';
+
+  @override
+  String get drillNewPosition => '新局面';
+
+  @override
+  String get drillPaused => '已暂停';
+
+  @override
+  String get drillNoClock => '不计时';
+
+  @override
+  String get drillCheckmate => '将杀';
+
+  @override
+  String get drillCheckmated => '被将死';
+
+  @override
+  String get drillDrawHeld => '守和成功';
+
+  @override
+  String get drillDraw => '平局';
+
+  @override
+  String get drillTimeUp => '时间到';
+
+  @override
+  String get drillTimeoutHelp => '本次练习已结束，对局尚未完成。';
+
+  @override
+  String get drillPositionUnavailable => '无法生成局面，已保留当前练习。';
+
+  @override
+  String get drillSaveGame => '保存对局';
+
+  @override
+  String get drillSaved => '已保存到最近对局';
+
+  @override
+  String get drillStorageError => '无法保存练习，请重试后继续。';
+
+  @override
+  String get drillTimeInvalid => '用时须为 1–3600 秒，每步加时须为 0–30 秒。';
 }

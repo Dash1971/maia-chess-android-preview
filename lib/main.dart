@@ -28,6 +28,8 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'l10n/app_localizations.dart';
+import 'src/endgame_positions.dart';
+export 'src/endgame_positions.dart';
 
 part 'src/engine_queue.dart';
 part 'src/session_repository.dart';
@@ -47,6 +49,8 @@ part 'src/dev_diagnostics.dart';
 part 'src/session_types.dart';
 part 'src/variation_tree.dart';
 part 'src/game_clocks.dart';
+part 'src/endgame_drills.dart';
+part 'src/endgame_drill_page.dart';
 part 'src/human_timing.dart';
 part 'src/premoves.dart';
 part 'src/active_session_store.dart';

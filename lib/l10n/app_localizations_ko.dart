@@ -1628,4 +1628,115 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get editorRotatePosition => '기물 배치 180° 회전';
+
+  @override
+  String get endgameDrills => '엔드게임 연습';
+
+  @override
+  String get drill => '연습';
+
+  @override
+  String get drillNoPawns => '폰 없음';
+
+  @override
+  String get drillQueen => '퀸 대 킹';
+
+  @override
+  String get drillTwoQueens => '퀸 둘 대 킹';
+
+  @override
+  String get drillQueenRook => '퀸과 룩 대 킹';
+
+  @override
+  String get drillTwoRooks => '룩 둘 대 킹';
+
+  @override
+  String get drillRook => '룩 대 킹';
+
+  @override
+  String get drillBishops => '비숍 둘 대 킹';
+
+  @override
+  String get drillBishopKnight => '비숍과 나이트 대 킹';
+
+  @override
+  String get drillTwoPawns => '연결된 폰 둘 대 킹';
+
+  @override
+  String get drillRookPawn => '룩과 폰 대 킹';
+
+  @override
+  String get drillRookThreePawns => '룩과 연결된 폰 셋 대 룩';
+
+  @override
+  String get drillLucena => '루세나 포지션';
+
+  @override
+  String get drillPhilidor => '필리도어 포지션';
+
+  @override
+  String get drillCheckmateGoal => 'Maia 체크메이트하기';
+
+  @override
+  String get drillWinGoal => '게임에서 승리하기';
+
+  @override
+  String get drillDrawGoal => '무승부 지키기';
+
+  @override
+  String get drillWithPawns => '폰 포함';
+
+  @override
+  String get drillYourTime => '내 제한 시간';
+
+  @override
+  String get drillClockHelp => '내 차례에만 시간이 흐릅니다. Maia는 인위적인 시간 지연 없이 응수합니다.';
+
+  @override
+  String get drillStart => '연습 시작';
+
+  @override
+  String get drillResume => '연습 재개';
+
+  @override
+  String get drillNewPosition => '새 포지션';
+
+  @override
+  String get drillPaused => '일시정지됨';
+
+  @override
+  String get drillNoClock => '시계 없음';
+
+  @override
+  String get drillCheckmate => '체크메이트';
+
+  @override
+  String get drillCheckmated => '체크메이트당함';
+
+  @override
+  String get drillDrawHeld => '무승부를 지켰습니다';
+
+  @override
+  String get drillDraw => '무승부';
+
+  @override
+  String get drillTimeUp => '시간 종료';
+
+  @override
+  String get drillTimeoutHelp => '이번 시도가 끝났습니다. 게임은 미완료 상태입니다.';
+
+  @override
+  String get drillPositionUnavailable => '포지션을 준비할 수 없습니다. 현재 연습은 유지됩니다.';
+
+  @override
+  String get drillSaveGame => '게임 저장';
+
+  @override
+  String get drillSaved => '최근 게임에 저장했습니다';
+
+  @override
+  String get drillStorageError => '연습을 저장할 수 없습니다. 다시 시도한 후 계속하세요.';
+
+  @override
+  String get drillTimeInvalid => '제한 시간은 1~3600초, 추가 시간은 0~30초로 설정하세요.';
 }

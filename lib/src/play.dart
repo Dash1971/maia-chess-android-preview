@@ -1848,8 +1848,29 @@ class _GamePageState extends State<GamePage>
           icon: const Icon(Icons.more_vert),
           onSelected: (value) async {
             if (value == 'scan') await _scanBoardFromHome();
+            if (value == 'drills') {
+              try {
+                await _saveGameState();
+                await ActiveSessionStore.startNew();
+                if (!mounted) return;
+                await Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const EndgameDrillsPage(),
+                  ),
+                );
+              } catch (error, stack) {
+                _handleStorageFailure(error, stack);
+              }
+            }
           },
           itemBuilder: (_) => [
+            PopupMenuItem(
+              value: 'drills',
+              child: ListTile(
+                leading: const Icon(Icons.adjust),
+                title: Text(l10n(context).endgameDrills),
+              ),
+            ),
             PopupMenuItem(
               value: 'scan',
               child: ListTile(
