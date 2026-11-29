@@ -10,7 +10,7 @@ Open **Home → ⋮ → Endgame drills**. Choose a drill, Maia strength and time
 Your color is assigned automatically, with your pieces at the bottom.
 The ordinary Home screen’s White/Black/Random controls do not apply to drills.
 
-| Drill | Goal | Initial time |
+| Drill | Goal | Initial player time |
 | --- | --- | --- |
 | Pawn endgames: Win | Convert the win | 2 minutes |
 | Pawn endgames: Hold a draw | Draw or win | 2 minutes |
@@ -49,19 +49,28 @@ position and color with fresh clocks. Neither action prompts you to save.
 **Move to start** appears with both clocks stopped. Your first legal move
 activates them. Each side then spends its own time and receives the selected
 increment. Retry and New position reset both clocks; pause, Resume and recovery
-retain their activation state and remaining times. Taking back to the root does
-not grant another untimed inspection or refund either clock.
+retain their activation state and remaining times. Restoring an existing attempt
+never adds another bonus; older equal-time checkpoints keep their saved clocks.
+Retry and New position start fresh with the new allowance. Taking back to the
+root does not grant another untimed inspection or refund either clock.
 
 Drills honor **Human move timing** in Settings. On uses the existing 1+0 bullet
 pacing (roughly a one-second average target, up to three seconds); off moves as soon as inference finishes. Maia pays for inference and
 any enabled response delay on its own clock. This gives time to stack premoves.
 
 Choose a preset, Unlimited, or a custom 1–3600 seconds with a 0–30 second
-increment. Both sides receive the same control. Flags use the app's normal
-results: the opponent wins unless it lacks possible mating material, in which
+increment. In timed drills, Maia starts with **30 extra seconds**: 30 seconds
+for the player gives Maia 60; two minutes gives Maia 2:30. Both sides receive
+the same increment. Unlimited leaves both clocks untimed. No extra setting is
+added. Flags use the app's normal results: the opponent wins unless it lacks possible mating material, in which
 case the result is a draw. Winning on time succeeds in every drill; a draw
 succeeds in the two defensive drills. The PGN retains that actual result and
-standard `TimeControl` tag.
+per-side PGN time-control tags. `TimeControl` is `?` for unequal timed
+controls, with `WhiteTimeControl` and `BlackTimeControl` recording each side.
+Unlimited remains `-`; legacy equal-time attempts retain their old control.
+`XMobileMaiaDrillMaiaTimeSeconds` records Maia’s initial allowance. These are
+PGN header extensions, following the [per-side convention used by DroidFish](https://github.com/peterosterlund2/droidfish/blob/master/DroidFishApp/src/main/java/org/petero/droidfish/gamelogic/GameTree.java);
+the games still reopen in the normal reader.
 
 Back pauses and returns to drill setup. Resume restores the same attempt.
 Backgrounding also pauses it. Analysis opens the existing Analysis Board and
@@ -119,7 +128,7 @@ build or a claim of physical-tablet testing.
 
 <table><tr><th>Pawn win setup</th><th>Before the first move</th><th>After moving</th></tr>
 <tr><td><img src="images/endgame-drills/phone-setup.png" width="230" alt="Pawn wins first in the drill list"></td>
-<td><img src="images/endgame-drills/phone-ready.png" width="230" alt="Ready position with Move to start and a frozen 2:00 clock"></td>
+<td><img src="images/endgame-drills/phone-ready.png" width="230" alt="Ready position with Move to start and frozen clocks: player 2:00, Maia 2:30"></td>
 <td><img src="images/endgame-drills/phone-playing.png" width="230" alt="After the first move and Maia reply, the player's clock runs"></td></tr></table>
 
 <table><tr><th>Pawn draw setup</th><th>Ready to defend</th><th>Explicit saving</th></tr>
@@ -146,6 +155,13 @@ Back cancellation. Static analysis and the 520-message, ten-language contracts
 are clean. Existing Retry/update-required translations are reused; no catalog
 changes are needed. No Android builds, Actions or LFS downloads; #286 remains
 draft. These checks do not replace installed Android qualification.
+
+November 29 clock-bonus follow-up: **140 focused host checks pass**, including
+new controls from one second to one hour, both player colors, equal increments,
+Unlimited, pause/recovery without bonus stacking, legacy checkpoints, Retry/New
+position and per-side PGN metadata. Phone/tablet host renders are refreshed;
+static analysis and all 521 messages in ten catalogs pass. No Android builds,
+Actions or LFS downloads.
 
 Certificates are in `test/fixtures/endgames.json`. The 21 banks contain 3,668 certified bases. A tablebase legal-move response
 certifies the resulting position from its new side to move. Our worker replays

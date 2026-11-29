@@ -618,6 +618,7 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
               ],
               const SizedBox(height: 20),
               Text(s.drillClockHelp),
+              if (_time != '0') Text(s.drillMaiaTimeBonus),
               const SizedBox(height: 24),
               if (c.problem != null) _problem(),
               if (_setupError) Text(s.drillStorageError),

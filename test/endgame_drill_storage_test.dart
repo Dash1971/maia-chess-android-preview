@@ -105,6 +105,8 @@ void main() {
       expect(restored.start!.fen, root);
       expect(restored.paused, true);
       expect(restored.config!.seconds, 120);
+      expect(restored.remainingMillis, 120000);
+      expect(restored.maiaRemainingMillis, 150000);
     },
   );
   test(

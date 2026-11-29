@@ -519,5 +519,6 @@
   "drillTimeInvalid": "Choisissez 1 à 3600 secondes et un incrément de 0 à 30 secondes.",
   "drillPawnWin": "Finale de pions : gagner",
   "drillPawnDraw": "Finale de pions : tenir la nulle",
-  "drillMoveToStart": "Jouez un coup pour commencer"
+  "drillMoveToStart": "Jouez un coup pour commencer",
+  "drillMaiaTimeBonus": "Maia dispose de 30 secondes supplémentaires."
 }

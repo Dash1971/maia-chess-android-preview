@@ -519,5 +519,6 @@
   "drillTimeInvalid": "Wähle 1–3600 Sekunden und einen Zuschlag von 0–30 Sekunden.",
   "drillPawnWin": "Bauernendspiele: gewinnen",
   "drillPawnDraw": "Bauernendspiele: Remis halten",
-  "drillMoveToStart": "Ziehe, um zu beginnen"
+  "drillMoveToStart": "Ziehe, um zu beginnen",
+  "drillMaiaTimeBonus": "Maia erhält 30 Sekunden zusätzlich."
 }

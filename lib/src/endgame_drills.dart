@@ -13,6 +13,7 @@ class DrillConfig {
   final EndgameKind kind;
   final bool noPawns;
   final int elo, seconds, increment;
+  int get maiaSeconds => seconds == 0 ? 0 : seconds + 30;
   String get variant => EndgamePositions.variant(kind, noPawns);
   Map<String, Object> toJson() => {
     'kind': kind.name,
@@ -158,6 +159,7 @@ class EndgameDrillController extends ChangeNotifier {
   String? playedOn;
   int _remaining = 0;
   int _maiaRemaining = 0;
+  int _maiaInitialMillis = 0;
   String? _timeoutResult;
   Stopwatch? _turnClock;
   bool timedOut = false;
@@ -255,13 +257,18 @@ class EndgameDrillController extends ChangeNotifier {
       AnalysisSession.validateFen(root);
       final playerWhite = saved['playerWhite'];
       final remaining = saved['remainingMillis'];
-      final maiaRemaining =
-          saved['maiaRemainingMillis'] ?? restored.seconds * 1000;
+      // Existing attempts keep their recorded clocks; the bonus applies to
+      // fresh attempts. Legacy checkpoints used the same initial time.
+      final maiaInitial = saved['maiaInitialMillis'] ?? restored.seconds * 1000;
+      final maiaRemaining = saved['maiaRemainingMillis'] ?? maiaInitial;
       final id = saved['attemptId'];
       if (playerWhite is! bool ||
           (root.split(' ')[1] == 'w') != playerWhite ||
           remaining is! int ||
           remaining < 0 ||
+          maiaInitial is! int ||
+          (maiaInitial != restored.seconds * 1000 &&
+              maiaInitial != restored.maiaSeconds * 1000) ||
           maiaRemaining is! int ||
           maiaRemaining < 0 ||
           id is! String ||
@@ -287,7 +294,7 @@ class EndgameDrillController extends ChangeNotifier {
               (moves.isNotEmpty ||
                   saved['timedOut'] == true ||
                   remaining != restored.seconds * 1000 ||
-                  maiaRemaining != restored.seconds * 1000))) {
+                  maiaRemaining != maiaInitial))) {
         throw const FormatException('Invalid drill clock state');
       }
       if (moves.length > 20000) throw const FormatException('Drill too long');
@@ -348,6 +355,7 @@ class EndgameDrillController extends ChangeNotifier {
       );
       _remaining = remaining;
       _maiaRemaining = maiaRemaining;
+      _maiaInitialMillis = maiaInitial;
       clockActivated = activated;
       _timeoutResult = saved['timedOut'] == true
           ? (forced as String? ?? timeoutGameResult(_game))
@@ -387,7 +395,10 @@ class EndgameDrillController extends ChangeNotifier {
       'startedAt': (date ?? startedAt!).toUtc().toIso8601String(),
       'playedOn': fresh ? GameHistory.started(date!).playedOn : playedOn,
       'remainingMillis': fresh ? cfg.seconds * 1000 : remainingMillis,
-      'maiaRemainingMillis': fresh ? cfg.seconds * 1000 : maiaRemainingMillis,
+      'maiaInitialMillis': fresh ? cfg.maiaSeconds * 1000 : _maiaInitialMillis,
+      'maiaRemainingMillis': fresh
+          ? cfg.maiaSeconds * 1000
+          : maiaRemainingMillis,
       'timedOut': fresh ? false : timedOut,
       'timeoutResult': fresh ? null : _timeoutResult,
       'clockActivated': fresh ? false : clockActivated,
@@ -464,7 +475,8 @@ class EndgameDrillController extends ChangeNotifier {
       clockActivated = false;
       paused = false;
       _remaining = cfg.seconds * 1000;
-      _maiaRemaining = cfg.seconds * 1000;
+      _maiaInitialMillis = cfg.maiaSeconds * 1000;
+      _maiaRemaining = _maiaInitialMillis;
       _moves.clear();
       _positions
         ..clear()
@@ -743,7 +755,19 @@ class EndgameDrillController extends ChangeNotifier {
       'FEN',
       start!.fen,
       'TimeControl',
-      config!.seconds == 0 ? '-' : '${config!.seconds}+${config!.increment}',
+      config!.seconds == 0
+          ? '-'
+          : _maiaInitialMillis == config!.seconds * 1000
+          ? '${config!.seconds}+${config!.increment}'
+          : '?',
+      'WhiteTimeControl',
+      config!.seconds == 0
+          ? '-'
+          : '${playerWhite ? config!.seconds : _maiaInitialMillis ~/ 1000}+${config!.increment}',
+      'BlackTimeControl',
+      config!.seconds == 0
+          ? '-'
+          : '${playerWhite ? _maiaInitialMillis ~/ 1000 : config!.seconds}+${config!.increment}',
       'XMobileMaiaDrill',
       config!.kind.name,
       'XMobileMaiaDrillVariant',
@@ -752,6 +776,8 @@ class EndgameDrillController extends ChangeNotifier {
       config!.kind.defending ? 'draw' : 'win',
       'XMobileMaiaDrillTimeSeconds',
       '${config!.seconds}',
+      'XMobileMaiaDrillMaiaTimeSeconds',
+      '${_maiaInitialMillis ~/ 1000}',
       'XMobileMaiaDrillIncrementSeconds',
       '${config!.increment}',
       'XMobileMaiaDrillOutcome',

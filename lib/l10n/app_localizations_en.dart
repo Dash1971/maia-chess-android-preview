@@ -1847,4 +1847,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get drillMoveToStart => 'Move to start';
+
+  @override
+  String get drillMaiaTimeBonus => 'Maia gets 30 extra seconds.';
 }

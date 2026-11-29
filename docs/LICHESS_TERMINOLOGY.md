@@ -527,3 +527,7 @@ added to drill setup.
 The first-move hint uses Lichess's pinned `stormMoveToStart` in all ten languages.
 The two pawn collection names adapt `puzzleThemePawnEndgame` to include a win or
 defend goal. The pinned reference records those contextual adaptations.
+
+The drill setup hint `drillMaiaTimeBonus` describes Mobile Maia’s automatic
+30-second Maia clock bonus. It is app-specific, has no equivalent in the pinned
+Lichess catalog, and is translated in all ten languages.

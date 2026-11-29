@@ -1862,4 +1862,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get drillMoveToStart => 'शुरू करने के लिए एक चाल खेलें।';
+
+  @override
+  String get drillMaiaTimeBonus => 'Maia को 30 सेकंड अतिरिक्त मिलते हैं।';
 }

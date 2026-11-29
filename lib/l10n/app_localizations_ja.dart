@@ -1730,4 +1730,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get drillMoveToStart => '一手指すとスタート';
+
+  @override
+  String get drillMaiaTimeBonus => 'Maiaの持ち時間は30秒長くなります。';
 }

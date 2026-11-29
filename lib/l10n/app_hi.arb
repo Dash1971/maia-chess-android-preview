@@ -519,5 +519,6 @@
   "drillTimeInvalid": "1–3600 सेकंड और प्रति चाल 0–30 सेकंड की वृद्धि चुनें।",
   "drillPawnWin": "प्यादा एंडगेम: जीतें",
   "drillPawnDraw": "प्यादा एंडगेम: ड्रॉ बचाएँ",
-  "drillMoveToStart": "शुरू करने के लिए एक चाल खेलें।"
+  "drillMoveToStart": "शुरू करने के लिए एक चाल खेलें।",
+  "drillMaiaTimeBonus": "Maia को 30 सेकंड अतिरिक्त मिलते हैं।"
 }

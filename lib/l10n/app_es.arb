@@ -519,5 +519,6 @@
   "drillTimeInvalid": "Usa entre 1 y 3600 segundos y un incremento de 0 a 30 segundos.",
   "drillPawnWin": "Finales de peones: ganar",
   "drillPawnDraw": "Finales de peones: mantener tablas",
-  "drillMoveToStart": "Mueve para empezar"
+  "drillMoveToStart": "Mueve para empezar",
+  "drillMaiaTimeBonus": "Maia tiene 30 segundos adicionales."
 }

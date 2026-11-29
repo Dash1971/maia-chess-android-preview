@@ -519,5 +519,6 @@
   "drillTimeInvalid": "持ち時間は1～3600秒、加算時間は0～30秒にしてください。",
   "drillPawnWin": "ポーンの終盤：勝つ",
   "drillPawnDraw": "ポーンの終盤：引き分けを守る",
-  "drillMoveToStart": "一手指すとスタート"
+  "drillMoveToStart": "一手指すとスタート",
+  "drillMaiaTimeBonus": "Maiaの持ち時間は30秒長くなります。"
 }

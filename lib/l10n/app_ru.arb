@@ -519,5 +519,6 @@
   "drillTimeInvalid": "Укажите 1–3600 секунд и добавление 0–30 секунд.",
   "drillPawnWin": "Пешечные эндшпили: победа",
   "drillPawnDraw": "Пешечные эндшпили: удержать ничью",
-  "drillMoveToStart": "Сделайте ход, чтобы начать"
+  "drillMoveToStart": "Сделайте ход, чтобы начать",
+  "drillMaiaTimeBonus": "У Maia на 30 секунд больше."
 }

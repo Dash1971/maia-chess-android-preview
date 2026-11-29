@@ -1710,4 +1710,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get drillMoveToStart => '走一步棋以开始';
+
+  @override
+  String get drillMaiaTimeBonus => 'Maia 额外获得 30 秒。';
 }

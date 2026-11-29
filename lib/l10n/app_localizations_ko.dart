@@ -1736,4 +1736,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get drillMoveToStart => '기물을 움직이면 시작';
+
+  @override
+  String get drillMaiaTimeBonus => 'Maia에게 30초가 추가됩니다.';
 }

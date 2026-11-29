@@ -201,7 +201,8 @@ void main() {
       expect(find.byKey(const ValueKey('drill-clock')), findsOneWidget);
       expect(find.byKey(const ValueKey('drill-maia-clock')), findsOneWidget);
       expect(find.text('No clock'), findsNothing);
-      expect(find.text('2:00'), findsNWidgets(2));
+      expect(find.text('2:00'), findsOneWidget);
+      expect(find.text('2:30'), findsOneWidget);
       await unmount(tester);
     });
   }
@@ -238,6 +239,25 @@ void main() {
     expect(controller.config!.increment, 2);
     await unmount(tester);
   });
+  testWidgets(
+    'timed setup explains the bonus and Unlimited keeps both clocks untimed',
+    (tester) async {
+      await mount(tester);
+      expect(find.text('Maia gets 30 extra seconds.'), findsOneWidget);
+      tester
+          .widget<DropdownButtonFormField<String>>(
+            find.byType(DropdownButtonFormField<String>),
+          )
+          .onChanged!('0');
+      await tester.pump();
+      expect(find.text('Maia gets 30 extra seconds.'), findsNothing);
+      await start(tester);
+      expect(controller.remainingMillis, 0);
+      expect(controller.maiaRemainingMillis, 0);
+      expect(controller.config!.seconds, 0);
+      await unmount(tester);
+    },
+  );
   testWidgets(
     'New position and Retry are clear; Save is only an explicit menu action',
     (tester) async {

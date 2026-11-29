@@ -138,6 +138,120 @@ void main() {
     );
   });
   tearDown(() => c.dispose());
+  for (final white in [false, true]) {
+    for (final seconds in [0, 1, 30, 120, 3600]) {
+      test(
+        'Maia starts with 30 extra seconds for $seconds seconds, White=$white',
+        () async {
+          positions.white = white;
+          final cfg = DrillConfig(
+            kind: EndgameKind.queen,
+            seconds: seconds,
+            increment: 2,
+          );
+          await c.newPosition(cfg);
+          final maiaMillis = seconds == 0 ? 0 : (seconds + 30) * 1000;
+          expect(c.remainingMillis, seconds * 1000);
+          expect(c.maiaRemainingMillis, maiaMillis);
+          expect(store.data!['maiaInitialMillis'], maiaMillis);
+          expect(store.data!['maiaRemainingMillis'], maiaMillis);
+          expect(c.waitingForFirstMove, true);
+          expect(watches, isEmpty);
+          final pgn = c.pgn;
+          expect(
+            pgn,
+            contains(
+              '[XMobileMaiaDrillMaiaTimeSeconds "${maiaMillis ~/ 1000}"]',
+            ),
+          );
+          if (seconds > 0) {
+            expect(
+              pgn,
+              contains(
+                '[WhiteTimeControl "${white ? seconds : seconds + 30}+2"]',
+              ),
+            );
+            expect(
+              pgn,
+              contains(
+                '[BlackTimeControl "${white ? seconds + 30 : seconds}+2"]',
+              ),
+            );
+          } else {
+            expect(pgn, contains('[TimeControl "-"]'));
+            expect(pgn, contains('[WhiteTimeControl "-"]'));
+            expect(pgn, contains('[BlackTimeControl "-"]'));
+          }
+          expect(AnalysisSession.fromPgn(pgn).positions.first, c.start!.fen);
+          await c.newPosition(cfg, retry: true);
+          expect(c.maiaRemainingMillis, maiaMillis);
+        },
+      );
+    }
+  }
+  test('bonus survives save, pause and repeated recovery without being granted again', () async {
+    await c.newPosition(config);
+    await c.pause();
+    await c.restore();
+    expect(c.maiaRemainingMillis, 60000);
+    await c.resume();
+    await c.play('e1d2');
+    await flush();
+    expect(
+      c.maiaRemainingMillis,
+      62000,
+    ); // The same +2 increment as the player.
+    await c.pause();
+    for (var i = 0; i < 3; i++) {
+      await c.restore();
+      expect(c.maiaRemainingMillis, 62000);
+      await c.checkpoint();
+    }
+    await c.resume();
+    await c.takeBack();
+    expect(c.maiaRemainingMillis, 62000); // Takeback never resets either clock.
+    expect(c.clockActivated, true);
+    await c.newPosition(config);
+    expect(c.remainingMillis, 30000);
+    expect(c.maiaRemainingMillis, 60000);
+  });
+  test(
+    'legacy ready and played checkpoints retain their original Maia clocks',
+    () async {
+      store.data = checkpoint(config, queenRoot);
+      await c.restore();
+      expect(c.problem, isNull);
+      expect(c.maiaRemainingMillis, 30000);
+      await c.checkpoint();
+      expect(store.data!['maiaInitialMillis'], 30000);
+      await c.restore();
+      expect(c.maiaRemainingMillis, 30000);
+      store.data = {
+        ...checkpoint(config, queenRoot, moves: ['e1d2']),
+        'maiaRemainingMillis': 17000,
+      };
+      await c.restore();
+      expect(c.problem, isNull);
+      expect(c.maiaRemainingMillis, 17000);
+      expect(c.pgn, contains('[BlackTimeControl "30+2"]'));
+      await c.newPosition(config, retry: true);
+      expect(c.maiaRemainingMillis, 60000);
+    },
+  );
+  test(
+    'invalid initial Maia time cannot restore an unstarted attempt',
+    () async {
+      store.data = {
+        ...checkpoint(config, queenRoot),
+        'maiaInitialMillis': 61000,
+        'maiaRemainingMillis': 61000,
+        'clockActivated': false,
+      };
+      await c.restore();
+      expect(c.hasAttempt, false);
+      expect(c.problem, DrillProblem.storage);
+    },
+  );
   test(
     'separate checkpoint; a new attempt never enters Recent games',
     () async {
@@ -150,7 +264,9 @@ void main() {
       expect(c.remainingMillis, 30000);
       expect(c.waitingForFirstMove, true);
       expect(watches, isEmpty);
-      expect(c.pgn, contains('[TimeControl "30+2"]'));
+      expect(c.pgn, contains('[TimeControl "?"]'));
+      expect(c.pgn, contains('[WhiteTimeControl "30+2"]'));
+      expect(c.pgn, contains('[BlackTimeControl "60+2"]'));
       expect(c.pgn, contains('[FEN "$queenRoot"]'));
     },
   );
@@ -248,12 +364,12 @@ void main() {
       expect(slow.remainingMillis, 32000);
       expect(watches.length, 1);
       watches.last.millis = 900;
-      expect(slow.maiaRemainingMillis, 29100);
+      expect(slow.maiaRemainingMillis, 59100);
       reply.complete(policy(uci: 'h8g8', fen: slow.fen));
       await flush();
       watches.last.millis = 700;
       expect(slow.remainingMillis, 31300);
-      expect(slow.maiaRemainingMillis, 31100);
+      expect(slow.maiaRemainingMillis, 61100);
     },
   );
   test(
@@ -297,6 +413,10 @@ void main() {
         await timed.play(MaiaEncoding.uci(move));
         await flush();
         watches.last.millis = 30000;
+        timed.tick();
+        expect(timed.timedOut, false);
+        expect(timed.maiaRemainingMillis, 30000);
+        watches.last.millis = 60000;
         timed.tick();
         expect(timed.timedOut, true);
         expect(timed.result, white ? '1-0' : '0-1');
@@ -360,7 +480,7 @@ void main() {
           expect(paced.moves, ['e1d2']); // Queue premoves during this window.
           expect(paced.thinking, true);
           watches.last.millis = 900;
-          expect(paced.maiaRemainingMillis, 119100);
+          expect(paced.maiaRemainingMillis, 149100);
           expect(paced.remainingMillis, 122000);
           await paced.pause();
           delayed.complete();
@@ -368,12 +488,12 @@ void main() {
           expect(paced.moves, [
             'e1d2',
           ]); // A paused response is never published.
-          expect(paced.maiaRemainingMillis, 119100);
+          expect(paced.maiaRemainingMillis, 149100);
         } else {
           expect(random.calls, 0);
           expect(requested, isNull);
           expect(paced.moves, ['e1d2', 'h8g8']);
-          expect(paced.maiaRemainingMillis, 122000);
+          expect(paced.maiaRemainingMillis, 152000);
         }
       },
     );

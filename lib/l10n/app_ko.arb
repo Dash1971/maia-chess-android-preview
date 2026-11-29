@@ -519,5 +519,6 @@
   "drillTimeInvalid": "제한 시간은 1~3600초, 추가 시간은 0~30초로 설정하세요.",
   "drillPawnWin": "폰 엔드게임: 승리",
   "drillPawnDraw": "폰 엔드게임: 무승부 지키기",
-  "drillMoveToStart": "기물을 움직이면 시작"
+  "drillMoveToStart": "기물을 움직이면 시작",
+  "drillMaiaTimeBonus": "Maia에게 30초가 추가됩니다."
 }

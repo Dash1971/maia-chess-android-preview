@@ -1898,4 +1898,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get drillMoveToStart => 'Сделайте ход, чтобы начать';
+
+  @override
+  String get drillMaiaTimeBonus => 'У Maia на 30 секунд больше.';
 }

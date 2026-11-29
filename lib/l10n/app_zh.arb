@@ -519,5 +519,6 @@
   "drillTimeInvalid": "用时须为 1–3600 秒，每步加时须为 0–30 秒。",
   "drillPawnWin": "兵残局：争胜",
   "drillPawnDraw": "兵残局：守和",
-  "drillMoveToStart": "走一步棋以开始"
+  "drillMoveToStart": "走一步棋以开始",
+  "drillMaiaTimeBonus": "Maia 额外获得 30 秒。"
 }

@@ -3237,6 +3237,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Move to start'**
   String get drillMoveToStart;
+
+  /// Endgame drills setup: Maia starts with 30 seconds more than the selected player time, in timed drills only. Same increment for both. App-specific rule with no Lichess equivalent.
+  ///
+  /// In en, this message translates to:
+  /// **'Maia gets 30 extra seconds.'**
+  String get drillMaiaTimeBonus;
 }
 
 class _AppLocalizationsDelegate
