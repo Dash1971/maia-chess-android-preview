@@ -108,7 +108,7 @@ void main() {
       await tester.tap(tools);
       await tester.pumpAndSettle();
       expect(find.text('Scan board'), findsOneWidget);
-      expect(find.text('Endgame drills'), findsNothing);
+      expect(find.text('Endgame drills'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();

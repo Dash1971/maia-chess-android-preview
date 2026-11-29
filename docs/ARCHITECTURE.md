@@ -1,14 +1,16 @@
 # Architecture map
 
-The Flutter app is one Dart library: `lib/main.dart` includes `lib/src/` part
-files. The pure-Dart `lib/src/brilliant_exchange.dart` classifier is an imported
-library. A part file is not an independent package. Keep UI, game ownership and
-asynchronous engine/storage work consistent across those parts.
+Most Flutter UI and session code shares one Dart library: `lib/main.dart` includes
+`lib/src/` part files. The endgame position generator and Brilliant classifier
+are independent pure-Dart libraries. Keep UI, game ownership and asynchronous
+engine/storage work consistent across the shared parts.
 
 | Area | Responsibility |
 | --- | --- |
 | `lib/main.dart` | App setup, routes, preferences and shared declarations. |
 | `lib/src/play.dart` | Live game, clocks, moves, engine turns and lifecycle. |
+| `lib/src/endgame_drills.dart` / `endgame_drill_page.dart` | Drill setup/play, both-side clocks and separate recovery checkpoint. |
+| `lib/src/endgame_positions.dart` / `endgame_seeds.dart` | Independent position generator and certified offline starting banks. |
 | `lib/src/analysis_board.dart` / `lib/src/review.dart` | Position/variation analysis and full-game review. |
 | `lib/src/board_editor.dart` | Manual placement/FEN editing and confirmed continuation. |
 | `lib/src/session_model.dart` / repository/store parts | Saved-game/checkpoint serialization and recovery. |

@@ -343,11 +343,13 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        await waitFor(
-          tester,
-          () => find.byType(PopupMenuButton<String>).evaluate().isNotEmpty,
+        final shareMenu = find.byKey(
+          ValueKey(
+            surface == 'Game' ? 'game-share-menu' : 'analysis-share-menu',
+          ),
         );
-        await tester.tap(find.byType(PopupMenuButton<String>));
+        await waitFor(tester, () => shareMenu.evaluate().isNotEmpty);
+        await tester.tap(shareMenu);
         await tester.pumpAndSettle();
         await tester.tap(
           find.byKey(const ValueKey('include-analysis-annotations')),

@@ -580,6 +580,51 @@ class SessionRepository {
     });
   }
 
+  /// Explicit practice save: one archive entry, ordinary checkpoint untouched.
+  Future<void> saveDrill(String id, Map<String, Object?> data) {
+    if (!RegExp(r'^drill-[0-9]+-[0-9]+$').hasMatch(id)) {
+      throw const FormatException('Invalid drill attempt identifier');
+    }
+    final snapshot = {
+      ...Map<String, Object?>.from(_detach(data) as Map),
+      'drillAttemptId': id,
+    };
+    return _serial(() async {
+      var destination = id;
+      var file = _archiveFile(destination);
+      var previous = await _read(file);
+      // Reopening/continuing a saved drill in Recent games makes an ordinary
+      // game. Never overwrite those later moves with its old practice copy.
+      // Derive a stable fork so retrying after a failed save stays idempotent.
+      for (
+        var forks = 0;
+        previous != null && (previous['data'] as Map?)?['drillAttemptId'] != id;
+        forks++
+      ) {
+        if (forks == 16) {
+          throw const FileSystemException('Could not preserve saved game');
+        }
+        final digest = crypto.sha256.convert(
+          utf8.encode('$destination\n${jsonEncode(previous['data'])}'),
+        );
+        destination =
+            'drill-${id.split('-')[1]}-${BigInt.parse('$digest', radix: 16)}';
+        file = _archiveFile(destination);
+        previous = await _read(file);
+      }
+      await _write(
+        file,
+        _withHistory({
+          ...?previous,
+          'version': 1,
+          'id': destination,
+          'updatedAt': DateTime.now().toUtc().toIso8601String(),
+          'data': snapshot,
+        }),
+      );
+    });
+  }
+
   static Map<String, dynamic>? _recentGameData(
     Object? value, {
     bool includeLive = true,

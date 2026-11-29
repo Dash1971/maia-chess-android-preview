@@ -1760,4 +1760,118 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get editorRotatePosition => 'Girar la posición 180°';
+
+  @override
+  String get endgameDrills => 'Ejercicios de finales';
+
+  @override
+  String get drill => 'Ejercicio';
+
+  @override
+  String get drillNoPawns => 'Sin peones';
+
+  @override
+  String get drillQueen => 'Dama contra rey';
+
+  @override
+  String get drillTwoQueens => 'Dos damas contra rey';
+
+  @override
+  String get drillQueenRook => 'Dama y torre contra rey';
+
+  @override
+  String get drillTwoRooks => 'Dos torres contra rey';
+
+  @override
+  String get drillRook => 'Torre contra rey';
+
+  @override
+  String get drillBishops => 'Dos alfiles contra rey';
+
+  @override
+  String get drillBishopKnight => 'Alfil y caballo contra rey';
+
+  @override
+  String get drillTwoPawns => 'Dos peones ligados contra rey';
+
+  @override
+  String get drillRookPawn => 'Torre y peón contra rey';
+
+  @override
+  String get drillRookThreePawns => 'Torre y tres peones ligados contra torre';
+
+  @override
+  String get drillLucena => 'Posición de Lucena';
+
+  @override
+  String get drillPhilidor => 'Posición de Philidor';
+
+  @override
+  String get drillCheckmateGoal => 'Dar jaque mate a Maia';
+
+  @override
+  String get drillWinGoal => 'Ganar la partida';
+
+  @override
+  String get drillDrawGoal => 'Mantener las tablas';
+
+  @override
+  String get drillWithPawns => 'Con peones';
+
+  @override
+  String get drillClockHelp => 'Los relojes empiezan con tu primera jugada.';
+
+  @override
+  String get drillStart => 'Iniciar ejercicio';
+
+  @override
+  String get drillResume => 'Reanudar ejercicio';
+
+  @override
+  String get drillNewPosition => 'Nueva posición';
+
+  @override
+  String get drillPaused => 'En pausa';
+
+  @override
+  String get drillCheckmate => 'Jaque mate';
+
+  @override
+  String get drillCheckmated => 'Has recibido jaque mate';
+
+  @override
+  String get drillDrawHeld => 'Tablas mantenidas';
+
+  @override
+  String get drillDraw => 'Tablas';
+
+  @override
+  String get drillPositionUnavailable =>
+      'Posición no disponible. Se ha conservado el ejercicio actual.';
+
+  @override
+  String get drillSaveGame => 'Guardar partida';
+
+  @override
+  String get drillSaved => 'Guardada en Partidas recientes';
+
+  @override
+  String get drillStorageError =>
+      'No se pudo guardar el ejercicio. Reinténtalo antes de continuar.';
+
+  @override
+  String get drillTimeInvalid =>
+      'Usa entre 1 y 3600 segundos y un incremento de 0 a 30 segundos.';
+
+  @override
+  String get drillPawnWin => 'Finales de peones: ganar';
+
+  @override
+  String get drillPawnDraw => 'Finales de peones: mantener tablas';
+
+  @override
+  String get drillMoveToStart => 'Mueve para empezar';
+
+  @override
+  String get drillMaiaTimeBonus => 'Maia tiene 30 segundos adicionales.';
 }

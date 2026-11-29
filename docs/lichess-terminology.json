@@ -2587,6 +2587,168 @@
           "reason": "Import an existing PGN file into saved games, not conversion into the PGN format."
         }
       }
+    },
+    "drillCheckmate": {
+      "upstream_key": "checkmate",
+      "upstream": {
+        "en": "Checkmate",
+        "ja": "チェックメイト",
+        "zh": "将杀",
+        "ko": "체크메이트",
+        "es": "Jaque mate",
+        "de": "Schachmatt",
+        "fr": "Échec et mat",
+        "ru": "Мат",
+        "hi": "शह और मात",
+        "pt": "Xeque-mate"
+      },
+      "adaptations": {}
+    },
+    "drillDraw": {
+      "upstream_key": "draw",
+      "upstream": {
+        "en": "Draw",
+        "ja": "引き分け",
+        "zh": "平局",
+        "ko": "무승부",
+        "es": "Tablas",
+        "de": "Remis",
+        "fr": "Partie nulle",
+        "ru": "Ничья",
+        "hi": "खेल बराबरी पे समाप्त",
+        "pt": "Empate"
+      },
+      "adaptations": {}
+    },
+    "drillMoveToStart": {
+      "upstream_key": "stormMoveToStart",
+      "upstream": {
+        "en": "Move to start",
+        "ja": "一手指すとスタート",
+        "zh": "走一步棋以开始",
+        "ko": "기물을 움직이면 시작",
+        "es": "Mueve para empezar",
+        "de": "Ziehe, um zu beginnen",
+        "fr": "Jouez un coup pour commencer",
+        "ru": "Сделайте ход, чтобы начать",
+        "hi": "शुरू करने के लिए एक चाल खेलें।",
+        "pt": "Mova para começar"
+      },
+      "adaptations": {}
+    },
+    "drillPawnWin": {
+      "upstream_key": "puzzleThemePawnEndgame",
+      "upstream": {
+        "en": "Pawn endgame",
+        "ja": "ポーン・エンドゲーム",
+        "zh": "兵残局",
+        "ko": "폰 엔드게임",
+        "es": "Final de peones",
+        "de": "Bauernendspiel",
+        "fr": "Finale de pions",
+        "ru": "Пешечный эндшпиль",
+        "hi": "प्यादा एंडगेम",
+        "pt": "Finais de peões"
+      },
+      "adaptations": {
+        "en": {
+          "value": "Pawn endgames: Win",
+          "reason": "Pawn-ending collection title combined with its win/defend goal; no equivalent combined upstream action."
+        },
+        "ja": {
+          "value": "ポーンの終盤：勝つ",
+          "reason": "Pawn-ending collection title combined with its win/defend goal; no equivalent combined upstream action."
+        },
+        "zh": {
+          "value": "兵残局：争胜",
+          "reason": "Pawn-ending collection title combined with its win/defend goal; no equivalent combined upstream action."
+        },
+        "ko": {
+          "value": "폰 엔드게임: 승리",
+          "reason": "Pawn-ending collection title combined with its win/defend goal; no equivalent combined upstream action."
+        },
+        "es": {
+          "value": "Finales de peones: ganar",
+          "reason": "Pawn-ending collection title combined with its win/defend goal; no equivalent combined upstream action."
+        },
+        "de": {
+          "value": "Bauernendspiele: gewinnen",
+          "reason": "Pawn-ending collection title combined with its win/defend goal; no equivalent combined upstream action."
+        },
+        "fr": {
+          "value": "Finale de pions : gagner",
+          "reason": "Pawn-ending collection title combined with its win/defend goal; no equivalent combined upstream action."
+        },
+        "ru": {
+          "value": "Пешечные эндшпили: победа",
+          "reason": "Pawn-ending collection title combined with its win/defend goal; no equivalent combined upstream action."
+        },
+        "hi": {
+          "value": "प्यादा एंडगेम: जीतें",
+          "reason": "Pawn-ending collection title combined with its win/defend goal; no equivalent combined upstream action."
+        },
+        "pt": {
+          "value": "Finais de peões: vencer",
+          "reason": "Pawn-ending collection title combined with its win/defend goal; no equivalent combined upstream action."
+        }
+      }
+    },
+    "drillPawnDraw": {
+      "upstream_key": "puzzleThemePawnEndgame",
+      "upstream": {
+        "en": "Pawn endgame",
+        "ja": "ポーン・エンドゲーム",
+        "zh": "兵残局",
+        "ko": "폰 엔드게임",
+        "es": "Final de peones",
+        "de": "Bauernendspiel",
+        "fr": "Finale de pions",
+        "ru": "Пешечный эндшпиль",
+        "hi": "प्यादा एंडगेम",
+        "pt": "Finais de peões"
+      },
+      "adaptations": {
+        "en": {
+          "value": "Pawn endgames: Hold a draw",
+          "reason": "Pawn-ending collection title combined with its win/defend goal; no equivalent combined upstream action."
+        },
+        "ja": {
+          "value": "ポーンの終盤：引き分けを守る",
+          "reason": "Pawn-ending collection title combined with its win/defend goal; no equivalent combined upstream action."
+        },
+        "zh": {
+          "value": "兵残局：守和",
+          "reason": "Pawn-ending collection title combined with its win/defend goal; no equivalent combined upstream action."
+        },
+        "ko": {
+          "value": "폰 엔드게임: 무승부 지키기",
+          "reason": "Pawn-ending collection title combined with its win/defend goal; no equivalent combined upstream action."
+        },
+        "es": {
+          "value": "Finales de peones: mantener tablas",
+          "reason": "Pawn-ending collection title combined with its win/defend goal; no equivalent combined upstream action."
+        },
+        "de": {
+          "value": "Bauernendspiele: Remis halten",
+          "reason": "Pawn-ending collection title combined with its win/defend goal; no equivalent combined upstream action."
+        },
+        "fr": {
+          "value": "Finale de pions : tenir la nulle",
+          "reason": "Pawn-ending collection title combined with its win/defend goal; no equivalent combined upstream action."
+        },
+        "ru": {
+          "value": "Пешечные эндшпили: удержать ничью",
+          "reason": "Pawn-ending collection title combined with its win/defend goal; no equivalent combined upstream action."
+        },
+        "hi": {
+          "value": "प्यादा एंडगेम: ड्रॉ बचाएँ",
+          "reason": "Pawn-ending collection title combined with its win/defend goal; no equivalent combined upstream action."
+        },
+        "pt": {
+          "value": "Finais de peões: manter o empate",
+          "reason": "Pawn-ending collection title combined with its win/defend goal; no equivalent combined upstream action."
+        }
+      }
     }
   }
 }

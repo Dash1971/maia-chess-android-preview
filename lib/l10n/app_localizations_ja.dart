@@ -1622,4 +1622,115 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get editorRotatePosition => '配置を180°回転';
+
+  @override
+  String get endgameDrills => '終盤練習';
+
+  @override
+  String get drill => '練習';
+
+  @override
+  String get drillNoPawns => 'ポーンなし';
+
+  @override
+  String get drillQueen => 'クイーン対キング';
+
+  @override
+  String get drillTwoQueens => 'クイーン2枚対キング';
+
+  @override
+  String get drillQueenRook => 'クイーンとルーク対キング';
+
+  @override
+  String get drillTwoRooks => 'ルーク2枚対キング';
+
+  @override
+  String get drillRook => 'ルーク対キング';
+
+  @override
+  String get drillBishops => 'ビショップ2枚対キング';
+
+  @override
+  String get drillBishopKnight => 'ビショップとナイト対キング';
+
+  @override
+  String get drillTwoPawns => 'つながったポーン2枚対キング';
+
+  @override
+  String get drillRookPawn => 'ルークとポーン対キング';
+
+  @override
+  String get drillRookThreePawns => 'ルークとつながったポーン3枚対ルーク';
+
+  @override
+  String get drillLucena => 'ルセナの形';
+
+  @override
+  String get drillPhilidor => 'フィリドールの形';
+
+  @override
+  String get drillCheckmateGoal => 'Maiaをチェックメイト';
+
+  @override
+  String get drillWinGoal => '勝ち切る';
+
+  @override
+  String get drillDrawGoal => '引き分けを守る';
+
+  @override
+  String get drillWithPawns => 'ポーンあり';
+
+  @override
+  String get drillClockHelp => '最初の一手で両方の時計が動き始めます。';
+
+  @override
+  String get drillStart => '練習を開始';
+
+  @override
+  String get drillResume => '練習を再開';
+
+  @override
+  String get drillNewPosition => '新しい局面';
+
+  @override
+  String get drillPaused => '一時停止中';
+
+  @override
+  String get drillCheckmate => 'チェックメイト';
+
+  @override
+  String get drillCheckmated => 'チェックメイトされました';
+
+  @override
+  String get drillDrawHeld => '引き分けを守りました';
+
+  @override
+  String get drillDraw => '引き分け';
+
+  @override
+  String get drillPositionUnavailable => '局面を用意できませんでした。現在の練習は保持されています。';
+
+  @override
+  String get drillSaveGame => '対局を保存';
+
+  @override
+  String get drillSaved => '最近の対局に保存しました';
+
+  @override
+  String get drillStorageError => '練習を保存できませんでした。再試行してから続けてください。';
+
+  @override
+  String get drillTimeInvalid => '持ち時間は1～3600秒、加算時間は0～30秒にしてください。';
+
+  @override
+  String get drillPawnWin => 'ポーンの終盤：勝つ';
+
+  @override
+  String get drillPawnDraw => 'ポーンの終盤：引き分けを守る';
+
+  @override
+  String get drillMoveToStart => '一手指すとスタート';
+
+  @override
+  String get drillMaiaTimeBonus => 'Maiaの持ち時間は30秒長くなります。';
 }

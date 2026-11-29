@@ -1765,4 +1765,119 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get editorRotatePosition => 'Stellung um 180° drehen';
+
+  @override
+  String get endgameDrills => 'Endspieltraining';
+
+  @override
+  String get drill => 'Übung';
+
+  @override
+  String get drillNoPawns => 'Ohne Bauern';
+
+  @override
+  String get drillQueen => 'Dame gegen König';
+
+  @override
+  String get drillTwoQueens => 'Zwei Damen gegen König';
+
+  @override
+  String get drillQueenRook => 'Dame und Turm gegen König';
+
+  @override
+  String get drillTwoRooks => 'Zwei Türme gegen König';
+
+  @override
+  String get drillRook => 'Turm gegen König';
+
+  @override
+  String get drillBishops => 'Zwei Läufer gegen König';
+
+  @override
+  String get drillBishopKnight => 'Läufer und Springer gegen König';
+
+  @override
+  String get drillTwoPawns => 'Zwei verbundene Bauern gegen König';
+
+  @override
+  String get drillRookPawn => 'Turm und Bauer gegen König';
+
+  @override
+  String get drillRookThreePawns =>
+      'Turm und drei verbundene Bauern gegen Turm';
+
+  @override
+  String get drillLucena => 'Lucena-Stellung';
+
+  @override
+  String get drillPhilidor => 'Philidor-Stellung';
+
+  @override
+  String get drillCheckmateGoal => 'Maia mattsetzen';
+
+  @override
+  String get drillWinGoal => 'Die Partie gewinnen';
+
+  @override
+  String get drillDrawGoal => 'Remis halten';
+
+  @override
+  String get drillWithPawns => 'Mit Bauern';
+
+  @override
+  String get drillClockHelp => 'Die Uhren starten mit deinem ersten Zug.';
+
+  @override
+  String get drillStart => 'Übung starten';
+
+  @override
+  String get drillResume => 'Übung fortsetzen';
+
+  @override
+  String get drillNewPosition => 'Neue Stellung';
+
+  @override
+  String get drillPaused => 'Pausiert';
+
+  @override
+  String get drillCheckmate => 'Schachmatt';
+
+  @override
+  String get drillCheckmated => 'Mattgesetzt';
+
+  @override
+  String get drillDrawHeld => 'Remis gehalten';
+
+  @override
+  String get drillDraw => 'Remis';
+
+  @override
+  String get drillPositionUnavailable =>
+      'Stellung nicht verfügbar. Deine aktuelle Übung wurde beibehalten.';
+
+  @override
+  String get drillSaveGame => 'Partie speichern';
+
+  @override
+  String get drillSaved => 'In den letzten Partien gespeichert';
+
+  @override
+  String get drillStorageError =>
+      'Die Übung konnte nicht gespeichert werden. Versuche es erneut, bevor du fortfährst.';
+
+  @override
+  String get drillTimeInvalid =>
+      'Wähle 1–3600 Sekunden und einen Zuschlag von 0–30 Sekunden.';
+
+  @override
+  String get drillPawnWin => 'Bauernendspiele: gewinnen';
+
+  @override
+  String get drillPawnDraw => 'Bauernendspiele: Remis halten';
+
+  @override
+  String get drillMoveToStart => 'Ziehe, um zu beginnen';
+
+  @override
+  String get drillMaiaTimeBonus => 'Maia erhält 30 Sekunden zusätzlich.';
 }

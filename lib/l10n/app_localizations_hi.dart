@@ -1751,4 +1751,118 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get editorRotatePosition => 'स्थिति को 180° घुमाएँ';
+
+  @override
+  String get endgameDrills => 'एंडगेम अभ्यास';
+
+  @override
+  String get drill => 'अभ्यास';
+
+  @override
+  String get drillNoPawns => 'प्यादों के बिना';
+
+  @override
+  String get drillQueen => 'वज़ीर बनाम राजा';
+
+  @override
+  String get drillTwoQueens => 'दो वज़ीर बनाम राजा';
+
+  @override
+  String get drillQueenRook => 'वज़ीर और हाथी बनाम राजा';
+
+  @override
+  String get drillTwoRooks => 'दो हाथी बनाम राजा';
+
+  @override
+  String get drillRook => 'हाथी बनाम राजा';
+
+  @override
+  String get drillBishops => 'दो ऊँट बनाम राजा';
+
+  @override
+  String get drillBishopKnight => 'ऊँट और घोड़ा बनाम राजा';
+
+  @override
+  String get drillTwoPawns => 'दो जुड़े प्यादे बनाम राजा';
+
+  @override
+  String get drillRookPawn => 'हाथी और प्यादा बनाम राजा';
+
+  @override
+  String get drillRookThreePawns => 'हाथी और तीन जुड़े प्यादे बनाम हाथी';
+
+  @override
+  String get drillLucena => 'लुसेना स्थिति';
+
+  @override
+  String get drillPhilidor => 'फ़िलिडोर स्थिति';
+
+  @override
+  String get drillCheckmateGoal => 'Maia को शह और मात दें';
+
+  @override
+  String get drillWinGoal => 'बाज़ी जीतें';
+
+  @override
+  String get drillDrawGoal => 'बाज़ी बराबर रखें';
+
+  @override
+  String get drillWithPawns => 'प्यादों के साथ';
+
+  @override
+  String get drillClockHelp => 'आपकी पहली चाल से दोनों घड़ियाँ शुरू होती हैं।';
+
+  @override
+  String get drillStart => 'अभ्यास शुरू करें';
+
+  @override
+  String get drillResume => 'अभ्यास फिर शुरू करें';
+
+  @override
+  String get drillNewPosition => 'नई स्थिति';
+
+  @override
+  String get drillPaused => 'रुका हुआ';
+
+  @override
+  String get drillCheckmate => 'शह और मात';
+
+  @override
+  String get drillCheckmated => 'आपको शह और मात हुई';
+
+  @override
+  String get drillDrawHeld => 'बराबरी बनाए रखी';
+
+  @override
+  String get drillDraw => 'खेल बराबरी पे समाप्त';
+
+  @override
+  String get drillPositionUnavailable =>
+      'स्थिति उपलब्ध नहीं है। आपका मौजूदा अभ्यास सुरक्षित है।';
+
+  @override
+  String get drillSaveGame => 'बाज़ी सहेजें';
+
+  @override
+  String get drillSaved => 'हाल की बाज़ियों में सहेजा गया';
+
+  @override
+  String get drillStorageError =>
+      'अभ्यास सहेजा नहीं जा सका। जारी रखने से पहले फिर कोशिश करें।';
+
+  @override
+  String get drillTimeInvalid =>
+      '1–3600 सेकंड और प्रति चाल 0–30 सेकंड की वृद्धि चुनें।';
+
+  @override
+  String get drillPawnWin => 'प्यादा एंडगेम: जीतें';
+
+  @override
+  String get drillPawnDraw => 'प्यादा एंडगेम: ड्रॉ बचाएँ';
+
+  @override
+  String get drillMoveToStart => 'शुरू करने के लिए एक चाल खेलें।';
+
+  @override
+  String get drillMaiaTimeBonus => 'Maia को 30 सेकंड अतिरिक्त मिलते हैं।';
 }

@@ -522,3 +522,20 @@ from Open Brilly Finder's Brilliant classification. This is app-specific project
 attribution, with no equivalent Lichess string. All ten catalogs retain the
 project names and translate the explanation; move-grade names are unchanged.
 These translations remain provisional pending native-speaker review.
+
+## Endgame drills (2.7 draft)
+
+The drill result headings use the pinned `checkmate` and `draw` strings in all
+ten locales. Drill names combine the existing chess-piece terminology; Lucena
+and Philidor use localized position names. Setup actions, first-move clock
+help and explicit saving are app-specific. New position means another start
+for the same drill, rather than another drill category. No color selector is
+added to drill setup.
+
+The first-move hint uses Lichess's pinned `stormMoveToStart` in all ten languages.
+The two pawn collection names adapt `puzzleThemePawnEndgame` to include a win or
+defend goal. The pinned reference records those contextual adaptations.
+
+The drill setup hint `drillMaiaTimeBonus` describes Mobile Maia’s automatic
+30-second Maia clock bonus. It is app-specific, has no equivalent in the pinned
+Lichess catalog, and is translated in all ten languages.

@@ -2250,5 +2250,153 @@
   "editorRotatePosition": "Rotate position 180°",
   "@editorRotatePosition": {
     "description": "Board Editor menu action. Rotate actual piece placement 180 degrees to correct an upside-down scan; keep piece colors, side to move and counters, clear castling/en passant. Different from Flip board, which only changes the view. No equivalent in the pinned Lichess catalog."
+  },
+  "endgameDrills": "Endgame drills",
+  "@endgameDrills": {
+    "description": "Endgame drills: Endgame drills. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drill": "Drill",
+  "@drill": {
+    "description": "Endgame drills: Drill. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillNoPawns": "No pawns",
+  "@drillNoPawns": {
+    "description": "Endgame drills: No pawns. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillQueen": "Queen vs. king",
+  "@drillQueen": {
+    "description": "Endgame drills: Queen vs. king. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillTwoQueens": "Two queens vs. king",
+  "@drillTwoQueens": {
+    "description": "Endgame drills: Two queens vs. king. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillQueenRook": "Queen and rook vs. king",
+  "@drillQueenRook": {
+    "description": "Endgame drills: Queen and rook vs. king. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillTwoRooks": "Two rooks vs. king",
+  "@drillTwoRooks": {
+    "description": "Endgame drills: Two rooks vs. king. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillRook": "Rook vs. king",
+  "@drillRook": {
+    "description": "Endgame drills: Rook vs. king. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillBishops": "Two bishops vs. king",
+  "@drillBishops": {
+    "description": "Endgame drills: Two bishops vs. king. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillBishopKnight": "Bishop and knight vs. king",
+  "@drillBishopKnight": {
+    "description": "Endgame drills: Bishop and knight vs. king. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillTwoPawns": "Two connected pawns vs. king",
+  "@drillTwoPawns": {
+    "description": "Endgame drills: Two connected pawns vs. king. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillRookPawn": "Rook and pawn vs. king",
+  "@drillRookPawn": {
+    "description": "Endgame drills: Rook and pawn vs. king. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillRookThreePawns": "Rook and three connected pawns vs. rook",
+  "@drillRookThreePawns": {
+    "description": "Endgame drills: Rook and three connected pawns vs. rook. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillLucena": "Lucena",
+  "@drillLucena": {
+    "description": "Endgame drills: Lucena. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillPhilidor": "Philidor",
+  "@drillPhilidor": {
+    "description": "Endgame drills: Philidor. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillCheckmateGoal": "Checkmate Maia",
+  "@drillCheckmateGoal": {
+    "description": "Endgame drills: Checkmate Maia. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillWinGoal": "Win the game",
+  "@drillWinGoal": {
+    "description": "Endgame drills: Win the game. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillDrawGoal": "Hold the draw",
+  "@drillDrawGoal": {
+    "description": "Endgame drills: Hold the draw. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillWithPawns": "With pawns",
+  "@drillWithPawns": {
+    "description": "Endgame drills: With pawns. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillClockHelp": "Clocks start on your first move.",
+  "@drillClockHelp": {
+    "description": "Both drill clocks stay frozen until the first legal player move. Thereafter the side to move spends time; both sides receive the selected increment."
+  },
+  "drillStart": "Start drill",
+  "@drillStart": {
+    "description": "Endgame drills: Start drill. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillResume": "Resume drill",
+  "@drillResume": {
+    "description": "Endgame drills: Resume drill. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillNewPosition": "New position",
+  "@drillNewPosition": {
+    "description": "Endgame drills: New position. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillPaused": "Paused",
+  "@drillPaused": {
+    "description": "Endgame drills: Paused. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillCheckmate": "Checkmate",
+  "@drillCheckmate": {
+    "description": "Endgame drills: Checkmate. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillCheckmated": "Checkmated",
+  "@drillCheckmated": {
+    "description": "Endgame drills: Checkmated. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillDrawHeld": "Draw held",
+  "@drillDrawHeld": {
+    "description": "Endgame drills: Draw held. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillDraw": "Draw",
+  "@drillDraw": {
+    "description": "Endgame drills: Draw. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillPositionUnavailable": "Position unavailable. Your current drill has been kept.",
+  "@drillPositionUnavailable": {
+    "description": "Endgame drills: Position unavailable. Your current drill has been kept.. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillSaveGame": "Save game",
+  "@drillSaveGame": {
+    "description": "Endgame drills: Save game. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillSaved": "Saved to Recent games",
+  "@drillSaved": {
+    "description": "Endgame drills: Saved to Recent games. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillStorageError": "Could not save the drill. Retry before continuing.",
+  "@drillStorageError": {
+    "description": "Endgame drills: Could not save the drill. Retry before continuing.. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillTimeInvalid": "Use 1–3600 seconds and an increment of 0–30 seconds.",
+  "@drillTimeInvalid": {
+    "description": "Endgame drills: Use 1–3600 seconds and an increment of 0–30 seconds.. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillPawnWin": "Pawn endgames: Win",
+  "drillPawnDraw": "Pawn endgames: Hold a draw",
+  "drillMoveToStart": "Move to start",
+  "@drillPawnWin": {
+    "description": "Pawn-only endgame collection: convert a certified winning start. Both kings and one or more pawns; no other pieces."
+  },
+  "@drillPawnDraw": {
+    "description": "Pawn-only endgame collection: defend a certified drawn start. A draw or win succeeds; timing out does not."
+  },
+  "@drillMoveToStart": {
+    "description": "Shown with a frozen clock until the first legal move of a fresh drill. Retry and New position reset this state; pause/resume and takeback do not reset an already activated clock."
+  },
+  "drillMaiaTimeBonus": "Maia gets 30 extra seconds.",
+  "@drillMaiaTimeBonus": {
+    "description": "Endgame drills setup: Maia starts with 30 seconds more than the selected player time, in timed drills only. Same increment for both. App-specific rule with no Lichess equivalent."
   }
 }
