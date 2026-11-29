@@ -1600,6 +1600,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get analysisSaveFailed => '분석을 저장하지 못했습니다. 대국은 변경되지 않았습니다.';
 
   @override
+  String get scanBoard => '체스판 스캔';
+
+  @override
   String get scanCamera => '카메라';
 
   @override

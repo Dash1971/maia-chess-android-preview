@@ -1722,6 +1722,9 @@ class AppLocalizationsHi extends AppLocalizations {
       'विश्लेषण सहेजा नहीं जा सका। बाज़ी में कोई बदलाव नहीं हुआ।';
 
   @override
+  String get scanBoard => 'बिसात स्कैन करें';
+
+  @override
   String get scanCamera => 'कैमरा';
 
   @override

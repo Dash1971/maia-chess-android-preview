@@ -474,6 +474,7 @@
   "pgnFirstGameOnly": "最初の対局のみを開きました。すべての対局をインポートするには、最近の対局 → PGN をインポートを選んでください。",
   "includeAnalysisAnnotations": "解析を含める",
   "analysisSaveFailed": "解析を保存できませんでした。対局は変更されていません。",
+  "scanBoard": "盤面をスキャン",
   "scanCamera": "カメラ",
   "scanTakePhoto": "写真を撮る",
   "scanChoosePhoto": "写真を選ぶ",

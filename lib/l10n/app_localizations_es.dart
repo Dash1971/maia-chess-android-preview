@@ -1730,6 +1730,9 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo guardar el análisis. La partida no ha cambiado.';
 
   @override
+  String get scanBoard => 'Escanear tablero';
+
+  @override
   String get scanCamera => 'Cámara';
 
   @override

@@ -1707,6 +1707,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not save analysis. The game is unchanged.';
 
   @override
+  String get scanBoard => 'Scan board';
+
+  @override
   String get scanCamera => 'Camera';
 
   @override

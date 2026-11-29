@@ -72,7 +72,7 @@ covers features already released in Stable.
 
 **Offline board scanning: 2.7 draft**
 
-The [2.7 draft](docs/BOARD_SCANNER_27.md) adds Open Board Scanner through the camera button in Board Editor, matching Lichess’s photo flow. This has not been published. Its board-finder and piece-reader models total **3.5 MB**
+The [2.7 draft](docs/BOARD_SCANNER_27.md) adds Open Board Scanner through **Home → ⋮ → Scan board** and the camera button in Board Editor, matching Lichess’s photo flow. This has not been published. Its board-finder and piece-reader models total **3.5 MB**
 and run entirely offline, reading screenshots and photos of printed chess diagrams.
 In our desktop test, it read all 64 squares correctly in **87 of 88 photos**.
 See the [results and visual comparison](https://github.com/Dash1971/open-board-scanner/blob/main/REPORT.md).

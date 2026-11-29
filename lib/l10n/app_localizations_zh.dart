@@ -1574,6 +1574,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get analysisSaveFailed => '无法保存分析。对局未更改。';
 
   @override
+  String get scanBoard => '扫描棋盘';
+
+  @override
   String get scanCamera => '相机';
 
   @override

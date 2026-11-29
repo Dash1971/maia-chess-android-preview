@@ -1594,6 +1594,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get analysisSaveFailed => '解析を保存できませんでした。対局は変更されていません。';
 
   @override
+  String get scanBoard => '盤面をスキャン';
+
+  @override
   String get scanCamera => 'カメラ';
 
   @override

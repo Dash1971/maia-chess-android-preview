@@ -5,10 +5,17 @@ In Board Editor, tap the outlined camera beside Share, then **Take a photo** or
 the existing editor. Correct pieces there, set position details through the
 existing controls, then use Analysis Board or Continue from here.
 
+From Home, open the bottom-right three-dot menu and choose **Scan board**.
+It opens the same photo choices and editor flow. Canceling the source chooser
+or external picker returns Home without replacing an active game. Recognition
+failure leaves the editor open for correction or retry. The footer keeps Settings
+on the left and the menu on the right on phones and tablets. This PR adds only
+Scan board; the planned Endgame drills feature will add its entry to that menu.
+
 This follows Lichess Mobile's [Board Editor camera placement](https://github.com/lichess-org/mobile/blob/378270dcf71b654cffe8a891a41acd0334507416/lib/src/view/board_editor/board_editor_screen.dart)
 and [photo-source flow](https://github.com/lichess-org/mobile/blob/378270dcf71b654cffe8a891a41acd0334507416/lib/src/view/board_editor/board_from_image.dart).
-There is no Home shortcut, Analysis Board camera, separate review screen or
-confirmation checkbox. Android supplies the camera and document picker.
+The Home menu is an additional entry into the Lichess-style editor flow.
+Android supplies the camera and document picker.
 
 The input supplies piece placement only. A successful reading resets the draft
 to White to move, no castling rights or en-passant square, and counters 0/1.

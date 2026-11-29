@@ -1734,6 +1734,9 @@ class AppLocalizationsDe extends AppLocalizations {
       'Die Analyse konnte nicht gespeichert werden. Die Partie ist unverändert.';
 
   @override
+  String get scanBoard => 'Brett scannen';
+
+  @override
   String get scanCamera => 'Kamera';
 
   @override

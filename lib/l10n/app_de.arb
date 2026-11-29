@@ -474,6 +474,7 @@
   "pgnFirstGameOnly": "Nur die erste Partie wurde geöffnet. Um alle Partien zu importieren, wähle Neueste Partien → PGN importieren.",
   "includeAnalysisAnnotations": "Analyse einschließen",
   "analysisSaveFailed": "Die Analyse konnte nicht gespeichert werden. Die Partie ist unverändert.",
+  "scanBoard": "Brett scannen",
   "scanCamera": "Kamera",
   "scanTakePhoto": "Foto aufnehmen",
   "scanChoosePhoto": "Foto auswählen",

@@ -474,6 +474,7 @@
   "pgnFirstGameOnly": "Seule la première partie a été ouverte. Pour importer toutes les parties, utilisez Parties récentes → Importer le PGN.",
   "includeAnalysisAnnotations": "Inclure l’analyse",
   "analysisSaveFailed": "Impossible d’enregistrer l’analyse. La partie est inchangée.",
+  "scanBoard": "Scanner l’échiquier",
   "scanCamera": "Appareil photo",
   "scanTakePhoto": "Prendre une photo",
   "scanChoosePhoto": "Choisir une photo",

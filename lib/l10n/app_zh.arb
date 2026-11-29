@@ -474,6 +474,7 @@
   "pgnFirstGameOnly": "仅打开了第一盘对局。要导入所有对局，请前往最近对局 → 导入 PGN。",
   "includeAnalysisAnnotations": "包含分析",
   "analysisSaveFailed": "无法保存分析。对局未更改。",
+  "scanBoard": "扫描棋盘",
   "scanCamera": "相机",
   "scanTakePhoto": "拍照",
   "scanChoosePhoto": "选择照片",

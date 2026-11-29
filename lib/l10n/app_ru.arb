@@ -474,6 +474,7 @@
   "pgnFirstGameOnly": "Открыта только первая партия. Чтобы импортировать все партии, выберите Недавние игры → Импорт PGN.",
   "includeAnalysisAnnotations": "Включить анализ",
   "analysisSaveFailed": "Не удалось сохранить анализ. Партия не изменена.",
+  "scanBoard": "Сканировать доску",
   "scanCamera": "Камера",
   "scanTakePhoto": "Сделать фото",
   "scanChoosePhoto": "Выбрать фото",

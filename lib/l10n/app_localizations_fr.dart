@@ -1730,6 +1730,9 @@ class AppLocalizationsFr extends AppLocalizations {
       'Impossible d’enregistrer l’analyse. La partie est inchangée.';
 
   @override
+  String get scanBoard => 'Scanner l’échiquier';
+
+  @override
   String get scanCamera => 'Appareil photo';
 
   @override

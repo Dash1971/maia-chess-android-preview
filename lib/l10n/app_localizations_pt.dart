@@ -1737,6 +1737,9 @@ class AppLocalizationsPt extends AppLocalizations {
       'Não foi possível salvar a análise. A partida não foi alterada.';
 
   @override
+  String get scanBoard => 'Digitalizar tabuleiro';
+
+  @override
   String get scanCamera => 'Câmera';
 
   @override

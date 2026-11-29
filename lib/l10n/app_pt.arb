@@ -474,6 +474,7 @@
   "pgnFirstGameOnly": "Apenas a primeira partida foi aberta. Para importar todas as partidas, use Partidas recentes → Importar PGN.",
   "includeAnalysisAnnotations": "Incluir análise",
   "analysisSaveFailed": "Não foi possível salvar a análise. A partida não foi alterada.",
+  "scanBoard": "Digitalizar tabuleiro",
   "scanCamera": "Câmera",
   "scanTakePhoto": "Tirar uma foto",
   "scanChoosePhoto": "Escolher uma foto",

@@ -2962,6 +2962,12 @@ abstract class AppLocalizations {
   /// **'Could not save analysis. The game is unchanged.'**
   String get analysisSaveFailed;
 
+  /// Home overflow-menu action that opens Board Editor photo recognition.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan board'**
+  String get scanBoard;
+
   /// Board Editor camera/photo recognition. Match Lichess camera flow; no direct equivalent in the pinned translated catalog. Screenshots and printed diagrams only; photos never uploaded.
   ///
   /// In en, this message translates to:

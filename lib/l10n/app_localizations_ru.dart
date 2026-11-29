@@ -1758,6 +1758,9 @@ class AppLocalizationsRu extends AppLocalizations {
       'Не удалось сохранить анализ. Партия не изменена.';
 
   @override
+  String get scanBoard => 'Сканировать доску';
+
+  @override
   String get scanCamera => 'Камера';
 
   @override

@@ -106,11 +106,13 @@ class BoardEditorPage extends StatefulWidget {
     required this.initialFen,
     this.onContinue,
     this.scanner = const BoardScanner(),
+    this.scanOnOpen = false,
     super.key,
   });
   final String initialFen;
   final Future<void> Function(String fen)? onContinue;
   final BoardScanner scanner;
+  final bool scanOnOpen;
   @override
   State<BoardEditorPage> createState() => _BoardEditorPageState();
 }
@@ -124,6 +126,16 @@ class _BoardEditorPageState extends State<BoardEditorPage> {
   bool _scanning = false;
   Offset? _pointerDown;
   final _boardKey = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.scanOnOpen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_scanBoard(closeOnCancel: true));
+      });
+    }
+  }
 
   void _change(VoidCallback change) => setState(() {
     change();
@@ -210,7 +222,7 @@ class _BoardEditorPageState extends State<BoardEditorPage> {
     }
   }
 
-  Future<void> _scanBoard() async {
+  Future<void> _scanBoard({bool closeOnCancel = false}) async {
     if (_scanning) return;
     final camera = await showModalBottomSheet<bool>(
       context: context,
@@ -230,14 +242,22 @@ class _BoardEditorPageState extends State<BoardEditorPage> {
         ),
       ),
     );
-    if (!mounted || camera == null) return;
+    if (!mounted) return;
+    if (camera == null) {
+      if (closeOnCancel) Navigator.pop(context);
+      return;
+    }
     setState(() => _scanning = true);
     BoardScanImage? image;
     DialogRoute<void>? progress;
     NavigatorState? navigator;
     try {
       image = await widget.scanner.pick(camera: camera);
-      if (!mounted || image == null) return;
+      if (!mounted) return;
+      if (image == null) {
+        if (closeOnCancel) Navigator.pop(context);
+        return;
+      }
       navigator = Navigator.of(context);
       final selected = image;
       progress = DialogRoute<void>(

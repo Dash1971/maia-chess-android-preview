@@ -8,6 +8,11 @@ behavior or analysis algorithms. Maia-specific text still needs its own translat
 
 ## Source and scope
 
+The Home menu's `scanBoard` label is app-specific: the pinned baseline has no
+board-scanning action. It is translated in all ten catalogs. The menu button
+uses Flutter's localized Material menu tooltip rather than introducing another
+English-only navigation label.
+
 The reviewed source is [Lichess Mobile commit
 99dd3e0e4859afc7de37290b3f1905045af92004](https://github.com/lichess-org/mobile/tree/99dd3e0e4859afc7de37290b3f1905045af92004/lib/l10n).
 Use its `app_en`, `app_ja`, `app_zh`, `app_ko`, `app_es`, `app_de`, `app_fr`,

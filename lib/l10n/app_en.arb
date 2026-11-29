@@ -2211,6 +2211,10 @@
   "@analysisSaveFailed": {
     "description": "Completed computer analysis could not be saved into the PGN; the existing saved game is preserved."
   },
+  "scanBoard": "Scan board",
+  "@scanBoard": {
+    "description": "Home overflow-menu action that opens Board Editor photo recognition."
+  },
   "scanCamera": "Camera",
   "@scanCamera": {
     "description": "Board Editor camera/photo recognition. Match Lichess camera flow; no direct equivalent in the pinned translated catalog. Screenshots and printed diagrams only; photos never uploaded."
