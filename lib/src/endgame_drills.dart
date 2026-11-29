@@ -54,13 +54,27 @@ class EndgameDrillStore {
   EndgameDrillStore({SessionRepository? repository}) : _override = repository;
   final SessionRepository? _override;
   Future<SessionRepository>? _backing;
-  Future<SessionRepository> get _repository => _backing ??= (() async =>
-      _override ??
-      SessionRepository(
-        Directory(
-          '${(await ActiveSessionStore.repository).directory.parent.path}/endgame-drills',
-        ),
-      ))();
+  Future<SessionRepository> _openRepository() async {
+    if (_override != null) return _override;
+    // Resolve our own directory so a failed ordinary-session initializer cannot
+    // poison every subsequent drill retry through its cached Future.
+    final path = await maiaEngineChannel.invokeMethod<String>('dataDirectory');
+    if (path == null) {
+      throw const FileSystemException('Drill storage unavailable');
+    }
+    return SessionRepository(Directory('$path/endgame-drills'));
+  }
+
+  Future<SessionRepository> get _repository async {
+    final pending = _backing ??= _openRepository();
+    try {
+      return await pending;
+    } catch (_) {
+      if (identical(_backing, pending)) _backing = null;
+      rethrow;
+    }
+  }
+
   Future<Map<String, dynamic>?> load() async {
     if (_override != null || ActiveSessionStore._usingRepository) {
       return (await _repository).load();
@@ -131,6 +145,7 @@ class EndgameDrillController extends ChangeNotifier {
   bool _preparing = false;
   bool get preparationCancelled => _preparing && _preparation == null;
   DrillProblem? problem;
+  bool unsupportedCheckpoint = false;
   DrillConfig? config;
   EndgameStart? start;
   chess.Chess _game = chess.Chess();
@@ -215,9 +230,23 @@ class EndgameDrillController extends ChangeNotifier {
   Future<void> restore() async {
     try {
       final saved = await store.load();
-      if (_disposed || saved == null) return;
+      if (_disposed) return;
+      if (saved == null) {
+        if (!hasAttempt) {
+          problem = null;
+          unsupportedCheckpoint = false;
+          _changed();
+        }
+        return;
+      }
+      if (saved.containsKey('version') && saved['version'] != 1) {
+        throw UnsupportedSessionFormatException(
+          'endgame-drill',
+          saved['version'],
+        );
+      }
       if (saved['version'] != 1 || saved['type'] != 'endgame-drill') {
-        throw const FormatException('Unsupported drill checkpoint');
+        throw const FormatException('Invalid drill checkpoint');
       }
       final restored = DrillConfig.fromJson(
         Map<String, dynamic>.from(saved['config'] as Map),
@@ -326,6 +355,7 @@ class EndgameDrillController extends ChangeNotifier {
       timedOut = saved['timedOut'] == true && naturalGameResult(_game) == null;
       paused = true;
       problem = null;
+      unsupportedCheckpoint = false;
       for (final root
           in (saved['recent'] as List? ?? const []).whereType<String>().take(
             16,
@@ -383,7 +413,8 @@ class EndgameDrillController extends ChangeNotifier {
     _preparation = preparation;
     _changed();
     await pause();
-    if (problem == DrillProblem.storage ||
+    if ((problem == DrillProblem.storage &&
+            (hasAttempt || unsupportedCheckpoint)) ||
         _preparation != preparation ||
         _disposed) {
       busy = false;
@@ -468,6 +499,7 @@ class EndgameDrillController extends ChangeNotifier {
     paused = true;
     _invalidate();
     problem = kind;
+    unsupportedCheckpoint = error is UnsupportedSessionFormatException;
     _changed();
     await AppDiagnostics.record('endgame-${kind.name}', error, stack);
   }
@@ -478,12 +510,27 @@ class EndgameDrillController extends ChangeNotifier {
       await store.save(_snapshot());
       if (problem == DrillProblem.storage) {
         problem = null;
+        unsupportedCheckpoint = false;
         _changed();
       }
       return true;
     } catch (error, stack) {
       await _failure(DrillProblem.storage, error, stack);
       return false;
+    }
+  }
+
+  Future<bool> retryStorage() async {
+    if (busy || _disposed || problem != DrillProblem.storage) return false;
+    busy = true;
+    _changed();
+    try {
+      if (hasAttempt) return await checkpoint();
+      await restore();
+      return problem == null;
+    } finally {
+      busy = false;
+      _changed();
     }
   }
 

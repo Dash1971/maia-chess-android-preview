@@ -17,9 +17,14 @@ class MemoryDrillStore extends EndgameDrillStore {
   Map<String, dynamic>? data;
   final archives = <String, Map<String, Object?>>{};
   bool fail = false;
+  bool failLoad = false;
   int writes = 0;
   @override
-  Future<Map<String, dynamic>?> load() async => data;
+  Future<Map<String, dynamic>?> load() async {
+    if (failLoad) throw const FileSystemException('unreadable');
+    return data;
+  }
+
   @override
   Future<void> save(Map<String, Object?> value) async {
     if (fail) throw const FileSystemException('full');
@@ -469,6 +474,83 @@ void main() {
       await c.resume();
       expect(c.problem, isNull);
       expect(c.paused, false);
+    },
+  );
+  test(
+    'failed first save can retry Start without recreating the controller',
+    () async {
+      store.fail = true;
+      expect(await c.newPosition(config), false);
+      expect(c.hasAttempt, false);
+      expect(c.problem, DrillProblem.storage);
+      store.fail = false;
+      expect(await c.newPosition(config), true);
+      expect(c.problem, isNull);
+      expect(store.data!['attemptId'], c.attemptId);
+      expect(store.archives, isEmpty);
+    },
+  );
+  test(
+    'explicit Start replaces an invalid drill only after a successful save',
+    () async {
+      final invalid = {
+        'version': 1,
+        'type': 'endgame-drill',
+        'config': 'corrupt',
+      };
+      store.data = Map.of(invalid);
+      await c.restore();
+      expect(c.hasAttempt, false);
+      expect(c.problem, DrillProblem.storage);
+      store.fail = true;
+      expect(await c.newPosition(config), false);
+      expect(store.data, invalid);
+      store.fail = false;
+      expect(await c.newPosition(config), true);
+      expect(c.problem, isNull);
+      expect(store.archives, isEmpty);
+    },
+  );
+  test(
+    'an unsupported checkpoint stays untouched after Retry or Start',
+    () async {
+      final future = {'version': 99, 'type': 'endgame-drill'};
+      store.data = Map.of(future);
+      await c.restore();
+      expect(c.unsupportedCheckpoint, true);
+      expect(await c.retryStorage(), false);
+      expect(await c.newPosition(config), false);
+      expect(store.data, future);
+      expect(store.writes, 0);
+    },
+  );
+  test(
+    'storage Retry preserves the in-memory attempt when checkpointing fails',
+    () async {
+      await c.newPosition(config);
+      final id = c.attemptId;
+      store.fail = true;
+      await c.pause();
+      expect(await c.retryStorage(), false);
+      expect(c.attemptId, id);
+      expect(c.paused, true);
+      expect(c.problem, DrillProblem.storage);
+      store.fail = false;
+      expect(await c.retryStorage(), true);
+      expect(c.attemptId, id);
+      expect(c.paused, true);
+      expect(c.problem, isNull);
+    },
+  );
+  test(
+    'a missing checkpoint version is corrupt rather than a newer format',
+    () async {
+      store.data = {'type': 'endgame-drill'};
+      await c.restore();
+      expect(c.problem, DrillProblem.storage);
+      expect(c.unsupportedCheckpoint, false);
+      expect(await c.newPosition(config), true);
+      expect(c.problem, isNull);
     },
   );
   test('takeback does not refund time or increments', () async {

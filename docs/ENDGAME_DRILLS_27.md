@@ -67,6 +67,15 @@ Back pauses and returns to drill setup. Resume restores the same attempt.
 Backgrounding also pauses it. Analysis opens the existing Analysis Board and
 leaves the drill paused when you return.
 
+During New position or Retry preparation, the three-dot menu is disabled;
+Back and Cancel still cancel preparation. A storage error offers **Retry**:
+it rereads a saved attempt when none is loaded, or retries saving the current
+paused attempt. Failed directory initialization is retried rather than cached
+permanently. With no loaded attempt, Back can leave setup without changing its
+checkpoint. Start can retry a failed first save or explicitly replace a corrupt
+drill after a successful save. Unsupported newer formats are preserved and show
+the existing update-required message; they are never overwritten by Start.
+
 ## Saving
 
 Drills **never save automatically to Recent games**. To keep an attempt, choose
@@ -127,6 +136,16 @@ controller and UI are parts of `main.dart`. The existing board renderer, move
 sampling, premove sequence, feedback, PGN exporter and analysis screen are reused.
 The ordinary game clock, eboard support and release tooling are unchanged.
 This is Preview-only work until a later Stable promotion.
+
+November 29 review fixes: 126 focused host checks pass across the controller,
+widget, real-file storage and position suites. Coverage includes app/system Back
+after a bad restore or first-save failure, storage initialization/read/write
+retry, restoring unfinished and completed attempts, preserving newer formats
+and ordinary games, menu taps during New position/Retry warm-up, and deliberate
+Back cancellation. Static analysis and the 520-message, ten-language contracts
+are clean. Existing Retry/update-required translations are reused; no catalog
+changes are needed. No Android builds, Actions or LFS downloads; #286 remains
+draft. These checks do not replace installed Android qualification.
 
 Certificates are in `test/fixtures/endgames.json`. The 21 banks contain 3,668 certified bases. A tablebase legal-move response
 certifies the resulting position from its new side to move. Our worker replays

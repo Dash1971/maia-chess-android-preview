@@ -10,7 +10,7 @@ import 'package:maia_chess/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'endgame_drill_controller_test.dart'
-    show MemoryDrillStore, FixedPositions, policy;
+    show MemoryDrillStore, FixedPositions, policy, checkpoint, queenRoot;
 
 void main() {
   late MemoryDrillStore store;
@@ -31,6 +31,7 @@ void main() {
     Size size = const Size(390, 844),
     double scale = 1,
     Locale locale = const Locale('en'),
+    bool asRoute = false,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -46,10 +47,28 @@ void main() {
               .copyWith(textScaler: TextScaler.linear(scale)),
           child: child!,
         ),
-        home: EndgameDrillsPage(controller: controller),
+        home: asRoute
+            ? Builder(
+                builder: (context) => Scaffold(
+                  body: TextButton(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) =>
+                            EndgameDrillsPage(controller: controller),
+                      ),
+                    ),
+                    child: const Text('Open drills'),
+                  ),
+                ),
+              )
+            : EndgameDrillsPage(controller: controller),
       ),
     );
     await tester.pumpAndSettle();
+    if (asRoute) {
+      await tester.tap(find.text('Open drills'));
+      await tester.pumpAndSettle();
+    }
   }
 
   Future<void> start(WidgetTester tester) async {
@@ -58,6 +77,12 @@ void main() {
     await tester.tap(button);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
+    // Error handling awaits the shared diagnostics queue. Finish it before a
+    // test leaves the route instead of abandoning callbacks in its fake clock.
+    for (var i = 0; controller.busy && i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 10));
+    }
+    expect(controller.busy, false);
   }
 
   Future<void> unmount(WidgetTester tester) async {
@@ -250,6 +275,176 @@ void main() {
       expect(controller.start!.fen, root);
       expect(controller.playerWhite, color);
       expect(find.byType(cg.Chessboard), findsOneWidget);
+      await unmount(tester);
+    },
+  );
+  testWidgets(
+    'storage errors allow Back and recovery without losing checkpoints',
+    (tester) async {
+      // Keep diagnostic failures in one fake-clock scope: their shared write queue
+      // otherwise retains the completed Future's clock from an earlier test.
+      void fresh() {
+        controller.dispose();
+        SharedPreferences.setMockInitialValues({});
+        store = MemoryDrillStore();
+        controller = EndgameDrillController(
+          responseDelay: (_) async {},
+          store: store,
+          positions: FixedPositions(),
+          evaluator: (_, _) async => policy(),
+        );
+      }
+
+      for (final systemBack in [false, true]) {
+        for (final failedSave in [false, true]) {
+          fresh();
+          if (!failedSave) store.data = {'version': 99};
+          await mount(tester, asRoute: true);
+          if (failedSave) {
+            store.fail = true;
+            await start(tester);
+          }
+          expect(controller.problem, DrillProblem.storage);
+          expect(controller.hasAttempt, false);
+          final saved = store.data == null ? null : Map.of(store.data!);
+          if (systemBack) {
+            await tester.binding.handlePopRoute();
+          } else {
+            await tester.tap(find.byType(BackButton));
+          }
+          await tester.pumpAndSettle();
+          expect(
+            find.byType(EndgameDrillsPage),
+            findsNothing,
+            reason: 'system=$systemBack, firstSave=$failedSave',
+          );
+          expect(find.text('Open drills'), findsOneWidget);
+          expect(store.data, saved);
+          await unmount(tester);
+        }
+      }
+      fresh();
+      store.data = checkpoint(
+        const DrillConfig(kind: EndgameKind.queen),
+        queenRoot,
+      );
+      store.failLoad = true;
+      await mount(tester);
+      expect(controller.hasAttempt, false);
+      expect(controller.problem, DrillProblem.storage);
+      store.failLoad = false;
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('drill-storage-retry')),
+      );
+      await tester.tap(find.byKey(const ValueKey('drill-storage-retry')));
+      await tester.pumpAndSettle();
+      expect(controller.problem, isNull);
+      expect(controller.attemptId, 'drill-1-1');
+      expect(find.text('Resume drill'), findsOneWidget);
+      expect(store.writes, 0);
+      await unmount(tester);
+
+      fresh();
+      store.data = checkpoint(
+        const DrillConfig(kind: EndgameKind.queen),
+        '7k/5K2/6Q1/8/8/8/8/8 w - - 0 1',
+        moves: ['g6g7'],
+      );
+      store.failLoad = true;
+      await mount(tester);
+      store.failLoad = false;
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('drill-storage-retry')),
+      );
+      await tester.tap(find.byKey(const ValueKey('drill-storage-retry')));
+      await tester.pumpAndSettle();
+      expect(controller.finished, true);
+      expect(controller.result, '1-0');
+      expect(find.byType(cg.Chessboard), findsOneWidget);
+      expect(store.writes, 0);
+      await unmount(tester);
+
+      fresh();
+      await mount(tester);
+      store.fail = true;
+      await start(tester);
+      expect(controller.problem, DrillProblem.storage);
+      store.fail = false;
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('drill-storage-retry')),
+      );
+      await tester.tap(find.byKey(const ValueKey('drill-storage-retry')));
+      await tester.pumpAndSettle();
+      expect(controller.problem, isNull);
+      await start(tester);
+      expect(find.byType(cg.Chessboard), findsOneWidget);
+      await unmount(tester);
+    },
+  );
+  for (final retry in [false, true]) {
+    testWidgets('menu cannot cancel pending preparation (retry=$retry)', (
+      tester,
+    ) async {
+      final pending = Completer<Float32List?>();
+      var calls = 0;
+      controller.dispose();
+      controller = EndgameDrillController(
+        responseDelay: (_) async {},
+        store: store,
+        positions: FixedPositions(),
+        evaluator: (_, _) =>
+            ++calls == 1 ? Future.value(policy()) : pending.future,
+      );
+      await mount(tester);
+      await start(tester);
+      final originalId = controller.attemptId;
+      final originalFen = controller.start!.fen;
+      final action = find.text(retry ? 'Retry' : 'New position');
+      await tester.ensureVisible(action);
+      await tester.tap(action);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(controller.busy, true);
+      await tester.tap(find.byKey(const ValueKey('drill-menu')));
+      await tester.pump();
+      pending.complete(policy());
+      await tester.pumpAndSettle();
+      expect(find.text('Save game'), findsNothing);
+      expect(controller.attemptId, isNot(originalId));
+      expect(controller.paused, false);
+      expect(controller.waitingForFirstMove, true);
+      if (retry) expect(controller.start!.fen, originalFen);
+      await unmount(tester);
+    });
+  }
+  testWidgets(
+    'Back still cancels New position preparation and keeps the old attempt',
+    (tester) async {
+      final pending = Completer<Float32List?>();
+      var calls = 0;
+      controller.dispose();
+      controller = EndgameDrillController(
+        responseDelay: (_) async {},
+        store: store,
+        positions: FixedPositions(),
+        evaluator: (_, _) =>
+            ++calls == 1 ? Future.value(policy()) : pending.future,
+      );
+      await mount(tester);
+      await start(tester);
+      final id = controller.attemptId;
+      await tester.ensureVisible(find.text('New position'));
+      await tester.tap(find.text('New position'));
+      await tester.pump();
+      expect(controller.busy, true);
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      pending.complete(policy());
+      await tester.pumpAndSettle();
+      expect(controller.busy, false);
+      expect(controller.attemptId, id);
+      expect(store.data!['attemptId'], id);
+      expect(find.text('Resume drill'), findsOneWidget);
       await unmount(tester);
     },
   );

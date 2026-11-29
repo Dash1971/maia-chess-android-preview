@@ -328,7 +328,9 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
     if (c.busy) c.cancelPreparation();
     await c.pause();
     if (mounted) {
-      if (wasSetup && !c.busy && c.problem != DrillProblem.storage) {
+      if (wasSetup &&
+          (!c.busy || c.preparationCancelled) &&
+          (!c.hasAttempt || c.problem != DrillProblem.storage)) {
         Navigator.of(context).pop();
       } else {
         setState(() => _setup = true);
@@ -453,19 +455,42 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
     }
   }
 
+  Future<void> _retryStorage() async {
+    if (!await c.retryStorage() || !mounted) return;
+    if (_setup && c.hasAttempt && c.finished) {
+      setState(() {
+        _shownResult = c.attemptId;
+        _setup = false;
+      });
+    }
+  }
+
   Widget _problem() {
     final s = l10n(context);
     final text = switch (c.problem!) {
       DrillProblem.engine => s.maiaErrorPleaseRetry,
-      DrillProblem.storage => s.drillStorageError,
+      DrillProblem.storage =>
+        c.unsupportedCheckpoint
+            ? s.savedGameVersionUnsupported
+            : s.drillStorageError,
       DrillProblem.position => s.drillPositionUnavailable,
     };
     return Padding(
       padding: const EdgeInsets.all(12),
-      child: Text(
-        text,
-        semanticsLabel: text,
-        style: TextStyle(color: Theme.of(context).colorScheme.error),
+      child: Column(
+        children: [
+          Text(
+            text,
+            semanticsLabel: text,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+          if (c.problem == DrillProblem.storage)
+            TextButton(
+              key: const ValueKey('drill-storage-retry'),
+              onPressed: c.busy ? null : _retryStorage,
+              child: Text(s.retry),
+            ),
+        ],
       ),
     );
   }
@@ -810,7 +835,7 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
         onPressed: () async {
           if (_setup &&
               (!c.busy || c.preparationCancelled) &&
-              c.problem != DrillProblem.storage) {
+              (!c.hasAttempt || c.problem != DrillProblem.storage)) {
             Navigator.pop(context);
           } else {
             await _back();
@@ -822,6 +847,7 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
         if (!_setup)
           PopupMenuButton<String>(
             key: const ValueKey('drill-menu'),
+            enabled: !c.busy,
             onOpened: () => unawaited(c.pause()),
             onSelected: _action,
             itemBuilder: (_) => [
@@ -854,7 +880,7 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
       canPop:
           _setup &&
           (!c.busy || c.preparationCancelled) &&
-          c.problem != DrillProblem.storage,
+          (!c.hasAttempt || c.problem != DrillProblem.storage),
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) unawaited(_back());
       },

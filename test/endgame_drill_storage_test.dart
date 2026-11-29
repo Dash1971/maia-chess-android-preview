@@ -1,10 +1,12 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'endgame_drill_controller_test.dart' show FixedPositions, policy;
+import 'endgame_drill_controller_test.dart'
+    show FixedPositions, policy, checkpoint, queenRoot;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -129,4 +131,62 @@ void main() {
       expect(saved.length, 1);
     },
   );
+  test('failed drill repository initialization retries without poisoning the store', () async {
+    final before = await File('${directory.path}/sessions/active.json')
+        .readAsString();
+    var calls = 0;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(maiaEngineChannel, (call) async {
+          if (call.method != 'dataDirectory') return null;
+          if (++calls == 1) {
+            throw PlatformException(code: 'temporarily_unavailable');
+          }
+          return directory.path;
+        });
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(maiaEngineChannel, null),
+    );
+    final store = EndgameDrillStore();
+    await expectLater(store.load(), throwsA(isA<PlatformException>()));
+    final saved = checkpoint(
+      const DrillConfig(kind: EndgameKind.queen),
+      queenRoot,
+    );
+    await store.save(saved);
+    expect(await store.load(), containsPair('attemptId', 'drill-1-1'));
+    expect(calls, 2);
+    expect(
+      await File('${directory.path}/endgame-drills/active.json').exists(),
+      true,
+    );
+    expect(
+      await File('${directory.path}/sessions/active.json').readAsString(),
+      before,
+    );
+  });
+  test('an actual corrupt drill payload can be replaced without touching ordinary games', () async {
+    final before = await File('${directory.path}/sessions/active.json')
+        .readAsString();
+    final drills = SessionRepository(Directory('${directory.path}/drills'));
+    await drills.save({
+      'schema': 1,
+      'version': 1,
+      'type': 'endgame-drill',
+      'config': 'corrupt',
+    });
+    await c.restore();
+    expect(c.hasAttempt, false);
+    expect(c.problem, DrillProblem.storage);
+    expect(
+      await c.newPosition(const DrillConfig(kind: EndgameKind.queen)),
+      true,
+    );
+    expect(c.problem, isNull);
+    expect(
+      await File('${directory.path}/sessions/active.json').readAsString(),
+      before,
+    );
+    expect(await ordinary.recent(), isEmpty);
+  });
 }
