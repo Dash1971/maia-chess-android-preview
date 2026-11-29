@@ -1,0 +1,238 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:maia_chess/l10n/app_localizations.dart';
+import 'package:maia_chess/main.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  const placement = '6r1/3k4/8/3KP3/8/8/7R/8';
+  final preview = Uint8List.fromList(
+    File('third_party/chessground/assets/piece_sets/cburnett/wK.webp')
+        .readAsBytesSync(),
+  );
+  final picks = <bool>[];
+  final discarded = <String>[];
+  bool cancelImage = false, failReading = false;
+  String? clipboard;
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    picks.clear();
+    discarded.clear();
+    cancelImage = false;
+    failReading = false;
+    clipboard = null;
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(maiaEngineChannel, (call) async {
+      if (call.method == 'pickBoardScanImage') {
+        picks.add(call.arguments['camera'] as bool);
+        return cancelImage ? null : {'token': 'home-image', 'preview': preview};
+      }
+      if (call.method == 'recognizeBoardScanImage') {
+        if (failReading) throw PlatformException(code: 'scan_no_board');
+        return {'placement': placement};
+      }
+      if (call.method == 'discardBoardScanImage') {
+        discarded.add(call.arguments['token'] as String);
+      }
+      return null;
+    });
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        clipboard = call.arguments['text'] as String;
+      }
+      return null;
+    });
+  });
+
+  tearDown(() {
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(maiaEngineChannel, null);
+    messenger.setMockMethodCallHandler(SystemChannels.platform, null);
+  });
+
+  Future<void> mount(
+    WidgetTester tester, {
+    Size size = const Size(390, 844),
+    double scale = 1,
+    Locale locale = const Locale('en'),
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: locale,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(scale)),
+          child: child!,
+        ),
+        home: const GamePage(),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> openScanner(WidgetTester tester) async {
+    await tester.tap(find.byKey(const ValueKey('home-tools-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Scan board'));
+    await tester.pumpAndSettle();
+  }
+
+  for (final size in [
+    const Size(360, 720),
+    const Size(844, 390),
+    const Size(1024, 768),
+  ]) {
+    testWidgets('Home tools stay bottom right at $size', (tester) async {
+      await mount(tester, size: size);
+      final tools = find.byKey(const ValueKey('home-tools-menu'));
+      final settings = find.byKey(const ValueKey('home-settings-button'));
+      expect(tools.hitTestable(), findsOneWidget);
+      expect(settings.hitTestable(), findsOneWidget);
+      expect(tester.getSize(tools).shortestSide, greaterThanOrEqualTo(48));
+      expect(tester.getCenter(tools).dx, greaterThan(size.width * .8));
+      expect(tester.getCenter(tools).dy, greaterThan(size.height - 70));
+      expect(find.text('Scan board'), findsNothing);
+      await tester.tap(tools);
+      await tester.pumpAndSettle();
+      expect(find.text('Scan board'), findsOneWidget);
+      expect(find.text('Endgame drills'), findsNothing);
+      expect(tester.takeException(), isNull);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(BoardEditorPage), findsNothing);
+    });
+  }
+
+  testWidgets('Cancel source selection preserves the active game', (
+    tester,
+  ) async {
+    await mount(tester);
+    await ActiveSessionStore.save({
+      'type': 'game',
+      'pgn': AnalysisSession.start().pgn,
+      'recentState': 'incomplete',
+    });
+    final before = await ActiveSessionStore.load();
+    await openScanner(tester);
+    expect(find.text('Take a photo'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(BoardEditorPage), findsNothing);
+    expect(await ActiveSessionStore.load(), before);
+    expect(picks, isEmpty);
+  });
+
+  testWidgets('Cancel external picker returns Home without replacing a game', (
+    tester,
+  ) async {
+    await mount(tester);
+    await ActiveSessionStore.save({
+      'type': 'game',
+      'pgn': AnalysisSession.start().pgn,
+    });
+    final before = await ActiveSessionStore.load();
+    cancelImage = true;
+    await openScanner(tester);
+    await tester.tap(find.text('Choose a photo'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BoardEditorPage), findsNothing);
+    expect(await ActiveSessionStore.load(), before);
+    expect(picks, [false]);
+    expect(discarded, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final camera in [true, false]) {
+    testWidgets('Home scan uses the existing editor (camera=$camera)', (
+      tester,
+    ) async {
+      await mount(tester);
+      await openScanner(tester);
+      await tester.tap(find.text(camera ? 'Take a photo' : 'Choose a photo'));
+      await tester.pumpAndSettle();
+      expect(picks, [camera]);
+      expect(discarded, ['home-image']);
+      expect(find.byType(BoardEditorPage), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('editor-share')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Copy FEN'));
+      await tester.pumpAndSettle();
+      expect(clipboard, '$placement w - - 0 1');
+      ScaffoldMessenger.of(tester.element(find.byType(BoardEditorPage)))
+          .removeCurrentSnackBar();
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<BoardEditorPage>(find.byType(BoardEditorPage)).onContinue,
+        isNotNull,
+      );
+      await tester.tap(find.byKey(const ValueKey('editor-analyze')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byType(AnalysisBoardPage),
+        findsOneWidget,
+        reason: tester
+            .widgetList<Text>(find.byType(Text))
+            .map((widget) => widget.data)
+            .join(' | '),
+      );
+      expect(
+        tester
+            .widget<AnalysisBoardPage>(find.byType(AnalysisBoardPage))
+            .initialSession
+            .positions
+            .first,
+        '$placement w - - 0 1',
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('Home scan failure leaves an editor that can retry', (
+    tester,
+  ) async {
+    await mount(tester);
+    failReading = true;
+    await openScanner(tester);
+    await tester.tap(find.text('Choose a photo'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BoardEditorPage), findsOneWidget);
+    expect(
+      find.text('No complete board found. Try another photo.'),
+      findsOneWidget,
+    );
+    failReading = false;
+    await tester.tap(find.byKey(const ValueKey('editor-camera')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Take a photo'));
+    await tester.pumpAndSettle();
+    expect(picks, [false, true]);
+    expect(discarded, ['home-image', 'home-image']);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final locale in AppLocalizations.supportedLocales) {
+    testWidgets('Localized Home scan menu fits large text in $locale', (
+      tester,
+    ) async {
+      await mount(tester, size: const Size(360, 800), scale: 2, locale: locale);
+      await tester.tap(find.byKey(const ValueKey('home-tools-menu')));
+      await tester.pumpAndSettle();
+      final strings = lookupAppLocalizations(locale);
+      expect(find.text(strings.scanBoard), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+}

@@ -1803,6 +1803,66 @@ class _GamePageState extends State<GamePage>
     );
   }
 
+  Future<void> _scanBoardFromHome() async {
+    if (!_initialized || _storageBlocked || _startingGame) return;
+    final fen = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) => BoardEditorPage(
+          initialFen: chess.Chess.DEFAULT_POSITION,
+          scanOnOpen: true,
+          onContinue: (fen) => _continueFromPosition(
+            context,
+            fen,
+            [fen],
+            useMoveHistory: _useMoveHistory,
+            transport: _boardLease.rawTransport,
+          ),
+        ),
+      ),
+    );
+    if (!mounted || fen == null) return;
+    await _openAnalysisBoard(initialFen: fen);
+  }
+
+  Widget _homeActions() => Row(
+    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    children: [
+      Flexible(
+        child: OutlinedButton.icon(
+          key: const ValueKey('home-settings-button'),
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size(0, 48),
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            textStyle: const TextStyle(fontSize: 16),
+          ),
+          onPressed: () => setState(() => _settingsOpen = true),
+          icon: const Icon(Icons.settings_outlined),
+          label: Text(l10n(context).settings),
+        ),
+      ),
+      SizedBox.square(
+        dimension: 48,
+        child: PopupMenuButton<String>(
+          key: const ValueKey('home-tools-menu'),
+          enabled: _initialized && !_storageBlocked && !_startingGame,
+          icon: const Icon(Icons.more_vert),
+          onSelected: (value) async {
+            if (value == 'scan') await _scanBoardFromHome();
+          },
+          itemBuilder: (_) => [
+            PopupMenuItem(
+              value: 'scan',
+              child: ListTile(
+                leading: const Icon(Icons.photo_camera_outlined),
+                title: Text(l10n(context).scanBoard),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ],
+  );
+
   void _suspendBoardOwnership() {
     _cancelBoardInteractions();
     _stopChessnutLedRefresh();
@@ -4529,22 +4589,6 @@ class _GamePageState extends State<GamePage>
                                     icon: const Icon(Icons.history),
                                     label: Text(l10n(context).recentGames),
                                   ),
-                                  const SizedBox(height: 20),
-                                  Align(
-                                    alignment: AlignmentDirectional.centerStart,
-                                    child: OutlinedButton.icon(
-                                      style: OutlinedButton.styleFrom(
-                                        minimumSize: const Size(0, 48),
-                                      ),
-                                      key: const ValueKey(
-                                        'home-settings-button',
-                                      ),
-                                      onPressed: () =>
-                                          setState(() => _settingsOpen = true),
-                                      icon: const Icon(Icons.settings_outlined),
-                                      label: Text(l10n(context).settings),
-                                    ),
-                                  ),
                                 ],
                               ),
                             ),
@@ -4789,28 +4833,15 @@ class _GamePageState extends State<GamePage>
           },
         ),
       ),
-      bottomNavigationBar: !_started && !_settingsOpen && !wideHome
+      bottomNavigationBar: !_started && !_settingsOpen
           ? SafeArea(
               top: false,
-              child: SizedBox(
-                height: 56,
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: 12),
-                    child: OutlinedButton.icon(
-                      key: const ValueKey('home-settings-button'),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(0, 48),
-                        padding: const EdgeInsets.symmetric(horizontal: 18),
-                        textStyle: const TextStyle(fontSize: 16),
-                      ),
-                      onPressed: () => setState(() => _settingsOpen = true),
-                      icon: const Icon(Icons.settings_outlined),
-                      label: Text(l10n(context).settings),
-                    ),
-                  ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
                 ),
+                child: _homeActions(),
               ),
             )
           : null,
