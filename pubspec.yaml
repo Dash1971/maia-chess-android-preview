@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 2.6.0-beta.13+2613
+version: 2.7.0-beta.1+2701
 
 environment:
   sdk: ^3.13.1
@@ -42,7 +42,7 @@ dependencies:
     path: third_party/chessground
   dartchess: ^0.13.1
   intl: 0.20.3
-  multistockfish: ^0.6.1
+  multistockfish: ^0.7.1
   package_info_plus: ^10.2.1
   shared_preferences: ^2.5.3
   crypto: ^3.0.7
@@ -88,8 +88,10 @@ flutter:
     - path: assets/models/maia3-79m.onnx
       flavors:
         - preview
+    - assets/classifiers/mute-exchange-model.json
     - assets/openings/lichess_openings.tsv
     - assets/openings/LICHESS_OPENINGS_CC0.txt
+    - assets/board_scanner/
     - assets/sounds/standard/
 
   fonts:

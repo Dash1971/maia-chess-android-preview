@@ -924,7 +924,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get aboutReviewCredits =>
-      '대국 복기의 수 분류와 희생 감지 휴리스틱은 오픈 소스 체스 GUI En Croissant를 기반으로 합니다.';
+      '수의 등급은 En Croissant를 기반으로 합니다. 훌륭한 수 판정에는 Open Brilly Finder를 사용합니다.';
 
   @override
   String get aboutLicence =>
@@ -1598,4 +1598,145 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get analysisSaveFailed => '분석을 저장하지 못했습니다. 대국은 변경되지 않았습니다.';
+
+  @override
+  String get scanBoard => '체스판 스캔';
+
+  @override
+  String get scanCamera => '카메라';
+
+  @override
+  String get scanTakePhoto => '사진 촬영';
+
+  @override
+  String get scanChoosePhoto => '사진 선택';
+
+  @override
+  String get scanReadingBoard => '체스판을 읽는 중…';
+
+  @override
+  String get scanReadFailed => '이 사진에서 체스판을 읽을 수 없습니다.';
+
+  @override
+  String get scanNoBoard => '전체 체스판을 찾을 수 없습니다. 다른 사진을 사용해 보세요.';
+
+  @override
+  String get scanImageTooLarge => '16 MiB보다 작은 이미지를 선택하세요.';
+
+  @override
+  String get scanSourceUnavailable => '이 방식으로 사진을 가져올 수 있는 앱이 없습니다.';
+
+  @override
+  String get editorRotatePosition => '기물 배치 180° 회전';
+
+  @override
+  String get endgameDrills => '엔드게임 연습';
+
+  @override
+  String get drill => '연습';
+
+  @override
+  String get drillNoPawns => '폰 없음';
+
+  @override
+  String get drillQueen => '퀸 대 킹';
+
+  @override
+  String get drillTwoQueens => '퀸 둘 대 킹';
+
+  @override
+  String get drillQueenRook => '퀸과 룩 대 킹';
+
+  @override
+  String get drillTwoRooks => '룩 둘 대 킹';
+
+  @override
+  String get drillRook => '룩 대 킹';
+
+  @override
+  String get drillBishops => '비숍 둘 대 킹';
+
+  @override
+  String get drillBishopKnight => '비숍과 나이트 대 킹';
+
+  @override
+  String get drillTwoPawns => '연결된 폰 둘 대 킹';
+
+  @override
+  String get drillRookPawn => '룩과 폰 대 킹';
+
+  @override
+  String get drillRookThreePawns => '룩과 연결된 폰 셋 대 룩';
+
+  @override
+  String get drillLucena => '루세나 포지션';
+
+  @override
+  String get drillPhilidor => '필리도어 포지션';
+
+  @override
+  String get drillCheckmateGoal => 'Maia 체크메이트하기';
+
+  @override
+  String get drillWinGoal => '게임에서 승리하기';
+
+  @override
+  String get drillDrawGoal => '무승부 지키기';
+
+  @override
+  String get drillWithPawns => '폰 포함';
+
+  @override
+  String get drillClockHelp => '첫 수를 두면 양쪽 시계가 시작됩니다.';
+
+  @override
+  String get drillStart => '연습 시작';
+
+  @override
+  String get drillResume => '연습 재개';
+
+  @override
+  String get drillNewPosition => '새 포지션';
+
+  @override
+  String get drillPaused => '일시정지됨';
+
+  @override
+  String get drillCheckmate => '체크메이트';
+
+  @override
+  String get drillCheckmated => '체크메이트당함';
+
+  @override
+  String get drillDrawHeld => '무승부를 지켰습니다';
+
+  @override
+  String get drillDraw => '무승부';
+
+  @override
+  String get drillPositionUnavailable => '포지션을 준비할 수 없습니다. 현재 연습은 유지됩니다.';
+
+  @override
+  String get drillSaveGame => '게임 저장';
+
+  @override
+  String get drillSaved => '최근 게임에 저장했습니다';
+
+  @override
+  String get drillStorageError => '연습을 저장할 수 없습니다. 다시 시도한 후 계속하세요.';
+
+  @override
+  String get drillTimeInvalid => '제한 시간은 1~3600초, 추가 시간은 0~30초로 설정하세요.';
+
+  @override
+  String get drillPawnWin => '폰 엔드게임: 승리';
+
+  @override
+  String get drillPawnDraw => '폰 엔드게임: 무승부 지키기';
+
+  @override
+  String get drillMoveToStart => '기물을 움직이면 시작';
+
+  @override
+  String get drillMaiaTimeBonus => 'Maia에게 30초가 추가됩니다.';
 }

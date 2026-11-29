@@ -24,9 +24,7 @@ licensing and downstream redistribution remain unresolved; the
 [support decision](decisions/2026-11-22-electronic-board-support.md) explains the distinction
 from GPL-licensed protocol references. Older APKs retain their original payloads.
 
-The former camera/image prototype is withdrawn from source and published
-Preview. Open Board Scanner is a 2.7 candidate pending F-Droid licensing
-clarification; see the [roadmap](../README.md#roadmap).
+The former camera/image prototype remains withdrawn. The [2.7 draft](BOARD_SCANNER_27.md) adds Open Board Scanner with a Board Editor camera, but has not been published. F-Droid licensing acceptance and Android qualification remain pending; see the [roadmap](../README.md#roadmap).
 
 ## Release instructions
 
@@ -95,3 +93,7 @@ for dated evidence.
 - <a id="stable-24-promotion-boundary"></a>[Stable 2.4 promotion boundary](releases/HISTORY.md#stable-24-promotion-boundary)
 
 </details>
+
+## 2.7 Preview candidate
+
+Release candidate #288 combines Open Board Scanner, Open Brilly Finder and fourteen endgame drills, plus deterministic reset verification and the upstream Stockfish output-buffer correction. It is not published. Exact-source CI/reproduction, signing, native/upgrade and installed changed-feature checks remain required. The current public Preview stays beta.13 until publication succeeds. Stable/Dev publication is separate.

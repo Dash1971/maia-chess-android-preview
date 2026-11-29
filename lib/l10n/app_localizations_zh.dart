@@ -914,7 +914,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get aboutReviewCredits =>
-      '对局复盘中的着法分类和弃子检测启发式算法改编自开源国际象棋界面 En Croissant。';
+      '着法评级基于 En Croissant，精彩着法判定使用 Open Brilly Finder。';
 
   @override
   String get aboutLicence =>
@@ -1572,4 +1572,145 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get analysisSaveFailed => '无法保存分析。对局未更改。';
+
+  @override
+  String get scanBoard => '扫描棋盘';
+
+  @override
+  String get scanCamera => '相机';
+
+  @override
+  String get scanTakePhoto => '拍照';
+
+  @override
+  String get scanChoosePhoto => '选择照片';
+
+  @override
+  String get scanReadingBoard => '正在识别棋盘…';
+
+  @override
+  String get scanReadFailed => '无法从这张照片识别棋盘。';
+
+  @override
+  String get scanNoBoard => '未找到完整棋盘，请尝试其他照片。';
+
+  @override
+  String get scanImageTooLarge => '请选择小于16 MiB的图片。';
+
+  @override
+  String get scanSourceUnavailable => '没有可用于获取此照片的应用。';
+
+  @override
+  String get editorRotatePosition => '将局面旋转180°';
+
+  @override
+  String get endgameDrills => '残局练习';
+
+  @override
+  String get drill => '练习';
+
+  @override
+  String get drillNoPawns => '无兵';
+
+  @override
+  String get drillQueen => '后对王';
+
+  @override
+  String get drillTwoQueens => '双后对王';
+
+  @override
+  String get drillQueenRook => '后车对王';
+
+  @override
+  String get drillTwoRooks => '双车对王';
+
+  @override
+  String get drillRook => '车对王';
+
+  @override
+  String get drillBishops => '双象对王';
+
+  @override
+  String get drillBishopKnight => '象马对王';
+
+  @override
+  String get drillTwoPawns => '双连兵对王';
+
+  @override
+  String get drillRookPawn => '车兵对王';
+
+  @override
+  String get drillRookThreePawns => '车与三连兵对车';
+
+  @override
+  String get drillLucena => '卢塞纳局面';
+
+  @override
+  String get drillPhilidor => '菲利多尔局面';
+
+  @override
+  String get drillCheckmateGoal => '将死 Maia';
+
+  @override
+  String get drillWinGoal => '赢下对局';
+
+  @override
+  String get drillDrawGoal => '守和';
+
+  @override
+  String get drillWithPawns => '有兵';
+
+  @override
+  String get drillClockHelp => '走出第一步后，双方开始计时。';
+
+  @override
+  String get drillStart => '开始练习';
+
+  @override
+  String get drillResume => '继续练习';
+
+  @override
+  String get drillNewPosition => '新局面';
+
+  @override
+  String get drillPaused => '已暂停';
+
+  @override
+  String get drillCheckmate => '将杀';
+
+  @override
+  String get drillCheckmated => '被将死';
+
+  @override
+  String get drillDrawHeld => '守和成功';
+
+  @override
+  String get drillDraw => '平局';
+
+  @override
+  String get drillPositionUnavailable => '无法生成局面，已保留当前练习。';
+
+  @override
+  String get drillSaveGame => '保存对局';
+
+  @override
+  String get drillSaved => '已保存到最近对局';
+
+  @override
+  String get drillStorageError => '无法保存练习，请重试后继续。';
+
+  @override
+  String get drillTimeInvalid => '用时须为 1–3600 秒，每步加时须为 0–30 秒。';
+
+  @override
+  String get drillPawnWin => '兵残局：争胜';
+
+  @override
+  String get drillPawnDraw => '兵残局：守和';
+
+  @override
+  String get drillMoveToStart => '走一步棋以开始';
+
+  @override
+  String get drillMaiaTimeBonus => 'Maia 额外获得 30 秒。';
 }

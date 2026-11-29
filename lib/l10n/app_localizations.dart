@@ -1782,10 +1782,10 @@ abstract class AppLocalizations {
   /// **'Board interface, default brown theme, and Cburnett pieces are provided by Lichess Flutter Chessground. Local Stockfish support uses Lichess multistockfish.'**
   String get aboutBoardCredits;
 
-  /// Play help, about or error message: Game Review move classification and sacrifice-detection heuristics are adapted from the En Croissant open-source chess GUI.
+  /// About credits: En Croissant remains the basis for move grades; Brilliant detection uses Open Brilly Finder. Project names stay unchanged in translation.
   ///
   /// In en, this message translates to:
-  /// **'Game Review move classification and sacrifice-detection heuristics are adapted from the En Croissant open-source chess GUI.'**
+  /// **'Move grades build on En Croissant. Brilliant moves use Open Brilly Finder.'**
   String get aboutReviewCredits;
 
   /// Play help, about or error message: Mobile Maia is free software distributed under AGPL-3.0-only, without any warranty. You may redistribute and modify it under the terms of that licence. The complete source code is available from the project repository.
@@ -2668,49 +2668,49 @@ abstract class AppLocalizations {
   /// **'It can be useful to contrast with Stockfish evaluation. Just because Stockfish thinks one side is better, does not mean that it is easy for a human to find the right moves to convert!'**
   String get maiaScoreStockfishHelp;
 
-  /// Standard-chess board editor: Move pieces. Tool labels must distinguish moving existing pieces, repeated placement and erasure. FEN counters are preserved; camera recognition is unavailable.
+  /// Standard-chess board editor: Move pieces. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning imports a new placement with fresh position metadata.
   ///
   /// In en, this message translates to:
   /// **'Move pieces'**
   String get editorMoveTool;
 
-  /// Standard-chess board editor: Erase pieces. Tool labels must distinguish moving existing pieces, repeated placement and erasure. FEN counters are preserved; camera recognition is unavailable.
+  /// Standard-chess board editor: Erase pieces. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning imports a new placement with fresh position metadata.
   ///
   /// In en, this message translates to:
   /// **'Erase pieces'**
   String get editorEraseTool;
 
-  /// Standard-chess board editor: Empty square. Tool labels must distinguish moving existing pieces, repeated placement and erasure. FEN counters are preserved; camera recognition is unavailable.
+  /// Standard-chess board editor: Empty square. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning imports a new placement with fresh position metadata.
   ///
   /// In en, this message translates to:
   /// **'Empty square'**
   String get editorEmptySquare;
 
-  /// Standard-chess board editor: Position settings. Tool labels must distinguish moving existing pieces, repeated placement and erasure. FEN counters are preserved; camera recognition is unavailable.
+  /// Standard-chess board editor: Position settings. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning imports a new placement with fresh position metadata.
   ///
   /// In en, this message translates to:
   /// **'Position settings'**
   String get editorPositionSettings;
 
-  /// Standard-chess board editor: Share FEN. Tool labels must distinguish moving existing pieces, repeated placement and erasure. FEN counters are preserved; camera recognition is unavailable.
+  /// Standard-chess board editor: Share FEN. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning imports a new placement with fresh position metadata.
   ///
   /// In en, this message translates to:
   /// **'Share FEN'**
   String get editorShareFen;
 
-  /// Standard-chess board editor: FEN metadata. Tool labels must distinguish moving existing pieces, repeated placement and erasure. FEN counters are preserved; camera recognition is unavailable.
+  /// Standard-chess board editor: FEN metadata. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning imports a new placement with fresh position metadata.
   ///
   /// In en, this message translates to:
   /// **'FEN metadata'**
   String get editorFenMetadata;
 
-  /// Standard-chess board editor: Halfmove clock. Tool labels must distinguish moving existing pieces, repeated placement and erasure. FEN counters are preserved; camera recognition is unavailable.
+  /// Standard-chess board editor: Halfmove clock. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning imports a new placement with fresh position metadata.
   ///
   /// In en, this message translates to:
   /// **'Halfmove clock'**
   String get editorHalfmoveClock;
 
-  /// Standard-chess board editor: Move number. Tool labels must distinguish moving existing pieces, repeated placement and erasure. FEN counters are preserved; camera recognition is unavailable.
+  /// Standard-chess board editor: Move number. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning imports a new placement with fresh position metadata.
   ///
   /// In en, this message translates to:
   /// **'Move number'**
@@ -2961,6 +2961,288 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not save analysis. The game is unchanged.'**
   String get analysisSaveFailed;
+
+  /// Home overflow-menu action that opens Board Editor photo recognition.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan board'**
+  String get scanBoard;
+
+  /// Board Editor camera/photo recognition. Match Lichess camera flow; no direct equivalent in the pinned translated catalog. Screenshots and printed diagrams only; photos never uploaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera'**
+  String get scanCamera;
+
+  /// Board Editor camera/photo recognition. Match Lichess camera flow; no direct equivalent in the pinned translated catalog. Screenshots and printed diagrams only; photos never uploaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo'**
+  String get scanTakePhoto;
+
+  /// Board Editor camera/photo recognition. Match Lichess camera flow; no direct equivalent in the pinned translated catalog. Screenshots and printed diagrams only; photos never uploaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a photo'**
+  String get scanChoosePhoto;
+
+  /// Board Editor camera/photo recognition. Match Lichess camera flow; no direct equivalent in the pinned translated catalog. Screenshots and printed diagrams only; photos never uploaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading the board…'**
+  String get scanReadingBoard;
+
+  /// Board Editor camera/photo recognition. Match Lichess camera flow; no direct equivalent in the pinned translated catalog. Screenshots and printed diagrams only; photos never uploaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the board from this photo.'**
+  String get scanReadFailed;
+
+  /// Board Editor camera/photo recognition. Match Lichess camera flow; no direct equivalent in the pinned translated catalog. Screenshots and printed diagrams only; photos never uploaded.
+  ///
+  /// In en, this message translates to:
+  /// **'No complete board found. Try another photo.'**
+  String get scanNoBoard;
+
+  /// Board Editor camera/photo recognition. Match Lichess camera flow; no direct equivalent in the pinned translated catalog. Screenshots and printed diagrams only; photos never uploaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an image smaller than 16 MiB.'**
+  String get scanImageTooLarge;
+
+  /// Board Editor camera/photo recognition. Match Lichess camera flow; no direct equivalent in the pinned translated catalog. Screenshots and printed diagrams only; photos never uploaded.
+  ///
+  /// In en, this message translates to:
+  /// **'No app is available for this photo source.'**
+  String get scanSourceUnavailable;
+
+  /// Board Editor menu action. Rotate actual piece placement 180 degrees to correct an upside-down scan; keep piece colors, side to move and counters, clear castling/en passant. Different from Flip board, which only changes the view. No equivalent in the pinned Lichess catalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotate position 180°'**
+  String get editorRotatePosition;
+
+  /// Endgame drills: Endgame drills. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Endgame drills'**
+  String get endgameDrills;
+
+  /// Endgame drills: Drill. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Drill'**
+  String get drill;
+
+  /// Endgame drills: No pawns. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
+  ///
+  /// In en, this message translates to:
+  /// **'No pawns'**
+  String get drillNoPawns;
+
+  /// Endgame drills: Queen vs. king. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Queen vs. king'**
+  String get drillQueen;
+
+  /// Endgame drills: Two queens vs. king. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Two queens vs. king'**
+  String get drillTwoQueens;
+
+  /// Endgame drills: Queen and rook vs. king. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Queen and rook vs. king'**
+  String get drillQueenRook;
+
+  /// Endgame drills: Two rooks vs. king. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Two rooks vs. king'**
+  String get drillTwoRooks;
+
+  /// Endgame drills: Rook vs. king. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Rook vs. king'**
+  String get drillRook;
+
+  /// Endgame drills: Two bishops vs. king. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Two bishops vs. king'**
+  String get drillBishops;
+
+  /// Endgame drills: Bishop and knight vs. king. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Bishop and knight vs. king'**
+  String get drillBishopKnight;
+
+  /// Endgame drills: Two connected pawns vs. king. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Two connected pawns vs. king'**
+  String get drillTwoPawns;
+
+  /// Endgame drills: Rook and pawn vs. king. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Rook and pawn vs. king'**
+  String get drillRookPawn;
+
+  /// Endgame drills: Rook and three connected pawns vs. rook. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Rook and three connected pawns vs. rook'**
+  String get drillRookThreePawns;
+
+  /// Endgame drills: Lucena. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Lucena'**
+  String get drillLucena;
+
+  /// Endgame drills: Philidor. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Philidor'**
+  String get drillPhilidor;
+
+  /// Endgame drills: Checkmate Maia. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Checkmate Maia'**
+  String get drillCheckmateGoal;
+
+  /// Endgame drills: Win the game. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Win the game'**
+  String get drillWinGoal;
+
+  /// Endgame drills: Hold the draw. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold the draw'**
+  String get drillDrawGoal;
+
+  /// Endgame drills: With pawns. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
+  ///
+  /// In en, this message translates to:
+  /// **'With pawns'**
+  String get drillWithPawns;
+
+  /// Both drill clocks stay frozen until the first legal player move. Thereafter the side to move spends time; both sides receive the selected increment.
+  ///
+  /// In en, this message translates to:
+  /// **'Clocks start on your first move.'**
+  String get drillClockHelp;
+
+  /// Endgame drills: Start drill. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Start drill'**
+  String get drillStart;
+
+  /// Endgame drills: Resume drill. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume drill'**
+  String get drillResume;
+
+  /// Endgame drills: New position. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
+  ///
+  /// In en, this message translates to:
+  /// **'New position'**
+  String get drillNewPosition;
+
+  /// Endgame drills: Paused. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get drillPaused;
+
+  /// Endgame drills: Checkmate. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Checkmate'**
+  String get drillCheckmate;
+
+  /// Endgame drills: Checkmated. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Checkmated'**
+  String get drillCheckmated;
+
+  /// Endgame drills: Draw held. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw held'**
+  String get drillDrawHeld;
+
+  /// Endgame drills: Draw. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw'**
+  String get drillDraw;
+
+  /// Endgame drills: Position unavailable. Your current drill has been kept.. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Position unavailable. Your current drill has been kept.'**
+  String get drillPositionUnavailable;
+
+  /// Endgame drills: Save game. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Save game'**
+  String get drillSaveGame;
+
+  /// Endgame drills: Saved to Recent games. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to Recent games'**
+  String get drillSaved;
+
+  /// Endgame drills: Could not save the drill. Retry before continuing.. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the drill. Retry before continuing.'**
+  String get drillStorageError;
+
+  /// Endgame drills: Use 1–3600 seconds and an increment of 0–30 seconds.. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Use 1–3600 seconds and an increment of 0–30 seconds.'**
+  String get drillTimeInvalid;
+
+  /// Pawn-only endgame collection: convert a certified winning start. Both kings and one or more pawns; no other pieces.
+  ///
+  /// In en, this message translates to:
+  /// **'Pawn endgames: Win'**
+  String get drillPawnWin;
+
+  /// Pawn-only endgame collection: defend a certified drawn start. A draw or win succeeds; timing out does not.
+  ///
+  /// In en, this message translates to:
+  /// **'Pawn endgames: Hold a draw'**
+  String get drillPawnDraw;
+
+  /// Shown with a frozen clock until the first legal move of a fresh drill. Retry and New position reset this state; pause/resume and takeback do not reset an already activated clock.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to start'**
+  String get drillMoveToStart;
+
+  /// Endgame drills setup: Maia starts with 30 seconds more than the selected player time, in timed drills only. Same increment for both. App-specific rule with no Lichess equivalent.
+  ///
+  /// In en, this message translates to:
+  /// **'Maia gets 30 extra seconds.'**
+  String get drillMaiaTimeBonus;
 }
 
 class _AppLocalizationsDelegate

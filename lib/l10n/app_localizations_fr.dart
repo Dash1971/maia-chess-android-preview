@@ -1003,7 +1003,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get aboutReviewCredits =>
-      'La classification des coups et les heuristiques de détection des sacrifices de la révision des parties sont adaptées de l’interface d’échecs libre En Croissant.';
+      'La classification des coups repose sur En Croissant. Les coups brillants sont détectés avec Open Brilly Finder.';
 
   @override
   String get aboutLicence =>
@@ -1728,4 +1728,152 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get analysisSaveFailed =>
       'Impossible d’enregistrer l’analyse. La partie est inchangée.';
+
+  @override
+  String get scanBoard => 'Scanner l’échiquier';
+
+  @override
+  String get scanCamera => 'Appareil photo';
+
+  @override
+  String get scanTakePhoto => 'Prendre une photo';
+
+  @override
+  String get scanChoosePhoto => 'Choisir une photo';
+
+  @override
+  String get scanReadingBoard => 'Lecture de l’échiquier…';
+
+  @override
+  String get scanReadFailed =>
+      'Impossible de lire l’échiquier sur cette photo.';
+
+  @override
+  String get scanNoBoard =>
+      'Aucun échiquier complet trouvé. Essayez une autre photo.';
+
+  @override
+  String get scanImageTooLarge => 'Choisissez une image de moins de 16 MiB.';
+
+  @override
+  String get scanSourceUnavailable =>
+      'Aucune application disponible pour cette source de photo.';
+
+  @override
+  String get editorRotatePosition => 'Tourner la position de 180°';
+
+  @override
+  String get endgameDrills => 'Exercices de finales';
+
+  @override
+  String get drill => 'Exercice';
+
+  @override
+  String get drillNoPawns => 'Sans pions';
+
+  @override
+  String get drillQueen => 'Dame contre roi';
+
+  @override
+  String get drillTwoQueens => 'Deux dames contre roi';
+
+  @override
+  String get drillQueenRook => 'Dame et tour contre roi';
+
+  @override
+  String get drillTwoRooks => 'Deux tours contre roi';
+
+  @override
+  String get drillRook => 'Tour contre roi';
+
+  @override
+  String get drillBishops => 'Deux fous contre roi';
+
+  @override
+  String get drillBishopKnight => 'Fou et cavalier contre roi';
+
+  @override
+  String get drillTwoPawns => 'Deux pions liés contre roi';
+
+  @override
+  String get drillRookPawn => 'Tour et pion contre roi';
+
+  @override
+  String get drillRookThreePawns => 'Tour et trois pions liés contre tour';
+
+  @override
+  String get drillLucena => 'Position de Lucena';
+
+  @override
+  String get drillPhilidor => 'Position de Philidor';
+
+  @override
+  String get drillCheckmateGoal => 'Mater Maia';
+
+  @override
+  String get drillWinGoal => 'Gagner la partie';
+
+  @override
+  String get drillDrawGoal => 'Tenir la nulle';
+
+  @override
+  String get drillWithPawns => 'Avec pions';
+
+  @override
+  String get drillClockHelp => 'Les pendules démarrent à votre premier coup.';
+
+  @override
+  String get drillStart => 'Commencer l’exercice';
+
+  @override
+  String get drillResume => 'Reprendre l’exercice';
+
+  @override
+  String get drillNewPosition => 'Nouvelle position';
+
+  @override
+  String get drillPaused => 'En pause';
+
+  @override
+  String get drillCheckmate => 'Échec et mat';
+
+  @override
+  String get drillCheckmated => 'Vous êtes mat';
+
+  @override
+  String get drillDrawHeld => 'Nulle tenue';
+
+  @override
+  String get drillDraw => 'Partie nulle';
+
+  @override
+  String get drillPositionUnavailable =>
+      'Position indisponible. Votre exercice actuel a été conservé.';
+
+  @override
+  String get drillSaveGame => 'Enregistrer la partie';
+
+  @override
+  String get drillSaved => 'Enregistrée dans les parties récentes';
+
+  @override
+  String get drillStorageError =>
+      'Impossible d’enregistrer l’exercice. Réessayez avant de continuer.';
+
+  @override
+  String get drillTimeInvalid =>
+      'Choisissez 1 à 3600 secondes et un incrément de 0 à 30 secondes.';
+
+  @override
+  String get drillPawnWin => 'Finale de pions : gagner';
+
+  @override
+  String get drillPawnDraw => 'Finale de pions : tenir la nulle';
+
+  @override
+  String get drillMoveToStart => 'Jouez un coup pour commencer';
+
+  @override
+  String get drillMaiaTimeBonus =>
+      'Maia dispose de 30 secondes supplémentaires.';
 }

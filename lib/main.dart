@@ -28,6 +28,10 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'l10n/app_localizations.dart';
+import 'src/brilliant_exchange.dart';
+
+import 'src/endgame_positions.dart';
+export 'src/endgame_positions.dart';
 
 part 'src/engine_queue.dart';
 part 'src/session_repository.dart';
@@ -47,6 +51,8 @@ part 'src/dev_diagnostics.dart';
 part 'src/session_types.dart';
 part 'src/variation_tree.dart';
 part 'src/game_clocks.dart';
+part 'src/endgame_drills.dart';
+part 'src/endgame_drill_page.dart';
 part 'src/human_timing.dart';
 part 'src/premoves.dart';
 part 'src/active_session_store.dart';
@@ -64,6 +70,7 @@ part 'src/play.dart';
 part 'src/play_localization.dart';
 part 'src/analysis_board.dart';
 part 'src/board_editor.dart';
+part 'src/board_scan.dart';
 part 'src/review.dart';
 part 'src/review_widgets.dart';
 part 'src/stockfish.dart';
@@ -142,6 +149,7 @@ const lichessMultistockfishUrl =
     'https://github.com/lichess-org/dart-multistockfish';
 const enCroissantProjectUrl =
     'https://github.com/franciscoBSalgueiro/en-croissant';
+const openBrillyFinderProjectUrl = 'https://github.com/Dash1971/open-brilly-finder';
 const mobileMaiaSourceUrl =
     'https://github.com/Dash1971/maia-chess-android-preview';
 const mobileMaiaLicenseUrl = '$mobileMaiaSourceUrl/blob/main/LICENSE';

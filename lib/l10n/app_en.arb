@@ -1279,9 +1279,9 @@
   "@aboutBoardCredits": {
     "description": "Play help, about or error message: Board interface, default brown theme, and Cburnett pieces are provided by Lichess Flutter Chessground. Local Stockfish support uses Lichess multistockfish."
   },
-  "aboutReviewCredits": "Game Review move classification and sacrifice-detection heuristics are adapted from the En Croissant open-source chess GUI.",
+  "aboutReviewCredits": "Move grades build on En Croissant. Brilliant moves use Open Brilly Finder.",
   "@aboutReviewCredits": {
-    "description": "Play help, about or error message: Game Review move classification and sacrifice-detection heuristics are adapted from the En Croissant open-source chess GUI."
+    "description": "About credits: En Croissant remains the basis for move grades; Brilliant detection uses Open Brilly Finder. Project names stay unchanged in translation."
   },
   "aboutLicence": "Mobile Maia is free software distributed under AGPL-3.0-only, without any warranty. You may redistribute and modify it under the terms of that licence. The complete source code is available from the project repository.",
   "@aboutLicence": {
@@ -1996,35 +1996,35 @@
   },
   "editorMoveTool": "Move pieces",
   "@editorMoveTool": {
-    "description": "Standard-chess board editor: Move pieces. Tool labels must distinguish moving existing pieces, repeated placement and erasure. FEN counters are preserved; camera recognition is unavailable."
+    "description": "Standard-chess board editor: Move pieces. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning imports a new placement with fresh position metadata."
   },
   "editorEraseTool": "Erase pieces",
   "@editorEraseTool": {
-    "description": "Standard-chess board editor: Erase pieces. Tool labels must distinguish moving existing pieces, repeated placement and erasure. FEN counters are preserved; camera recognition is unavailable."
+    "description": "Standard-chess board editor: Erase pieces. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning imports a new placement with fresh position metadata."
   },
   "editorEmptySquare": "Empty square",
   "@editorEmptySquare": {
-    "description": "Standard-chess board editor: Empty square. Tool labels must distinguish moving existing pieces, repeated placement and erasure. FEN counters are preserved; camera recognition is unavailable."
+    "description": "Standard-chess board editor: Empty square. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning imports a new placement with fresh position metadata."
   },
   "editorPositionSettings": "Position settings",
   "@editorPositionSettings": {
-    "description": "Standard-chess board editor: Position settings. Tool labels must distinguish moving existing pieces, repeated placement and erasure. FEN counters are preserved; camera recognition is unavailable."
+    "description": "Standard-chess board editor: Position settings. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning imports a new placement with fresh position metadata."
   },
   "editorShareFen": "Share FEN",
   "@editorShareFen": {
-    "description": "Standard-chess board editor: Share FEN. Tool labels must distinguish moving existing pieces, repeated placement and erasure. FEN counters are preserved; camera recognition is unavailable."
+    "description": "Standard-chess board editor: Share FEN. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning imports a new placement with fresh position metadata."
   },
   "editorFenMetadata": "FEN metadata",
   "@editorFenMetadata": {
-    "description": "Standard-chess board editor: FEN metadata. Tool labels must distinguish moving existing pieces, repeated placement and erasure. FEN counters are preserved; camera recognition is unavailable."
+    "description": "Standard-chess board editor: FEN metadata. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning imports a new placement with fresh position metadata."
   },
   "editorHalfmoveClock": "Halfmove clock",
   "@editorHalfmoveClock": {
-    "description": "Standard-chess board editor: Halfmove clock. Tool labels must distinguish moving existing pieces, repeated placement and erasure. FEN counters are preserved; camera recognition is unavailable."
+    "description": "Standard-chess board editor: Halfmove clock. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning imports a new placement with fresh position metadata."
   },
   "editorFullmoveNumber": "Move number",
   "@editorFullmoveNumber": {
-    "description": "Standard-chess board editor: Move number. Tool labels must distinguish moving existing pieces, repeated placement and erasure. FEN counters are preserved; camera recognition is unavailable."
+    "description": "Standard-chess board editor: Move number. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning imports a new placement with fresh position metadata."
   },
   "editorWhitePawn": "White pawn",
   "@editorWhitePawn": {
@@ -2147,7 +2147,14 @@
   },
   "recentExportTooLarge": "Selected games exceed the 5 MB export limit. Select fewer games and try again.",
   "pgnCollectionImported": "{count, plural, one{{count} game added to Recent games.} other{{count} games added to Recent games.}}",
-  "@pgnCollectionImported": {"description": "A whole PGN collection was validated and added to Recent games without replacing the current game. Reuse the existing localized Recent games screen name.", "placeholders": {"count": {"type": "int"}}},
+  "@pgnCollectionImported": {
+    "description": "A whole PGN collection was validated and added to Recent games without replacing the current game. Reuse the existing localized Recent games screen name.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "recentExportGameTooLarge": "A selected game exceeds the 5 MB limit per game.",
   "@recentExportGameTooLarge": {
     "description": "One selected PGN exceeds the 5 MiB individual-game parser limit, shown as 5 MB (or localized equivalent). This is distinct from the 5 MiB combined export limit. Nothing is saved/shared and saved games are unchanged."
@@ -2203,5 +2210,193 @@
   },
   "@analysisSaveFailed": {
     "description": "Completed computer analysis could not be saved into the PGN; the existing saved game is preserved."
+  },
+  "scanBoard": "Scan board",
+  "@scanBoard": {
+    "description": "Home overflow-menu action that opens Board Editor photo recognition."
+  },
+  "scanCamera": "Camera",
+  "@scanCamera": {
+    "description": "Board Editor camera/photo recognition. Match Lichess camera flow; no direct equivalent in the pinned translated catalog. Screenshots and printed diagrams only; photos never uploaded."
+  },
+  "scanTakePhoto": "Take a photo",
+  "@scanTakePhoto": {
+    "description": "Board Editor camera/photo recognition. Match Lichess camera flow; no direct equivalent in the pinned translated catalog. Screenshots and printed diagrams only; photos never uploaded."
+  },
+  "scanChoosePhoto": "Choose a photo",
+  "@scanChoosePhoto": {
+    "description": "Board Editor camera/photo recognition. Match Lichess camera flow; no direct equivalent in the pinned translated catalog. Screenshots and printed diagrams only; photos never uploaded."
+  },
+  "scanReadingBoard": "Reading the board…",
+  "@scanReadingBoard": {
+    "description": "Board Editor camera/photo recognition. Match Lichess camera flow; no direct equivalent in the pinned translated catalog. Screenshots and printed diagrams only; photos never uploaded."
+  },
+  "scanReadFailed": "Could not read the board from this photo.",
+  "@scanReadFailed": {
+    "description": "Board Editor camera/photo recognition. Match Lichess camera flow; no direct equivalent in the pinned translated catalog. Screenshots and printed diagrams only; photos never uploaded."
+  },
+  "scanNoBoard": "No complete board found. Try another photo.",
+  "@scanNoBoard": {
+    "description": "Board Editor camera/photo recognition. Match Lichess camera flow; no direct equivalent in the pinned translated catalog. Screenshots and printed diagrams only; photos never uploaded."
+  },
+  "scanImageTooLarge": "Choose an image smaller than 16 MiB.",
+  "@scanImageTooLarge": {
+    "description": "Board Editor camera/photo recognition. Match Lichess camera flow; no direct equivalent in the pinned translated catalog. Screenshots and printed diagrams only; photos never uploaded."
+  },
+  "scanSourceUnavailable": "No app is available for this photo source.",
+  "@scanSourceUnavailable": {
+    "description": "Board Editor camera/photo recognition. Match Lichess camera flow; no direct equivalent in the pinned translated catalog. Screenshots and printed diagrams only; photos never uploaded."
+  },
+  "editorRotatePosition": "Rotate position 180°",
+  "@editorRotatePosition": {
+    "description": "Board Editor menu action. Rotate actual piece placement 180 degrees to correct an upside-down scan; keep piece colors, side to move and counters, clear castling/en passant. Different from Flip board, which only changes the view. No equivalent in the pinned Lichess catalog."
+  },
+  "endgameDrills": "Endgame drills",
+  "@endgameDrills": {
+    "description": "Endgame drills: Endgame drills. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drill": "Drill",
+  "@drill": {
+    "description": "Endgame drills: Drill. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillNoPawns": "No pawns",
+  "@drillNoPawns": {
+    "description": "Endgame drills: No pawns. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillQueen": "Queen vs. king",
+  "@drillQueen": {
+    "description": "Endgame drills: Queen vs. king. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillTwoQueens": "Two queens vs. king",
+  "@drillTwoQueens": {
+    "description": "Endgame drills: Two queens vs. king. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillQueenRook": "Queen and rook vs. king",
+  "@drillQueenRook": {
+    "description": "Endgame drills: Queen and rook vs. king. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillTwoRooks": "Two rooks vs. king",
+  "@drillTwoRooks": {
+    "description": "Endgame drills: Two rooks vs. king. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillRook": "Rook vs. king",
+  "@drillRook": {
+    "description": "Endgame drills: Rook vs. king. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillBishops": "Two bishops vs. king",
+  "@drillBishops": {
+    "description": "Endgame drills: Two bishops vs. king. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillBishopKnight": "Bishop and knight vs. king",
+  "@drillBishopKnight": {
+    "description": "Endgame drills: Bishop and knight vs. king. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillTwoPawns": "Two connected pawns vs. king",
+  "@drillTwoPawns": {
+    "description": "Endgame drills: Two connected pawns vs. king. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillRookPawn": "Rook and pawn vs. king",
+  "@drillRookPawn": {
+    "description": "Endgame drills: Rook and pawn vs. king. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillRookThreePawns": "Rook and three connected pawns vs. rook",
+  "@drillRookThreePawns": {
+    "description": "Endgame drills: Rook and three connected pawns vs. rook. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillLucena": "Lucena",
+  "@drillLucena": {
+    "description": "Endgame drills: Lucena. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillPhilidor": "Philidor",
+  "@drillPhilidor": {
+    "description": "Endgame drills: Philidor. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillCheckmateGoal": "Checkmate Maia",
+  "@drillCheckmateGoal": {
+    "description": "Endgame drills: Checkmate Maia. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillWinGoal": "Win the game",
+  "@drillWinGoal": {
+    "description": "Endgame drills: Win the game. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillDrawGoal": "Hold the draw",
+  "@drillDrawGoal": {
+    "description": "Endgame drills: Hold the draw. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillWithPawns": "With pawns",
+  "@drillWithPawns": {
+    "description": "Endgame drills: With pawns. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillClockHelp": "Clocks start on your first move.",
+  "@drillClockHelp": {
+    "description": "Both drill clocks stay frozen until the first legal player move. Thereafter the side to move spends time; both sides receive the selected increment."
+  },
+  "drillStart": "Start drill",
+  "@drillStart": {
+    "description": "Endgame drills: Start drill. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillResume": "Resume drill",
+  "@drillResume": {
+    "description": "Endgame drills: Resume drill. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillNewPosition": "New position",
+  "@drillNewPosition": {
+    "description": "Endgame drills: New position. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillPaused": "Paused",
+  "@drillPaused": {
+    "description": "Endgame drills: Paused. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillCheckmate": "Checkmate",
+  "@drillCheckmate": {
+    "description": "Endgame drills: Checkmate. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillCheckmated": "Checkmated",
+  "@drillCheckmated": {
+    "description": "Endgame drills: Checkmated. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillDrawHeld": "Draw held",
+  "@drillDrawHeld": {
+    "description": "Endgame drills: Draw held. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillDraw": "Draw",
+  "@drillDraw": {
+    "description": "Endgame drills: Draw. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillPositionUnavailable": "Position unavailable. Your current drill has been kept.",
+  "@drillPositionUnavailable": {
+    "description": "Endgame drills: Position unavailable. Your current drill has been kept.. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillSaveGame": "Save game",
+  "@drillSaveGame": {
+    "description": "Endgame drills: Save game. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillSaved": "Saved to Recent games",
+  "@drillSaved": {
+    "description": "Endgame drills: Saved to Recent games. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillStorageError": "Could not save the drill. Retry before continuing.",
+  "@drillStorageError": {
+    "description": "Endgame drills: Could not save the drill. Retry before continuing.. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillTimeInvalid": "Use 1–3600 seconds and an increment of 0–30 seconds.",
+  "@drillTimeInvalid": {
+    "description": "Endgame drills: Use 1–3600 seconds and an increment of 0–30 seconds.. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  },
+  "drillPawnWin": "Pawn endgames: Win",
+  "drillPawnDraw": "Pawn endgames: Hold a draw",
+  "drillMoveToStart": "Move to start",
+  "@drillPawnWin": {
+    "description": "Pawn-only endgame collection: convert a certified winning start. Both kings and one or more pawns; no other pieces."
+  },
+  "@drillPawnDraw": {
+    "description": "Pawn-only endgame collection: defend a certified drawn start. A draw or win succeeds; timing out does not."
+  },
+  "@drillMoveToStart": {
+    "description": "Shown with a frozen clock until the first legal move of a fresh drill. Retry and New position reset this state; pause/resume and takeback do not reset an already activated clock."
+  },
+  "drillMaiaTimeBonus": "Maia gets 30 extra seconds.",
+  "@drillMaiaTimeBonus": {
+    "description": "Endgame drills setup: Maia starts with 30 seconds more than the selected player time, in timed drills only. Same increment for both. App-specific rule with no Lichess equivalent."
   }
 }

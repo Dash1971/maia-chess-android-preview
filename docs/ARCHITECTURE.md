@@ -1,18 +1,26 @@
 # Architecture map
 
-The Flutter app is one Dart library: `lib/main.dart` includes `lib/src/` part
-files. A part file is not an independent package. Keep UI, game ownership and
-asynchronous engine/storage work consistent across those parts.
+Most Flutter UI and session code shares one Dart library: `lib/main.dart` includes
+`lib/src/` part files. The endgame position generator and Brilliant classifier
+are independent pure-Dart libraries. Keep UI, game ownership and asynchronous
+engine/storage work consistent across the shared parts.
 
 | Area | Responsibility |
 | --- | --- |
 | `lib/main.dart` | App setup, routes, preferences and shared declarations. |
 | `lib/src/play.dart` | Live game, clocks, moves, engine turns and lifecycle. |
+| `lib/src/endgame_drills.dart` / `endgame_drill_page.dart` | Drill setup/play, both-side clocks and separate recovery checkpoint. |
+| `lib/src/endgame_positions.dart` / `endgame_seeds.dart` | Independent position generator and certified offline starting banks. |
 | `lib/src/analysis_board.dart` / `lib/src/review.dart` | Position/variation analysis and full-game review. |
 | `lib/src/board_editor.dart` | Manual placement/FEN editing and confirmed continuation. |
 | `lib/src/session_model.dart` / repository/store parts | Saved-game/checkpoint serialization and recovery. |
 | `lib/src/pgn_analysis.dart` | Portable PGN evaluation/NAG annotations, restoration and analysis-free exports. |
 | `lib/src/chessnut.dart` / electronic-board parts | Connection ownership, board snapshots and game handoff. |
+
+The 2.7 candidate loads a checksum-verified Open Brilly Finder model, then runs
+feature extraction and tree inference in the cancellable classification isolate.
+It reuses Stockfish root lines and the existing bounded annotation-confirmation
+searches. [Integration contract and validation](OPEN_BRILLY_FINDER_27.md).
 
 ## Android bridges
 

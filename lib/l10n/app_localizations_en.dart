@@ -989,7 +989,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutReviewCredits =>
-      'Game Review move classification and sacrifice-detection heuristics are adapted from the En Croissant open-source chess GUI.';
+      'Move grades build on En Croissant. Brilliant moves use Open Brilly Finder.';
 
   @override
   String get aboutLicence =>
@@ -1705,4 +1705,149 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get analysisSaveFailed =>
       'Could not save analysis. The game is unchanged.';
+
+  @override
+  String get scanBoard => 'Scan board';
+
+  @override
+  String get scanCamera => 'Camera';
+
+  @override
+  String get scanTakePhoto => 'Take a photo';
+
+  @override
+  String get scanChoosePhoto => 'Choose a photo';
+
+  @override
+  String get scanReadingBoard => 'Reading the board…';
+
+  @override
+  String get scanReadFailed => 'Could not read the board from this photo.';
+
+  @override
+  String get scanNoBoard => 'No complete board found. Try another photo.';
+
+  @override
+  String get scanImageTooLarge => 'Choose an image smaller than 16 MiB.';
+
+  @override
+  String get scanSourceUnavailable =>
+      'No app is available for this photo source.';
+
+  @override
+  String get editorRotatePosition => 'Rotate position 180°';
+
+  @override
+  String get endgameDrills => 'Endgame drills';
+
+  @override
+  String get drill => 'Drill';
+
+  @override
+  String get drillNoPawns => 'No pawns';
+
+  @override
+  String get drillQueen => 'Queen vs. king';
+
+  @override
+  String get drillTwoQueens => 'Two queens vs. king';
+
+  @override
+  String get drillQueenRook => 'Queen and rook vs. king';
+
+  @override
+  String get drillTwoRooks => 'Two rooks vs. king';
+
+  @override
+  String get drillRook => 'Rook vs. king';
+
+  @override
+  String get drillBishops => 'Two bishops vs. king';
+
+  @override
+  String get drillBishopKnight => 'Bishop and knight vs. king';
+
+  @override
+  String get drillTwoPawns => 'Two connected pawns vs. king';
+
+  @override
+  String get drillRookPawn => 'Rook and pawn vs. king';
+
+  @override
+  String get drillRookThreePawns => 'Rook and three connected pawns vs. rook';
+
+  @override
+  String get drillLucena => 'Lucena';
+
+  @override
+  String get drillPhilidor => 'Philidor';
+
+  @override
+  String get drillCheckmateGoal => 'Checkmate Maia';
+
+  @override
+  String get drillWinGoal => 'Win the game';
+
+  @override
+  String get drillDrawGoal => 'Hold the draw';
+
+  @override
+  String get drillWithPawns => 'With pawns';
+
+  @override
+  String get drillClockHelp => 'Clocks start on your first move.';
+
+  @override
+  String get drillStart => 'Start drill';
+
+  @override
+  String get drillResume => 'Resume drill';
+
+  @override
+  String get drillNewPosition => 'New position';
+
+  @override
+  String get drillPaused => 'Paused';
+
+  @override
+  String get drillCheckmate => 'Checkmate';
+
+  @override
+  String get drillCheckmated => 'Checkmated';
+
+  @override
+  String get drillDrawHeld => 'Draw held';
+
+  @override
+  String get drillDraw => 'Draw';
+
+  @override
+  String get drillPositionUnavailable =>
+      'Position unavailable. Your current drill has been kept.';
+
+  @override
+  String get drillSaveGame => 'Save game';
+
+  @override
+  String get drillSaved => 'Saved to Recent games';
+
+  @override
+  String get drillStorageError =>
+      'Could not save the drill. Retry before continuing.';
+
+  @override
+  String get drillTimeInvalid =>
+      'Use 1–3600 seconds and an increment of 0–30 seconds.';
+
+  @override
+  String get drillPawnWin => 'Pawn endgames: Win';
+
+  @override
+  String get drillPawnDraw => 'Pawn endgames: Hold a draw';
+
+  @override
+  String get drillMoveToStart => 'Move to start';
+
+  @override
+  String get drillMaiaTimeBonus => 'Maia gets 30 extra seconds.';
 }

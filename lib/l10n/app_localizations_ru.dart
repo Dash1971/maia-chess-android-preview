@@ -1026,7 +1026,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get aboutReviewCredits =>
-      'Классификация ходов и эвристики распознавания жертв в разборе партии адаптированы из шахматного приложения En Croissant с открытым исходным кодом.';
+      'Оценки ходов основаны на En Croissant. Для определения блестящих ходов используется Open Brilly Finder.';
 
   @override
   String get aboutLicence =>
@@ -1756,4 +1756,149 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get analysisSaveFailed =>
       'Не удалось сохранить анализ. Партия не изменена.';
+
+  @override
+  String get scanBoard => 'Сканировать доску';
+
+  @override
+  String get scanCamera => 'Камера';
+
+  @override
+  String get scanTakePhoto => 'Сделать фото';
+
+  @override
+  String get scanChoosePhoto => 'Выбрать фото';
+
+  @override
+  String get scanReadingBoard => 'Распознавание доски…';
+
+  @override
+  String get scanReadFailed => 'Не удалось распознать доску на этом фото.';
+
+  @override
+  String get scanNoBoard => 'Полная доска не найдена. Попробуйте другое фото.';
+
+  @override
+  String get scanImageTooLarge => 'Выберите изображение размером менее 16 МиБ.';
+
+  @override
+  String get scanSourceUnavailable =>
+      'Нет приложения для получения фото этим способом.';
+
+  @override
+  String get editorRotatePosition => 'Повернуть позицию на 180°';
+
+  @override
+  String get endgameDrills => 'Тренировка эндшпиля';
+
+  @override
+  String get drill => 'Упражнение';
+
+  @override
+  String get drillNoPawns => 'Без пешек';
+
+  @override
+  String get drillQueen => 'Ферзь против короля';
+
+  @override
+  String get drillTwoQueens => 'Два ферзя против короля';
+
+  @override
+  String get drillQueenRook => 'Ферзь и ладья против короля';
+
+  @override
+  String get drillTwoRooks => 'Две ладьи против короля';
+
+  @override
+  String get drillRook => 'Ладья против короля';
+
+  @override
+  String get drillBishops => 'Два слона против короля';
+
+  @override
+  String get drillBishopKnight => 'Слон и конь против короля';
+
+  @override
+  String get drillTwoPawns => 'Две связанные пешки против короля';
+
+  @override
+  String get drillRookPawn => 'Ладья и пешка против короля';
+
+  @override
+  String get drillRookThreePawns => 'Ладья и три связанные пешки против ладьи';
+
+  @override
+  String get drillLucena => 'Позиция Лусены';
+
+  @override
+  String get drillPhilidor => 'Позиция Филидора';
+
+  @override
+  String get drillCheckmateGoal => 'Поставьте мат Maia';
+
+  @override
+  String get drillWinGoal => 'Выиграйте партию';
+
+  @override
+  String get drillDrawGoal => 'Удержите ничью';
+
+  @override
+  String get drillWithPawns => 'С пешками';
+
+  @override
+  String get drillClockHelp => 'Часы запускаются после вашего первого хода.';
+
+  @override
+  String get drillStart => 'Начать упражнение';
+
+  @override
+  String get drillResume => 'Продолжить упражнение';
+
+  @override
+  String get drillNewPosition => 'Новая позиция';
+
+  @override
+  String get drillPaused => 'Приостановлено';
+
+  @override
+  String get drillCheckmate => 'Мат';
+
+  @override
+  String get drillCheckmated => 'Вам поставлен мат';
+
+  @override
+  String get drillDrawHeld => 'Ничья удержана';
+
+  @override
+  String get drillDraw => 'Ничья';
+
+  @override
+  String get drillPositionUnavailable =>
+      'Позиция недоступна. Текущее упражнение сохранено.';
+
+  @override
+  String get drillSaveGame => 'Сохранить партию';
+
+  @override
+  String get drillSaved => 'Сохранено в недавних партиях';
+
+  @override
+  String get drillStorageError =>
+      'Не удалось сохранить упражнение. Повторите попытку перед продолжением.';
+
+  @override
+  String get drillTimeInvalid =>
+      'Укажите 1–3600 секунд и добавление 0–30 секунд.';
+
+  @override
+  String get drillPawnWin => 'Пешечные эндшпили: победа';
+
+  @override
+  String get drillPawnDraw => 'Пешечные эндшпили: удержать ничью';
+
+  @override
+  String get drillMoveToStart => 'Сделайте ход, чтобы начать';
+
+  @override
+  String get drillMaiaTimeBonus => 'У Maia на 30 секунд больше.';
 }

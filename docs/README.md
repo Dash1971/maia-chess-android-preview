@@ -24,6 +24,9 @@ Start with the [app README](../README.md), [Stable user guide](https://github.co
 
 ## Feature and design references
 
+- [Endgame drills for 2.7 (draft)](ENDGAME_DRILLS_27.md)
+- [Offline board scanning for 2.7 (draft)](BOARD_SCANNER_27.md)
+
 - [Adaptive layouts for 2.6](ADAPTIVE_LAYOUTS_26.md)
 - [Fixed engine analysis and independent moves for 2.6](ANALYSIS_SCROLL_26.md)
 - [Board editor](BOARD_EDITOR.md)
@@ -38,6 +41,7 @@ Start with the [app README](../README.md), [Stable user guide](https://github.co
 - [Maia move-history input](MAIA_MOVE_HISTORY.md)
 - [Optional Maia score](MAIA_SCORE.md)
 - [Saved analysis in PGN](PGN_ANALYSIS.md)
+- [Open Brilly Finder integration for 2.7](OPEN_BRILLY_FINDER_27.md)
 - [PGN import and export](RECENT_GAMES_PGN_EXPORT.md)
 - [Opt-in Maia sampling data](SAMPLING_DATA.md)
 - [Game sound and haptic reference](game-feedback-reference.md)
