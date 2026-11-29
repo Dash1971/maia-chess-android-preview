@@ -1,8 +1,8 @@
-# Open Brilly Finder — target Preview 2.7
+<a id="open-brilly-finder--target-preview-27"></a>
 
-Candidate implementation for [#273](https://github.com/Dash1971/maia-chess-android-preview/issues/273).
-Not published. Android performance and exact-source release qualification remain
-pending; the checks below are host tests. Stable is unchanged.
+# Open Brilly Finder — Preview 2.7
+
+Published in [Preview 2.7.0-beta.1](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.1) for [#273](https://github.com/Dash1971/maia-chess-android-preview/issues/273). The production-signed ARM64 APK completed an 82-ply real Stockfish run with three Brilliant awards, visible summary, included/stripped PGN Save/Share/Copy, cancellation and graph/PGN reopening plus process restart without automatic full reanalysis. [Release evidence](releases/preview-2.7.0-beta.1.md) records qualification and post-check PSS; physical lower-end/peak-resource measurements and population accuracy remain outside those checks. Stable is unchanged. The detailed comparisons below retain their host/research scope.
 
 ## Classification contract
 
@@ -127,8 +127,7 @@ the confirmation budget in these runs. Four history adapter cases and the full
 
 [Complete mode comparison, score shifts, depths and raw evidence](https://github.com/Dash1971/mobile-maia-research/blob/d5dc648c78e027c1107c9062e5cc97b3ef22457d/studies/famous-brilliants-2026-11-28/ginger/modes/REPORT.md).
 This is a selected gallery sample, not a population precision estimate. Awards
-outside the gallery are disagreements, not proven false positives. Android
-performance and installed qualification remain pending.
+outside the gallery are disagreements, not proven false positives. Installed Android qualification is recorded at the top of this page; these research recordings do not measure phone performance.
 
 ## First-reply history boundary
 
@@ -170,6 +169,6 @@ node tool/hardening/brilly/generate_edges.mjs /scratch/reference/exchange.ts /sc
 
 Compare the generated file byte-for-byte with the checked-in edge fixture. The
 Node packages and adapter are reference tools only, not production dependencies.
-No Android builds, Actions or LFS downloads are part of this draft's host checks.
+Those historical host checks did not use Android builds, Actions or LFS downloads. Official APK qualification is recorded above.
 Shared build/release tooling is unchanged, so no Stable tooling companion applies;
 this Preview feature can reach Stable through a separately approved promotion.

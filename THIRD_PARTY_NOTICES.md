@@ -401,7 +401,9 @@ section 13. The existing bundled GPL license text is available in license inform
 > IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 > CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-## Open Board Scanner (Preview 2.7 draft)
+<a id="open-board-scanner-preview-27-draft"></a>
+
+## Open Board Scanner (Preview 2.7)
 
 - Source: [Open Board Scanner](https://github.com/Dash1971/open-board-scanner/tree/5c2b9bea9788ba8b8daeb48d22b98c665c34f4ef), revision `5c2b9bea9788ba8b8daeb48d22b98c665c34f4ef`.
 - Android `BoardScanCore.kt` adapts `boardscan/pipeline.py` and `boardscan/geometry.py`.
@@ -412,7 +414,9 @@ section 13. The existing bundled GPL license text is available in license inform
 
 The Dev flavor uses [Maia3-5M](https://huggingface.co/UofTCSSLab/Maia3-5M); official Preview uses 79M. The 5M ONNX file is 21,346,652 bytes with SHA-256 `ddae2aa893b5ca7ec94d24178871f1c337d09fd72ff38abe8d76b8ecf08cb942`. It retains Maia-3’s AGPL-3.0 terms. Checkpoint and export references are in [model provenance](MODEL_PROVENANCE.md).
 
-## Open Brilly Finder — Preview 2.7 draft
+<a id="open-brilly-finder--preview-27-draft"></a>
+
+## Open Brilly Finder — Preview 2.7
 
 - Project: <https://github.com/Dash1971/open-brilly-finder>
 - Pinned revision: `59cab58a8b63387d9775252f03a6875fe451f697`

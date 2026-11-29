@@ -1,6 +1,6 @@
 # Dev local diagnostics
 
-**Current scope:** automatic tracing is Dev-only. Grand Kingdom is supported in Preview 2.6; Pegasus and the former image importer are withdrawn from current source. Open Board Scanner remains a [2.7 candidate](../README.md#roadmap), not a restored scanner.
+**Current scope:** automatic tracing is Dev-only. Grand Kingdom is supported in Preview 2.6; Pegasus and the former image importer are withdrawn from current source. Open Board Scanner is published in [Preview 2.7 beta.1](../README.md#roadmap); the former prototype remains withdrawn.
 
 The red-icon Dev app automatically records recent app lifecycle/error categories,
 engine loading/inference phases and detailed Grand Kingdom events. There is no

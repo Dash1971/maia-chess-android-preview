@@ -506,7 +506,9 @@ rather than borrowing an unrelated study or engine action. Existing Save PGN,
 Share PGN, Copy PGN and move-classification labels retain the reviewed baseline.
 Compact/large-text widget coverage includes the new checkbox in every locale.
 
-## Board Editor camera — 2.7 draft
+<a id="board-editor-camera--27-draft"></a>
+
+## Board Editor camera — Preview 2.7
 
 The new camera follows Lichess Mobile’s outlined Board Editor action and exact English “Take a photo” / “Choose a photo” labels. Lichess’s current scanner source hardcodes these labels; the pinned translated catalogs have no equivalent camera/recognition messages. All ten catalogs therefore use contextual native translations for the eight new keys, recorded in the review sheet. They do not add a separate review/confirmation concept. Translations remain provisional pending native-speaker review.
 
@@ -515,7 +517,9 @@ the existing Lichess Flip board view action. The pinned catalogs have no matchin
 action. All ten languages use dedicated contextual wording, including the menu’s
 accessible label. Existing chess terms are retained; native review remains pending.
 
-## Open Brilly Finder credits — 2.7 draft
+<a id="open-brilly-finder-credits--27-draft"></a>
+
+## Open Brilly Finder credits — Preview 2.7
 
 The existing About review credit now distinguishes En Croissant's move grades
 from Open Brilly Finder's Brilliant classification. This is app-specific project
@@ -523,7 +527,9 @@ attribution, with no equivalent Lichess string. All ten catalogs retain the
 project names and translate the explanation; move-grade names are unchanged.
 These translations remain provisional pending native-speaker review.
 
-## Endgame drills (2.7 draft)
+<a id="endgame-drills-27-draft"></a>
+
+## Endgame drills (Preview 2.7)
 
 The drill result headings use the pinned `checkmate` and `draw` strings in all
 ten locales. Drill names combine the existing chess-piece terminology; Lucena

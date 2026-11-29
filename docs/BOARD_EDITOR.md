@@ -42,7 +42,7 @@ No e-board adapter, connection owner or synchronization policy is replaced. For 
 was closed as not planned.
 
 The released menu contains Starting position, Load FEN, Continue from here and Clear board.
-The 2.7 scanner draft adds Rotate position 180°: it changes piece placement while
+Preview 2.7 adds Rotate position 180°: it changes piece placement while
 retaining colors, side to move and counters, and clears castling/en-passant metadata.
 Flip board changes only the view.
 The toolbar has menu, flip, Analysis and position settings. Sharing uses Android's
@@ -64,4 +64,4 @@ Preview evidence applies only to its recorded artifacts.
 
 ## Image scanning status
 
-The former Preview camera/image prototype was withdrawn in 2.6.0-beta.3. The manual editor and FEN import remain available. The [2.7 draft](BOARD_SCANNER_27.md) adds Open Board Scanner with Lichess’s Board Editor camera flow, pending Android qualification and F-Droid licensing clarification; see the [roadmap](../README.md#roadmap) and [historical prototype](BOARD_IMAGE_IMPORT.md).
+The former Preview camera/image prototype was withdrawn in 2.6.0-beta.3. The manual editor and FEN import remain available. [Preview 2.7 beta.1](BOARD_SCANNER_27.md) adds Open Board Scanner with Home and Lichess-style Board Editor camera entry points after installed Android qualification. F-Droid acceptance must be addressed before Stable promotion; see the [roadmap](../README.md#roadmap) and [historical prototype](BOARD_IMAGE_IMPORT.md).

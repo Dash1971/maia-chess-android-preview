@@ -1,4 +1,8 @@
-# Offline board scanning — Preview 2.7 candidate
+<a id="offline-board-scanning--preview-27-candidate"></a>
+
+# Offline board scanning — Preview 2.7
+
+Published in [2.7.0-beta.1](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.1). [Release qualification and limits](releases/preview-2.7.0-beta.1.md) records installed ARM64 checks and maintainer authorization; F-Droid acceptance must be addressed before Stable promotion.
 
 In Board Editor, tap the outlined camera beside Share, then **Take a photo** or
 **Choose a photo**. Recognition reads the image locally and loads the pieces into
@@ -9,8 +13,7 @@ From Home, open the bottom-right three-dot menu and choose **Scan board**.
 It opens the same photo choices and editor flow. Canceling the source chooser
 or external picker returns Home without replacing an active game. Recognition
 failure leaves the editor open for correction or retry. The footer keeps Settings
-on the left and the menu on the right on phones and tablets. This PR adds only
-Scan board; the planned Endgame drills feature will add its entry to that menu.
+on the left and the menu on the right on phones and tablets. The same menu also contains [Endgame drills](ENDGAME_DRILLS_27.md).
 
 This follows Lichess Mobile's [Board Editor camera placement](https://github.com/lichess-org/mobile/blob/378270dcf71b654cffe8a891a41acd0334507416/lib/src/view/board_editor/board_editor_screen.dart)
 and [photo-source flow](https://github.com/lichess-org/mobile/blob/378270dcf71b654cffe8a891a41acd0334507416/lib/src/view/board_editor/board_from_image.dart).
@@ -40,8 +43,7 @@ inference or image-processing library is introduced.
 | `boardfinder-v1-int8.onnx` | 1,428,260 | `92df98ca72bf8c9c67196a134188b3cc005681d35262724172ba61f705625f4f` |
 | `boardnet-v7-int8.onnx` | 2,030,975 | `b33235d84673b3f35e75edf8a307a073926d57e971b46785cc4fd0435f55139d` |
 
-Total model payload: **3,459,235 bytes**, about 3.5 MB. Actual APK size and
-Android latency/memory have not been measured. The supported target is screenshots
+Total model payload: **3,459,235 bytes**, about 3.5 MB. The published universal APK is 460,029,507 bytes. Installed ARM64 integration and post-check PSS observations are recorded in the release evidence; physical lower-end latency and peak memory remain unmeasured. The supported target is screenshots
 and photographs of printed two-dimensional diagrams, not physical 3D boards.
 Dense pages may select the wrong diagram; select a tighter source image and retry.
 Automatic orientation is fallible. Use the editor menu’s **Rotate position 180°**
@@ -77,7 +79,7 @@ Limits retained for v7:
   correction with **Rotate position 180°**.
 - Against v6, the older Wikisource and Archive tests lose two boards and one
   board respectively. Improvement is not universal.
-- Phone speed and memory remain unmeasured.
+- Physical-phone speed and peak-memory measurements remain follow-up work.
 
 The publisher licenses the code and weights under AGPL-3.0-only. Its
 [model notice](../assets/board_scanner/MODEL-LICENSE.md) discloses noncommercial
@@ -85,8 +87,7 @@ training artwork, copyrighted diagram photos and scans, app screenshots, artwork
 of unstated terms, and publisher/teacher PDFs. The v7 notice adds 105 books and
 magazines, including 23 free PDFs, some marked all rights reserved or for
 noncommercial use. F-Droid acceptance of
-that licensing basis remains unresolved. This candidate does not claim F-Droid approval. Maintainer direction for
-Preview publication is recorded in the release evidence. The original withdrawn scanner/model and
+that licensing basis remains unresolved. The maintainer approved Preview publication, with F-Droid acceptance required before Stable promotion; see the release evidence. The original withdrawn scanner/model and
 Pegasus remain withdrawn. Stable 2.6 is unchanged.
 
 ## Image handling
@@ -95,18 +96,24 @@ No new permissions or network calls. Images use scoped URI grants and private
 temporary files, never gallery insertion, diagnostic capture or upload. Inputs
 are limited to 16 MiB, decoded to at most 1600 pixels on the longer side, and
 EXIF orientation is applied. Only a small re-encoded preview crosses to Flutter.
-Temporary files and URI grants are released after success, failure or cancellation;
-abandoned private files are cleaned at startup. If Android recreates the activity
+Private temporary files are deleted after success, failure or cancellation; abandoned private files are cleaned at startup. External-camera grants are explicitly revoked. Selected-document access remains Android-task scoped; no persistable grant is taken. If Android recreates the activity
 during camera capture, a stale result is discarded rather than replacing a draft.
 Inference sessions close after each scan instead of remaining loaded alongside Maia.
 Both preparation and inference return an error and release their image/busy state
 after memory exhaustion or native-link errors, allowing a retry without changing
 the draft. Fatal VM/thread errors still propagate. This is best-effort recovery;
 it cannot protect against Android killing the whole process.
-The pending installed lifecycle checks include process death while the camera is
-open: the stale photo must be discarded and the recreated editor remain usable.
+Stale-result discard is covered by JVM regression checks. Actual process death while the external camera is open remains follow-up device coverage; it is not claimed as passed by this release.
 
-## Verification
+<a id="verification"></a>
+
+## Published APK qualification
+
+The production-signed APK matched three pinned generated fixtures and an EXIF6 JPEG derivative. Installed checks covered manual correction, position rotation versus view flip, exact-FEN Analysis handoff, provider cancellation, rejection/retry and temporary-file cleanup. A fresh Home entry preserved three archived PGNs and the independent drill checkpoint. The permission set matches beta.13, with no added camera/media/storage/Internet permission. Camera cancellation or an unavailable-source response was checked; physical-camera recognition and broad device/accuracy acceptance remain separate. See the [release record](releases/preview-2.7.0-beta.1.md).
+
+## Historical authoring checks
+
+The dated results below predate official qualification and retain their original scope.
 
 November 29 v7 upgrade: **107 focused Flutter host tests passed** (scanner,
 Board Editor, Home menu and localization). Static analysis is clean; localization
@@ -148,10 +155,7 @@ November 26 host validation: **1,652 tests passed**, including 40 new scanner ca
 - `tool/board_scanner_assets_test.py`: exact bundled/runtime model pins, license
   notice, scoped provider path and absence of broad image/camera/network permissions.
 
-Android APK/device tests, external-camera/provider behavior, lifecycle and
-EXIF checks on actual Android, resource/performance measurements, merged APK
-permissions and release qualification remain outstanding. No Android builds,
-Actions or LFS downloads were used to prepare this draft.
+Official APK/ARM64 qualification is recorded above. Physical-camera, camera process-death and lower-end/peak-resource follow-up remain open; generated fixtures do not establish independent accuracy.
 
 Related: [#179](https://github.com/Dash1971/maia-chess-android-preview/issues/179).
 

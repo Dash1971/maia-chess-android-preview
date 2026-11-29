@@ -1,13 +1,13 @@
 # Build channels and promotion status
 
-Updated November 26, 2026. This page owns current Preview/Dev status.
+Updated November 30, 2026. This page owns current Preview/Dev status.
 Stable's own [channel and distribution status](https://github.com/Dash1971/maia-chess-android/blob/main/docs/BUILD_CHANNELS.md)
 and [release procedure](https://github.com/Dash1971/maia-chess-android/blob/main/docs/RELEASING.md)
 are authoritative for Stable publication.
 
 | Channel | Published release | Package / model | Scope |
 | --- | --- | --- | --- |
-| Preview | [2.6.0-beta.13 / code 2613](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.6.0-beta.13) | `com.dash1971.maia_chess.preview`, gold icon, 79M | Saved PGN analysis and optional analysis export, explicit collection import, recovery and layout improvements; Grand Kingdom supported. |
+| Preview | [2.7.0-beta.1 / code 2701](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.1) | `com.dash1971.maia_chess.preview`, gold icon, 79M | Offline board scanning, fourteen endgame drills, Open Brilly Finder and the Stockfish output-buffer fix, plus the 2.6 features. |
 | Dev | [2.6.0-alpha.2-dev](https://github.com/Dash1971/maia-chess-android-preview-dev/releases) | `com.dash1971.maia_chess.preview.dev`, red icon, 5M | Historical snapshot retaining the former scanner prototype. Future builds follow current source policy. Automatic detailed tracing is Dev-only. |
 
 Both install beside blue-icon Stable with separate app data. PGN transfers games
@@ -24,7 +24,7 @@ licensing and downstream redistribution remain unresolved; the
 [support decision](decisions/2026-11-22-electronic-board-support.md) explains the distinction
 from GPL-licensed protocol references. Older APKs retain their original payloads.
 
-The former camera/image prototype remains withdrawn. The [2.7 draft](BOARD_SCANNER_27.md) adds Open Board Scanner with a Board Editor camera, but has not been published. F-Droid licensing acceptance and Android qualification remain pending; see the [roadmap](../README.md#roadmap).
+The former camera/image prototype remains withdrawn. [Preview 2.7 beta.1](BOARD_SCANNER_27.md) publishes Open Board Scanner with Home and Board Editor entry points after exact-source Android qualification. The maintainer authorized Preview publication; F-Droid acceptance remains unresolved and must be addressed before Stable promotion. See the [roadmap](../README.md#roadmap).
 
 ## Release instructions
 
@@ -35,7 +35,7 @@ separate lightweight procedure and identity. Both require immediate owned-output
 cleanup at the point specified in their procedures.
 
 [Testing Preview](TESTING_PREVIEW.md#from-preview-to-stable) explains promotion.
-[Stable 2.6.0](https://github.com/Dash1971/maia-chess-android/releases/tag/v2.6.0) is published on GitHub and Zapstore after separate exact-source qualification. For F-Droid and other distribution progress, see [Stable distribution status](https://github.com/Dash1971/maia-chess-android/blob/main/docs/BUILD_CHANNELS.md). Preview and Dev versions above are unchanged.
+[Stable 2.6.0](https://github.com/Dash1971/maia-chess-android/releases/tag/v2.6.0) is published on GitHub and Zapstore after separate exact-source qualification. For F-Droid and other distribution progress, see [Stable distribution status](https://github.com/Dash1971/maia-chess-android/blob/main/docs/BUILD_CHANNELS.md). Dev remains unchanged; Preview 2.7 additions await separate Stable promotion.
 See [release records](releases/README.md) and [historical channel records](releases/HISTORY.md)
 for dated evidence.
 
@@ -94,6 +94,8 @@ for dated evidence.
 
 </details>
 
-## 2.7 Preview candidate
+<a id="27-preview-candidate"></a>
 
-Release candidate #288 combines Open Board Scanner, Open Brilly Finder and fourteen endgame drills, plus deterministic reset verification and the upstream Stockfish output-buffer correction. It is not published. Exact-source CI/reproduction, signing, native/upgrade and installed changed-feature checks remain required. The current public Preview stays beta.13 until publication succeeds. Stable/Dev publication is separate.
+## Preview 2.7 beta.1 publication
+
+[2.7.0-beta.1](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.1) publishes the four reviewed PRs (#283, #284, #286 and #287) through integration #288. Canonical and independent Linux APKs matched; signing/reconstruction, full ARM64/79M native, signed upgrade, installed feature checks and the actual public download passed. Build/test output was retired and APK/download copies removed before documentation CI. [Release evidence and limits](releases/preview-2.7.0-beta.1.md) records the exact source, hashes, maintainer direction and cleanup. Stable and Dev releases are unchanged.
