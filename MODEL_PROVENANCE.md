@@ -1,6 +1,6 @@
 # Maia-3 model provenance
 
-The Preview 2.7 draft also includes two pinned Open Board Scanner models. Their
+Preview 2.7.0-beta.1 also includes two pinned Open Board Scanner models. Their
 source, hashes, license and remaining acceptance checks are documented in
 [Board Scanner 2.7](docs/BOARD_SCANNER_27.md#model-and-scope).
 
@@ -35,7 +35,9 @@ output path to `tool/export_maia3_onnx.py`. Run its PyTorch/ONNX parity checks
 and compare artifact hashes before proposing an asset change. Qualification
 must use the actual flavor/model, with the full 79M suite for official Preview.
 
-## Open Brilly Finder — Preview 2.7 draft
+<a id="open-brilly-finder--preview-27-draft"></a>
+
+## Open Brilly Finder — Preview 2.7
 
 This is a separate move-classification model, not a replacement Maia engine.
 

@@ -81,3 +81,5 @@ remain unperformed. Current instructions are in [the docs index](../README.md).
 - [CHESS_LANGUAGE_REVIEW.md](../CHESS_LANGUAGE_REVIEW.md)
 - [LANGUAGE_EXPANSION_REVIEW.md](../LANGUAGE_EXPANSION_REVIEW.md)
 - [TRANSLATION_QUALITY_REVIEW.md](../TRANSLATION_QUALITY_REVIEW.md)
+
+- [Preview 2.7.0-beta.1 publication and cleanup](../releases/preview-2.7.0-beta.1.md)

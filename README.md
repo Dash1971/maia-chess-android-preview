@@ -2,7 +2,7 @@
 
 > **Prerelease channel:** Preview is the testing channel for future Mobile Maia
 > changes. It has a separate Android package and can be installed beside Stable.
-> Preview 2.6.0-beta.13 currently offers the same features as Stable 2.6.0.
+> Preview 2.7.0-beta.1 adds offline board scanning, endgame drills and Open Brilly Finder ahead of Stable 2.6.0.
 > Future Preview features may change or be withdrawn before a Stable release.
 
 Mobile Maia is an offline-first Android chess app for playing against
@@ -29,15 +29,9 @@ Report reproducible bugs in the tracker for the channel you use; see
 
 ## Current Preview status
 
-The 2.7.0-beta.1 candidate combines offline scanning, fourteen endgame drills and Open Brilly Finder, plus an upstream Stockfish output-buffer race fix. It is under exact-source qualification in [release candidate #288](https://github.com/Dash1971/maia-chess-android-preview/pull/288), not yet published. The published release below remains the installable version until qualification and the publication decision are complete.
+[Preview 2.7.0-beta.1](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.1) is published with the **79M Maia-3 model**. It adds offline scanning, fourteen endgame drills and Open Brilly Finder, plus an upstream Stockfish output-buffer race fix. See [qualification, public-download verification and cleanup](docs/releases/preview-2.7.0-beta.1.md).
 
-[Preview 2.6.0-beta.13](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.6.0-beta.13)
-is published. It uses the **79M Maia-3 model**. Grand Kingdom has passed user
-acceptance; Pegasus and the former camera/image prototype are withdrawn.
-See [qualification and cleanup](docs/releases/preview-2.6.0-beta.13.md).
-
-Preview beta.13 currently offers the same features as
-[Stable 2.6.0](https://github.com/Dash1971/maia-chess-android/releases/tag/v2.6.0).
+These 2.7 additions are available for Preview testing ahead of [Stable 2.6.0](https://github.com/Dash1971/maia-chess-android/releases/tag/v2.6.0). Grand Kingdom remains supported with passed user acceptance; Pegasus and the former scanner prototype remain withdrawn.
 Use [Stable distribution status](https://github.com/Dash1971/maia-chess-android/blob/main/docs/BUILD_CHANNELS.md)
 for GitHub, F-Droid and Zapstore delivery.
 
@@ -72,16 +66,16 @@ covers features already released in Stable.
 
 ## Roadmap
 
-**Endgame drills: 2.7 Preview candidate**
+**Endgame drills: published in Preview 2.7 beta.1**
 
 [Practice fourteen endgames](docs/ENDGAME_DRILLS_27.md), starting with pawn wins and draw defense, plus Lucena and Philidor,
 from **Home → ⋮ → Endgame drills**. Random bare mating starts, 512 layouts per
 constrained variant, first-move clock activation and optional saving to Recent games.
-This has not been published.
+Available in the current Preview.
 
-**Offline board scanning: 2.7 Preview candidate**
+**Offline board scanning: published in Preview 2.7 beta.1**
 
-The [2.7 candidate](docs/BOARD_SCANNER_27.md) adds Open Board Scanner through **Home → ⋮ → Scan board** and the camera button in Board Editor, matching Lichess’s photo flow. This has not been published. Its board-finder and piece-reader models total **3.5 MB**
+[Preview 2.7](docs/BOARD_SCANNER_27.md) adds Open Board Scanner through **Home → ⋮ → Scan board** and the camera button in Board Editor, matching Lichess’s photo flow. Available in the current Preview. Its board-finder and piece-reader models total **3.5 MB**
 and run entirely offline, reading screenshots and photos of printed chess diagrams.
 The [feature guide](docs/BOARD_SCANNER_27.md) records the pinned v7 results,
 training disclosures and limits. Generated integration fixtures check the port;
@@ -90,8 +84,7 @@ they do not establish independent accuracy or phone performance.
 **The code and model weights are published under AGPL-3.0-only**, the same
 licence as Mobile Maia. Training included noncommercial piece artwork and
 copyrighted diagram photos. F-Droid acceptance of this training-data/licensing basis remains unresolved.
-Preview publication requires maintainer direction recorded in the release evidence;
-this candidate does not claim F-Droid approval. The
+The maintainer authorized Preview publication; F-Droid acceptance must be addressed before Stable promotion, as recorded in the [release evidence](docs/releases/preview-2.7.0-beta.1.md). The
 [model licence and provenance](https://github.com/Dash1971/open-board-scanner/blob/main/MODEL-LICENSE.md)
 sets out the details.
 
@@ -108,12 +101,11 @@ We would particularly like to hear from **Arabic, Hebrew, and Farsi (Persian) sp
 
 We are considering tappable analysis candidates that show Maia’s move probabilities alongside Stockfish evaluations, plus an optional view of how move preferences change across ratings. The [analysis candidates and Moves by rating issue](https://github.com/Dash1971/maia-chess-android-preview/issues/200) contains the proposed scope and interactive mockups for discussion.
 
-**Open Brilly Finder — target 2.7**
+**Open Brilly Finder — published in Preview 2.7 beta.1**
 
-The [2.7 candidate integration](docs/OPEN_BRILLY_FINDER_27.md) replaces Brilliant-move
+The [2.7 integration](docs/OPEN_BRILLY_FINDER_27.md) replaces Brilliant-move
 classification with [Open Brilly Finder](https://github.com/Dash1971/open-brilly-finder),
-using existing offline Stockfish analysis and a 469 KiB model. Host parity and
-review tests pass; Android performance and release qualification remain pending.
+using existing offline Stockfish analysis and a 469 KiB model. Host parity, installed Android integration, PGN transfer/recovery and exact-source release qualification passed. Real-device performance feedback remains welcome.
 See [#273](https://github.com/Dash1971/maia-chess-android-preview/issues/273).
 
 **More device and board feedback**
@@ -335,7 +327,7 @@ Game Review's move-classification and sacrifice-detection heuristics are
 adapted and translated to Dart from
 [En Croissant](https://github.com/franciscoBSalgueiro/en-croissant), the
 open-source chess GUI by Francisco Salgueiro and contributors. Mobile Maia
-retains those rules for other move grades. The 2.7 candidate uses
+retains those rules for other move grades. Preview 2.7 uses
 [Open Brilly Finder](https://github.com/Dash1971/open-brilly-finder) for Brilliant
 moves, with Dart feature extraction and background model inference. The pinned
 upstream revision and licence details are recorded in

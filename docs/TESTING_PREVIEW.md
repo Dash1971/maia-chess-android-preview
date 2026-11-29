@@ -1,8 +1,6 @@
 # Testing Preview
 
-Preview is the gold-icon, 79M prerelease app. Preview beta.13 currently offers
-the same features as Stable 2.6.0; it remains the testing channel for future
-changes. It installs beside blue Stable
+Preview is the gold-icon, 79M prerelease app. Preview 2.7.0-beta.1 adds offline board scanning, fourteen endgame drills and Open Brilly Finder ahead of Stable 2.6.0. It installs beside blue Stable
 and red Dev with separate app data; installing one does not transfer the other's
 games or preferences. Follow [Obtainium installation](../README.md#install-and-update-with-obtainium)
 and enable prereleases for the Preview repository.
@@ -27,11 +25,12 @@ The 2.6 features below are also released in Stable 2.6.0. Use
 [current channel status](BUILD_CHANNELS.md) for published versions and the
 [roadmap](../README.md#roadmap) for plans. Preview 2.6 includes Grand Kingdom,
 PGN transfer, recovery and analysis improvements. Pegasus and the former camera/
-image prototype are withdrawn. Open Board Scanner and Open Brilly Finder are
-candidates under investigation, not already delivered features. Hardware testing
+image prototype are withdrawn. Open Board Scanner, Open Brilly Finder and endgame drills are published in Preview 2.7 beta.1; their [qualification and limits](releases/preview-2.7.0-beta.1.md) remain distinct from Stable acceptance. Hardware testing
 coverage is recorded separately from supported-device status.
 
 ## From Preview to Stable
+
+For the 2.7 scanner, resolve F-Droid acceptance of the disclosed training-data/licensing basis before Stable promotion. The maintainer authorized separate Preview testing.
 
 A tested Preview beta is followed by owner acceptance, a separate Stable
 promotion PR, and Stable's own exact-source CI, independent canonical Linux/

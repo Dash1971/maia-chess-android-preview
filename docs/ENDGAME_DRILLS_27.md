@@ -1,6 +1,8 @@
-# Endgame drills — Preview 2.7 candidate
+<a id="endgame-drills--preview-27-candidate"></a>
 
-Status: implemented in the 2.7 Preview candidate; not yet published. See
+# Endgame drills — Preview 2.7
+
+Published in [Preview 2.7.0-beta.1](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.1); Stable promotion is separate. See
 [issue #285 and the reviewed specification](https://github.com/Dash1971/maia-chess-android-preview/issues/285#issuecomment-7250859581).
 The entry uses the Home tools menu introduced by [scanner PR #283](https://github.com/Dash1971/maia-chess-android-preview/pull/283).
 
@@ -146,6 +148,10 @@ sampling, premove sequence, feedback, PGN exporter and analysis screen are reuse
 The ordinary game clock, eboard support and release tooling are unchanged.
 This is Preview-only work until a later Stable promotion.
 
+Installed production-signed ARM64 qualification passed: visible 30/60-second clocks remained frozen before the first move; a legal Black move received an actual Maia reply; both clocks charged correctly. Pause/process restart retained the attempt without adding another bonus. Explicit saving added exactly one archive without changing existing games; independent PGN parsing confirmed both moves and asymmetric clock headers. A subsequent scanner flow preserved the drill checkpoint. [Release evidence](releases/preview-2.7.0-beta.1.md) records scope and cleanup.
+
+The dated authoring checks below retain their original host-only scope.
+
 November 29 review fixes: 126 focused host checks pass across the controller,
 widget, real-file storage and position suites. Coverage includes app/system Back
 after a bad restore or first-save failure, storage initialization/read/write
@@ -194,4 +200,4 @@ certification command; existing banks are preserved.
 The authoring command explicitly uses the public
 [Lichess tablebase API](https://github.com/lichess-org/lila-tablebase#http-api),
 with bounded requests and rate-limit backoff. It downloads no tablebase files.
-Android/model integration and device smoke testing remain for an authorized build.
+Production APK/ARM64 integration is recorded above. Physical-phone/tablet usability feedback remains welcome.

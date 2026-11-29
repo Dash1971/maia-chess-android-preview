@@ -1,5 +1,7 @@
 # Open Board Scanner direction — 23 November 2026
 
+**30 November outcome:** published in [Preview 2.7.0-beta.1](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.1) after exact-source qualification and explicit maintainer authorization. F-Droid acceptance must be addressed before Stable promotion. The dated decision below retains its original scope.
+
 Open Board Scanner is the candidate for screenshot/printed-diagram recognition
 in Mobile Maia 2.7. Its two INT8 models total about 3.5 MB. The code and weights
 are published under AGPL-3.0-only, with training provenance disclosed.
