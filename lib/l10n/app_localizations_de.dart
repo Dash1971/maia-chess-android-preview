@@ -1825,11 +1825,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get drillWithPawns => 'Mit Bauern';
 
   @override
-  String get drillYourTime => 'Deine Bedenkzeit';
-
-  @override
-  String get drillClockHelp =>
-      'Deine Uhr läuft nur während deines Zuges. Maia antwortet ohne künstliche Denkpause.';
+  String get drillClockHelp => 'Die Uhren starten mit deinem ersten Zug.';
 
   @override
   String get drillStart => 'Übung starten';
@@ -1844,9 +1840,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get drillPaused => 'Pausiert';
 
   @override
-  String get drillNoClock => 'Ohne Uhr';
-
-  @override
   String get drillCheckmate => 'Schachmatt';
 
   @override
@@ -1857,13 +1850,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get drillDraw => 'Remis';
-
-  @override
-  String get drillTimeUp => 'Zeit abgelaufen';
-
-  @override
-  String get drillTimeoutHelp =>
-      'Der Versuch ist beendet. Die Partie ist nicht abgeschlossen.';
 
   @override
   String get drillPositionUnavailable =>
@@ -1882,4 +1868,13 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get drillTimeInvalid =>
       'Wähle 1–3600 Sekunden und einen Zuschlag von 0–30 Sekunden.';
+
+  @override
+  String get drillPawnWin => 'Bauernendspiele: gewinnen';
+
+  @override
+  String get drillPawnDraw => 'Bauernendspiele: Remis halten';
+
+  @override
+  String get drillMoveToStart => 'Ziehe, um zu beginnen';
 }

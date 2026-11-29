@@ -10,31 +10,58 @@ Open **Home → ⋮ → Endgame drills**. Choose a drill, Maia strength and time
 Your color is assigned automatically, with your pieces at the bottom.
 The ordinary Home screen’s White/Black/Random controls do not apply to drills.
 
-| Mating drills | Pawn-technique drills |
-| --- | --- |
-| Queen vs. king | Two connected pawns vs. king |
-| Two queens vs. king | Rook and pawn vs. king |
-| Queen and rook vs. king | Rook and three connected pawns vs. rook |
-| Two rooks vs. king | Lucena |
-| Rook vs. king | Philidor |
-| Two bishops vs. king | |
-| Bishop and knight vs. king | |
+| Drill | Goal | Initial time |
+| --- | --- | --- |
+| Pawn endgames: Win | Convert the win | 2 minutes |
+| Pawn endgames: Hold a draw | Draw or win | 2 minutes |
+| Queen vs. king | Checkmate | 30 seconds |
+| Two queens vs. king | Checkmate | 30 seconds |
+| Queen and rook vs. king | Checkmate | 30 seconds |
+| Two rooks vs. king | Checkmate | 30 seconds |
+| Rook vs. king | Checkmate | 30 seconds |
+| Two bishops vs. king | Checkmate | 30 seconds |
+| Bishop and knight vs. king | Checkmate | 2 minutes |
+| Two connected pawns vs. king | Convert the win | 2 minutes |
+| Rook and pawn vs. king | Convert the win | 2 minutes |
+| Rook and three connected pawns vs. rook | Convert the win | 2 minutes |
+| Lucena | Convert the win | 2 minutes |
+| Philidor | Draw or win | 2 minutes |
+
+Each drill remembers its last chosen time. Maia strength initially uses Home's
+play rating; drills then remember their own shared rating without changing Home.
+
+The first two collections mix single-pawn endings, pawn races, and creating or
+defending against passed pawns. Each has 86 single-pawn bases, 85 race bases,
+and 85 passed-pawn or blocked-pawn-defense bases, plus their file reflections.
+They contain only kings and pawns, with at most seven pieces. Starting outcomes
+are certified; a draw or win succeeds in the defensive collection. A loss on time is not a held draw.
 
 Both kings are included. **No pawns** defaults off for the seven mating drills;
-checking it removes the optional pawns. The other five drills always keep their
+checking it removes the optional pawns. The seven pawn/technique drills always keep their
 required pawn structures. Lucena practices converting the win; Philidor practices
 holding the draw. A win also succeeds in Philidor. Promotion alone does not end
 an exercise: play continues until the game ends.
 
 **New position** starts another position of the same drill, strength, time and
 pawn setting, with a newly assigned color. **Retry** repeats the exact starting
-position and color with a fresh clock. Neither action prompts you to save.
+position and color with fresh clocks. Neither action prompts you to save.
 
-Your clock runs only on your turn. Maia inference time is excluded and no
-artificial human-move delay is added. Choose a preset, Unlimited, or a custom
-1–3600 seconds with a 0–30 second increment. Timeouts end the practice attempt;
-they do not invent a chess win/loss, so the PGN remains unfinished (`*`).
-Draws and checkmates retain their real chess results.
+**Move to start** appears with both clocks stopped. Your first legal move
+activates them. Each side then spends its own time and receives the selected
+increment. Retry and New position reset both clocks; pause, Resume and recovery
+retain their activation state and remaining times. Taking back to the root does
+not grant another untimed inspection or refund either clock.
+
+Drills honor **Human move timing** in Settings. On uses the existing 1+0 bullet
+pacing (roughly a one-second average target, up to three seconds); off moves as soon as inference finishes. Maia pays for inference and
+any enabled response delay on its own clock. This gives time to stack premoves.
+
+Choose a preset, Unlimited, or a custom 1–3600 seconds with a 0–30 second
+increment. Both sides receive the same control. Flags use the app's normal
+results: the opponent wins unless it lacks possible mating material, in which
+case the result is a draw. Winning on time succeeds in every drill; a draw
+succeeds in the two defensive drills. The PGN retains that actual result and
+standard `TimeControl` tag.
 
 Back pauses and returns to drill setup. Resume restores the same attempt.
 Backgrounding also pauses it. Analysis opens the existing Analysis Board and
@@ -66,7 +93,7 @@ barrier and rear-check transition. These are practical games against Maia,
 whose moves may differ from textbook defense. There is no forced solution line.
 
 The app uses its existing Maia model. It downloads no tablebases or new model,
-and makes no tablebase requests. Position strings total about 105 KiB before
+and makes no tablebase requests. Position strings total about 120 KiB before
 compilation/compression. Tests, certificates and documentation are not bundled
 as app assets; an APK size measurement remains pending an authorized build.
 
@@ -81,12 +108,17 @@ the drills.
 These show the actual Flutter widgets rendered by host tests, not an Android
 build or a claim of physical-tablet testing.
 
-<table><tr><th>Setup</th><th>Play</th><th>Explicit Save game</th></tr>
-<tr><td><img src="images/endgame-drills/phone-setup.png" width="230" alt="Drill setup with No pawns unchecked and no color selector"></td>
-<td><img src="images/endgame-drills/phone-playing.png" width="230" alt="Phone play with a player-only clock and New position"></td>
-<td><img src="images/endgame-drills/phone-menu.png" width="230" alt="Three-dot menu with New position, Retry, Analysis Board and Save game"></td></tr></table>
+<table><tr><th>Pawn win setup</th><th>Before the first move</th><th>After moving</th></tr>
+<tr><td><img src="images/endgame-drills/phone-setup.png" width="230" alt="Pawn wins first in the drill list"></td>
+<td><img src="images/endgame-drills/phone-ready.png" width="230" alt="Ready position with Move to start and a frozen 2:00 clock"></td>
+<td><img src="images/endgame-drills/phone-playing.png" width="230" alt="After the first move and Maia reply, the player's clock runs"></td></tr></table>
 
-![Tablet play with a fixed board and controls on the right](images/endgame-drills/tablet-playing.png)
+<table><tr><th>Pawn draw setup</th><th>Ready to defend</th><th>Explicit saving</th></tr>
+<tr><td><img src="images/endgame-drills/phone-draw-setup.png" width="230" alt="Pawn draw collection setup"></td>
+<td><img src="images/endgame-drills/phone-draw-ready.png" width="230" alt="Hold the draw with Move to start"></td>
+<td><img src="images/endgame-drills/phone-menu.png" width="230" alt="Save game in the three-dot menu"></td></tr></table>
+
+![Tablet: fixed board and Move to start](images/endgame-drills/tablet-ready.png)
 
 ## Authoring and checks
 
@@ -96,7 +128,7 @@ sampling, premove sequence, feedback, PGN exporter and analysis screen are reuse
 The ordinary game clock, eboard support and release tooling are unchanged.
 This is Preview-only work until a later Stable promotion.
 
-Certificates are in `test/fixtures/endgames.json`. A tablebase legal-move response
+Certificates are in `test/fixtures/endgames.json`. The 21 banks contain 3,668 certified bases. A tablebase legal-move response
 certifies the resulting position from its new side to move. Our worker replays
 that move, rejects captures/material changes, check, terminal positions and mate
 in one, and validates the named technique. Each record retains its source FEN,
@@ -112,6 +144,7 @@ For an explicit authoring refresh, use task-owned temporary outputs:
 
 ```sh
 dart run tool/author_endgame_candidates.dart > /tmp/endgame-candidates.json
+dart run tool/author_endgame_candidates.dart --pawn-collections > /tmp/pawn-candidates.json
 dart run tool/sample_generated_endgames.dart > /tmp/endgame-generated.json
 python3 tool/certify_endgame_banks.py /tmp/endgame-candidates.json \
   --cache /tmp/endgame-wdl-cache.json --dart /path/to/dart \
@@ -119,6 +152,9 @@ python3 tool/certify_endgame_banks.py /tmp/endgame-candidates.json \
 flutter test test/endgame_positions_test.dart test/endgame_drill_controller_test.dart \
   test/endgame_drill_storage_test.dart test/endgame_drill_widget_test.dart
 ```
+
+To refresh the two pawn banks, pass `/tmp/pawn-candidates.json` to the same
+certification command; existing banks are preserved.
 
 The authoring command explicitly uses the public
 [Lichess tablebase API](https://github.com/lichess-org/lila-tablebase#http-api),

@@ -1810,11 +1810,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get drillWithPawns => 'प्यादों के साथ';
 
   @override
-  String get drillYourTime => 'आपका समय';
-
-  @override
-  String get drillClockHelp =>
-      'आपकी घड़ी केवल आपकी चाल पर चलती है। Maia बिना अतिरिक्त सोचने की देरी के जवाब देती है।';
+  String get drillClockHelp => 'आपकी पहली चाल से दोनों घड़ियाँ शुरू होती हैं।';
 
   @override
   String get drillStart => 'अभ्यास शुरू करें';
@@ -1829,9 +1825,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get drillPaused => 'रुका हुआ';
 
   @override
-  String get drillNoClock => 'घड़ी के बिना';
-
-  @override
   String get drillCheckmate => 'शह और मात';
 
   @override
@@ -1842,12 +1835,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get drillDraw => 'खेल बराबरी पे समाप्त';
-
-  @override
-  String get drillTimeUp => 'समय समाप्त';
-
-  @override
-  String get drillTimeoutHelp => 'प्रयास समाप्त हुआ। बाज़ी अधूरी है।';
 
   @override
   String get drillPositionUnavailable =>
@@ -1866,4 +1853,13 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get drillTimeInvalid =>
       '1–3600 सेकंड और प्रति चाल 0–30 सेकंड की वृद्धि चुनें।';
+
+  @override
+  String get drillPawnWin => 'प्यादा एंडगेम: जीतें';
+
+  @override
+  String get drillPawnDraw => 'प्यादा एंडगेम: ड्रॉ बचाएँ';
+
+  @override
+  String get drillMoveToStart => 'शुरू करने के लिए एक चाल खेलें।';
 }

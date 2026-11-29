@@ -72,9 +72,9 @@ covers features already released in Stable.
 
 **Endgame drills: 2.7 draft**
 
-[Practice twelve endgames](docs/ENDGAME_DRILLS_27.md), including Lucena and Philidor,
+[Practice fourteen endgames](docs/ENDGAME_DRILLS_27.md), starting with pawn wins and draw defense, plus Lucena and Philidor,
 from **Home → ⋮ → Endgame drills**. Random bare mating starts, 512 layouts per
-constrained variant, player-only clocks and optional saving to Recent games.
+constrained variant, first-move clock activation and optional saving to Recent games.
 This has not been published.
 
 **Offline board scanning: 2.7 draft**

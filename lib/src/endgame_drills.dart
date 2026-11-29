@@ -105,15 +105,24 @@ class EndgameDrillController extends ChangeNotifier {
     Stopwatch Function()? clockFactory,
     this.evaluator,
     this.useMoveHistory = false,
+    this.humanTiming = defaultHumanMoveTiming,
+    Random? timingRandom,
+    Future<void> Function(Duration)? responseDelay,
     this.sampling = const MaiaPlaySettings(),
   }) : store = store ?? EndgameDrillStore(),
        positions = positions ?? EndgamePositions(),
-       clockFactory = clockFactory ?? Stopwatch.new;
+       clockFactory = clockFactory ?? Stopwatch.new,
+       timingRandom = timingRandom ?? Random(),
+       responseDelay =
+           responseDelay ?? ((duration) => Future<void>.delayed(duration));
   final EndgameDrillStore store;
   final EndgamePositions positions;
   final Stopwatch Function() clockFactory;
   final Future<Float32List?> Function(List<String>, int)? evaluator;
   bool useMoveHistory;
+  bool humanTiming;
+  final Random timingRandom;
+  final Future<void> Function(Duration) responseDelay;
   MaiaPlaySettings sampling;
   final MaiaInferenceScope _scope = MaiaInferenceScope();
   int _epoch = 0;
@@ -133,23 +142,30 @@ class EndgameDrillController extends ChangeNotifier {
   DateTime? startedAt;
   String? playedOn;
   int _remaining = 0;
+  int _maiaRemaining = 0;
+  String? _timeoutResult;
   Stopwatch? _turnClock;
   bool timedOut = false;
+  bool clockActivated = false;
+  bool get waitingForFirstMove => hasAttempt && !clockActivated && !finished;
   String get fen => _game.fen;
   List<String> get moves => List.unmodifiable(_moves);
   List<String> get history => List.unmodifiable(_positions);
   bool get hasAttempt => config != null;
   bool get playerWhite => start!.playerWhite;
   bool get playerTurn => (_game.turn == chess.Color.WHITE) == playerWhite;
-  String? get result => naturalGameResult(_game);
+  String? get result => naturalGameResult(_game) ?? _timeoutResult;
   bool get finished => timedOut || result != null;
   bool get success =>
       result == (playerWhite ? '1-0' : '0-1') ||
       (config?.kind.defending == true && result == '1/2-1/2');
-  int get remainingMillis => max(
+  int get remainingMillis => _liveMillis(true);
+  int get maiaRemainingMillis => _liveMillis(false);
+  int get _activeMillis => playerTurn ? remainingMillis : maiaRemainingMillis;
+  int _liveMillis(bool human) => max(
     0,
-    _remaining -
-        (!paused && playerTurn && !finished
+    (human ? _remaining : _maiaRemaining) -
+        (!paused && playerTurn == human && !finished
             ? (_turnClock?.elapsedMilliseconds ?? 0)
             : 0),
   );
@@ -169,12 +185,13 @@ class EndgameDrillController extends ChangeNotifier {
 
   void _stopClock() {
     _remaining = remainingMillis;
+    _maiaRemaining = maiaRemainingMillis;
     _turnClock?.stop();
     _turnClock = null;
   }
 
   void _startClock() {
-    if (!paused && playerTurn && !finished && config!.seconds != 0) {
+    if (clockActivated && !paused && !finished && config!.seconds != 0) {
       _turnClock = clockFactory()..start();
     }
   }
@@ -209,11 +226,15 @@ class EndgameDrillController extends ChangeNotifier {
       AnalysisSession.validateFen(root);
       final playerWhite = saved['playerWhite'];
       final remaining = saved['remainingMillis'];
+      final maiaRemaining =
+          saved['maiaRemainingMillis'] ?? restored.seconds * 1000;
       final id = saved['attemptId'];
       if (playerWhite is! bool ||
           (root.split(' ')[1] == 'w') != playerWhite ||
           remaining is! int ||
           remaining < 0 ||
+          maiaRemaining is! int ||
+          maiaRemaining < 0 ||
           id is! String ||
           !RegExp(r'^drill-[0-9]+-[0-9]+$').hasMatch(id) ||
           saved['timedOut'] is! bool) {
@@ -221,6 +242,25 @@ class EndgameDrillController extends ChangeNotifier {
       }
       final replay = chess.Chess.fromFEN(root), roots = <String>[root];
       final moves = (saved['moves'] as List).cast<String>();
+      final forced = saved['timeoutResult'];
+      if (forced != null &&
+          (!['1-0', '0-1', '1/2-1/2'].contains(forced) ||
+              saved['timedOut'] != true)) {
+        throw const FormatException('Invalid drill flag result');
+      }
+      final activated =
+          saved['clockActivated'] ??
+          (moves.isNotEmpty ||
+              saved['timedOut'] == true ||
+              remaining < restored.seconds * 1000);
+      if (activated is! bool ||
+          (!activated &&
+              (moves.isNotEmpty ||
+                  saved['timedOut'] == true ||
+                  remaining != restored.seconds * 1000 ||
+                  maiaRemaining != restored.seconds * 1000))) {
+        throw const FormatException('Invalid drill clock state');
+      }
       if (moves.length > 20000) throw const FormatException('Drill too long');
       for (final uci in moves) {
         final move = replay
@@ -278,7 +318,12 @@ class EndgameDrillController extends ChangeNotifier {
         fallbackTopP: sampling.topP,
       );
       _remaining = remaining;
-      timedOut = saved['timedOut'] == true && result == null;
+      _maiaRemaining = maiaRemaining;
+      clockActivated = activated;
+      _timeoutResult = saved['timedOut'] == true
+          ? (forced as String? ?? timeoutGameResult(_game))
+          : null;
+      timedOut = saved['timedOut'] == true && naturalGameResult(_game) == null;
       paused = true;
       problem = null;
       for (final root
@@ -312,7 +357,10 @@ class EndgameDrillController extends ChangeNotifier {
       'startedAt': (date ?? startedAt!).toUtc().toIso8601String(),
       'playedOn': fresh ? GameHistory.started(date!).playedOn : playedOn,
       'remainingMillis': fresh ? cfg.seconds * 1000 : remainingMillis,
+      'maiaRemainingMillis': fresh ? cfg.seconds * 1000 : maiaRemainingMillis,
       'timedOut': fresh ? false : timedOut,
+      'timeoutResult': fresh ? null : _timeoutResult,
+      'clockActivated': fresh ? false : clockActivated,
       'moves': fresh ? <String>[] : List.of(_moves),
       'annotations': fresh
           ? <Object>[]
@@ -381,8 +429,11 @@ class EndgameDrillController extends ChangeNotifier {
       startedAt = date;
       playedOn = GameHistory.started(date).playedOn;
       timedOut = false;
+      _timeoutResult = null;
+      clockActivated = false;
       paused = false;
       _remaining = cfg.seconds * 1000;
+      _maiaRemaining = cfg.seconds * 1000;
       _moves.clear();
       _positions
         ..clear()
@@ -441,8 +492,11 @@ class EndgameDrillController extends ChangeNotifier {
     _stopClock();
     paused = true;
     _invalidate();
-    if (config!.seconds > 0 && _remaining == 0 && result == null) {
-      timedOut = true;
+    if (clockActivated &&
+        config!.seconds > 0 &&
+        _activeMillis == 0 &&
+        result == null) {
+      _flag();
     }
     _changed();
     await checkpoint();
@@ -467,20 +521,26 @@ class EndgameDrillController extends ChangeNotifier {
 
   void tick() {
     if (!hasAttempt ||
+        !clockActivated ||
         paused ||
         finished ||
-        config!.seconds == 0 ||
-        !playerTurn) {
+        config!.seconds == 0) {
       return;
     }
-    if (remainingMillis <= 0) {
-      _stopClock();
-      timedOut = result == null;
-      paused = true;
-      _invalidate();
+    if (_activeMillis <= 0) {
+      _flag();
       unawaited(checkpoint());
     }
     _changed();
+  }
+
+  void _flag() {
+    if (result != null) return;
+    _stopClock();
+    _timeoutResult = timeoutGameResult(_game);
+    timedOut = true;
+    paused = true;
+    _invalidate();
   }
 
   Future<bool> play(String uci) async {
@@ -495,8 +555,10 @@ class EndgameDrillController extends ChangeNotifier {
       return false;
     }
     _stopClock();
+    clockActivated = true;
     if (config!.seconds > 0) _remaining += config!.increment * 1000;
     _commit(chosen);
+    _startClock();
     busy = true;
     _changed();
     final saved = await checkpoint();
@@ -531,6 +593,7 @@ class EndgameDrillController extends ChangeNotifier {
     thinking = true;
     _changed();
     try {
+      final thinkingTimer = Stopwatch()..start();
       final response = await _predict(history, config!.elo);
       if (_disposed || epoch != _epoch || paused || finished) return;
       if (!_validPolicy(response)) throw StateError('Invalid Maia policy');
@@ -542,6 +605,22 @@ class EndgameDrillController extends ChangeNotifier {
         temperature: policy.temperature,
         topP: policy.topP,
       );
+      if (humanTiming) {
+        final target = sampleHumanMoveTime(
+          timingRandom,
+          baseSeconds: 60,
+          incrementSeconds: 0,
+        );
+        final delay = target - thinkingTimer.elapsed;
+        if (delay > Duration.zero) await responseDelay(delay);
+      }
+      if (_disposed || epoch != _epoch || paused || finished) return;
+      if (config!.seconds > 0 && maiaRemainingMillis <= 0) {
+        tick();
+        return;
+      }
+      _stopClock();
+      if (config!.seconds > 0) _maiaRemaining += config!.increment * 1000;
       _commit(move);
       busy = true;
       final saved = await checkpoint();
@@ -617,7 +696,7 @@ class EndgameDrillController extends ChangeNotifier {
       'FEN',
       start!.fen,
       'TimeControl',
-      '-',
+      config!.seconds == 0 ? '-' : '${config!.seconds}+${config!.increment}',
       'XMobileMaiaDrill',
       config!.kind.name,
       'XMobileMaiaDrillVariant',
@@ -702,6 +781,7 @@ class EndgameDrillController extends ChangeNotifier {
         'type': 'game',
         'recentState': result == null ? 'incomplete' : 'completed',
         'pgn': pgn,
+        if (_timeoutResult != null) 'forcedResult': _timeoutResult,
         'playerIsWhite': playerWhite,
         'elo': config!.elo,
         'positions': history,

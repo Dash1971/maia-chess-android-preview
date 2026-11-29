@@ -1681,10 +1681,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get drillWithPawns => 'ポーンあり';
 
   @override
-  String get drillYourTime => '持ち時間';
-
-  @override
-  String get drillClockHelp => '時計は自分の手番だけ進みます。Maiaの応手に模擬思考時間は加わりません。';
+  String get drillClockHelp => '最初の一手で両方の時計が動き始めます。';
 
   @override
   String get drillStart => '練習を開始';
@@ -1699,9 +1696,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get drillPaused => '一時停止中';
 
   @override
-  String get drillNoClock => '時計なし';
-
-  @override
   String get drillCheckmate => 'チェックメイト';
 
   @override
@@ -1712,12 +1706,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get drillDraw => '引き分け';
-
-  @override
-  String get drillTimeUp => '時間切れ';
-
-  @override
-  String get drillTimeoutHelp => '練習を終了しました。対局は未完了です。';
 
   @override
   String get drillPositionUnavailable => '局面を用意できませんでした。現在の練習は保持されています。';
@@ -1733,4 +1721,13 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get drillTimeInvalid => '持ち時間は1～3600秒、加算時間は0～30秒にしてください。';
+
+  @override
+  String get drillPawnWin => 'ポーンの終盤：勝つ';
+
+  @override
+  String get drillPawnDraw => 'ポーンの終盤：引き分けを守る';
+
+  @override
+  String get drillMoveToStart => '一手指すとスタート';
 }

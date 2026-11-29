@@ -42,6 +42,9 @@ Future<void> main() async {
       if (!validEndgameStart(fen)) continue;
       final p = dc.Chess.fromSetup(dc.Setup.parseFen(fen));
       final pawn = p.board.pawns.intersect(p.board.white).first;
+      if (key.startsWith('pawnWin/') || key.startsWith('pawnDraw/')) {
+        if (!validPawnDrillTheme(fen, phase)) continue;
+      }
       if (key.startsWith('lucena/')) {
         final king = p.board.kingOf(dc.Side.white)!,
             defender = p.board.kingOf(dc.Side.black)!;

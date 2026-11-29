@@ -1687,10 +1687,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get drillWithPawns => '폰 포함';
 
   @override
-  String get drillYourTime => '내 제한 시간';
-
-  @override
-  String get drillClockHelp => '내 차례에만 시간이 흐릅니다. Maia는 인위적인 시간 지연 없이 응수합니다.';
+  String get drillClockHelp => '첫 수를 두면 양쪽 시계가 시작됩니다.';
 
   @override
   String get drillStart => '연습 시작';
@@ -1705,9 +1702,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get drillPaused => '일시정지됨';
 
   @override
-  String get drillNoClock => '시계 없음';
-
-  @override
   String get drillCheckmate => '체크메이트';
 
   @override
@@ -1718,12 +1712,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get drillDraw => '무승부';
-
-  @override
-  String get drillTimeUp => '시간 종료';
-
-  @override
-  String get drillTimeoutHelp => '이번 시도가 끝났습니다. 게임은 미완료 상태입니다.';
 
   @override
   String get drillPositionUnavailable => '포지션을 준비할 수 없습니다. 현재 연습은 유지됩니다.';
@@ -1739,4 +1727,13 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get drillTimeInvalid => '제한 시간은 1~3600초, 추가 시간은 0~30초로 설정하세요.';
+
+  @override
+  String get drillPawnWin => '폰 엔드게임: 승리';
+
+  @override
+  String get drillPawnDraw => '폰 엔드게임: 무승부 지키기';
+
+  @override
+  String get drillMoveToStart => '기물을 움직이면 시작';
 }

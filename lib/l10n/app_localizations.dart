@@ -3136,16 +3136,10 @@ abstract class AppLocalizations {
   /// **'With pawns'**
   String get drillWithPawns;
 
-  /// Endgame drills: Your time. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
+  /// Both drill clocks stay frozen until the first legal player move. Thereafter the side to move spends time; both sides receive the selected increment.
   ///
   /// In en, this message translates to:
-  /// **'Your time'**
-  String get drillYourTime;
-
-  /// Endgame drills: Your clock runs on your turn. Maia responds without a timing delay.. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
-  ///
-  /// In en, this message translates to:
-  /// **'Your clock runs on your turn. Maia responds without a timing delay.'**
+  /// **'Clocks start on your first move.'**
   String get drillClockHelp;
 
   /// Endgame drills: Start drill. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
@@ -3172,12 +3166,6 @@ abstract class AppLocalizations {
   /// **'Paused'**
   String get drillPaused;
 
-  /// Endgame drills: No clock. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
-  ///
-  /// In en, this message translates to:
-  /// **'No clock'**
-  String get drillNoClock;
-
   /// Endgame drills: Checkmate. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
   ///
   /// In en, this message translates to:
@@ -3201,18 +3189,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Draw'**
   String get drillDraw;
-
-  /// Endgame drills: Time’s up. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
-  ///
-  /// In en, this message translates to:
-  /// **'Time’s up'**
-  String get drillTimeUp;
-
-  /// Endgame drills: The attempt ended. The game is unfinished.. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
-  ///
-  /// In en, this message translates to:
-  /// **'The attempt ended. The game is unfinished.'**
-  String get drillTimeoutHelp;
 
   /// Endgame drills: Position unavailable. Your current drill has been kept.. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
   ///
@@ -3243,6 +3219,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Use 1–3600 seconds and an increment of 0–30 seconds.'**
   String get drillTimeInvalid;
+
+  /// Pawn-only endgame collection: convert a certified winning start. Both kings and one or more pawns; no other pieces.
+  ///
+  /// In en, this message translates to:
+  /// **'Pawn endgames: Win'**
+  String get drillPawnWin;
+
+  /// Pawn-only endgame collection: defend a certified drawn start. A draw or win succeeds; timing out does not.
+  ///
+  /// In en, this message translates to:
+  /// **'Pawn endgames: Hold a draw'**
+  String get drillPawnDraw;
+
+  /// Shown with a frozen clock until the first legal move of a fresh drill. Retry and New position reset this state; pause/resume and takeback do not reset an already activated clock.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to start'**
+  String get drillMoveToStart;
 }
 
 class _AppLocalizationsDelegate

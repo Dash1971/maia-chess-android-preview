@@ -6,6 +6,8 @@ import 'package:dartchess/dartchess.dart' as dc;
 part 'endgame_seeds.dart';
 
 enum EndgameKind {
+  pawnWin,
+  pawnDraw,
   queen,
   twoQueens,
   queenRook,
@@ -19,9 +21,48 @@ enum EndgameKind {
   lucena,
   philidor;
 
-  bool get optionalPawns => index < 7;
-  bool get defending => this == philidor;
-  int get defaultSeconds => index < 6 ? 30 : 120;
+  bool get optionalPawns => index >= queen.index && index <= bishopKnight.index;
+  // Stable generation seeds/material order for the seven original mating types.
+  int get matingIndex => index - queen.index;
+  bool get defending => this == philidor || this == pawnDraw;
+  int get defaultSeconds => optionalPawns && this != bishopKnight ? 30 : 120;
+}
+
+/// Structural pattern labels for our tablebase-certified pawn collections.
+/// A label describes the starting material, not a forced solution or grading.
+bool validPawnDrillTheme(String fen, String theme) {
+  final p = dc.Chess.fromSetup(dc.Setup.parseFen(fen));
+  if (p.board.occupied.size > 7 ||
+      p.board.occupied.size != p.board.pawns.size + 2) {
+    return false;
+  }
+  final white = p.board.pawns.intersect(p.board.white).squares.toList();
+  final black = p.board.pawns.intersect(p.board.black).squares.toList();
+  bool passed(dc.Square pawn, List<dc.Square> opponents, bool white) =>
+      !opponents.any(
+        (other) =>
+            (other.file - pawn.file).abs() <= 1 &&
+            (white ? other.rank > pawn.rank : other.rank < pawn.rank),
+      );
+  return switch (theme) {
+    'single-pawn' => white.length == 1 && black.isEmpty,
+    'pawn-race' =>
+      white.length == 1 &&
+          black.length == 1 &&
+          (white.single.file - black.single.file).abs() >= 2 &&
+          passed(white.single, black, true) &&
+          passed(black.single, white, false),
+    'passed-pawn' =>
+      (white.length == 2 || white.length == 3) &&
+          black.length == white.length - 1 &&
+          white.every((pawn) => !passed(pawn, black, true)),
+    'pawn-defense' =>
+      white.length == 2 &&
+          black.length == 2 &&
+          white.every((pawn) => !passed(pawn, black, true)) &&
+          black.every((pawn) => !passed(pawn, white, false)),
+    _ => false,
+  };
 }
 
 /// Only chess-preserving transforms: file reflection, and a half-turn with
@@ -160,7 +201,15 @@ class EndgamePositions {
         max((a ~/ 8 - b ~/ 8).abs(), (a % 8 - b % 8).abs());
     if (distance(attacker, defender) < 4) return null;
     final board = <int, String>{attacker: 'K', defender: 'k'};
-    final material = const ['Q', 'QQ', 'QR', 'RR', 'R', 'BB', 'BN'][kind.index];
+    final material = const [
+      'Q',
+      'QQ',
+      'QR',
+      'RR',
+      'R',
+      'BB',
+      'BN',
+    ][kind.matingIndex];
     for (final piece in material.split('')) {
       final pool = [
         for (var s = 0; s < 64; s++)

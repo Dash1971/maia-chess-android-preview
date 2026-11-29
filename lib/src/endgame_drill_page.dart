@@ -2,6 +2,8 @@ part of '../main.dart';
 
 extension EndgameLabels on EndgameKind {
   String label(AppLocalizations s) => switch (this) {
+    EndgameKind.pawnWin => s.drillPawnWin,
+    EndgameKind.pawnDraw => s.drillPawnDraw,
     EndgameKind.queen => s.drillQueen,
     EndgameKind.twoQueens => s.drillTwoQueens,
     EndgameKind.queenRook => s.drillQueenRook,
@@ -37,7 +39,7 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
   final PremoveSequence _premoves = PremoveSequence();
   final _seconds = TextEditingController(text: '90'),
       _increment = TextEditingController(text: '0');
-  EndgameKind _kind = EndgameKind.queen;
+  EndgameKind _kind = EndgameKind.pawnWin;
   bool _noPawns = false, _setup = true, _loading = true, _spinner = false;
   bool _changingPremove = false,
       _premoveScheduled = false,
@@ -72,6 +74,12 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
   Future<void> _load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      c.humanTiming = _readValidatedPreference<bool>(
+        prefs,
+        'humanTiming',
+        fallback: defaultHumanMoveTiming,
+        decode: (value) => value is bool ? value : null,
+      );
       _elo = _readMaiaRatingPreference(
         prefs,
         maiaPlayEloPreferenceKey,
@@ -358,10 +366,10 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
     if (mounted) _changed();
   }
 
-  String _outcome(AppLocalizations s) => c.timedOut
-      ? s.drillTimeUp
-      : c.result == '1/2-1/2'
+  String _outcome(AppLocalizations s) => c.result == '1/2-1/2'
       ? (c.success ? s.drillDrawHeld : s.drillDraw)
+      : c.timedOut
+      ? (c.success ? s.youWin : s.maiaWins)
       : c.success
       ? s.drillCheckmate
       : s.drillCheckmated;
@@ -371,7 +379,15 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
       context: context,
       builder: (context) => AlertDialog(
         title: Text(_outcome(s)),
-        content: c.timedOut ? Text(s.drillTimeoutHelp) : null,
+        content: c.timedOut
+            ? Text(
+                c.result == '1/2-1/2'
+                    ? s.timeoutInsufficientMaterial
+                    : c.fen.split(' ')[1] == 'w'
+                    ? s.whiteOutOfTime
+                    : s.blackOutOfTime,
+              )
+            : null,
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, 'retry'),
@@ -526,7 +542,7 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
                 key: ValueKey('time-$_kind-$_time'),
                 isExpanded: true,
                 initialValue: _time,
-                decoration: InputDecoration(labelText: s.drillYourTime),
+                decoration: InputDecoration(labelText: s.timeControl),
                 items: [
                   for (final value in [
                     '15',
@@ -630,10 +646,10 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
         ),
         const SizedBox(width: 8),
         Text(
-          human
-              ? (cfg.seconds == 0 ? s.unlimited : _clockText(c.remainingMillis))
-              : s.drillNoClock,
-          key: human ? const ValueKey('drill-clock') : null,
+          cfg.seconds == 0
+              ? s.unlimited
+              : _clockText(human ? c.remainingMillis : c.maiaRemainingMillis),
+          key: ValueKey(human ? 'drill-clock' : 'drill-maia-clock'),
           style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
         ),
       ],
@@ -653,6 +669,8 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
           Text(
             c.paused
                 ? s.drillPaused
+                : c.waitingForFirstMove
+                ? s.drillMoveToStart
                 : c.playerTurn
                 ? s.yourMove
                 : s.maiaIsThinking,

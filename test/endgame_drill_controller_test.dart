@@ -9,6 +9,8 @@ import 'package:dartchess/dartchess.dart' as dc;
 import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'human_timing_test.dart' show SequenceRandom;
+
 const queenRoot = '7k/8/8/8/8/3Q4/8/4K3 w - - 0 1';
 
 class MemoryDrillStore extends EndgameDrillStore {
@@ -118,6 +120,7 @@ void main() {
     positions = FixedPositions();
     watches = [];
     c = EndgameDrillController(
+      responseDelay: (_) async {},
       store: store,
       positions: positions,
       clockFactory: () {
@@ -140,26 +143,33 @@ void main() {
       expect(store.archives, isEmpty);
       expect(c.config!.seconds, 30);
       expect(c.remainingMillis, 30000);
-      expect(c.pgn, contains('[TimeControl "-"]'));
+      expect(c.waitingForFirstMove, true);
+      expect(watches, isEmpty);
+      expect(c.pgn, contains('[TimeControl "30+2"]'));
       expect(c.pgn, contains('[FEN "$queenRoot"]'));
     },
   );
   test(
-    'human time and increment only; Maia inference consumes no clock',
+    'each side receives its own increment and spends only its own time',
     () async {
       await c.newPosition(config);
-      watches.last.millis = 1500;
-      expect(c.remainingMillis, 28500);
-      expect(await c.play('e1d2'), true);
+      await c.play('e1d2');
       await flush();
-      expect(c.moves, ['e1d2', 'h8g8']);
+      expect(c.remainingMillis, 32000);
+      watches.last.millis = 1500;
       expect(c.remainingMillis, 30500);
+      expect(await c.play('d2c3'), true);
+      await flush();
+      expect(c.moves.take(2), ['e1d2', 'h8g8']);
+      expect(c.remainingMillis, 32500);
       expect(store.archives, isEmpty);
     },
   );
   test('invalid moves and repeated move taps earn no increment', () async {
     await c.newPosition(config);
     expect(await c.play('e1e8'), false);
+    expect(c.clockActivated, false);
+    expect(watches, isEmpty);
     expect(c.remainingMillis, 30000);
     final first = c.play('e1d2'), second = c.play('e1d2');
     expect(await second, false);
@@ -168,25 +178,209 @@ void main() {
     expect(c.remainingMillis, 32000);
     expect(c.moves.length, 2);
   });
+  for (final white in [true, false]) {
+    test(
+      'first legal move activates the clock with player White=$white',
+      () async {
+        positions.white = white;
+        await c.newPosition(config);
+        c.tick();
+        expect(watches, isEmpty);
+        expect(c.remainingMillis, 30000);
+        expect(c.waitingForFirstMove, true);
+        expect(await c.play('a1a8'), false);
+        expect(c.clockActivated, false);
+        final move = chess.Chess.fromFEN(c.fen).generate_moves().first;
+        expect(await c.play(MaiaEncoding.uci(move)), true);
+        expect(c.clockActivated, true);
+        expect(c.waitingForFirstMove, false);
+        await flush();
+        expect(c.remainingMillis, 32000);
+      },
+    );
+  }
   test(
-    'exact deadline rejects human move and retains PGN unfinished',
+    'pause and recovery before the first move keep inspection untimed',
     () async {
       await c.newPosition(config);
-      watches.last.millis = 30000;
-      expect(await c.play('e1d2'), false);
+      await c.pause();
+      expect(store.data!['clockActivated'], false);
+      await c.restore();
+      await c.resume();
+      c.tick();
+      expect(c.waitingForFirstMove, true);
+      expect(c.remainingMillis, 30000);
+      expect(watches, isEmpty);
+      await c.play('e1d2');
+      await flush();
+      expect(c.clockActivated, true);
+      expect(watches.last.running, true);
+    },
+  );
+  test(
+    'both clocks activate on the first move; inference uses only Maia time',
+    () async {
+      final reply = Completer<Float32List?>();
+      var calls = 0;
+      final slow = EndgameDrillController(
+        responseDelay: (_) async {},
+        store: store,
+        positions: positions,
+        clockFactory: () {
+          final watch = ManualWatch();
+          watches.add(watch);
+          return watch;
+        },
+        evaluator: (_, _) =>
+            ++calls == 1 ? Future.value(policy()) : reply.future,
+      );
+      addTearDown(slow.dispose);
+      await slow.newPosition(config);
+      await slow.play('e1d2');
+      await flush();
+      expect(slow.clockActivated, true);
+      expect(slow.thinking, true);
+      expect(slow.remainingMillis, 32000);
+      expect(watches.length, 1);
+      watches.last.millis = 900;
+      expect(slow.maiaRemainingMillis, 29100);
+      reply.complete(policy(uci: 'h8g8', fen: slow.fen));
+      await flush();
+      watches.last.millis = 700;
+      expect(slow.remainingMillis, 31300);
+      expect(slow.maiaRemainingMillis, 31100);
+    },
+  );
+  test(
+    'exact deadline rejects the move and applies the normal flag result',
+    () async {
+      await c.newPosition(config);
+      await c.play('e1d2');
+      await flush();
+      watches.last.millis = 32000;
+      expect(await c.play('d2c3'), false);
       expect(c.timedOut, true);
-      expect(c.moves, isEmpty);
+      expect(c.moves, ['e1d2', 'h8g8']);
       expect(c.success, false);
-      expect(c.pgn, contains('[Result "*"]'));
+      expect(c.result, "1/2-1/2"); // Maia has only a king.
+      expect(c.pgn, contains('[Result "1/2-1/2"]'));
       expect(c.pgn, contains('[XMobileMaiaDrillOutcome "timeout"]'));
     },
   );
+  for (final white in [true, false]) {
+    test(
+      'Maia can flag with player White=$white; stale inference cannot commit',
+      () async {
+        positions.white = white;
+        final pending = Completer<Float32List?>();
+        var calls = 0;
+        final timed = EndgameDrillController(
+          store: store,
+          positions: positions,
+          responseDelay: (_) async {},
+          clockFactory: () {
+            final w = ManualWatch();
+            watches.add(w);
+            return w;
+          },
+          evaluator: (_, _) =>
+              ++calls == 2 ? pending.future : Future.value(policy()),
+        );
+        addTearDown(timed.dispose);
+        await timed.newPosition(config);
+        final move = chess.Chess.fromFEN(timed.fen).generate_moves().first;
+        await timed.play(MaiaEncoding.uci(move));
+        await flush();
+        watches.last.millis = 30000;
+        timed.tick();
+        expect(timed.timedOut, true);
+        expect(timed.result, white ? '1-0' : '0-1');
+        expect(timed.success, true);
+        expect(timed.maiaRemainingMillis, 0);
+        expect(timed.remainingMillis, 32000);
+        await flush();
+        expect(await timed.saveGame(), true);
+        expect(store.archives.values.single['forcedResult'], timed.result);
+        expect(store.archives.values.single['recentState'], 'completed');
+        await timed.restore();
+        expect(timed.timedOut, true);
+        expect(timed.result, white ? '1-0' : '0-1');
+        await timed.newPosition(config);
+        pending.complete(policy());
+        await flush();
+        expect(timed.moves, isEmpty);
+        expect(timed.waitingForFirstMove, true);
+      },
+    );
+  }
+  for (final enabled in [false, true]) {
+    test(
+      'Human move timing=$enabled uses bullet pacing and charges Maia delay',
+      () async {
+        final random = SequenceRandom([0.0, 0.0, 0.0, 0.0]);
+        final delayed = Completer<void>();
+        Duration? requested;
+        final paced = EndgameDrillController(
+          store: store,
+          positions: positions,
+          humanTiming: enabled,
+          timingRandom: random,
+          clockFactory: () {
+            final w = ManualWatch();
+            watches.add(w);
+            return w;
+          },
+          evaluator: (_, _) async =>
+              policy(uci: 'h8g8', fen: '7k/8/8/8/8/3Q4/3K4/8 b - - 0 1'),
+          responseDelay: (duration) {
+            requested = duration;
+            return delayed.future;
+          },
+        );
+        addTearDown(paced.dispose);
+        // Use the same bullet pacing even when the exercise itself is two minutes.
+        await paced.newPosition(
+          const DrillConfig(
+            kind: EndgameKind.queen,
+            seconds: 120,
+            increment: 2,
+          ),
+        );
+        await paced.play('e1d2');
+        await flush();
+        if (enabled) {
+          expect(random.calls, 4);
+          expect(requested, isNotNull);
+          expect(requested!.inMilliseconds, inInclusiveRange(1, 3000));
+          expect(paced.moves, ['e1d2']); // Queue premoves during this window.
+          expect(paced.thinking, true);
+          watches.last.millis = 900;
+          expect(paced.maiaRemainingMillis, 119100);
+          expect(paced.remainingMillis, 122000);
+          await paced.pause();
+          delayed.complete();
+          await flush();
+          expect(paced.moves, [
+            'e1d2',
+          ]); // A paused response is never published.
+          expect(paced.maiaRemainingMillis, 119100);
+        } else {
+          expect(random.calls, 0);
+          expect(requested, isNull);
+          expect(paced.moves, ['e1d2', 'h8g8']);
+          expect(paced.maiaRemainingMillis, 122000);
+        }
+      },
+    );
+  }
   test(
     'move committed before deadline beats later clock notification',
     () async {
       await c.newPosition(config);
-      watches.last.millis = 29999;
-      expect(await c.play('e1d2'), true);
+      await c.play('e1d2');
+      await flush();
+      watches.last.millis = 31999;
+      expect(await c.play('d2c3'), true);
       await flush();
       c.tick();
       expect(c.timedOut, false);
@@ -195,16 +389,22 @@ void main() {
   );
   test('pause, background and recovery deduct no wall time', () async {
     await c.newPosition(config);
+    await c.play('e1d2');
+    await flush();
     watches.last.millis = 4200;
     await c.pause();
     watches.last.millis = 900000;
     c.tick();
-    expect(c.remainingMillis, 25800);
-    final recovered = EndgameDrillController(store: store);
+    expect(c.remainingMillis, 27800);
+    final recovered = EndgameDrillController(
+      responseDelay: (_) async {},
+      store: store,
+    );
     addTearDown(recovered.dispose);
     await recovered.restore();
     expect(recovered.paused, true);
-    expect(recovered.remainingMillis, 25800);
+    expect(recovered.remainingMillis, 27800);
+    expect(recovered.clockActivated, true);
     expect(recovered.config!.variant, 'bare');
     expect(recovered.playerWhite, true);
   });
@@ -226,6 +426,8 @@ void main() {
       expect(c.attemptId, isNot(id));
       expect(c.moves, isEmpty);
       expect(c.remainingMillis, 30000);
+      expect(c.waitingForFirstMove, true);
+      expect(store.data!['clockActivated'], false);
     },
   );
   test('New position reassigns color and clears inference history', () async {
@@ -237,6 +439,7 @@ void main() {
     expect(c.playerWhite, false);
     expect(c.history, [transformEndgameFen(queenRoot, swap: true)]);
     expect(c.moves, isEmpty);
+    expect(c.waitingForFirstMove, true);
   });
   test(
     'explicit Save updates one archive; subsequent retries do not auto-save',
@@ -270,14 +473,25 @@ void main() {
   );
   test('takeback does not refund time or increments', () async {
     await c.newPosition(config);
-    watches.last.millis = 1500;
     await c.play('e1d2');
     await flush();
-    watches.last.millis = 500;
+    watches.last.millis = 2000;
     await c.takeBack();
     expect(c.moves, isEmpty);
     expect(c.remainingMillis, 30000);
+    expect(c.clockActivated, true);
+    expect(c.waitingForFirstMove, false);
+    watches.last.millis = 1000;
+    expect(c.remainingMillis, 29000);
     expect(c.variations.single.sanMoves.length, 2);
+    await c.pause();
+    await c.restore();
+    await c.resume();
+    expect(c.moves, isEmpty);
+    expect(c.clockActivated, true);
+    expect(c.waitingForFirstMove, false);
+    watches.last.millis = 1000;
+    expect(c.remainingMillis, 28000);
   });
   test('Unlimited never times out or earns increments', () async {
     await c.newPosition(
@@ -294,6 +508,7 @@ void main() {
   test('canceled warmup cannot write a new checkpoint', () async {
     final response = Completer<Float32List?>();
     final slow = EndgameDrillController(
+      responseDelay: (_) async {},
       store: store,
       positions: positions,
       evaluator: (_, _) => response.future,
@@ -312,6 +527,7 @@ void main() {
     final response = Completer<Float32List?>();
     var calls = 0;
     final slow = EndgameDrillController(
+      responseDelay: (_) async {},
       store: store,
       positions: positions,
       evaluator: (_, _) =>
@@ -330,6 +546,7 @@ void main() {
   });
   test('invalid engine output retains attempt and enables retry', () async {
     final broken = EndgameDrillController(
+      responseDelay: (_) async {},
       store: store,
       positions: positions,
       evaluator: (_, _) async => Float32List(4),
@@ -339,7 +556,12 @@ void main() {
     expect(broken.problem, DrillProblem.engine);
     expect(store.data, isNull);
   });
-  for (final kind in [EndgameKind.queen, EndgameKind.philidor]) {
+  for (final kind in [
+    EndgameKind.queen,
+    EndgameKind.philidor,
+    EndgameKind.pawnWin,
+    EndgameKind.pawnDraw,
+  ]) {
     test(
       '${kind.name}: actual draw, not survival count, decides goal',
       () async {
@@ -351,7 +573,7 @@ void main() {
         await c.resume();
         await c.play('c2d3');
         expect(c.result, '1/2-1/2');
-        expect(c.success, kind == EndgameKind.philidor);
+        expect(c.success, kind.defending);
         expect(c.pgn, contains('[Result "1/2-1/2"]'));
       },
     );
@@ -378,12 +600,69 @@ void main() {
     await c.restore();
     expect(c.hasAttempt, false);
   });
+  test(
+    'malformed saved clock/flag state cannot partially restore an attempt',
+    () async {
+      for (final changes in [
+        {'timeoutResult': 'invalid', 'timedOut': true},
+        {'timeoutResult': '1-0', 'timedOut': false},
+        {'clockActivated': false, 'maiaRemainingMillis': 1},
+      ]) {
+        store.data = {...checkpoint(config, queenRoot), ...changes};
+        await c.restore();
+        expect(c.hasAttempt, false);
+        expect(c.problem, DrillProblem.storage);
+      }
+    },
+  );
+  test('pawn draw drill accepts a real pawn-ending draw or a win', () async {
+    const cfg = DrillConfig(kind: EndgameKind.pawnDraw, seconds: 120);
+    store.data = checkpoint(
+      cfg,
+      '8/8/8/8/8/2k5/2P5/K7 b - - 0 1',
+      remaining: 120000,
+    );
+    await c.restore();
+    await c.resume();
+    await c.play('c3c2');
+    expect(c.result, '1/2-1/2');
+    expect(c.success, true);
+    store.data = checkpoint(
+      cfg,
+      '8/8/8/8/8/2k5/p7/2K5 b - - 0 1',
+      remaining: 120000,
+    );
+    await c.restore();
+    await c.resume();
+    await c.play('a2a1q');
+    expect(c.result, '0-1');
+    expect(c.success, true);
+    expect(c.pgn, contains('[XMobileMaiaDrillGoal "draw"]'));
+  });
+  test('expired pawn-draw practice is not a held draw', () async {
+    store.data = checkpoint(
+      const DrillConfig(kind: EndgameKind.pawnDraw),
+      '8/8/8/8/8/2k5/2P5/K7 b - - 0 1',
+      remaining: 1,
+    );
+    await c.restore();
+    await c.resume();
+    watches.last.millis = 1;
+    c.tick();
+    expect(c.timedOut, true);
+    expect(c.success, false);
+    expect(c.result, '1-0');
+    expect(c.pgn, contains('[Result "1-0"]'));
+  });
   test('recovered PGN retains the original calendar date', () async {
     await c.newPosition(config);
     await c.pause();
     store.data!['playedOn'] = '2026-11-29';
     store.data!['startedAt'] = '2026-11-28T15:05:00.000Z';
-    final restored = EndgameDrillController(store: store);
+    final restored = EndgameDrillController(
+      responseDelay: (_) async {},
+      store: store,
+    );
     addTearDown(restored.dispose);
     await restored.restore();
     expect(restored.pgn, contains('[Date "2026.11.29"]'));
@@ -392,6 +671,7 @@ void main() {
     final ready = Completer<Float32List?>();
     var calls = 0;
     final preparing = EndgameDrillController(
+      responseDelay: (_) async {},
       store: store,
       positions: positions,
       evaluator: (_, _) {
@@ -427,7 +707,10 @@ void main() {
         comments: ['[%eval 0.10]'],
       ).makePgn();
       await c.saveAnalysis(PgnVariationExporter.parseTree(analyzed), analyzed);
-      final restored = EndgameDrillController(store: store);
+      final restored = EndgameDrillController(
+        responseDelay: (_) async {},
+        store: store,
+      );
       addTearDown(restored.dispose);
       await restored.restore();
       final analysis = PgnAnalysisAnnotations.read(restored.pgn);

@@ -1661,10 +1661,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get drillWithPawns => '有兵';
 
   @override
-  String get drillYourTime => '你的用时';
-
-  @override
-  String get drillClockHelp => '仅在你的回合计时。Maia 应手不添加模拟思考延迟。';
+  String get drillClockHelp => '走出第一步后，双方开始计时。';
 
   @override
   String get drillStart => '开始练习';
@@ -1679,9 +1676,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get drillPaused => '已暂停';
 
   @override
-  String get drillNoClock => '不计时';
-
-  @override
   String get drillCheckmate => '将杀';
 
   @override
@@ -1692,12 +1686,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get drillDraw => '平局';
-
-  @override
-  String get drillTimeUp => '时间到';
-
-  @override
-  String get drillTimeoutHelp => '本次练习已结束，对局尚未完成。';
 
   @override
   String get drillPositionUnavailable => '无法生成局面，已保留当前练习。';
@@ -1713,4 +1701,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get drillTimeInvalid => '用时须为 1–3600 秒，每步加时须为 0–30 秒。';
+
+  @override
+  String get drillPawnWin => '兵残局：争胜';
+
+  @override
+  String get drillPawnDraw => '兵残局：守和';
+
+  @override
+  String get drillMoveToStart => '走一步棋以开始';
 }

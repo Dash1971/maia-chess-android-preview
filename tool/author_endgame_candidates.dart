@@ -28,6 +28,10 @@ String encode(Map<int, String> board, String turn) {
 
 void main(List<String> args) {
   final rng = Random(285);
+  if (args.contains('--pawn-collections')) {
+    stdout.write(jsonEncode(authorPawnCollections(Random(286))));
+    return;
+  }
   final source = jsonDecode(
     File(
       args.isEmpty
@@ -153,4 +157,71 @@ void main(List<String> args) {
     }
   }
   stdout.write(jsonEncode(output));
+}
+
+Map<String, List<Map<String, String>>> authorPawnCollections(Random rng) {
+  final output = <String, List<Map<String, String>>>{};
+  for (final defending in [false, true]) {
+    final rows = <Map<String, String>>[], seen = <String>{};
+    final themes = [
+      'single-pawn',
+      'pawn-race',
+      defending ? 'pawn-defense' : 'passed-pawn',
+    ];
+    for (final theme in themes) {
+      var accepted = 0;
+      for (var attempts = 0; accepted < 600 && attempts < 100000; attempts++) {
+        final board = <int, String>{};
+        // FEN row zero is rank eight; use chess ranks below for clarity.
+        void put(int file, int rank, String piece) =>
+            board[(7 - rank) * 8 + file] = piece;
+        final f = rng.nextInt(8), rank = 2 + rng.nextInt(4);
+        put(f, rank, 'P');
+        if (theme == 'pawn-race') {
+          final other = rng.nextInt(8);
+          if ((other - f).abs() < 2) continue;
+          put(other, 2 + rng.nextInt(4), 'p');
+        } else if (theme == 'passed-pawn' || theme == 'pawn-defense') {
+          if (f == 7 || rank > 4) continue;
+          put(f + 1, rank, 'P');
+          put(f + rng.nextInt(2), rank + 1 + rng.nextInt(2), 'p');
+          if (theme == 'pawn-defense') {
+            board.removeWhere((_, p) => p == 'p');
+            put(f, rank + 1, 'p');
+            put(f + 1, rank + 1, 'p');
+          }
+        }
+        // Both kings close enough to influence the pawn play, with legality
+        // checked independently below. Outcomes come from tablebases, not this.
+        final kingFile = (f - 2 + rng.nextInt(5)).clamp(0, 7),
+            kingRank = (rank - 2 + rng.nextInt(5)).clamp(0, 7),
+            defenderFile = rng.nextInt(8),
+            defenderRank = (rank - 1 + rng.nextInt(5)).clamp(0, 7);
+        if (board.containsKey((7 - kingRank) * 8 + kingFile) ||
+            board.containsKey((7 - defenderRank) * 8 + defenderFile) ||
+            (kingFile == defenderFile && kingRank == defenderRank)) {
+          continue;
+        }
+        put(kingFile, kingRank, 'K');
+        put(defenderFile, defenderRank, 'k');
+        final fen = encode(board, defending ? 'b' : 'w');
+        final canonical = [
+          fen,
+          transformEndgameFen(fen, mirror: true),
+        ].reduce((a, b) => a.compareTo(b) < 0 ? a : b);
+        if (!validEndgameStart(fen) ||
+            !validPawnDrillTheme(fen, theme) ||
+            !seen.add(canonical)) {
+          continue;
+        }
+        rows.add({'fen': fen, 'technique': theme});
+        accepted++;
+      }
+      if (accepted != 600) {
+        throw StateError('Insufficient pawn candidates: $theme');
+      }
+    }
+    output['${defending ? 'pawnDraw' : 'pawnWin'}/fixed'] = rows;
+  }
+  return output;
 }

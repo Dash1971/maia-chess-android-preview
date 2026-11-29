@@ -1795,11 +1795,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get drillWithPawns => 'With pawns';
 
   @override
-  String get drillYourTime => 'Your time';
-
-  @override
-  String get drillClockHelp =>
-      'Your clock runs on your turn. Maia responds without a timing delay.';
+  String get drillClockHelp => 'Clocks start on your first move.';
 
   @override
   String get drillStart => 'Start drill';
@@ -1814,9 +1810,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get drillPaused => 'Paused';
 
   @override
-  String get drillNoClock => 'No clock';
-
-  @override
   String get drillCheckmate => 'Checkmate';
 
   @override
@@ -1827,12 +1820,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get drillDraw => 'Draw';
-
-  @override
-  String get drillTimeUp => 'Time’s up';
-
-  @override
-  String get drillTimeoutHelp => 'The attempt ended. The game is unfinished.';
 
   @override
   String get drillPositionUnavailable =>
@@ -1851,4 +1838,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get drillTimeInvalid =>
       'Use 1–3600 seconds and an increment of 0–30 seconds.';
+
+  @override
+  String get drillPawnWin => 'Pawn endgames: Win';
+
+  @override
+  String get drillPawnDraw => 'Pawn endgames: Hold a draw';
+
+  @override
+  String get drillMoveToStart => 'Move to start';
 }

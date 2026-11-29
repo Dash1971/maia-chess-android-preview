@@ -1819,11 +1819,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get drillWithPawns => 'Con peones';
 
   @override
-  String get drillYourTime => 'Tu tiempo';
-
-  @override
-  String get drillClockHelp =>
-      'Tu reloj corre solo en tu turno. Maia responde sin añadir una pausa de reflexión.';
+  String get drillClockHelp => 'Los relojes empiezan con tu primera jugada.';
 
   @override
   String get drillStart => 'Iniciar ejercicio';
@@ -1838,9 +1834,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get drillPaused => 'En pausa';
 
   @override
-  String get drillNoClock => 'Sin reloj';
-
-  @override
   String get drillCheckmate => 'Jaque mate';
 
   @override
@@ -1851,13 +1844,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get drillDraw => 'Tablas';
-
-  @override
-  String get drillTimeUp => 'Se acabó el tiempo';
-
-  @override
-  String get drillTimeoutHelp =>
-      'El intento ha terminado. La partida sigue incompleta.';
 
   @override
   String get drillPositionUnavailable =>
@@ -1876,4 +1862,13 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get drillTimeInvalid =>
       'Usa entre 1 y 3600 segundos y un incremento de 0 a 30 segundos.';
+
+  @override
+  String get drillPawnWin => 'Finales de peones: ganar';
+
+  @override
+  String get drillPawnDraw => 'Finales de peones: mantener tablas';
+
+  @override
+  String get drillMoveToStart => 'Mueve para empezar';
 }

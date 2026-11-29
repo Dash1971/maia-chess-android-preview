@@ -96,19 +96,23 @@ def main():
     def bank(item):
         key, parents = item
         target = 12 if key.endswith('/bare') else 256
-        wanted = 'draw' if key.startswith('philidor/') else 'win'
+        wanted = 'draw' if key.startswith(('philidor/', 'pawnDraw/')) else 'win'
         accepted, seen = [], set()
-        counts = {'barrier': 0, 'rear-checks': 0}
+        quotas = ({'single-pawn': 86, 'pawn-race': 85,
+                   'passed-pawn' if key.startswith('pawnWin/') else 'pawn-defense': 85}
+                  if key.startswith(('pawnWin/', 'pawnDraw/')) else
+                  {'barrier': 128, 'rear-checks': 128} if key.startswith('philidor/') else {})
+        counts = dict.fromkeys(quotas, 0)
 
         def add(row):
             fen = row['fen']
             canonical = min(fen, mirror(fen))
             phase = row['technique']
-            if canonical in seen or (wanted == 'draw' and counts[phase] >= target // 2):
+            if canonical in seen or (quotas and counts[phase] >= quotas[phase]):
                 return
             seen.add(canonical)
             accepted.append(row)
-            if wanted == 'draw':
+            if quotas:
                 counts[phase] += 1
 
         for row in initial.get(key, []):
@@ -117,7 +121,7 @@ def main():
             if len(accepted) >= target:
                 break
             phase = parent['technique']
-            if wanted == 'draw' and counts[phase] >= target // 2:
+            if quotas and counts[phase] >= quotas[phase]:
                 continue
             parts = parent['fen'].split()
             parts[1] = 'b' if parts[1] == 'w' else 'w'
@@ -142,7 +146,8 @@ def main():
 
     try:
         with ThreadPoolExecutor(max_workers=2) as pool:
-            banks = dict(pool.map(bank, candidates.items()))
+            banks = dict(initial)
+            banks.update(pool.map(bank, candidates.items()))
         if args.generated_corpus:
             corpus = json.loads(args.generated_corpus.read_text())
             records = []

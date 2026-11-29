@@ -1820,11 +1820,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get drillWithPawns => 'Avec pions';
 
   @override
-  String get drillYourTime => 'Votre temps';
-
-  @override
-  String get drillClockHelp =>
-      'Votre pendule tourne uniquement pendant votre tour. Maia répond sans délai de réflexion simulé.';
+  String get drillClockHelp => 'Les pendules démarrent à votre premier coup.';
 
   @override
   String get drillStart => 'Commencer l’exercice';
@@ -1839,9 +1835,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get drillPaused => 'En pause';
 
   @override
-  String get drillNoClock => 'Sans pendule';
-
-  @override
   String get drillCheckmate => 'Échec et mat';
 
   @override
@@ -1852,13 +1845,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get drillDraw => 'Partie nulle';
-
-  @override
-  String get drillTimeUp => 'Temps écoulé';
-
-  @override
-  String get drillTimeoutHelp =>
-      'La tentative est terminée. La partie reste inachevée.';
 
   @override
   String get drillPositionUnavailable =>
@@ -1877,4 +1863,13 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get drillTimeInvalid =>
       'Choisissez 1 à 3600 secondes et un incrément de 0 à 30 secondes.';
+
+  @override
+  String get drillPawnWin => 'Finale de pions : gagner';
+
+  @override
+  String get drillPawnDraw => 'Finale de pions : tenir la nulle';
+
+  @override
+  String get drillMoveToStart => 'Jouez un coup pour commencer';
 }

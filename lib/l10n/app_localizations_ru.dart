@@ -1846,11 +1846,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get drillWithPawns => 'С пешками';
 
   @override
-  String get drillYourTime => 'Ваше время';
-
-  @override
-  String get drillClockHelp =>
-      'Ваши часы идут только в ваш ход. Maia отвечает без искусственной задержки.';
+  String get drillClockHelp => 'Часы запускаются после вашего первого хода.';
 
   @override
   String get drillStart => 'Начать упражнение';
@@ -1865,9 +1861,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get drillPaused => 'Приостановлено';
 
   @override
-  String get drillNoClock => 'Без часов';
-
-  @override
   String get drillCheckmate => 'Мат';
 
   @override
@@ -1878,12 +1871,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get drillDraw => 'Ничья';
-
-  @override
-  String get drillTimeUp => 'Время вышло';
-
-  @override
-  String get drillTimeoutHelp => 'Попытка завершена. Партия не окончена.';
 
   @override
   String get drillPositionUnavailable =>
@@ -1902,4 +1889,13 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get drillTimeInvalid =>
       'Укажите 1–3600 секунд и добавление 0–30 секунд.';
+
+  @override
+  String get drillPawnWin => 'Пешечные эндшпили: победа';
+
+  @override
+  String get drillPawnDraw => 'Пешечные эндшпили: удержать ничью';
+
+  @override
+  String get drillMoveToStart => 'Сделайте ход, чтобы начать';
 }

@@ -11,8 +11,8 @@ void main() {
   final certificate =
       jsonDecode(File('test/fixtures/endgames.json').readAsStringSync()) as Map;
   final banks = certificate['banks'] as Map;
-  test('all 19 offline banks match their dated WDL certificates', () {
-    expect(endgameSeeds.length, 19);
+  test('all 21 offline banks match their dated WDL certificates', () {
+    expect(endgameSeeds.length, 21);
     for (final entry in endgameSeeds.entries) {
       final records = (banks[entry.key] as List).cast<Map>();
       expect(entry.value, records.map((r) => r['fen']).toList());
@@ -20,7 +20,9 @@ void main() {
       for (final record in records) {
         expect(
           record['result'],
-          entry.key.startsWith('philidor/') ? 'draw' : 'win',
+          entry.key.startsWith('philidor/') || entry.key.startsWith('pawnDraw/')
+              ? 'draw'
+              : 'win',
         );
         expect(record['terminal'], false);
         expect(record['mateInOne'], false);
@@ -49,7 +51,9 @@ void main() {
       ) as List).cast<Map>();
       expect(records.length, 224);
       for (final kind in EndgameKind.values.where((k) => k.optionalPawns)) {
-        final generator = EndgamePositions(random: Random(18285 + kind.index));
+        final generator = EndgamePositions(
+          random: Random(18285 + kind.matingIndex),
+        );
         final rows = records.where((r) => r['kind'] == kind.name).toList();
         expect(rows.length, 32);
         for (final record in rows) {
@@ -116,7 +120,7 @@ void main() {
   }
   for (final kind in EndgameKind.values.where((k) => k.optionalPawns)) {
     test('${kind.name}: 10,000 reproducible generated bare starts', () {
-      final positions = EndgamePositions(random: Random(77 + kind.index));
+      final positions = EndgamePositions(random: Random(77 + kind.matingIndex));
       final seen = <String>{};
       for (var i = 0; i < 10000; i++) {
         final start = positions.choose(kind, noPawns: true);
@@ -148,4 +152,39 @@ void main() {
       }
     },
   );
+  test('pawn collections are first, contain only kings/pawns and balance three themes', () {
+    expect(EndgameKind.values.take(3), [
+      EndgameKind.pawnWin,
+      EndgameKind.pawnDraw,
+      EndgameKind.queen,
+    ]);
+    for (final kind in [EndgameKind.pawnWin, EndgameKind.pawnDraw]) {
+      expect(kind.optionalPawns, false);
+      expect(kind.defaultSeconds, 120);
+      expect(kind.defending, kind == EndgameKind.pawnDraw);
+      final records = (banks['${kind.name}/fixed'] as List).cast<Map>();
+      final themes = <String, int>{};
+      for (final record in records) {
+        final phase = record['technique'] as String;
+        themes.update(phase, (n) => n + 1, ifAbsent: () => 1);
+        final fen = record['fen'] as String;
+        expect(validPawnDrillTheme(fen, phase), true, reason: fen);
+        expect(fen.split(' ')[1], kind.defending ? 'b' : 'w');
+      }
+      expect(themes, {
+        'single-pawn': 86,
+        'pawn-race': 85,
+        kind.defending ? 'pawn-defense' : 'passed-pawn': 85,
+      });
+      // The hidden No pawns preference must not alter either fixed collection.
+      expect(
+        EndgamePositions(random: Random(73)).choose(kind, noPawns: true).fen,
+        EndgamePositions(random: Random(73)).choose(kind, noPawns: false).fen,
+      );
+    }
+    expect(
+      validPawnDrillTheme('7k/8/8/8/8/3Q4/8/4K3 w - - 0 1', 'single-pawn'),
+      false,
+    );
+  });
 }

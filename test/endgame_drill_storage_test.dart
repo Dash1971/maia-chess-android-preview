@@ -17,6 +17,7 @@ void main() {
     ordinary = SessionRepository(Directory('${directory.path}/sessions'));
     ActiveSessionStore.setTestRepository(ordinary);
     c = EndgameDrillController(
+      responseDelay: (_) async {},
       store: EndgameDrillStore(
         repository: SessionRepository(Directory('${directory.path}/drills')),
       ),
@@ -92,6 +93,7 @@ void main() {
       await ordinary.startNew();
       await ordinary.save({'type': 'game', 'pgn': '1. d4 *'});
       final restored = EndgameDrillController(
+        responseDelay: (_) async {},
         store: EndgameDrillStore(
           repository: SessionRepository(Directory('${directory.path}/drills')),
         ),
