@@ -6,7 +6,7 @@ import ai.onnxruntime.OrtSession
 import java.nio.FloatBuffer
 import kotlin.math.*
 
-/** Open Board Scanner port, AGPL-3.0-only. Upstream dee0475d, pipeline.py/geometry.py.
+/** Open Board Scanner port, AGPL-3.0-only. Upstream 5c2b9bea, pipeline.py/geometry.py.
  * No Android dependencies: the production pipeline also runs in the JVM fixture checks.
  * RGB inputs are 0..255, NOT normalized; the normalization is inside both graphs.
  */

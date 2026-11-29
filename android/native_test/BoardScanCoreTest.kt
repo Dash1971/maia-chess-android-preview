@@ -52,7 +52,7 @@ fun main(args: Array<String>) {
     if (args.size == 2) {
         val models = File(args[0]); val fixtures = File(args[1])
         val finder = File(models, "boardfinder-v1-int8.onnx").readBytes()
-        val reader = File(models, "boardnet-v4-int8.onnx").readBytes()
+        val reader = File(models, "boardnet-v7-int8.onnx").readBytes()
         val expected = "8/1k6/4n2p/4P2P/N2P4/3R3P/3N4/2KR4"
         for ((name, fen, turn) in listOf(Triple("screenshot.png", expected, 0),
             Triple("book-photo.png", expected, 0),

@@ -28,9 +28,9 @@ before analysis or play.
 ## Model and scope
 
 Uses Open Board Scanner's two INT8 models from
-[models-v1](https://github.com/Dash1971/open-board-scanner/releases/tag/models-v1),
+[models-v4](https://github.com/Dash1971/open-board-scanner/releases/tag/models-v4),
 with the reference pipeline pinned to
-[`dee0475dfc2cda96c0f6aa50e003536d53592ab1`](https://github.com/Dash1971/open-board-scanner/tree/dee0475dfc2cda96c0f6aa50e003536d53592ab1).
+[`5c2b9bea9788ba8b8daeb48d22b98c665c34f4ef`](https://github.com/Dash1971/open-board-scanner/tree/5c2b9bea9788ba8b8daeb48d22b98c665c34f4ef).
 The Kotlin port uses the existing ONNX Runtime dependency, two finder passes,
 perspective correction and four reader orientations. No additional native
 inference or image-processing library is introduced.
@@ -38,9 +38,9 @@ inference or image-processing library is introduced.
 | Asset | Bytes | SHA-256 |
 | --- | ---: | --- |
 | `boardfinder-v1-int8.onnx` | 1,428,260 | `92df98ca72bf8c9c67196a134188b3cc005681d35262724172ba61f705625f4f` |
-| `boardnet-v4-int8.onnx` | 2,030,978 | `bf07e26ed1f7cd27ee5b75049b5c8fd261b157de89b026e968e779355c16ef80` |
+| `boardnet-v7-int8.onnx` | 2,030,975 | `b33235d84673b3f35e75edf8a307a073926d57e971b46785cc4fd0435f55139d` |
 
-Total model payload: **3,459,238 bytes**, about 3.5 MB. Actual APK size and
+Total model payload: **3,459,235 bytes**, about 3.5 MB. Actual APK size and
 Android latency/memory have not been measured. The supported target is screenshots
 and photographs of printed two-dimensional diagrams, not physical 3D boards.
 Dense pages may select the wrong diagram; select a tighter source image and retry.
@@ -50,9 +50,41 @@ and counters, clears castling/en-passant metadata, and leaves the view unchanged
 The toolbar’s Flip board still changes only the view.
 Blank/near-uniform inputs are rejected before inference.
 
+BoardNet v7 replaces v4 without changing the finder, model interface or Kotlin
+pipeline. Upstream's evaluation reports these exact-board results:
+
+| Test | Boards | v4 | v7 | Scope |
+| --- | ---: | ---: | ---: | --- |
+| Books never trained on | 454 | 403 | 448 | Board outline supplied |
+| New books, held-back pages | 748 | 484 | 714 | Board outline supplied; other pages trained on |
+| Earlier books, held-back pages | 228 | 133 | 210 | Board outline supplied; other pages trained on |
+| Gutenberg's *Chess Strategy* | 166 | 3 | 165 | Whole image; manually transcribed positions |
+| Clean Lichess piece sets | 1,650 | 1,547 | 1,622 | Rendered boards |
+
+These are upstream results, not a new Mobile Maia accuracy benchmark. The
+outline-supplied book tests do not measure automatic board detection. See the
+[pinned upstream report](https://github.com/Dash1971/open-board-scanner/blob/5c2b9bea9788ba8b8daeb48d22b98c665c34f4ef/REPORT.md).
+
+Limits retained for v7:
+
+- The unseen-book test is mostly ordinary modern print; unfamiliar unusual
+  styles remain unmeasured. Some historical engraved styles still read poorly.
+- Marked diagrams remain weak: v7 reads 79 of 91 in the marked sets, versus
+  v4's 39. This is a selected upstream test, not general accuracy.
+- Printed diagrams using letters instead of piece symbols were excluded and
+  are unmeasured. This differs from the rendered Lichess `letter` piece set.
+- A page with several diagrams produces one board; orientation can still need
+  correction with **Rotate position 180°**.
+- Against v6, the older Wikisource and Archive tests lose two boards and one
+  board respectively. Improvement is not universal.
+- Phone speed and memory remain unmeasured.
+
 The publisher licenses the code and weights under AGPL-3.0-only. Its
 [model notice](../assets/board_scanner/MODEL-LICENSE.md) discloses noncommercial
-training artwork and copyrighted diagram photographs. F-Droid acceptance of
+training artwork, copyrighted diagram photos and scans, app screenshots, artwork
+of unstated terms, and publisher/teacher PDFs. The v7 notice adds 105 books and
+magazines, including 23 free PDFs, some marked all rights reserved or for
+noncommercial use. F-Droid acceptance of
 that licensing basis remains unresolved. This draft does not claim F-Droid
 approval or authorize publication. The original withdrawn scanner/model and
 Pegasus remain withdrawn. Stable 2.6 is unchanged.
@@ -75,6 +107,20 @@ The pending installed lifecycle checks include process death while the camera is
 open: the stale photo must be discarded and the recreated editor remain usable.
 
 ## Verification
+
+November 29 v7 upgrade: **107 focused Flutter host tests passed** (scanner,
+Board Editor, Home menu and localization). Static analysis is clean; localization
+and terminology contracts pass for 484 messages in ten catalogs. Both asset
+checks pass, including exact model hashes/runtime filenames and rejection of a
+superseded extra reader. **55 JVM checks passed** on the existing Linux/JDK host:
+27 production-core checks with v7 and the three pinned integration fixtures,
+11 failure-boundary checks and 17 image-adapter checks with platform substitutes.
+All three placements and orientations match the upstream reference. Maximum
+corner-coordinate difference is 1.44 pixels, within the existing two-pixel
+assertion; no tolerance was widened. The reference pipeline/geometry sources are
+byte-identical to the earlier pin. These are integration checks, not a new
+accuracy benchmark or Android qualification. No Android builds, Actions or LFS
+downloads were run. The PR remains draft.
 
 November 28 review fixes: **97 focused Flutter host tests passed**, including
 rotation in both board views, retry after preparation/recognition failures, and

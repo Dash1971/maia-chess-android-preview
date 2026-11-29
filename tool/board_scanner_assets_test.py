@@ -1,5 +1,6 @@
 """Pinned scanner payload and Android permission/scope contracts (no APK build)."""
 import hashlib
+import re
 from pathlib import Path
 import unittest
 import xml.etree.ElementTree as ET
@@ -8,19 +9,24 @@ ROOT = Path(__file__).resolve().parents[1]
 ANDROID = '{http://schemas.android.com/apk/res/android}'
 PINS = {
     'boardfinder-v1-int8.onnx': (1428260, '92df98ca72bf8c9c67196a134188b3cc005681d35262724172ba61f705625f4f'),
-    'boardnet-v4-int8.onnx': (2030978, 'bf07e26ed1f7cd27ee5b75049b5c8fd261b157de89b026e968e779355c16ef80'),
+    'boardnet-v7-int8.onnx': (2030975, 'b33235d84673b3f35e75edf8a307a073926d57e971b46785cc4fd0435f55139d'),
 }
 
 
 class BoardScannerAssetsTest(unittest.TestCase):
     def test_bundled_bytes_match_release_pins_and_runtime_checks(self):
         source = (ROOT / 'android/app/src/main/kotlin/com/dash1971/maia_chess/BoardScanImages.kt').read_text()
+        self.assertEqual(
+            {p.name for p in (ROOT / 'assets/board_scanner').glob('*.onnx')},
+            set(PINS), 'Do not retain a superseded reader in the APK payload')
+        self.assertEqual(set(re.findall(r'model\("([^"]+\.onnx)"', source)), set(PINS))
         for name, (size, digest) in PINS.items():
             data = (ROOT / 'assets/board_scanner' / name).read_bytes()
             self.assertEqual(len(data), size, name)
             self.assertEqual(hashlib.sha256(data).hexdigest(), digest, name)
             self.assertIn(digest, source)
             self.assertIn(str(size), source)
+            self.assertRegex(source, r'model\("' + re.escape(name) + r'",\s*' + str(size) + r',')
         self.assertIn('assets/board_scanner/', (ROOT / 'pubspec.yaml').read_text())
         self.assertIn('AGPL-3.0-only', (ROOT / 'assets/board_scanner/MODEL-LICENSE.md').read_text())
         self.assertIn('training', (ROOT / 'assets/board_scanner/MODEL-LICENSE.md').read_text())

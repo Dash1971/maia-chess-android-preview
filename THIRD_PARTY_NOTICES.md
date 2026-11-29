@@ -403,10 +403,10 @@ section 13. The existing bundled GPL license text is available in license inform
 
 ## Open Board Scanner (Preview 2.7 draft)
 
-- Source: [Open Board Scanner](https://github.com/Dash1971/open-board-scanner/tree/dee0475dfc2cda96c0f6aa50e003536d53592ab1), revision `dee0475dfc2cda96c0f6aa50e003536d53592ab1`.
+- Source: [Open Board Scanner](https://github.com/Dash1971/open-board-scanner/tree/5c2b9bea9788ba8b8daeb48d22b98c665c34f4ef), revision `5c2b9bea9788ba8b8daeb48d22b98c665c34f4ef`.
 - Android `BoardScanCore.kt` adapts `boardscan/pipeline.py` and `boardscan/geometry.py`.
-- Code and published `models-v1` weights: AGPL-3.0-only. The complete [license](assets/board_scanner/LICENSE.txt), [weight license/training disclosure](assets/board_scanner/MODEL-LICENSE.md) and [model pins](docs/BOARD_SCANNER_27.md#model-and-scope) are retained with the app.
-- Training-data licensing implications and F-Droid acceptance remain open; this is not an assertion of upstream approval.
+- Code and published `models-v4` weights: AGPL-3.0-only. The complete [license](assets/board_scanner/LICENSE.txt), [weight license/training disclosure](assets/board_scanner/MODEL-LICENSE.md) and [model pins](docs/BOARD_SCANNER_27.md#model-and-scope) are retained with the app.
+- The model notice discloses noncommercial artwork, copyrighted diagram photos/scans, app screenshots, artwork of unstated terms, and publisher/teacher PDFs, including the additional v7 book sources. Training-data licensing implications and F-Droid acceptance remain open; this is not an assertion of upstream approval.
 
 ## Maia-3 Dev 5M conversion
 

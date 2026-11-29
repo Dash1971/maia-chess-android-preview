@@ -27,7 +27,7 @@ class BoardScanImages(private val activity: Activity, restoredCapture: String?) 
         private const val MAX_BYTES = 16 * 1024 * 1024
         private const val MAX_SIDE = 1600
         private const val FINDER_SHA = "92df98ca72bf8c9c67196a134188b3cc005681d35262724172ba61f705625f4f"
-        private const val READER_SHA = "bf07e26ed1f7cd27ee5b75049b5c8fd261b157de89b026e968e779355c16ef80"
+        private const val READER_SHA = "b33235d84673b3f35e75edf8a307a073926d57e971b46785cc4fd0435f55139d"
     }
     private val io = Executors.newSingleThreadExecutor()
     private val directory = File(activity.cacheDir, "board-scan").apply { mkdirs() }
@@ -141,7 +141,7 @@ class BoardScanImages(private val activity: Activity, restoredCapture: String?) 
                 } finally { image.recycle() }
                 val result = BoardScanCore.scan(rgb,
                     model("boardfinder-v1-int8.onnx", 1428260, FINDER_SHA),
-                    model("boardnet-v4-int8.onnx", 2030978, READER_SHA))
+                    model("boardnet-v7-int8.onnx", 2030975, READER_SHA))
                 result.placement
             }, release = {
                 try { file.delete() }

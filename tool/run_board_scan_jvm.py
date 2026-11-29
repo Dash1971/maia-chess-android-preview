@@ -3,7 +3,7 @@
 
 Reuse a cached Kotlin 2.4.21 compiler, a Java executable and the official desktop
 ONNX Runtime 1.24.3 JAR. Optional fixtures are Open Board Scanner's three generated
-docs/integration images at dee0475dfc2cda96c0f6aa50e003536d53592ab1.
+docs/integration images at 5c2b9bea9788ba8b8daeb48d22b98c665c34f4ef.
 All generated output belongs in an existing checked task-owned scratch directory.
 """
 import argparse
