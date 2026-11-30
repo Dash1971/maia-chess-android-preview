@@ -20,3 +20,9 @@ Qualification and exact source, signing, reproducibility, ARM64/79M native and b
 Exact source and completed results will be recorded after qualification and publication. PR #294 received a source review, clean static analysis and 171 focused regressions. Stable has no drills to patch; they await the separately authorized 2.7 promotion. No shared tooling change requires a companion PR.
 
 The upstream review is in [the dated review](preview-2.7.0-beta.3-upstream.md).
+
+## PGN regression fixture repair
+
+Initial manual CI failed the existing PGN copy yield-order assertion twice, while separate exact-source PR CI passed. The fixture mixed a zero-delay fake timer with a real isolate. It now explicitly advances `Duration.zero` before waiting for the worker; all responsiveness/content/source-preservation assertions and existing limits remain. No production code changed.
+
+All 15 focused PGN regressions pass in Stable and Preview. Twenty repeated Preview surface checks pass. A synchronous-stripping mutation fails both intended responsiveness assertions, and production `Isolate.run` was restored before freezing this source. The identical test-clock correction is linked in [Stable companion #99](https://github.com/Dash1971/maia-chess-android/pull/99); its merge state will be recorded separately. Stable app version and publications remain unchanged. Full release qualification is rerun for the corrected source.
