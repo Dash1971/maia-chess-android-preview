@@ -2,22 +2,22 @@
 
 # Endgame drills — Preview 2.7
 
-Published in [Preview 2.7.0-beta.2](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.2); first introduced in beta.1. Stable promotion is separate. See
+Published in [Preview 2.7.0-beta.3](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.3); first introduced in beta.1. Stable promotion is separate. See
 [issue #285 and the reviewed specification](https://github.com/Dash1971/maia-chess-android-preview/issues/285#issuecomment-7250859581).
 The entry uses the Home tools menu introduced by [scanner PR #283](https://github.com/Dash1971/maia-chess-android-preview/pull/283).
 
 The shared GamePage behavior below is published in beta.2 from [PR #290](https://github.com/Dash1971/maia-chess-android-preview/pull/290). Beta.1 retains the earlier drill screen; [Build channels](BUILD_CHANNELS.md) maintains current status.
 
-## Menu refinements in the beta.3 source
+## Menu refinements published in beta.3
 
-The beta.3 source adds two with-pieces drills, larger setup/menu tap
+Beta.3 adds two with-pieces drills, larger setup/menu tap
 areas, technique descriptions and practice tips. It fixes entry so **Home → ⋮ →
 Endgame drills** always opens setup; only an unfinished attempt offers **Resume
 drill**. A finished attempt has **New position**, **Return to menu**, Retry,
 Analysis and Save game. Returning to setup leaves finished history behind
 without a confirmation; Save game remains available before leaving.
 
-The table below describes the beta.3 source, not the published beta.2 defaults.
+The table below describes the published beta.3 defaults.
 The [reviewed follow-up specification](DRILL_MENU_REFINEMENTS_27.md) records the
 screen flow and test scope. The shared playing mechanics remain those in beta.2.
 
@@ -213,6 +213,8 @@ build or a claim of physical-tablet testing.
 ![Tablet: fixed board and Move to start](images/endgame-drills/tablet-ready.png)
 
 ## Authoring and checks
+
+Beta.3 passed fresh exact-source CI, independent Linux reproduction, production signing/reconstruction, all 18 ARM64/79M native tests, actual signed beta.2 upgrade and installed new-collection/navigation/layout checks. [Release evidence](releases/preview-2.7.0-beta.3.md) records the PGN fixture repair, limits and completed cleanup.
 
 Beta.2 passed exact-source Linux reproduction, signing, full ARM64/79M native checks and installed production-APK drill qualification. A played beta.1 drill migrated to version 2 with the same moves and initial allowance. Fresh clocks stayed frozen until moving; actual Maia reply, restart/Resume, explicit saving, PGN clock tags, Retry and shared-screen layouts passed. [Release evidence](releases/preview-2.7.0-beta.2.md) records the exact checks and limits.
 
