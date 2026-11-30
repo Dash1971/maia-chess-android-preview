@@ -7,7 +7,7 @@ are authoritative for Stable publication.
 
 | Channel | Published release | Package / model | Scope |
 | --- | --- | --- | --- |
-| Preview | [2.7.0-beta.2 / code 2702](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.2) | `com.dash1971.maia_chess.preview`, gold icon, 79M | Shared-screen drills, regular/custom-game timing and save-recovery fixes, plus the beta.1 and 2.6 features. |
+| Preview | [2.7.0-beta.3 / code 2703](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.3) | `com.dash1971.maia_chess.preview`, gold icon, 79M | Sixteen drill collections, larger menus, practice tips and faster first-use defaults, plus earlier shared-screen, timing/recovery and 2.6 features. |
 | Dev | [2.6.0-alpha.2-dev](https://github.com/Dash1971/maia-chess-android-preview-dev/releases) | `com.dash1971.maia_chess.preview.dev`, red icon, 5M | Historical snapshot retaining the former scanner prototype. Future builds follow current source policy. Automatic detailed tracing is Dev-only. |
 
 Both install beside blue-icon Stable with separate app data. PGN transfers games
@@ -103,3 +103,7 @@ for dated evidence.
 ## Preview 2.7 beta.2 publication
 
 [2.7.0-beta.2](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.2) publishes #290 through release #291 after exact-source CI, matching independent Linux APKs, established signing/reconstruction, full ARM64/79M checks, actual signed beta.1 upgrade and installed drill checks. All owned bulk output was cleaned before documentation CI. [Evidence and cleanup](releases/preview-2.7.0-beta.2.md) record scope and limits. Stable and Dev publications are unchanged.
+
+## Preview 2.7 beta.3 publication
+
+[2.7.0-beta.3](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.3) publishes #294 through release #295. Exact-source CI, matching independent Linux APKs, established signing/reconstruction, all 18 ARM64/79M native tests, actual signed beta.2 upgrade and installed-feature checks passed. The existing PGN fixture clock failure was repaired with an identical Stable test-only companion #99; app code and test limits were preserved. Owned bulk output was cleaned on all three hosts before documentation CI. [Evidence](releases/preview-2.7.0-beta.3.md) records scope, failures, repair and cleanup. Stable/Dev publications are unchanged.

@@ -2,7 +2,7 @@
 
 > **Prerelease channel:** Preview is the testing channel for future Mobile Maia
 > changes. It has a separate Android package and can be installed beside Stable.
-> Preview 2.7.0-beta.2 shares the normal game screen with endgame drills and improves timing and save recovery, alongside offline scanning and Open Brilly Finder ahead of Stable 2.6.0.
+> Preview 2.7.0-beta.3 adds two with-pieces drills, clearer drill menus and faster first-use time defaults, alongside offline scanning and Open Brilly Finder ahead of Stable 2.6.0.
 > Future Preview features may change or be withdrawn before a Stable release.
 
 Mobile Maia is an offline-first Android chess app for playing against
@@ -29,7 +29,7 @@ Report reproducible bugs in the tracker for the channel you use; see
 
 ## Current Preview status
 
-[Preview 2.7.0-beta.2](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.2) is published with the **79M Maia-3 model**. Drills now use the regular game screen; timing in normal/custom games and drills, plus drill save recovery, are fixed. Terminal-premove guards are retained. Offline scanning, fourteen drills and Open Brilly Finder carry forward from beta.1. See [qualification, public-download verification and cleanup](docs/releases/preview-2.7.0-beta.2.md).
+[Preview 2.7.0-beta.3](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.3) is published with the **79M Maia-3 model**. Sixteen endgame collections use the regular game screen; this update adds two with-pieces drills, larger menus, practice tips and faster first-use defaults while preserving saved choices. Offline scanning, Open Brilly Finder and earlier timing/recovery fixes carry forward. See [qualification, public-download verification and cleanup](docs/releases/preview-2.7.0-beta.3.md).
 
 These 2.7 additions are available for Preview testing ahead of [Stable 2.6.0](https://github.com/Dash1971/maia-chess-android/releases/tag/v2.6.0). Grand Kingdom remains supported with passed user acceptance; Pegasus and the former scanner prototype remain withdrawn.
 Use [Stable distribution status](https://github.com/Dash1971/maia-chess-android/blob/main/docs/BUILD_CHANNELS.md)
@@ -66,12 +66,12 @@ covers features already released in Stable.
 
 ## Roadmap
 
-**Endgame drills: shared game screen in Preview 2.7 beta.2**
+**Endgame drills: menu refinements and sixteen collections in Preview 2.7 beta.3**
 
-[Practice fourteen endgames](docs/ENDGAME_DRILLS_27.md), starting with pawn wins and draw defense, plus Lucena and Philidor,
+[Practice sixteen endgames](docs/ENDGAME_DRILLS_27.md), starting with pawn wins and draw defense, plus Lucena and Philidor,
 from **Home → ⋮ → Endgame drills**. Random bare mating starts, 512 layouts per
 constrained variant, first-move clock activation and optional saving to Recent games.
-Beta.2 shares regular-game board interaction, premoves, history, menus, clocks and Analysis settings, with separate recovery and explicit Save game.
+The shared game screen from beta.2 retains regular board interaction, premoves, history, menus, clocks and Analysis settings, with separate recovery and explicit Save game. Beta.3 adds queen/two-queen drills with your own spare pieces and pawns, setup-first entry, Return to menu, larger selectors, practice tips and faster first-use clocks. Saved time choices are preserved.
 
 **Offline board scanning: published in Preview 2.7 beta.1**
 

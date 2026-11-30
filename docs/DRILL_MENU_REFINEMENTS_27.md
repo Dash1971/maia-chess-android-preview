@@ -1,7 +1,7 @@
 # Drill menu refinements — reviewed specification
 
-Status: implemented for Preview 2.7.0-beta.3 qualification, November 30, 2026.
-The published release remains beta.2 until beta.3 publication succeeds. Related: [#285](https://github.com/Dash1971/maia-chess-android-preview/issues/285).
+Status: published in [Preview 2.7.0-beta.3](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.3).
+See [qualification and cleanup](releases/preview-2.7.0-beta.3.md). Related: [#285](https://github.com/Dash1971/maia-chess-android-preview/issues/285).
 
 ## Screen flow
 
