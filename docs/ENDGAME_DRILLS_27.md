@@ -6,6 +6,8 @@ Published in [Preview 2.7.0-beta.1](https://github.com/Dash1971/maia-chess-andro
 [issue #285 and the reviewed specification](https://github.com/Dash1971/maia-chess-android-preview/issues/285#issuecomment-7250859581).
 The entry uses the Home tools menu introduced by [scanner PR #283](https://github.com/Dash1971/maia-chess-android-preview/pull/283).
 
+The shared GamePage behavior below is in [draft PR #290](https://github.com/Dash1971/maia-chess-android-preview/pull/290), not beta.1. Beta.1 retains the earlier drill screen.
+
 ## Use
 
 Open **Home → ⋮ → Endgame drills**. Choose a drill, Maia strength and time.
@@ -53,20 +55,24 @@ activates them. Each side then spends its own time and receives the selected
 increment. Retry and New position reset both clocks; pause, Resume and recovery
 retain their activation state and remaining times. Restoring an existing attempt
 never adds another bonus; older equal-time checkpoints keep their saved clocks.
-Retry and New position start fresh with the new allowance. Taking back to the
-root does not grant another untimed inspection or refund either clock.
+Retry and New position start fresh with the new allowance. Takeback restores
+recorded clock snapshots, as in regular play, without granting another untimed
+inspection or another bonus. Beta.1 checkpoints have no per-move clock history;
+the regular game's fallback applies to those older positions.
 
-Drills honor **Human move timing** in Settings. On uses the existing 1+0 bullet
-pacing (roughly a one-second average target, up to three seconds); off moves as soon as inference finishes. Maia pays for inference and
-any enabled response delay on its own clock. This gives time to stack premoves.
+Drills honor **Human move timing** in Settings and use the regular game's timing
+function with **Maia's initial allowance and the selected increment**. For example,
+a 30-second drill gives Maia 60 seconds, so 30+0 uses the existing 1+0 pacing;
+a five-minute drill gives Maia 5:30 and uses the regular timing for that control.
+Unlimited passes the regular Unlimited value. The remaining clock does not select
+the timing profile. With timing off, Maia moves when inference finishes. Maia
+pays for inference and any response delay, and can flag.
 
-The board-mechanics follow-up (draft, after beta.1) makes drills and normal games
-use the same live-board component, premove handling, highlights and cancel
-control. Player rows, clocks (including the under-ten-second display), the move
-strip and the landscape side panel are shared with regular play too. Single premoves retain the ordinary board highlight; stacked premoves
-show the queued positions. Illegal premoves cancel the remaining queue. The
-existing premove settings apply, including the optional 0.1-second clock penalty.
-Pause, Retry and New position clear pending premoves.
+Drills run in the existing `GamePage`. Board interaction, single and stacked
+premoves, history navigation (including long-press jumps), flip, menus, feedback,
+clock display, wake lock and responsive layouts use the ordinary playing path.
+The same premove settings apply, including the optional 0.1-second charge.
+Use the bottom **Game menu** for Retry, New position and explicit Save game.
 
 Choose a preset, Unlimited, or a custom 1–3600 seconds with a 0–30 second
 increment. In timed drills, Maia starts with **30 extra seconds**: 30 seconds
@@ -83,11 +89,12 @@ PGN header extensions, following the [per-side convention used by DroidFish](htt
 the games still reopen in the normal reader.
 
 Back pauses and returns to drill setup. Resume restores the same attempt.
-Backgrounding also pauses it. Analysis opens the existing Analysis Board and
-leaves the drill paused when you return.
+Backgrounding pauses play and returning resumes it automatically, as in a normal
+game. Opening the game menu does not pause the clock. Analysis uses the configured
+Analysis rating, second Maia and analysis quality; returning resumes play.
 
-During New position or Retry preparation, the three-dot menu is disabled;
-Back and Cancel still cancel preparation. A storage error offers **Retry**:
+During New position or Retry preparation, the game menu is disabled;
+Back cancels preparation, and setup also provides Cancel. A storage error offers **Retry**:
 it rereads a saved attempt when none is loaded, or retries saving the current
 paused attempt. Failed directory initialization is retried rather than cached
 permanently. With no loaded attempt, Back can leave setup without changing its
@@ -98,7 +105,7 @@ the existing update-required message; they are never overwritten by Start.
 ## Saving
 
 Drills **never save automatically to Recent games**. To keep an attempt, choose
-**⋮ → Save game**. A brief “Saved to Recent games” message confirms it. Saving
+**Game menu → Save game**. A brief “Saved to Recent games” message confirms it. Saving
 again updates that entry. If you later continue the saved copy as a normal game,
 its later moves are preserved when saving the practice copy again.
 
@@ -134,9 +141,9 @@ the drills.
 ## Shared board and UI follow-up (draft)
 
 These host renders show the follow-up after beta.1, before any new Android build.
-The drill name, goal and Retry/New position actions remain specific to practice;
-the board, player rows, clock tiles, move strip and landscape panel use the
-regular game's components.
+This is the existing game screen in drill mode, including its move-history
+navigation and menu. The drill name, goal and result actions remain specific to
+practice.
 
 <img src="images/drill-shared-board/phone-playing.png" width="300" alt="Drill on phone with the regular player rows, clock tiles and move strip">
 
@@ -164,16 +171,22 @@ build or a claim of physical-tablet testing.
 
 ## Authoring and checks
 
-`endgame_positions.dart` is a small independent rules/generation library; the
-controller and UI are parts of `main.dart`. The existing board renderer, move
-sampling, premove sequence, feedback, PGN exporter and analysis screen are reused.
-The board-mechanics follow-up extracts the normal game's board wrapper and
-premove interaction into `live_game_board.dart` for both screens. The shared
-presentation widgets live in `live_game_widgets.dart`. Move legality,
-queen promotion of premoves, queue limits, cancellation and the premove clock
-rule are shared. Drill objectives and checkpoint storage remain separate.
-Electronic-board support and release tooling are unchanged.
-This is Preview-only work until a later Stable promotion.
+`endgame_positions.dart` provides position generation. `EndgameDrillsPage` contains
+setup; `EndgameDrillController` prepares positions and stores a separate normal-game
+record. It has no live move loop, running clocks or inference loop. `GamePage`
+owns live play, menus, lifecycle, review and feedback. Only drill preparation,
+goals/results, first-move activation, asymmetric initial time and separate
+persistence are mode-specific. The temporary shared-board/widget wrappers from
+the first #290 revision have been removed.
+
+Recovery reads beta.1's version-1 checkpoints and writes version 2 containing the
+normal game record and clock history. It retains the original initial allowance;
+restoring never adds 30 seconds. Unsupported newer formats remain untouched.
+Electronic-board support and release tooling are unchanged. Stable promotion is
+separate.
+
+The following qualification/evidence is historical beta.1 evidence, not validation
+of the draft GamePage revision.
 
 Installed production-signed ARM64 qualification passed: visible 30/60-second clocks remained frozen before the first move; a legal Black move received an actual Maia reply; both clocks charged correctly. Pause/process restart retained the attempt without adding another bonus. Explicit saving added exactly one archive without changing existing games; independent PGN parsing confirmed both moves and asymmetric clock headers. A subsequent scanner flow preserved the drill checkpoint. [Release evidence](releases/preview-2.7.0-beta.1.md) records scope and cleanup.
 

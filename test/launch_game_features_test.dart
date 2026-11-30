@@ -63,9 +63,6 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          expect(find.byType(LiveGameBoard), findsOneWidget);
-          expect(find.byType(LivePlayerRow), findsNWidgets(2));
-          expect(find.byType(LiveMoveStrip), findsOneWidget);
           Future<void> drag(String uci) async {
             final from = squareCenter(tester, square(uci.substring(0, 2)));
             final to = squareCenter(tester, square(uci.substring(2)));

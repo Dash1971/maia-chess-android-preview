@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:chessground/chessground.dart' as cg;
 import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:maia_chess/l10n/app_localizations.dart';
 import 'package:maia_chess/main.dart';
 
@@ -49,26 +52,51 @@ class DrillBoardFixture {
     required this.white,
     this.rootFen = root,
     MemoryDrillStore? storage,
+    this.seconds = 30,
+    this.increment = 0,
+    this.timingRandom,
+    this.delay,
   }) : store = storage ?? MemoryDrillStore();
   final bool white;
+  final int seconds, increment;
+  final Random? timingRandom;
+  final Future<void> Function(Duration)? delay;
   final String rootFen;
   final MemoryDrillStore store;
   final maia = ControlledMaia();
   late EndgameDrillController controller;
   final watches = <ManualWatch>[];
   cg.Chessboard board(WidgetTester tester) =>
-      tester.widget<cg.Chessboard>(find.byKey(const ValueKey('drill-board')));
+      tester.widget<cg.Chessboard>(find.byKey(const ValueKey('game-board')));
 
   Future<void> mount(WidgetTester tester, Size size) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      'endgameDrillSettingsV1',
+      jsonEncode({
+        'kind': 'queen',
+        'noPawns': true,
+        'elo': 1600,
+        'times': {
+          'queen': {
+            'preset': seconds == 0 ? '0' : 'custom',
+            'seconds': seconds,
+            'increment': increment,
+          },
+        },
+      }),
+    );
     final fen = white ? rootFen : transformEndgameFen(rootFen, swap: true);
     var warmed = false;
     controller = EndgameDrillController(
       store: store,
       positions: DrillBoardPositions(fen, white),
+      timingRandom: timingRandom,
+      responseDelay: delay,
       clockFactory: () {
         final watch = ManualWatch();
         watches.add(watch);
@@ -84,6 +112,7 @@ class DrillBoardFixture {
     );
     await tester.pumpWidget(
       MaterialApp(
+        navigatorObservers: [maiaRouteObserver],
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: EndgameDrillsPage(controller: controller),
@@ -100,11 +129,13 @@ class DrillBoardFixture {
     await tester.ensureVisible(start);
     await tester.tap(start);
     await tester.pumpAndSettle();
+    expect(controller.config!.seconds, seconds);
+    expect(controller.config!.increment, increment);
   }
 
   Offset center(WidgetTester tester, String name) {
     final b = board(tester);
-    final r = tester.getRect(find.byKey(const ValueKey('drill-board')));
+    final r = tester.getRect(find.byKey(const ValueKey('game-board')));
     final s = dc.Square.fromName(name);
     final w = b.orientation == dc.Side.white;
     return r.topLeft +
@@ -164,10 +195,6 @@ void main() {
               setImmediateMaiaPreferences({'multiplePremoves': multiple});
               final f = DrillBoardFixture(white: white);
               await f.mount(tester, size);
-              expect(find.byType(LiveGameBoard), findsOneWidget);
-              expect(find.byType(LivePlayerRow), findsNWidgets(2));
-              expect(find.byType(LiveClockTile), findsNWidgets(2));
-              expect(find.byType(LiveMoveStrip), findsOneWidget);
               expect(
                 f.board(tester).orientation,
                 white ? dc.Side.white : dc.Side.black,
@@ -334,7 +361,9 @@ void main() {
           await f.mount(tester, const Size(390, 844));
           await f.move(tester, 'd3d4');
           await f.move(tester, 'd4d5');
-          await f.controller.pause();
+          tester.binding.handleAppLifecycleStateChanged(
+            AppLifecycleState.inactive,
+          );
           await tester.pumpAndSettle();
           expect(highlights(tester), isEmpty);
           expect(f.board(tester).controller.premove, isNull);
@@ -380,8 +409,8 @@ void main() {
       f.maia.reply('a7a6');
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
-      expect(f.controller.busy, true);
-      expect(f.controller.moves, ['d3d4', 'a7a6']);
+      expect(f.controller.gameRecord['clockPaused'], isNotNull);
+      expect(f.controller.moves, ['d3d4', 'a7a6', 'd4d5']);
       expect(
         dc.Setup.parseFen(board.fen).board.pieceAt(dc.Square.d6)?.role,
         dc.Role.queen,

@@ -7,6 +7,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:chess/chess.dart' as chess;
+import 'package:chessground/chessground.dart' as cg;
+import 'package:dartchess/dartchess.dart' as dc;
 import 'package:maia_chess/main.dart';
 import 'package:maia_chess/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -56,6 +58,11 @@ void main() {
           ),
         );
       await lichess.load();
+      final cupertino = FontLoader('packages/cupertino_icons/CupertinoIcons')
+        ..addFont(
+          rootBundle.load('packages/cupertino_icons/assets/CupertinoIcons.ttf'),
+        );
+      await cupertino.load();
     });
     final output = Directory(
       const String.fromEnvironment(
@@ -134,23 +141,25 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('start-drill')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
-      expect(find.byKey(const ValueKey('drill-board')), findsOneWidget);
+      expect(find.byKey(const ValueKey('game-board')), findsOneWidget);
       await save('$prefix-ready');
       final first = chess.Chess.fromFEN(c.fen).generate_moves().first;
-      await c.play(MaiaEncoding.uci(first));
+      tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).onMove!(
+        dc.NormalMove.fromUci(MaiaEncoding.uci(first)),
+      );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       watch?.millis = 1000;
-      c.tick();
+
       await tester.pump();
       await save('$prefix-playing');
       if (size.width < 500) {
-        await tester.tap(find.byKey(const ValueKey('drill-menu')));
+        await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
         await tester.pumpAndSettle();
         await save('phone-menu');
       }
       if (size.width < 500) {
-        await tester.tapAt(const Offset(10, 800));
+        await tester.tapAt(const Offset(10, 80));
         await tester.pumpAndSettle();
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();

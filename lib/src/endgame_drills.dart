@@ -113,332 +113,328 @@ class EndgameDrillStore {
       (await ActiveSessionStore.repository).saveDrill(id, data);
 }
 
+/// Prepares drill positions and persists their separate record. GamePage owns
+/// all live chess state, clocks, inference, navigation and feedback.
 class EndgameDrillController extends ChangeNotifier {
   EndgameDrillController({
     EndgameDrillStore? store,
     EndgamePositions? positions,
     Stopwatch Function()? clockFactory,
     this.evaluator,
-    this.useMoveHistory = false,
-    this.humanTiming = defaultHumanMoveTiming,
     Random? timingRandom,
     Future<void> Function(Duration)? responseDelay,
-    this.sampling = const MaiaPlaySettings(),
   }) : store = store ?? EndgameDrillStore(),
        positions = positions ?? EndgamePositions(),
        clockFactory = clockFactory ?? Stopwatch.new,
        timingRandom = timingRandom ?? Random(),
-       responseDelay =
-           responseDelay ?? ((duration) => Future<void>.delayed(duration));
+       responseDelay = responseDelay ?? Future<void>.delayed;
   final EndgameDrillStore store;
   final EndgamePositions positions;
   final Stopwatch Function() clockFactory;
   final Future<Float32List?> Function(List<String>, int)? evaluator;
-  bool useMoveHistory;
-  bool humanTiming;
   final Random timingRandom;
   final Future<void> Function(Duration) responseDelay;
-  MaiaPlaySettings sampling;
   final MaiaInferenceScope _scope = MaiaInferenceScope();
-  int _epoch = 0;
-  bool _disposed = false, busy = false, thinking = false, paused = true;
+  bool busy = false, _disposed = false, unsupportedCheckpoint = false;
   Object? _preparation;
   bool _preparing = false;
   bool get preparationCancelled => _preparing && _preparation == null;
   DrillProblem? problem;
-  bool unsupportedCheckpoint = false;
   DrillConfig? config;
   EndgameStart? start;
-  chess.Chess _game = chess.Chess();
-  final List<String> _moves = [], _positions = [];
-  final List<Map<String, dynamic>> _annotations = [];
-  final List<String> _comments = [];
-  List<RecordedVariation> variations = [];
   String? attemptId;
   DateTime? startedAt;
-  String? playedOn;
-  int _remaining = 0;
-  int _maiaRemaining = 0;
-  int _maiaInitialMillis = 0;
-  String? _timeoutResult;
-  Stopwatch? _turnClock;
-  bool timedOut = false;
+  int maiaInitialMillis = 0;
   bool clockActivated = false;
-  bool get waitingForFirstMove => hasAttempt && !clockActivated && !finished;
-  String get fen => _game.fen;
-  List<String> get moves => List.unmodifiable(_moves);
-  List<String> get history => List.unmodifiable(_positions);
+  Map<String, dynamic> _gameRecord = {};
+  Future<void>? _writes;
   bool get hasAttempt => config != null;
   bool get playerWhite => start!.playerWhite;
-  bool get playerTurn => (_game.turn == chess.Color.WHITE) == playerWhite;
-  String? get result => naturalGameResult(_game) ?? _timeoutResult;
-  bool get finished => timedOut || result != null;
+  Map<String, dynamic> get gameRecord => Map.of(_gameRecord);
+  String get pgn => _gameRecord['pgn'] as String? ?? '';
+  List<String> get moves =>
+      (_gameRecord['uciMoves'] as List? ?? const []).cast<String>();
+  List<String> get history =>
+      (_gameRecord['positions'] as List? ?? const []).cast<String>();
+  String get fen => history.isEmpty
+      ? start?.fen ?? chess.Chess.DEFAULT_POSITION
+      : history.last;
+  String? get result {
+    final value = _gameRecord['forcedResult'] ?? _gameRecord['result'];
+    return value is String && value != '*' ? value : null;
+  }
+
+  bool get finished => result != null;
+  bool get paused => _gameRecord['clockPaused'] != false;
+  bool get waitingForFirstMove => hasAttempt && !clockActivated && !finished;
+  bool get timedOut => _gameRecord['termination'] == 'Time forfeit';
   bool get success =>
       result == (playerWhite ? '1-0' : '0-1') ||
       (config?.kind.defending == true && result == '1/2-1/2');
-  int get remainingMillis => _liveMillis(true);
-  int get maiaRemainingMillis => _liveMillis(false);
-  int get _activeMillis => playerTurn ? remainingMillis : maiaRemainingMillis;
-  int _liveMillis(bool human) => max(
-    0,
-    (human ? _remaining : _maiaRemaining) -
-        (!paused && playerTurn == human && !finished
-            ? (_turnClock?.elapsedMilliseconds ?? 0)
-            : 0),
-  );
-  bool get canMove =>
-      hasAttempt && !busy && !paused && !thinking && !finished && playerTurn;
-  bool get canTakeBack => hasAttempt && !busy && !finished && _moves.isNotEmpty;
-
+  int get remainingMillis =>
+      _gameRecord[playerWhite ? 'whiteMillis' : 'blackMillis'] as int? ?? 0;
+  int get maiaRemainingMillis =>
+      _gameRecord[playerWhite ? 'blackMillis' : 'whiteMillis'] as int? ?? 0;
   void _changed() {
     if (!_disposed) notifyListeners();
   }
 
-  void _invalidate() {
-    _epoch++;
-    _scope.invalidate();
-    thinking = false;
+  Future<void> _failure(
+    DrillProblem value,
+    Object error,
+    StackTrace stack,
+  ) async {
+    problem = value;
+    unsupportedCheckpoint = error is UnsupportedSessionFormatException;
+    _changed();
+    unawaited(AppDiagnostics.record('endgame-${value.name}', error, stack));
   }
-
-  void _stopClock() {
-    _remaining = remainingMillis;
-    _maiaRemaining = maiaRemainingMillis;
-    _turnClock?.stop();
-    _turnClock = null;
-  }
-
-  void _startClock() {
-    if (clockActivated && !paused && !finished && config!.seconds != 0) {
-      _turnClock = clockFactory()..start();
-    }
-  }
-
-  Future<Float32List?> _predict(List<String> history, int elo) =>
-      evaluator != null
-      ? evaluator!(history, elo)
-      : MaiaInferenceQueue.predict({
-          'tokens': MaiaEncoding.historicalTokens(
-            history,
-            useMoveHistory: useMoveHistory,
-          ),
-          'selfElo': elo,
-          'opponentElo': elo,
-        }, replaceableScope: _scope);
-  static bool _validPolicy(Float32List? response) =>
-      response != null &&
-      response.length == 4352 &&
-      response.every((value) => value.isFinite);
 
   Future<void> restore() async {
     try {
       final saved = await store.load();
       if (_disposed) return;
       if (saved == null) {
-        if (!hasAttempt) {
-          problem = null;
-          unsupportedCheckpoint = false;
-          _changed();
-        }
+        problem = null;
+        unsupportedCheckpoint = false;
+        _changed();
         return;
       }
-      if (saved.containsKey('version') && saved['version'] != 1) {
-        throw UnsupportedSessionFormatException(
-          'endgame-drill',
-          saved['version'],
-        );
+      final version = saved['version'];
+      if (version != 1 && version != 2) {
+        throw UnsupportedSessionFormatException('endgame-drill', version);
       }
-      if (saved['version'] != 1 || saved['type'] != 'endgame-drill') {
-        throw const FormatException('Invalid drill checkpoint');
+      if (saved['type'] != 'endgame-drill') {
+        throw const FormatException('Invalid drill record');
       }
-      final restored = DrillConfig.fromJson(
+      final cfg = DrillConfig.fromJson(
         Map<String, dynamic>.from(saved['config'] as Map),
       );
       final root = saved['root'] as String;
       AnalysisSession.validateFen(root);
-      final playerWhite = saved['playerWhite'];
-      final remaining = saved['remainingMillis'];
-      // Existing attempts keep their recorded clocks; the bonus applies to
-      // fresh attempts. Legacy checkpoints used the same initial time.
-      final maiaInitial = saved['maiaInitialMillis'] ?? restored.seconds * 1000;
-      final maiaRemaining = saved['maiaRemainingMillis'] ?? maiaInitial;
+      final white = saved['playerWhite'];
       final id = saved['attemptId'];
-      if (playerWhite is! bool ||
-          (root.split(' ')[1] == 'w') != playerWhite ||
-          remaining is! int ||
-          remaining < 0 ||
-          maiaInitial is! int ||
-          (maiaInitial != restored.seconds * 1000 &&
-              maiaInitial != restored.maiaSeconds * 1000) ||
-          maiaRemaining is! int ||
-          maiaRemaining < 0 ||
+      if (white is! bool ||
+          (root.split(' ')[1] == 'w') != white ||
           id is! String ||
-          !RegExp(r'^drill-[0-9]+-[0-9]+$').hasMatch(id) ||
-          saved['timedOut'] is! bool) {
-        throw const FormatException('Invalid drill checkpoint');
+          !RegExp(r'^drill-[0-9]+-[0-9]+$').hasMatch(id)) {
+        throw const FormatException('Invalid drill identity');
       }
-      final replay = chess.Chess.fromFEN(root), roots = <String>[root];
-      final moves = (saved['moves'] as List).cast<String>();
-      final forced = saved['timeoutResult'];
-      if (forced != null &&
-          (!['1-0', '0-1', '1/2-1/2'].contains(forced) ||
-              saved['timedOut'] != true)) {
-        throw const FormatException('Invalid drill flag result');
+      final initial = saved['maiaInitialMillis'] ?? cfg.seconds * 1000;
+      if (initial is! int ||
+          (initial != cfg.seconds * 1000 &&
+              initial != cfg.maiaSeconds * 1000)) {
+        throw const FormatException('Invalid Maia allowance');
       }
-      final activated =
-          saved['clockActivated'] ??
-          (moves.isNotEmpty ||
-              saved['timedOut'] == true ||
-              remaining < restored.seconds * 1000);
-      if (activated is! bool ||
-          (!activated &&
-              (moves.isNotEmpty ||
-                  saved['timedOut'] == true ||
-                  remaining != restored.seconds * 1000 ||
-                  maiaRemaining != maiaInitial))) {
-        throw const FormatException('Invalid drill clock state');
+      final record = version == 1
+          ? _legacyGame(saved, cfg, root, white)
+          : Map<String, dynamic>.from(saved['game'] as Map);
+      final session = AnalysisSession.fromPgn(record['pgn'] as String);
+      if (!PgnVariationExporter._samePosition(session.positions.first, root) ||
+          session.uciMoves.length > 20000 ||
+          record['playerIsWhite'] != white) {
+        throw const FormatException('Invalid drill game');
       }
-      if (moves.length > 20000) throw const FormatException('Drill too long');
-      for (final uci in moves) {
-        final move = replay
-            .generate_moves()
-            .where((m) => MaiaEncoding.uci(m) == uci)
-            .firstOrNull;
-        if (replay.game_over || move == null) {
-          throw const FormatException('Invalid drill move');
+      for (final key in ['whiteMillis', 'blackMillis']) {
+        if (record[key] is! int || (record[key] as int) < 0) {
+          throw const FormatException('Invalid drill clocks');
         }
-        replay.move(move);
-        roots.add(replay.fen);
       }
-      final notes = (saved['annotations'] as List? ?? const [])
-          .map((v) => Map<String, dynamic>.from(v as Map))
-          .toList();
-      final branches = (saved['variations'] as List? ?? const [])
-          .map(
-            (v) =>
-                RecordedVariation.fromJson(Map<String, dynamic>.from(v as Map)),
-          )
-          .toList();
-      final restoredTime = DateTime.parse(saved['startedAt'] as String);
-      _invalidate();
-      _game = replay;
-      config = restored;
-      start = EndgameStart(root, saved['seedId'] as String, playerWhite);
+      final resultTag =
+          dc.PgnGame.parsePgn(
+            record['pgn'] as String,
+            initHeaders: dc.PgnGame.emptyHeaders,
+          ).headers['Result'] ??
+          '*';
+      const results = ['1-0', '0-1', '1/2-1/2'];
+      final forced = record['forcedResult'];
+      if ((!results.contains(resultTag) && resultTag != '*') ||
+          (forced != null &&
+              (!results.contains(forced) || forced != resultTag))) {
+        throw const FormatException('Invalid drill result');
+      }
+      record['result'] = resultTag == '*' ? null : resultTag;
+      final active =
+          saved['clockActivated'] ??
+          (version == 1
+              ? session.uciMoves.isNotEmpty ||
+                    (saved['remainingMillis'] as int) < cfg.seconds * 1000
+              : null);
+      if (active is! bool ||
+          (!active &&
+              (session.uciMoves.isNotEmpty ||
+                  record[white ? 'whiteMillis' : 'blackMillis'] !=
+                      cfg.seconds * 1000 ||
+                  record[white ? 'blackMillis' : 'whiteMillis'] != initial))) {
+        throw const FormatException('Invalid drill clock activation');
+      }
+      config = cfg;
+      start = EndgameStart(root, saved['seedId'] as String, white);
       attemptId = id;
-      startedAt = restoredTime;
-      playedOn =
-          GameHistory.fromJson({'version': 1, 'playedOn': saved['playedOn']})
-              .playedOn ??
-          GameHistory.started(restoredTime.toLocal()).playedOn;
-      _moves
-        ..clear()
-        ..addAll(moves);
-      _positions
-        ..clear()
-        ..addAll(roots);
-      _annotations
-        ..clear()
-        ..addAll(
-          List.generate(
-            moves.length,
-            (i) => i < notes.length ? notes[i] : <String, dynamic>{},
-          ),
-        );
-      variations = branches;
-      _comments
-        ..clear()
-        ..addAll((saved['comments'] as List? ?? const []).cast<String>());
-      useMoveHistory = saved['useMoveHistory'] == true;
-      sampling = MaiaPlaySettings.restore(
-        saved['sampling'],
-        fallbackTemperature: sampling.temperature,
-        fallbackTopP: sampling.topP,
-      );
-      _remaining = remaining;
-      _maiaRemaining = maiaRemaining;
-      _maiaInitialMillis = maiaInitial;
-      clockActivated = activated;
-      _timeoutResult = saved['timedOut'] == true
-          ? (forced as String? ?? timeoutGameResult(_game))
-          : null;
-      timedOut = saved['timedOut'] == true && naturalGameResult(_game) == null;
-      paused = true;
+      startedAt = DateTime.parse(saved['startedAt'] as String);
+      maiaInitialMillis = initial;
+      clockActivated = active;
+      _gameRecord = {
+        ...record,
+        'positions': session.positions,
+        'uciMoves': session.uciMoves,
+        'clockPaused': true,
+      };
       problem = null;
       unsupportedCheckpoint = false;
-      for (final root
-          in (saved['recent'] as List? ?? const []).whereType<String>().take(
-            16,
-          )) {
-        positions.recent.add(root);
-      }
+      positions.recent
+        ..clear()
+        ..addAll(
+          (saved['recent'] as List? ?? const []).whereType<String>().take(16),
+        );
       _changed();
     } catch (error, stack) {
       await _failure(DrillProblem.storage, error, stack);
     }
   }
 
-  Map<String, Object?> _snapshot({
-    DrillConfig? next,
-    EndgameStart? root,
-    String? id,
-    DateTime? date,
-  }) {
-    final fresh = next != null;
-    final cfg = next ?? config!, initial = root ?? start!;
+  Map<String, dynamic> _legacyGame(
+    Map<String, dynamic> saved,
+    DrillConfig cfg,
+    String root,
+    bool white,
+  ) {
+    final game = chess.Chess.fromFEN(root);
+    final moves = (saved['moves'] as List).cast<String>();
+    final roots = <String>[root];
+    for (final uci in moves) {
+      if (game.game_over) {
+        throw const FormatException('Move after terminal position');
+      }
+      final move = game
+          .generate_moves()
+          .where((m) => MaiaEncoding.uci(m) == uci)
+          .firstOrNull;
+      if (move == null) throw const FormatException('Invalid drill move');
+      game.move(move);
+      roots.add(game.fen);
+    }
+    final forced = saved['timedOut'] == true
+        ? saved['timeoutResult'] as String? ?? timeoutGameResult(game)
+        : null;
+    final date = DateTime.parse(saved['startedAt'] as String);
+    game.set_header([
+      'Event',
+      'Mobile Maia Endgame Drill',
+      'Site',
+      'Mobile Maia',
+      'Date',
+      GameHistory.started(date).playedOn!.replaceAll('-', '.'),
+      'White',
+      white ? 'Player' : 'Maia ${cfg.elo}',
+      'Black',
+      white ? 'Maia ${cfg.elo}' : 'Player',
+      'Result',
+      naturalGameResult(game) ?? forced ?? '*',
+      'SetUp',
+      '1',
+      'FEN',
+      root,
+    ]);
+    final remaining = saved['remainingMillis'];
+    final maia =
+        saved['maiaRemainingMillis'] ??
+        saved['maiaInitialMillis'] ??
+        cfg.seconds * 1000;
+    final tree = (saved['variations'] as List? ?? const [])
+        .map(
+          (v) =>
+              RecordedVariation.fromJson(Map<String, dynamic>.from(v as Map)),
+        )
+        .toList();
+    final pgn = PgnVariationExporter.export(
+      game.pgn(),
+      game.getHistory().cast<String>(),
+      tree,
+      mainPositions: roots,
+      mainAnnotations: (saved['annotations'] as List? ?? const [])
+          .map((n) => Map<String, dynamic>.from(n as Map))
+          .toList(),
+      startingComments: (saved['comments'] as List? ?? const []).cast<String>(),
+      preserveEmptyMainline: true,
+    );
     return {
-      'version': 1,
-      'type': 'endgame-drill',
-      'config': cfg.toJson(),
-      'root': initial.fen,
-      'seedId': initial.seedId,
-      'playerWhite': initial.playerWhite,
-      'attemptId': id ?? attemptId,
-      'startedAt': (date ?? startedAt!).toUtc().toIso8601String(),
-      'playedOn': fresh ? GameHistory.started(date!).playedOn : playedOn,
-      'remainingMillis': fresh ? cfg.seconds * 1000 : remainingMillis,
-      'maiaInitialMillis': fresh ? cfg.maiaSeconds * 1000 : _maiaInitialMillis,
-      'maiaRemainingMillis': fresh
-          ? cfg.maiaSeconds * 1000
-          : maiaRemainingMillis,
-      'timedOut': fresh ? false : timedOut,
-      'timeoutResult': fresh ? null : _timeoutResult,
-      'clockActivated': fresh ? false : clockActivated,
-      'moves': fresh ? <String>[] : List.of(_moves),
-      'annotations': fresh
-          ? <Object>[]
-          : _annotations.map((n) => Map<String, dynamic>.of(n)).toList(),
-      'variations': fresh
-          ? <Object>[]
-          : variations.map((v) => v.toJson()).toList(),
-      'comments': fresh ? <String>[] : List.of(_comments),
-      'recent': List.of(positions.recent),
-      'useMoveHistory': useMoveHistory,
-      'sampling': sampling.toJson(),
+      'type': 'game',
+      'pgn': pgn,
+      'positions': roots,
+      'uciMoves': moves,
+      'playerIsWhite': white,
+      'elo': cfg.elo,
+      'samplingStartedAt': date.toUtc().toIso8601String(),
+      'timePreset': cfg.seconds == 0 ? 'unlimited' : 'custom',
+      'customMinutes': cfg.seconds ~/ 60,
+      'customIncrement': cfg.increment,
+      'whiteMillis': white ? remaining : maia,
+      'blackMillis': white ? maia : remaining,
+      'clockPaused': true,
+      'forcedResult': forced,
+      'result': naturalGameResult(game) ?? forced,
+      'maiaUseMoveHistory': saved['useMoveHistory'] == true,
+      'maiaSampling': saved['sampling'],
+      'variations': saved['variations'] ?? [],
     };
   }
 
-  Future<bool> newPosition(DrillConfig selection, {bool retry = false}) async {
-    if (busy || _disposed || (retry && !hasAttempt)) return false;
-    busy = true;
-    _preparing = true;
-    final preparation = Object();
-    _preparation = preparation;
-    _changed();
-    await pause();
-    if ((problem == DrillProblem.storage &&
-            (hasAttempt || unsupportedCheckpoint)) ||
-        _preparation != preparation ||
-        _disposed) {
-      busy = false;
-      _preparing = false;
-      _changed();
+  Map<String, Object?> _snapshot({Map<String, dynamic>? game}) => {
+    'version': 2,
+    'type': 'endgame-drill',
+    'config': config!.toJson(),
+    'root': start!.fen,
+    'seedId': start!.seedId,
+    'playerWhite': playerWhite,
+    'attemptId': attemptId,
+    'startedAt': startedAt!.toUtc().toIso8601String(),
+    'maiaInitialMillis': maiaInitialMillis,
+    'clockActivated': clockActivated,
+    'recent': List.of(positions.recent),
+    'game': game ?? _gameRecord,
+  };
+
+  Future<bool> persistGame(Map<String, dynamic> record, String owner) async {
+    if (owner != attemptId || _disposed) return false;
+    // Keep the latest in-memory position even if the disk fails. Retry must
+    // save that position, never restore an earlier checkpoint over it.
+    _gameRecord = record;
+    final snapshot = _snapshot(game: record);
+    var saved = false;
+    final pending = (_writes ?? Future<void>.value()).then((_) async {
+      if (owner != attemptId || _disposed) return;
+      await store.save(snapshot);
+      saved = true;
+    });
+    _writes = pending.catchError((Object error, StackTrace stack) {});
+    try {
+      await pending;
+      if (saved) {
+        problem = null;
+        unsupportedCheckpoint = false;
+        _changed();
+      }
+      return saved;
+    } catch (error, stack) {
+      await _failure(DrillProblem.storage, error, stack);
       return false;
     }
-    problem = null;
-    final epoch = ++_epoch;
+  }
+
+  Future<bool> newPosition(DrillConfig selection, {bool retry = false}) async {
+    if (busy || _disposed || unsupportedCheckpoint || (retry && !hasAttempt)) {
+      return false;
+    }
+    busy = true;
+    _preparing = true;
+    final token = _preparation = Object();
     _changed();
     final previous = hasAttempt ? _snapshot() : null;
     var stage = DrillProblem.position;
     try {
+      await _writes;
+      if (_disposed || _preparation != token) return false;
       final cfg = retry ? config! : DrillConfig.fromJson(selection.toJson());
       final root = retry
           ? start!
@@ -447,16 +443,79 @@ class EndgameDrillController extends ChangeNotifier {
         throw const FormatException('Invalid drill seed');
       }
       stage = DrillProblem.engine;
-      // Warm the shared model before opening the board or starting the clock.
-      final policy = await _predict([root.fen], cfg.elo);
-      if (_disposed || epoch != _epoch) return false;
-      if (!_validPolicy(policy)) throw StateError('Invalid Maia policy');
+      final values = evaluator != null
+          ? await evaluator!([root.fen], cfg.elo)
+          : await MaiaInferenceQueue.predict({
+              'tokens': MaiaEncoding.historicalTokens([
+                root.fen,
+              ], useMoveHistory: false),
+              'selfElo': cfg.elo,
+              'opponentElo': cfg.elo,
+            }, replaceableScope: _scope);
+      if (_disposed || _preparation != token) return false;
+      if (values == null ||
+          values.length != 4352 ||
+          values.any((v) => !v.isFinite)) {
+        throw const FormatException('Invalid Maia policy');
+      }
       stage = DrillProblem.storage;
-      final date = DateTime.now(),
-          id =
-              'drill-${DateTime.now().microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 30)}';
-      await store.save(_snapshot(next: cfg, root: root, id: id, date: date));
-      if (_disposed || epoch != _epoch) {
+      final now = DateTime.now();
+      final id =
+          'drill-${now.microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 30)}';
+      final game = chess.Chess.fromFEN(root.fen);
+      game.set_header([
+        'Event',
+        'Mobile Maia Endgame Drill',
+        'Site',
+        'Mobile Maia',
+        'Date',
+        GameHistory.started(now).playedOn!.replaceAll('-', '.'),
+        'White',
+        root.playerWhite ? 'Player' : 'Maia ${cfg.elo}',
+        'Black',
+        root.playerWhite ? 'Maia ${cfg.elo}' : 'Player',
+        'Result',
+        '*',
+        'SetUp',
+        '1',
+        'FEN',
+        root.fen,
+      ]);
+      final human = cfg.seconds * 1000, maia = cfg.maiaSeconds * 1000;
+      final record = <String, dynamic>{
+        'type': 'game',
+        'pgn': game.pgn(),
+        'positions': [root.fen],
+        'uciMoves': <String>[],
+        'playerIsWhite': root.playerWhite,
+        'elo': cfg.elo,
+        'samplingStartedAt': now.toUtc().toIso8601String(),
+        'timePreset': cfg.seconds == 0 ? 'unlimited' : 'custom',
+        'customMinutes': cfg.seconds ~/ 60,
+        'customIncrement': cfg.increment,
+        'whiteMillis': root.playerWhite ? human : maia,
+        'blackMillis': root.playerWhite ? maia : human,
+        'clockHistory': [
+          [root.playerWhite ? human : maia, root.playerWhite ? maia : human],
+        ],
+        'clockPaused': true,
+      };
+      final next = <String, Object?>{
+        'version': 2,
+        'type': 'endgame-drill',
+        'config': cfg.toJson(),
+        'root': root.fen,
+        'seedId': root.seedId,
+        'playerWhite': root.playerWhite,
+        'attemptId': id,
+        'startedAt': now.toUtc().toIso8601String(),
+        'maiaInitialMillis': maia,
+        'clockActivated': false,
+        'recent': List.of(positions.recent),
+        'game': record,
+      };
+      await store.save(next);
+      if (_disposed || _preparation != token) {
         if (previous == null) {
           await store.clear();
         } else {
@@ -464,27 +523,15 @@ class EndgameDrillController extends ChangeNotifier {
         }
         return false;
       }
-      _game = chess.Chess.fromFEN(root.fen);
       config = cfg;
       start = root;
       attemptId = id;
-      startedAt = date;
-      playedOn = GameHistory.started(date).playedOn;
-      timedOut = false;
-      _timeoutResult = null;
+      startedAt = now;
+      maiaInitialMillis = maia;
       clockActivated = false;
-      paused = false;
-      _remaining = cfg.seconds * 1000;
-      _maiaInitialMillis = cfg.maiaSeconds * 1000;
-      _maiaRemaining = _maiaInitialMillis;
-      _moves.clear();
-      _positions
-        ..clear()
-        ..add(root.fen);
-      _annotations.clear();
-      _comments.clear();
-      variations = [];
-      _startClock();
+      _gameRecord = record;
+      problem = null;
+      unsupportedCheckpoint = false;
       return true;
     } catch (error, stack) {
       await _failure(stage, error, stack);
@@ -497,401 +544,46 @@ class EndgameDrillController extends ChangeNotifier {
   }
 
   void cancelPreparation() {
+    if (_preparation == null) return;
     _preparation = null;
-    _invalidate();
+    _scope.invalidate();
     _changed();
-  }
-
-  Future<void> _failure(
-    DrillProblem kind,
-    Object error,
-    StackTrace stack,
-  ) async {
-    _stopClock();
-    paused = true;
-    _invalidate();
-    problem = kind;
-    unsupportedCheckpoint = error is UnsupportedSessionFormatException;
-    _changed();
-    await AppDiagnostics.record('endgame-${kind.name}', error, stack);
-  }
-
-  Future<bool> checkpoint() async {
-    if (!hasAttempt) return true;
-    try {
-      await store.save(_snapshot());
-      if (problem == DrillProblem.storage) {
-        problem = null;
-        unsupportedCheckpoint = false;
-        _changed();
-      }
-      return true;
-    } catch (error, stack) {
-      await _failure(DrillProblem.storage, error, stack);
-      return false;
-    }
   }
 
   Future<bool> retryStorage() async {
-    if (busy || _disposed || problem != DrillProblem.storage) return false;
-    busy = true;
-    _changed();
-    try {
-      if (hasAttempt) return await checkpoint();
-      await restore();
-      return problem == null;
-    } finally {
-      busy = false;
-      _changed();
-    }
-  }
-
-  Future<void> pause() async {
-    if (!hasAttempt) return;
-    _stopClock();
-    paused = true;
-    _invalidate();
-    if (clockActivated &&
-        config!.seconds > 0 &&
-        _activeMillis == 0 &&
-        result == null) {
-      _flag();
-    }
-    _changed();
-    await checkpoint();
-  }
-
-  Future<void> resume() async {
-    if (!hasAttempt || busy || finished || _disposed || !paused) return;
-    busy = true;
-    final epoch = _epoch;
-    final saved = await checkpoint();
-    busy = false;
-    if (!saved || epoch != _epoch || _disposed) {
-      _changed();
-      return;
-    }
-    problem = null;
-    paused = false;
-    _startClock();
-    _changed();
-    if (!playerTurn) unawaited(_reply());
-  }
-
-  void tick() {
-    if (!hasAttempt ||
-        !clockActivated ||
-        paused ||
-        finished ||
-        config!.seconds == 0) {
-      return;
-    }
-    if (_activeMillis <= 0) {
-      _flag();
-      unawaited(checkpoint());
-    }
-    _changed();
-  }
-
-  void _flag() {
-    if (result != null) return;
-    _stopClock();
-    _timeoutResult = timeoutGameResult(_game);
-    timedOut = true;
-    paused = true;
-    _invalidate();
-  }
-
-  bool premovePenalty = false;
-
-  Future<bool> play(String uci, {bool premove = false}) async {
-    if (!canMove) return false;
-    final chosen = _game
-        .generate_moves()
-        .where((m) => MaiaEncoding.uci(m) == uci)
-        .firstOrNull;
-    if (chosen == null) return false;
-    final remaining = moveClockRemaining(
-      baseMillis: _remaining,
-      liveMillis: remainingMillis,
-      premove: premove,
-      penalty: premovePenalty,
-    );
-    if (config!.seconds > 0 && remaining <= 0) {
-      _remaining = 0;
-      _flag();
-      _changed();
-      await checkpoint();
-      return false;
-    }
-    _stopClock();
-    _remaining = remaining;
-    clockActivated = true;
-    if (config!.seconds > 0) _remaining += config!.increment * 1000;
-    _commit(chosen);
-    _startClock();
-    busy = true;
-    _changed();
-    final saved = await checkpoint();
-    busy = false;
-    _changed();
-    if (saved && !paused && !finished) unawaited(_reply());
-    return true;
-  }
-
-  void _commit(chess.Move move) {
-    _moves.add(MaiaEncoding.uci(move));
-    _game.move(move);
-    _positions.add(_game.fen);
-    _annotations.add({});
-    if (finished) {
-      paused = true;
-      _turnClock?.stop();
-    }
-  }
-
-  Future<void> _reply() async {
-    if (!hasAttempt ||
-        paused ||
-        thinking ||
-        playerTurn ||
-        finished ||
-        busy ||
-        _disposed) {
-      return;
-    }
-    final epoch = _epoch;
-    thinking = true;
-    _changed();
-    try {
-      final thinkingTimer = Stopwatch()..start();
-      final response = await _predict(history, config!.elo);
-      if (_disposed || epoch != _epoch || paused || finished) return;
-      if (!_validPolicy(response)) throw StateError('Invalid Maia policy');
-      final policy = sampling.forFen(fen);
-      final move = MaiaEncoding.sampleLegalMove(
-        _game,
-        _game.generate_moves(),
-        response!.toList(growable: false),
-        temperature: policy.temperature,
-        topP: policy.topP,
-      );
-      if (humanTiming) {
-        final target = sampleHumanMoveTime(
-          timingRandom,
-          baseSeconds: 60,
-          incrementSeconds: 0,
-        );
-        final delay = target - thinkingTimer.elapsed;
-        if (delay > Duration.zero) await responseDelay(delay);
-      }
-      if (_disposed || epoch != _epoch || paused || finished) return;
-      if (config!.seconds > 0 && maiaRemainingMillis <= 0) {
-        tick();
-        return;
-      }
-      _stopClock();
-      if (config!.seconds > 0) _maiaRemaining += config!.increment * 1000;
-      _commit(move);
-      busy = true;
-      final saved = await checkpoint();
-      busy = false;
-      if (_disposed || epoch != _epoch) return;
-      thinking = false;
-      if (saved && !paused && !finished) _startClock();
-      _changed();
-    } catch (error, stack) {
-      if (!_disposed && epoch == _epoch) {
-        busy = false;
-        await _failure(DrillProblem.engine, error, stack);
-        await checkpoint();
-      }
-    }
-  }
-
-  Future<void> takeBack() async {
-    if (!canTakeBack) return;
-    busy = true;
-    await pause();
-    if (problem == DrillProblem.storage || finished) {
-      busy = false;
-      _changed();
-      return;
-    }
-    final old = _game.getHistory().cast<String>().toList();
-    final oldNotes = List<Map<String, dynamic>>.of(_annotations);
-    var count = 0;
-    do {
-      _game.undo();
-      _moves.removeLast();
-      _positions.removeLast();
-      _annotations.removeLast();
-      count++;
-    } while (_moves.isNotEmpty && !playerTurn);
-    variations = [
-      ...variations,
-      RecordedVariation(
-        basePly: _moves.length,
-        baseFen: fen,
-        sanMoves: old.sublist(old.length - count),
-        annotations: oldNotes.sublist(oldNotes.length - count),
-      ),
-    ];
-    final saved = await checkpoint();
-    busy = false;
-    if (saved) {
-      _changed();
-      await resume();
-    }
-  }
-
-  String get pgn {
-    if (!hasAttempt) return '';
-    final date = (playedOn ?? GameHistory.started(startedAt!).playedOn!)
-        .replaceAll('-', '.');
-    _game.set_header([
-      'Event',
-      'Mobile Maia Endgame Drill',
-      'Site',
-      'Mobile Maia',
-      'Date',
-      date,
-      'White',
-      playerWhite ? 'Player' : 'Maia ${config!.elo}',
-      'Black',
-      playerWhite ? 'Maia ${config!.elo}' : 'Player',
-      'Result',
-      result ?? '*',
-      'SetUp',
-      '1',
-      'FEN',
-      start!.fen,
-      'TimeControl',
-      config!.seconds == 0
-          ? '-'
-          : _maiaInitialMillis == config!.seconds * 1000
-          ? '${config!.seconds}+${config!.increment}'
-          : '?',
-      'WhiteTimeControl',
-      config!.seconds == 0
-          ? '-'
-          : '${playerWhite ? config!.seconds : _maiaInitialMillis ~/ 1000}+${config!.increment}',
-      'BlackTimeControl',
-      config!.seconds == 0
-          ? '-'
-          : '${playerWhite ? _maiaInitialMillis ~/ 1000 : config!.seconds}+${config!.increment}',
-      'XMobileMaiaDrill',
-      config!.kind.name,
-      'XMobileMaiaDrillVariant',
-      config!.variant,
-      'XMobileMaiaDrillGoal',
-      config!.kind.defending ? 'draw' : 'win',
-      'XMobileMaiaDrillTimeSeconds',
-      '${config!.seconds}',
-      'XMobileMaiaDrillMaiaTimeSeconds',
-      '${_maiaInitialMillis ~/ 1000}',
-      'XMobileMaiaDrillIncrementSeconds',
-      '${config!.increment}',
-      'XMobileMaiaDrillOutcome',
-      timedOut
-          ? 'timeout'
-          : finished
-          ? (success ? 'success' : 'goal-not-reached')
-          : 'in-progress',
-    ]);
-    return PgnVariationExporter.export(
-      _game.pgn(),
-      _game.getHistory().cast<String>(),
-      variations,
-      mainPositions: history,
-      mainAnnotations: _annotations,
-      startingComments: _comments,
-      preserveEmptyMainline: true,
-    );
-  }
-
-  Future<void> saveAnalysis(
-    List<RecordedVariation> tree,
-    String? analyzedPgn,
-  ) async {
-    if (analyzedPgn != null) {
-      final parsed = dc.PgnGame.parsePgn(
-        analyzedPgn,
-        initHeaders: dc.PgnGame.emptyHeaders,
-      );
-      final line = parsed.moves.mainline().toList(),
-          san = _game.getHistory().cast<String>();
-      if (line.length == san.length &&
-          List.generate(
-            san.length,
-            (i) => line[i].san == san[i],
-          ).every((v) => v)) {
-        _comments
-          ..clear()
-          ..addAll(parsed.comments);
-        _annotations
-          ..clear()
-          ..addAll(
-            line.map(
-              (n) => {
-                if (n.comments != null) 'comments': n.comments,
-                if (n.startingComments != null)
-                  'startingComments': n.startingComments,
-                if (n.nags != null) 'nags': n.nags,
-              },
-            ),
-          );
-      }
-    }
-    variations = PgnVariationExporter.annotationsForMainline(
-      _game.getHistory().cast<String>(),
-      tree,
-    );
-    await checkpoint();
+    if (busy || unsupportedCheckpoint) return false;
+    if (hasAttempt) return persistGame(_gameRecord, attemptId!);
+    await restore();
+    return problem == null;
   }
 
   Future<bool> saveGame() async {
     if (!hasAttempt || busy) return false;
-    busy = true;
-    await pause();
-    if (problem == DrillProblem.storage) {
-      busy = false;
-      _changed();
-      return false;
-    }
-    _changed();
+    final owner = attemptId!;
+    final record = gameRecord;
+    final completed = finished;
     try {
-      await store.archive(attemptId!, {
+      await _writes;
+      if (owner != attemptId || _disposed) return false;
+      await store.archive(owner, {
+        ...record,
         'schema': 1,
         'type': 'game',
-        'recentState': result == null ? 'incomplete' : 'completed',
-        'pgn': pgn,
-        if (_timeoutResult != null) 'forcedResult': _timeoutResult,
-        'playerIsWhite': playerWhite,
-        'elo': config!.elo,
-        'positions': history,
-        'uciMoves': moves,
-        'variations': variations.map((v) => v.toJson()).toList(),
-        'timePreset': 'unlimited',
-        'clockPaused': true,
-        'maiaUseMoveHistory': useMoveHistory,
-        'samplingStartedAt': startedAt!.toUtc().toIso8601String(),
+        'recentState': completed ? 'completed' : 'incomplete',
+        // A saved copy opens as an ordinary untimed game, not a drill.
+        'timePreset': 'unlimited', 'clockPaused': true,
       });
       return true;
     } catch (error, stack) {
       await _failure(DrillProblem.storage, error, stack);
       return false;
-    } finally {
-      busy = false;
-      _changed();
     }
   }
 
   @override
   void dispose() {
-    _stopClock();
     _disposed = true;
-    _invalidate();
+    _scope.invalidate();
     super.dispose();
   }
 }
