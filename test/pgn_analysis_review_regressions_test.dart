@@ -38,7 +38,7 @@ ReviewPage review(
     sanMoves: session.sanMoves,
     playerIsWhite: true,
     pgn: pgn,
-    onHome: () {},
+    onHome: () => true,
     evaluator: evaluate,
     maiaEvaluator: (_, _) async => null,
     classifier: classifier,

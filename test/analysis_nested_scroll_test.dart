@@ -93,7 +93,7 @@ void main() {
               playerIsWhite: true,
               maiaElo: 1600,
               secondMaiaElo: 2600,
-              onHome: () {},
+              onHome: () => true,
               classifier: ({
                 required scores,
                 required positions,

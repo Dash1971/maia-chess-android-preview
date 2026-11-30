@@ -73,6 +73,7 @@ class DrillBoardFixture {
     WidgetTester tester,
     Size size, {
     Locale locale = const Locale('en'),
+    bool asRoute = false,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -120,10 +121,28 @@ class DrillBoardFixture {
         navigatorObservers: [maiaRouteObserver],
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: EndgameDrillsPage(controller: controller),
+        home: asRoute
+            ? Builder(
+                builder: (context) => Scaffold(
+                  body: TextButton(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) =>
+                            EndgameDrillsPage(controller: controller),
+                      ),
+                    ),
+                    child: const Text('Open drills'),
+                  ),
+                ),
+              )
+            : EndgameDrillsPage(controller: controller),
       ),
     );
     await tester.pumpAndSettle();
+    if (asRoute) {
+      await tester.tap(find.text('Open drills'));
+      await tester.pumpAndSettle();
+    }
     tester
         .widget<DropdownButtonFormField<EndgameKind>>(
           find.byType(DropdownButtonFormField<EndgameKind>),

@@ -82,7 +82,7 @@ Future<void> _mount(
         sanMoves: const ['Bxg6'],
         playerIsWhite: true,
         pgn: '*',
-        onHome: () {},
+        onHome: () => true,
         stockfishAnalyzer: analyzer,
         maiaEvaluator: (_, _) async => null,
         gameAnalysisQuality: quality,

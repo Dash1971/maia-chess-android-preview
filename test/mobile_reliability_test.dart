@@ -291,7 +291,7 @@ void main() {
           sanMoves: session.sanMoves,
           pgn: session.pgn,
           playerIsWhite: true,
-          onHome: () {},
+          onHome: () => true,
           classifier: ({required scores, required positions, required uciMoves}) async => [],
           evaluator: (_) {
             if (++calls == 2) return gate.future;
@@ -371,7 +371,7 @@ void main() {
                       sanMoves: session.sanMoves,
                       pgn: session.pgn,
                       playerIsWhite: true,
-                      onHome: () {},
+                      onHome: () => true,
                       evaluator: (_) async => const StockfishReview(
                         23,
                         'e2e4',

@@ -631,7 +631,12 @@ class _GamePageState extends State<GamePage>
                           updated,
                           pgn,
                         ),
-                    onHome: _started ? _goHome : ActiveSessionStore.clear,
+                    onHome: _started
+                        ? _goHome
+                        : () async {
+                            await ActiveSessionStore.clear();
+                            return true;
+                          },
                     returnToGame: _started && !_gameFinished,
                   ),
                 ),
@@ -3393,14 +3398,20 @@ class _GamePageState extends State<GamePage>
   String _samplingGameId = SamplingCapture.newId();
   DateTime? _samplingStartedAt;
 
-  Map<String, Object?> _samplingGameSummary() => {
-    'playerIsWhite': _playerIsWhite,
-    'elo': _elo,
-    'result': naturalGameResult(_game) ?? _forcedResult ?? '*',
-    'opening': OpeningNames.identifyPositions(_positionHistory),
-    'timeControl': _clockEnabled ? '$_baseMinutes+$_incrementSeconds' : '-',
-    'startedAt': _samplingStartedAt?.toUtc().toIso8601String(),
-  };
+  Map<String, Object?> _samplingGameSummary() {
+    final seconds = _drill?.config?.seconds ?? _baseMinutes * 60;
+    final minutes = seconds % 60 == 0 ? seconds ~/ 60 : seconds / 60;
+    return {
+      'playerIsWhite': _playerIsWhite,
+      'elo': _elo,
+      'result': naturalGameResult(_game) ?? _forcedResult ?? '*',
+      'opening': OpeningNames.identifyPositions(_positionHistory),
+      'timeControl': _clockEnabled ? '$minutes+$_incrementSeconds' : '-',
+      if (_drill != null)
+        'maiaInitialSeconds': _drill!.maiaInitialMillis ~/ 1000,
+      'startedAt': _samplingStartedAt?.toUtc().toIso8601String(),
+    };
+  }
 
   void _updateSamplingGame() {
     final capture = SamplingCapture.instance;
@@ -3782,12 +3793,9 @@ class _GamePageState extends State<GamePage>
     _scheduleGameConclusion();
   }
 
-  Future<void> _goHome() async {
-    if (_drill != null) {
-      await _exitDrill(home: true);
-      return;
-    }
-    if (_startingGame || _clearingGameSession) return;
+  Future<bool> _goHome() async {
+    if (_drill != null) return _exitDrill(home: true);
+    if (_startingGame || _clearingGameSession) return false;
     // A lifecycle autosave after clear() would create a new ID for this same
     // game. Keep autosaves suspended until Home has stopped owning the game.
     _clearingGameSession = true;
@@ -3800,7 +3808,7 @@ class _GamePageState extends State<GamePage>
       final snapshot = _gameSnapshot();
       await ActiveSessionStore.save(snapshot);
       await ActiveSessionStore.clear();
-      if (!mounted) return;
+      if (!mounted) return false;
       _gameGeneration++;
       _gameInferenceScope.invalidate();
       _clockTimer?.cancel();
@@ -3826,6 +3834,7 @@ class _GamePageState extends State<GamePage>
       });
       _recentGamesPosition = null;
       _syncGameBoard(animate: false, resetPremove: true);
+      return true;
     } finally {
       _clearingGameSession = false;
     }
@@ -6147,17 +6156,21 @@ class _GamePageState extends State<GamePage>
     if (_gameCanRun) _resumeGame();
   }
 
+  Map<String, dynamic> _drillGameRecord() => {
+    ..._gameSnapshot(),
+    'result': naturalGameResult(_game) ?? _forcedResult,
+    'termination': _game.header['Termination'],
+  };
+
   Future<void> _persistDrillGame() async {
     final drill = _drill!;
     final owner = _drillAttemptId;
     if (!_started || owner == null || owner != drill.attemptId) return;
-    final saved = await drill.persistGame({
-      ..._gameSnapshot(),
-      'result': naturalGameResult(_game) ?? _forcedResult,
-      'termination': _game.header['Termination'],
-    }, owner);
+    final saved = await drill.persistGame(_drillGameRecord(), owner);
     if (saved && mounted && owner == drill.attemptId) {
-      if (_storageFailed) setState(() => _storageFailed = false);
+      if (_storageFailed && drill.problem == null) {
+        setState(() => _storageFailed = false);
+      }
     } else if (!saved && mounted && owner == drill.attemptId) {
       _pauseGame();
       _handleStorageFailure(
@@ -6173,43 +6186,32 @@ class _GamePageState extends State<GamePage>
       if (mounted && _drill!.problem == null) await _restoreDrillGame();
       return;
     }
-    await _persistDrillGame();
+    if (_drill!._archiveRequested) {
+      await _saveDrillToRecent();
+    } else {
+      await _persistDrillGame();
+    }
     if (!mounted || _drill!.problem != null) return;
     setState(() => _storageFailed = false);
     _resumeGame();
   }
 
-  Future<void> _exitDrill({required bool home}) async {
-    if (_startingGame || _leavingGame) return;
+  Future<bool> _exitDrill({required bool home}) async {
+    if (_startingGame || _leavingGame) return false;
     _leavingGame = true;
     try {
       if (_started) {
         _pauseGame();
         await _persistDrillGame();
-        if (!mounted) return;
-        if (home && _storageFailed) {
-          final leave = await showDialog<bool>(
-            context: context,
-            builder: (context) => AlertDialog(
-              title: Text(l10n(context).leaveCurrentGame),
-              content: Text(l10n(context).drillLeaveUnsaved),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context, false),
-                  child: Text(l10n(context).cancel),
-                ),
-                FilledButton(
-                  onPressed: () => Navigator.pop(context, true),
-                  child: Text(l10n(context).continueAction),
-                ),
-              ],
-            ),
-          );
-          if (leave != true || !mounted) return;
-        }
+        if (!mounted) return false;
+      }
+      if (home && !await _confirmUnsavedDrillExit(context, _drill!)) {
+        return false;
       }
       // Back keeps the controller and its latest unsaved game in setup.
-      if (mounted) widget.onDrillExit?.call(home);
+      if (!mounted) return false;
+      widget.onDrillExit?.call(home);
+      return true;
     } finally {
       _leavingGame = false;
     }
@@ -6259,9 +6261,8 @@ class _GamePageState extends State<GamePage>
   }
 
   Future<void> _saveDrillToRecent() async {
-    await _persistDrillGame();
-    if (!mounted || _storageFailed) return;
-    if (await _drill!.saveGame() && mounted) {
+    if (await _drill!.saveGame(game: _drillGameRecord()) && mounted) {
+      setState(() => _storageFailed = false);
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(l10n(context).drillSaved)));
     } else if (mounted) {

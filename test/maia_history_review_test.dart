@@ -36,7 +36,7 @@ void main() {
           pgn: '*',
           maiaElo: 600,
           secondMaiaElo: 700,
-          onHome: () {},
+          onHome: () => true,
           evaluator: (_) async => const StockfishReview(0, 'e7e5'),
           maiaPolicyEvaluator: evaluate,
         ),
@@ -99,7 +99,7 @@ void main() {
             playerIsWhite: true,
             pgn: '*',
             useMoveHistory: true,
-            onHome: () {},
+            onHome: () => true,
             onPlayFromHistory: (fen, positions) async {
               continued = positions;
             },

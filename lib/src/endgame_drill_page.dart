@@ -24,6 +24,33 @@ extension EndgameLabels on EndgameKind {
       : s.drillWinGoal;
 }
 
+// Used only when leaving the drill route, not when returning to its setup.
+Future<bool> _confirmUnsavedDrillExit(
+  BuildContext context,
+  EndgameDrillController drill,
+) async {
+  if (!drill.hasUnsavedChanges) return true;
+  final s = l10n(context);
+  return await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(s.leaveCurrentGame),
+          content: Text(s.drillLeaveUnsaved),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(s.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(s.continueAction),
+            ),
+          ],
+        ),
+      ) ??
+      false;
+}
+
 class EndgameDrillsPage extends StatefulWidget {
   const EndgameDrillsPage({this.controller, super.key});
   final EndgameDrillController? controller;
@@ -42,7 +69,8 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
       _setup = true,
       _loading = true,
       _spinner = false,
-      _setupError = false;
+      _setupError = false,
+      _leaving = false;
   int _elo = 1600;
   String _time = '30';
   final Map<String, Map<String, dynamic>> _times = {};
@@ -182,8 +210,29 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
   }
 
   Future<void> _retryStorage() async {
-    if (await c.retryStorage() && mounted && c.hasAttempt && c.finished) {
-      setState(() => _setup = false);
+    final archive = c._archiveRequested;
+    if (await c.retryStorage() && mounted) {
+      if (archive) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n(context).drillSaved)));
+      }
+      if (c.hasAttempt && c.finished) setState(() => _setup = false);
+    }
+  }
+
+  Future<void> _leaveSetup() async {
+    if (_leaving || c.busy) return;
+    _leaving = true;
+    try {
+      // Space may have been freed since the last failed write. Avoid asking
+      // about data loss when the latest attempt can now be saved.
+      if (c.hasUnsavedChanges) await c.persistGame(c.gameRecord, c.attemptId!);
+      if (!mounted || !await _confirmUnsavedDrillExit(context, c) || !mounted) {
+        return;
+      }
+      Navigator.of(context).pop();
+    } finally {
+      _leaving = false;
     }
   }
 
@@ -402,9 +451,14 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
       );
     }
     return PopScope(
-      canPop: !c.busy || c.preparationCancelled,
+      canPop: (!c.busy || c.preparationCancelled) && !c.hasUnsavedChanges,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) c.cancelPreparation();
+        if (didPop) return;
+        if (c.busy) {
+          c.cancelPreparation();
+        } else {
+          unawaited(_leaveSetup());
+        }
       },
       child: Scaffold(
         appBar: AppBar(title: Text(l10n(context).endgameDrills)),

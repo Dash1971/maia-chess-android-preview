@@ -81,7 +81,7 @@ void main() {
           sanMoves: const [],
           playerIsWhite: true,
           pgn: '*',
-          onHome: () {},
+          onHome: () => true,
           maiaElo: 2600,
           secondMaiaElo: 2600,
           stockfishAnalyzer: StockfishAnalyzer.withFactory(

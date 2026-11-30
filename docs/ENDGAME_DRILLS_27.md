@@ -61,12 +61,14 @@ inspection or another bonus. Beta.1 checkpoints have no per-move clock history;
 the regular game's fallback applies to those older positions.
 
 Drills honor **Human move timing** in Settings and use the regular game's timing
-function with **Maia's initial allowance and the selected increment**. For example,
-a 30-second drill gives Maia 60 seconds, so 30+0 uses the existing 1+0 pacing;
-a five-minute drill gives Maia 5:30 and uses the regular timing for that control.
-Unlimited passes the regular Unlimited value. The remaining clock does not select
-the timing profile. With timing off, Maia moves when inference finishes. Maia
-pays for inference and any response delay, and can flag. Opening variety does
+function with **Maia's initial allowance and the selected increment**. Both
+regular games and drills select pacing using [Lichess's speed categories](https://lichess.org/faq#time-controls):
+initial seconds + 40 × increment. Below 180 estimated seconds uses bullet pacing
+(including shorter controls); 180–479 uses blitz pacing. Rapid, classical and
+Unlimited retain the default distribution. A two-minute drill gives Maia 2:30:
+2+0 therefore uses bullet pacing, while 2+1 gives Maia 2:30+1 and uses blitz.
+The remaining clock does not select the timing profile. With timing off, Maia
+moves when inference finishes. Maia pays for inference and any response delay, and can flag. Opening variety does
 not override drill sampling, including restored attempts; the chosen Temperature
 and Top-P still apply.
 
@@ -93,7 +95,11 @@ the games still reopen in the normal reader.
 Back pauses and returns to drill setup, retaining the latest attempt in memory
 even if a checkpoint write fails. Retry saves those retained moves. Home asks
 before leaving only when the latest checkpoint actually could not be saved.
-A successful later write clears the failure state. Resume restores the same attempt.
+Leaving setup performs the same check: Cancel retains the attempt, and Continue
+allows leaving with unsaved moves. If writing now succeeds, no warning appears.
+Home from Analysis also respects Cancel. A successful later write clears a
+checkpoint failure; an outstanding Save game error remains until that archive
+write also succeeds. Resume restores the same attempt.
 Backgrounding pauses play and returning resumes it automatically, as in a normal
 game. Opening the game menu does not pause the clock. Analysis uses the configured
 Analysis rating, second Maia and analysis quality; returning resumes play.
@@ -115,8 +121,13 @@ the existing update-required message; they are never overwritten by Start.
 
 Drills **never save automatically to Recent games**. To keep an attempt, choose
 **Game menu → Save game**. A brief “Saved to Recent games” message confirms it. Saving
-again updates that entry. If you later continue the saved copy as a normal game,
-its later moves are preserved when saving the practice copy again.
+again updates that entry. If saving fails, Retry completes the requested save
+to Recent games, including after returning to setup. A checkpoint write alone
+is not reported as a successful archive save. If you later continue the saved
+copy as a normal game, its later moves are preserved when saving the practice copy again.
+
+Sampling capture retains fractional-minute controls (for example, `0.5+0` for
+30 seconds) and records Maia's initial seconds separately.
 
 The separate drill checkpoint is only for recovery and Resume; it is not a
 Recent games entry. Save PGN file, Share PGN and Copy PGN use the existing
@@ -194,12 +205,13 @@ restoring never adds 30 seconds. Unsupported newer formats remain untouched.
 Electronic-board support and release tooling are unchanged. Stable promotion is
 separate.
 
-November 30 draft follow-up: 27 new regression cases cover opening-variety
-exclusion, write recovery and exits, reset reentrancy/cancellation, malformed
-normal-game records, atomic envelope restoration and snapshot failure. The Home
-write-failure confirmation is exercised in every supported language. All 2,305
-Flutter host tests and 144 Python checks pass; static analysis and localization
-contracts pass. No Android builds, Actions or LFS downloads were run.
+Current draft host validation: **2,342 Preview tests pass**, with the existing
+Dev-only diagnostics test skipped; 210 focused checks pass. Static analysis and
+localization contracts pass. Regressions cover opening-variety exclusion,
+checkpoint and archive retry, unsaved exits from setup and Analysis, reset
+reentrancy/cancellation, corrupt restoration, sampling time values and shared
+timing boundaries in normal/restored/drill play. No Android builds, Actions or
+LFS downloads were run; these checks do not claim device qualification.
 
 The following qualification/evidence is historical beta.1 evidence, not validation
 of the draft GamePage revision.

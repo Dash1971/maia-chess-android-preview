@@ -254,7 +254,7 @@ void main() {
             sanMoves: session.sanMoves,
             playerIsWhite: true,
             pgn: game,
-            onHome: () {},
+            onHome: () => true,
             evaluator: (fen) async {
               fullCalls++;
               return scores(session)[session.positions.indexOf(fen)];
@@ -294,7 +294,7 @@ void main() {
             sanMoves: reopened.sanMoves,
             playerIsWhite: true,
             pgn: originalSaved,
-            onHome: () {},
+            onHome: () => true,
             evaluator: (_) async {
               reopenCalls++;
               return const StockfishReview(0, '');
@@ -330,7 +330,7 @@ void main() {
             sanMoves: session.sanMoves,
             playerIsWhite: true,
             pgn: session.pgn,
-            onHome: () {},
+            onHome: () => true,
             evaluator: (_) async => const StockfishReview(20, ''),
             maiaEvaluator: (_, _) async => null,
             classifier: ({
@@ -516,7 +516,7 @@ void main() {
               sanMoves: session.sanMoves,
               playerIsWhite: true,
               pgn: pgn,
-              onHome: () {},
+              onHome: () => true,
               evaluator: (_) async => const StockfishReview(0, ''),
               maiaEvaluator: (_, _) async => null,
             ),
@@ -615,7 +615,7 @@ void main() {
             sanMoves: session.sanMoves,
             playerIsWhite: true,
             pgn: game,
-            onHome: () {},
+            onHome: () => true,
             evaluator: (_) async => const StockfishReview(0, ''),
             maiaEvaluator: (_, _) async => null,
             classifier: ({

@@ -7,7 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fixtures/launch_game.dart';
 
-// Longest rare-pause branch: 9s by default, 4.5s in the middle tier, 3s in 1+0.
+// Longest rare-pause branch: 9s by default, 4.5s in the middle tier, 3s in the bullet range.
 class LongPauseRandom implements Random {
   int calls = 0;
   @override
@@ -73,16 +73,21 @@ void main() {
   for (final (preset, minutes, increment, waitMillis) in [
     ('bullet', 1, 0, 1000),
     ('custom', 1, 0, 1000),
-    ('bulletTwo', 2, 1, 2500),
-    ('custom', 2, 1, 2500),
+    ('bulletTwo', 2, 1, 1000),
+    ('custom', 2, 1, 1000),
     ('blitzThree', 3, 0, 2500),
     ('custom', 3, 0, 2500),
     ('blitz', 3, 2, 2500),
     ('custom', 3, 2, 2500),
-    ('blitzFiveZero', 5, 0, 7000),
-    ('custom', 5, 0, 7000),
-    ('blitzFive', 5, 3, 7000),
-    ('custom', 1, 1, 7000),
+    ('blitzFiveZero', 5, 0, 2500),
+    ('custom', 5, 0, 2500),
+    ('blitzFive', 5, 3, 2500),
+    ('custom', 1, 1, 1000),
+    ('custom', 2, 0, 1000),
+    ('custom', 2, 2, 2500),
+    ('custom', 7, 1, 2500),
+    ('custom', 7, 2, 7000),
+    ('custom', 8, 0, 7000),
     ('rapid', 10, 0, 7000),
     ('unlimited', 0, 0, 7000),
   ]) {

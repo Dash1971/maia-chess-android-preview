@@ -27,23 +27,30 @@ Future<void> action(WidgetTester tester, String label) async {
 }
 
 void main() {
-  for (final (seconds, increment) in [
-    (0, 0),
-    (15, 0),
-    (30, 0),
-    (60, 0),
-    (90, 1),
-    (120, 0),
-    (150, 0),
-    (150, 2),
-    (300, 0),
-    (300, 3),
+  for (final (seconds, increment, targetMillis) in [
+    (0, 0, 1649),
+    (15, 0, 824),
+    (30, 0, 824),
+    (60, 0, 824),
+    (90, 1, 824),
+    (109, 1, 824),
+    (110, 1, 1237),
+    (120, 0, 824),
+    (120, 1, 1237),
+    (149, 0, 824),
+    (150, 0, 1237),
+    (150, 2, 1237),
+    (300, 0, 1237),
+    (300, 3, 1237),
+    (449, 0, 1237),
+    (450, 0, 1649),
+    (410, 1, 1649),
   ]) {
     testWidgets(
       'Maia timing uses actual starting allowance: player $seconds+$increment',
       (tester) async {
         setImmediateMaiaPreferences({'humanTiming': true});
-        final random = SequenceRandom([.5, .5, .5]);
+        final random = SequenceRandom([1, 0, .5]);
         Duration? requested;
         final gate = Completer<void>();
         final f = DrillBoardFixture(
@@ -60,12 +67,9 @@ void main() {
         await f.move(tester, 'd3d4');
         f.maia.reply('a7a6');
         await tester.pumpAndSettle();
-        final expected = sampleHumanMoveTime(
-          SequenceRandom([.5, .5, .5]),
-          baseSeconds: seconds == 0 ? null : seconds + 30,
-          incrementSeconds: increment,
-        );
-        expect(requested, expected);
+        // These fixed targets test the selected range independently of the
+        // helper: Maia's +30 seconds moves 2+1 across the bullet boundary.
+        expect(requested, Duration(milliseconds: targetMillis));
         expect(f.controller.moves, ['d3d4']);
         gate.complete();
         await tester.pumpAndSettle();

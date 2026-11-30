@@ -168,7 +168,7 @@ void main() {
         sanMoves: (positionSession ?? session).sanMoves,
         pgn: (positionSession ?? session).pgn,
         playerIsWhite: true,
-        onHome: () {},
+        onHome: () => true,
         maiaElo: elo,
         secondMaiaElo: second,
         evaluator: (_) async => const StockfishReview(0, 'e2e4'),

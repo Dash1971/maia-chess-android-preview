@@ -138,6 +138,8 @@ class EndgameDrillController extends ChangeNotifier {
   bool busy = false, _disposed = false, unsupportedCheckpoint = false;
   Object? _preparation;
   bool _preparing = false, _restoreFailed = false;
+  bool _checkpointDirty = false, _archiveRequested = false;
+  bool get hasUnsavedChanges => _checkpointDirty;
   bool get preparationCancelled => _preparing && _preparation == null;
   DrillProblem? problem;
   DrillConfig? config;
@@ -300,6 +302,8 @@ class EndgameDrillController extends ChangeNotifier {
       problem = null;
       unsupportedCheckpoint = false;
       _restoreFailed = false;
+      _checkpointDirty = false;
+      _archiveRequested = false;
       positions.recent
         ..clear()
         ..addAll(recent);
@@ -416,6 +420,7 @@ class EndgameDrillController extends ChangeNotifier {
     // Keep the latest in-memory position even if the disk fails. Retry must
     // save that position, never restore an earlier checkpoint over it.
     _gameRecord = record;
+    _checkpointDirty = true;
     final snapshot = _snapshot(game: record);
     var saved = false;
     final pending = (_writes ?? Future<void>.value()).then((_) async {
@@ -426,8 +431,9 @@ class EndgameDrillController extends ChangeNotifier {
     _writes = pending.catchError((Object error, StackTrace stack) {});
     try {
       await pending;
-      if (saved) {
-        problem = null;
+      if (saved && owner == attemptId && identical(_gameRecord, record)) {
+        _checkpointDirty = false;
+        if (!_archiveRequested) problem = null;
         unsupportedCheckpoint = false;
         _restoreFailed = false;
         _changed();
@@ -552,6 +558,8 @@ class EndgameDrillController extends ChangeNotifier {
       problem = null;
       unsupportedCheckpoint = false;
       _restoreFailed = false;
+      _checkpointDirty = false;
+      _archiveRequested = false;
       return true;
     } catch (error, stack) {
       await _failure(stage, error, stack);
@@ -573,15 +581,21 @@ class EndgameDrillController extends ChangeNotifier {
   Future<bool> retryStorage() async {
     if (busy || unsupportedCheckpoint) return false;
     if (hasAttempt && !_restoreFailed) {
-      return persistGame(_gameRecord, attemptId!);
+      return _archiveRequested
+          ? saveGame()
+          : persistGame(_gameRecord, attemptId!);
     }
     await restore();
     return problem == null;
   }
 
-  Future<bool> saveGame() async {
+  Future<bool> saveGame({Map<String, dynamic>? game}) async {
     if (!hasAttempt || busy) return false;
     final owner = attemptId!;
+    _archiveRequested = true;
+    // The explicit Save request includes both writes. Retry must complete the
+    // archive even when the first failure occurred in the checkpoint write.
+    if (!await persistGame(game ?? gameRecord, owner)) return false;
     final record = gameRecord;
     final completed = finished;
     try {
@@ -595,6 +609,11 @@ class EndgameDrillController extends ChangeNotifier {
         // A saved copy opens as an ordinary untimed game, not a drill.
         'timePreset': 'unlimited', 'clockPaused': true,
       });
+      if (owner == attemptId) {
+        _archiveRequested = false;
+        problem = null;
+        _changed();
+      }
       return true;
     } catch (error, stack) {
       await _failure(DrillProblem.storage, error, stack);

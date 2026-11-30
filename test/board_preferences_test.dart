@@ -226,7 +226,7 @@ void main() {
               pgn: session.pgn,
               playerIsWhite: true,
               initialCurrentFen: session.positions[40],
-              onHome: () {},
+              onHome: () => true,
               evaluator: (_) async => const StockfishReview(0, 'e5b8'),
               maiaEvaluator: (_, _) async => null,
             ),

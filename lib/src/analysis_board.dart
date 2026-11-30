@@ -827,7 +827,10 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
     maiaEvaluator: widget.maiaEvaluator,
     maiaPolicyEvaluator: widget.maiaPolicyEvaluator,
     title: l10n(context).analysisBoard,
-    onHome: ActiveSessionStore.clear,
+    onHome: () async {
+      await ActiveSessionStore.clear();
+      return true;
+    },
     onLoadFen: _loadFen,
     onLoadPgn: _loadPgn,
     onLoadPgnFile: _loadPgnFile,
