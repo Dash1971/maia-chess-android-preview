@@ -520,5 +520,6 @@
   "drillPawnWin": "Bauernendspiele: gewinnen",
   "drillPawnDraw": "Bauernendspiele: Remis halten",
   "drillMoveToStart": "Ziehe, um zu beginnen",
-  "drillMaiaTimeBonus": "Maia erhält 30 Sekunden zusätzlich."
+  "drillMaiaTimeBonus": "Maia erhält 30 Sekunden zusätzlich.",
+  "drillLeaveUnsaved": "Die letzten Züge konnten nicht gespeichert werden. Trotzdem verlassen?"
 }

@@ -520,5 +520,6 @@
   "drillPawnWin": "Finais de peões: vencer",
   "drillPawnDraw": "Finais de peões: manter o empate",
   "drillMoveToStart": "Mova para começar",
-  "drillMaiaTimeBonus": "Maia recebe 30 segundos extras."
+  "drillMaiaTimeBonus": "Maia recebe 30 segundos extras.",
+  "drillLeaveUnsaved": "Não foi possível salvar os últimos lances. Sair mesmo assim?"
 }

@@ -1865,4 +1865,8 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get drillMaiaTimeBonus => 'Maia को 30 सेकंड अतिरिक्त मिलते हैं।';
+
+  @override
+  String get drillLeaveUnsaved =>
+      'हाल की चालें सहेजी नहीं जा सकीं। फिर भी बाहर निकलें?';
 }

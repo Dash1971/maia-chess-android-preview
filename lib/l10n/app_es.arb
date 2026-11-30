@@ -520,5 +520,6 @@
   "drillPawnWin": "Finales de peones: ganar",
   "drillPawnDraw": "Finales de peones: mantener tablas",
   "drillMoveToStart": "Mueve para empezar",
-  "drillMaiaTimeBonus": "Maia tiene 30 segundos adicionales."
+  "drillMaiaTimeBonus": "Maia tiene 30 segundos adicionales.",
+  "drillLeaveUnsaved": "No se pudieron guardar las últimas jugadas. ¿Salir de todos modos?"
 }

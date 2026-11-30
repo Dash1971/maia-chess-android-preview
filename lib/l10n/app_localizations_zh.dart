@@ -1713,4 +1713,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get drillMaiaTimeBonus => 'Maia 额外获得 30 秒。';
+
+  @override
+  String get drillLeaveUnsaved => '最近的着法未能保存。仍要退出吗？';
 }

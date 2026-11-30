@@ -137,7 +137,7 @@ class EndgameDrillController extends ChangeNotifier {
   final MaiaInferenceScope _scope = MaiaInferenceScope();
   bool busy = false, _disposed = false, unsupportedCheckpoint = false;
   Object? _preparation;
-  bool _preparing = false;
+  bool _preparing = false, _restoreFailed = false;
   bool get preparationCancelled => _preparing && _preparation == null;
   DrillProblem? problem;
   DrillConfig? config;
@@ -188,6 +188,11 @@ class EndgameDrillController extends ChangeNotifier {
     unsupportedCheckpoint = error is UnsupportedSessionFormatException;
     _changed();
     unawaited(AppDiagnostics.record('endgame-${value.name}', error, stack));
+  }
+
+  Future<void> _failedRestore(Object error, StackTrace stack) {
+    _restoreFailed = true;
+    return _failure(DrillProblem.storage, error, stack);
   }
 
   Future<void> restore() async {
@@ -268,28 +273,39 @@ class EndgameDrillController extends ChangeNotifier {
                   record[white ? 'blackMillis' : 'whiteMillis'] != initial))) {
         throw const FormatException('Invalid drill clock activation');
       }
-      config = cfg;
-      start = EndgameStart(root, saved['seedId'] as String, white);
-      attemptId = id;
-      startedAt = DateTime.parse(saved['startedAt'] as String);
-      maiaInitialMillis = initial;
-      clockActivated = active;
-      _gameRecord = {
+      // Parse the complete envelope before publishing any recovered state.
+      final restoredStart = EndgameStart(
+        root,
+        saved['seedId'] as String,
+        white,
+      );
+      final restoredDate = DateTime.parse(saved['startedAt'] as String);
+      final recent = (saved['recent'] as List? ?? const [])
+          .whereType<String>()
+          .take(16)
+          .toList();
+      final restoredRecord = <String, dynamic>{
         ...record,
         'positions': session.positions,
         'uciMoves': session.uciMoves,
         'clockPaused': true,
       };
+      config = cfg;
+      start = restoredStart;
+      attemptId = id;
+      startedAt = restoredDate;
+      maiaInitialMillis = initial;
+      clockActivated = active;
+      _gameRecord = restoredRecord;
       problem = null;
       unsupportedCheckpoint = false;
+      _restoreFailed = false;
       positions.recent
         ..clear()
-        ..addAll(
-          (saved['recent'] as List? ?? const []).whereType<String>().take(16),
-        );
+        ..addAll(recent);
       _changed();
     } catch (error, stack) {
-      await _failure(DrillProblem.storage, error, stack);
+      await _failedRestore(error, stack);
     }
   }
 
@@ -413,6 +429,7 @@ class EndgameDrillController extends ChangeNotifier {
       if (saved) {
         problem = null;
         unsupportedCheckpoint = false;
+        _restoreFailed = false;
         _changed();
       }
       return saved;
@@ -430,11 +447,13 @@ class EndgameDrillController extends ChangeNotifier {
     _preparing = true;
     final token = _preparation = Object();
     _changed();
-    final previous = hasAttempt ? _snapshot() : null;
-    var stage = DrillProblem.position;
+    Map<String, Object?>? previous;
+    var stage = DrillProblem.storage;
     try {
+      previous = hasAttempt ? _snapshot() : null;
       await _writes;
       if (_disposed || _preparation != token) return false;
+      stage = DrillProblem.position;
       final cfg = retry ? config! : DrillConfig.fromJson(selection.toJson());
       final root = retry
           ? start!
@@ -532,6 +551,7 @@ class EndgameDrillController extends ChangeNotifier {
       _gameRecord = record;
       problem = null;
       unsupportedCheckpoint = false;
+      _restoreFailed = false;
       return true;
     } catch (error, stack) {
       await _failure(stage, error, stack);
@@ -552,7 +572,9 @@ class EndgameDrillController extends ChangeNotifier {
 
   Future<bool> retryStorage() async {
     if (busy || unsupportedCheckpoint) return false;
-    if (hasAttempt) return persistGame(_gameRecord, attemptId!);
+    if (hasAttempt && !_restoreFailed) {
+      return persistGame(_gameRecord, attemptId!);
+    }
     await restore();
     return problem == null;
   }

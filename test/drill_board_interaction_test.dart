@@ -69,7 +69,11 @@ class DrillBoardFixture {
   cg.Chessboard board(WidgetTester tester) =>
       tester.widget<cg.Chessboard>(find.byKey(const ValueKey('game-board')));
 
-  Future<void> mount(WidgetTester tester, Size size) async {
+  Future<void> mount(
+    WidgetTester tester,
+    Size size, {
+    Locale locale = const Locale('en'),
+  }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -112,6 +116,7 @@ class DrillBoardFixture {
     );
     await tester.pumpWidget(
       MaterialApp(
+        locale: locale,
         navigatorObservers: [maiaRouteObserver],
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,

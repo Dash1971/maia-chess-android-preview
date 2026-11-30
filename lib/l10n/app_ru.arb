@@ -520,5 +520,6 @@
   "drillPawnWin": "Пешечные эндшпили: победа",
   "drillPawnDraw": "Пешечные эндшпили: удержать ничью",
   "drillMoveToStart": "Сделайте ход, чтобы начать",
-  "drillMaiaTimeBonus": "У Maia на 30 секунд больше."
+  "drillMaiaTimeBonus": "У Maia на 30 секунд больше.",
+  "drillLeaveUnsaved": "Не удалось сохранить последние ходы. Всё равно выйти?"
 }

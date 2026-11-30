@@ -66,7 +66,9 @@ a 30-second drill gives Maia 60 seconds, so 30+0 uses the existing 1+0 pacing;
 a five-minute drill gives Maia 5:30 and uses the regular timing for that control.
 Unlimited passes the regular Unlimited value. The remaining clock does not select
 the timing profile. With timing off, Maia moves when inference finishes. Maia
-pays for inference and any response delay, and can flag.
+pays for inference and any response delay, and can flag. Opening variety does
+not override drill sampling, including restored attempts; the chosen Temperature
+and Top-P still apply.
 
 Drills run in the existing `GamePage`. Board interaction, single and stacked
 premoves, history navigation (including long-press jumps), flip, menus, feedback,
@@ -88,16 +90,23 @@ Unlimited remains `-`; legacy equal-time attempts retain their old control.
 PGN header extensions, following the [per-side convention used by DroidFish](https://github.com/peterosterlund2/droidfish/blob/master/DroidFishApp/src/main/java/org/petero/droidfish/gamelogic/GameTree.java);
 the games still reopen in the normal reader.
 
-Back pauses and returns to drill setup. Resume restores the same attempt.
+Back pauses and returns to drill setup, retaining the latest attempt in memory
+even if a checkpoint write fails. Retry saves those retained moves. Home asks
+before leaving only when the latest checkpoint actually could not be saved.
+A successful later write clears the failure state. Resume restores the same attempt.
 Backgrounding pauses play and returning resumes it automatically, as in a normal
 game. Opening the game menu does not pause the clock. Analysis uses the configured
 Analysis rating, second Maia and analysis quality; returning resumes play.
 
 During New position or Retry preparation, the game menu is disabled;
 Back cancels preparation, and setup also provides Cancel. A storage error offers **Retry**:
-it rereads a saved attempt when none is loaded, or retries saving the current
-paused attempt. Failed directory initialization is retried rather than cached
-permanently. With no loaded attempt, Back can leave setup without changing its
+it rereads a saved attempt after a restore failure, or retries saving the current
+paused attempt. Failed restores return to setup without rewriting the checkpoint
+or showing the normal Home screen. All checkpoint metadata is parsed before
+publishing a recovered attempt. Reset actions are guarded before their first
+write; Back can cancel during that write without restarting the old clock.
+Failed directory initialization is retried rather than cached permanently.
+With no loaded attempt, Back can leave setup without changing its
 checkpoint. Start can retry a failed first save or explicitly replace a corrupt
 drill after a successful save. Unsupported newer formats are preserved and show
 the existing update-required message; they are never overwritten by Start.
@@ -184,6 +193,13 @@ normal game record and clock history. It retains the original initial allowance;
 restoring never adds 30 seconds. Unsupported newer formats remain untouched.
 Electronic-board support and release tooling are unchanged. Stable promotion is
 separate.
+
+November 30 draft follow-up: 27 new regression cases cover opening-variety
+exclusion, write recovery and exits, reset reentrancy/cancellation, malformed
+normal-game records, atomic envelope restoration and snapshot failure. The Home
+write-failure confirmation is exercised in every supported language. All 2,305
+Flutter host tests and 144 Python checks pass; static analysis and localization
+contracts pass. No Android builds, Actions or LFS downloads were run.
 
 The following qualification/evidence is historical beta.1 evidence, not validation
 of the draft GamePage revision.

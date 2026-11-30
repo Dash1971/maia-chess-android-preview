@@ -545,3 +545,10 @@ defend goal. The pinned reference records those contextual adaptations.
 The drill setup hint `drillMaiaTimeBonus` describes Mobile Maia’s automatic
 30-second Maia clock bonus. It is app-specific, has no equivalent in the pinned
 Lichess catalog, and is translated in all ten languages.
+
+
+The drill-only `drillLeaveUnsaved` confirmation appears after an actual checkpoint
+write failure when leaving through Home. The pinned Lichess catalog has no direct
+equivalent for this recovery case. All ten catalogs have contextual translations;
+the existing Cancel, Continue and leave-game labels are reused. Back retains the
+attempt in setup without this confirmation. Native-language review remains pending.

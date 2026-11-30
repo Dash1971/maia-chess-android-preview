@@ -520,5 +520,6 @@
   "drillPawnWin": "ポーンの終盤：勝つ",
   "drillPawnDraw": "ポーンの終盤：引き分けを守る",
   "drillMoveToStart": "一手指すとスタート",
-  "drillMaiaTimeBonus": "Maiaの持ち時間は30秒長くなります。"
+  "drillMaiaTimeBonus": "Maiaの持ち時間は30秒長くなります。",
+  "drillLeaveUnsaved": "直近の指し手を保存できませんでした。このまま終了しますか？"
 }

@@ -1739,4 +1739,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get drillMaiaTimeBonus => 'Maia에게 30초가 추가됩니다.';
+
+  @override
+  String get drillLeaveUnsaved => '최근 수를 저장하지 못했습니다. 그래도 나가시겠습니까?';
 }

@@ -1876,4 +1876,8 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get drillMaiaTimeBonus =>
       'Maia dispose de 30 secondes supplémentaires.';
+
+  @override
+  String get drillLeaveUnsaved =>
+      'Les derniers coups n’ont pas pu être enregistrés. Quitter quand même ?';
 }

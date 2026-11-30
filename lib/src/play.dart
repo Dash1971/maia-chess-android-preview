@@ -892,11 +892,12 @@ class _GamePageState extends State<GamePage>
       }
       return true;
     } catch (error, stackTrace) {
-      await AppDiagnostics.record('game-session-restore', error, stackTrace);
       if (_drill == null) {
+        await AppDiagnostics.record('game-session-restore', error, stackTrace);
         await ActiveSessionStore.blockAutomaticRestore();
         _showSessionRecovery();
       } else {
+        await _drill!._failedRestore(error, stackTrace);
         _handleStorageFailure(error, stackTrace);
       }
       return false;
@@ -3852,7 +3853,7 @@ class _GamePageState extends State<GamePage>
 
   Future<void> _requestHome({bool returnToRecentGames = false}) async {
     if (_drill != null) {
-      if (_drill!.busy) {
+      if (_startingGame || _drill!.busy) {
         _drillExitAfterPreparation = !returnToRecentGames;
         _drill!.cancelPreparation();
         return;
@@ -4513,8 +4514,20 @@ class _GamePageState extends State<GamePage>
 
   @override
   Widget build(BuildContext context) {
-    if (_drill != null && !_started && !_storageFailed) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (_drill != null && !_started) {
+      return Scaffold(
+        appBar: _storageFailed
+            ? AppBar(
+                title: Text(l10n(context).endgameDrills),
+                leading: BackButton(onPressed: () => _exitDrill(home: false)),
+              )
+            : null,
+        body: Center(
+          child: _storageFailed
+              ? _storageWarning()
+              : const CircularProgressIndicator(),
+        ),
+      );
     }
     final showingSettings = !_started && _settingsOpen;
     // The sidebar adds 8 dp above and below the board. Android system bars
@@ -6109,7 +6122,23 @@ class _GamePageState extends State<GamePage>
         maxOpeningVariety: _maxOpeningVariety,
       ).toJson(),
     );
-    if (!await _restoreGame(saved, paused: true) || !mounted) return;
+    if (!await _restoreGame(saved, paused: true)) {
+      if (mounted) {
+        _clockTimer?.cancel();
+        _gameInferenceScope.invalidate();
+        setState(() => _started = false);
+        _updateScreenWakeLock();
+        widget.onDrillExit?.call(false);
+      }
+      return;
+    }
+    if (!mounted) return;
+    // Opening variety applies to game openings, not move-one endgame FENs.
+    _gameSampling = MaiaPlaySettings(
+      temperature: _gameSampling.temperature,
+      topP: _gameSampling.topP,
+      maxOpeningVariety: false,
+    );
     setState(() {
       _initialized = true;
       _storageFailed = false;
@@ -6121,13 +6150,15 @@ class _GamePageState extends State<GamePage>
   Future<void> _persistDrillGame() async {
     final drill = _drill!;
     final owner = _drillAttemptId;
-    if (owner == null || owner != drill.attemptId) return;
+    if (!_started || owner == null || owner != drill.attemptId) return;
     final saved = await drill.persistGame({
       ..._gameSnapshot(),
       'result': naturalGameResult(_game) ?? _forcedResult,
       'termination': _game.header['Termination'],
     }, owner);
-    if (!saved && mounted && owner == drill.attemptId) {
+    if (saved && mounted && owner == drill.attemptId) {
+      if (_storageFailed) setState(() => _storageFailed = false);
+    } else if (!saved && mounted && owner == drill.attemptId) {
       _pauseGame();
       _handleStorageFailure(
         const FileSystemException('Drill checkpoint unavailable'),
@@ -6137,6 +6168,11 @@ class _GamePageState extends State<GamePage>
   }
 
   Future<void> _retryDrillSave() async {
+    if (!_started) {
+      await _drill!.restore();
+      if (mounted && _drill!.problem == null) await _restoreDrillGame();
+      return;
+    }
     await _persistDrillGame();
     if (!mounted || _drill!.problem != null) return;
     setState(() => _storageFailed = false);
@@ -6147,9 +6183,33 @@ class _GamePageState extends State<GamePage>
     if (_startingGame || _leavingGame) return;
     _leavingGame = true;
     try {
-      _pauseGame();
-      await _persistDrillGame();
-      if (mounted && !_storageFailed) widget.onDrillExit?.call(home);
+      if (_started) {
+        _pauseGame();
+        await _persistDrillGame();
+        if (!mounted) return;
+        if (home && _storageFailed) {
+          final leave = await showDialog<bool>(
+            context: context,
+            builder: (context) => AlertDialog(
+              title: Text(l10n(context).leaveCurrentGame),
+              content: Text(l10n(context).drillLeaveUnsaved),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context, false),
+                  child: Text(l10n(context).cancel),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(context, true),
+                  child: Text(l10n(context).continueAction),
+                ),
+              ],
+            ),
+          );
+          if (leave != true || !mounted) return;
+        }
+      }
+      // Back keeps the controller and its latest unsaved game in setup.
+      if (mounted) widget.onDrillExit?.call(home);
     } finally {
       _leavingGame = false;
     }
@@ -6157,11 +6217,13 @@ class _GamePageState extends State<GamePage>
 
   Future<void> _newDrillPosition({bool retry = false}) async {
     if (_startingGame || _storageBlocked) return;
-    _pauseGame();
-    await _persistDrillGame();
-    if (!mounted || _storageFailed) return;
     setState(() => _startingGame = true);
     try {
+      _pauseGame();
+      await _persistDrillGame();
+      if (!mounted || _storageFailed || _drillExitAfterPreparation != null) {
+        return;
+      }
       final prepared = await _drill!.newPosition(_drill!.config!, retry: retry);
       if (!mounted) return;
       if (prepared) {
