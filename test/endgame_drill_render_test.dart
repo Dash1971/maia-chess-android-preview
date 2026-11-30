@@ -7,6 +7,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:chess/chess.dart' as chess;
+import 'package:chessground/chessground.dart' as cg;
+import 'package:dartchess/dartchess.dart' as dc;
 import 'package:maia_chess/main.dart';
 import 'package:maia_chess/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -47,14 +49,41 @@ void main() {
           ),
         );
       await icons.load();
+      final lichess = FontLoader('LichessIcons')
+        ..addFont(
+          Future.value(
+            ByteData.sublistView(
+              File('assets/fonts/LichessIcons.ttf').readAsBytesSync(),
+            ),
+          ),
+        );
+      await lichess.load();
+      final cupertino = FontLoader('packages/cupertino_icons/CupertinoIcons')
+        ..addFont(
+          rootBundle.load('packages/cupertino_icons/assets/CupertinoIcons.ttf'),
+        );
+      await cupertino.load();
     });
-    final output = Directory('docs/images/endgame-drills')
-      ..createSync(recursive: true);
-    for (final size in [const Size(390, 844), const Size(1024, 768)]) {
+    final output = Directory(
+      const String.fromEnvironment(
+        'DRILL_CAPTURE_DIR',
+        defaultValue: 'docs/images/endgame-drills',
+      ),
+    )..createSync(recursive: true);
+    for (final size in [
+      const Size(390, 844),
+      const Size(844, 390),
+      const Size(1024, 768),
+    ]) {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       SharedPreferences.setMockInitialValues({});
       ManualWatch? watch;
+      final prefix = size.width < 500
+          ? 'phone'
+          : size.width < 1000
+          ? 'landscape'
+          : 'tablet';
       final c = EndgameDrillController(
         responseDelay: (_) async {},
         store: MemoryDrillStore(),
@@ -108,25 +137,29 @@ void main() {
             .onChanged!(EndgameKind.lucena);
         await tester.pump();
       }
+      await tester.ensureVisible(find.byKey(const ValueKey('start-drill')));
       await tester.tap(find.byKey(const ValueKey('start-drill')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
-      await save(size.width < 500 ? 'phone-ready' : 'tablet-ready');
+      expect(find.byKey(const ValueKey('game-board')), findsOneWidget);
+      await save('$prefix-ready');
       final first = chess.Chess.fromFEN(c.fen).generate_moves().first;
-      await c.play(MaiaEncoding.uci(first));
+      tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).onMove!(
+        dc.NormalMove.fromUci(MaiaEncoding.uci(first)),
+      );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       watch?.millis = 1000;
-      c.tick();
+
       await tester.pump();
-      await save(size.width < 500 ? 'phone-playing' : 'tablet-playing');
+      await save('$prefix-playing');
       if (size.width < 500) {
-        await tester.tap(find.byKey(const ValueKey('drill-menu')));
+        await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
         await tester.pumpAndSettle();
         await save('phone-menu');
       }
       if (size.width < 500) {
-        await tester.tapAt(const Offset(10, 800));
+        await tester.tapAt(const Offset(10, 80));
         await tester.pumpAndSettle();
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();

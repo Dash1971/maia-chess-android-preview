@@ -147,7 +147,8 @@ class ReviewPage extends StatefulWidget {
   final List<String> historyPrefix;
   final Future<void> Function(String fen, List<String> positions)?
   onPlayFromHistory;
-  final FutureOr<void> Function() onHome;
+  // False means the owner canceled leaving; preserve this route.
+  final FutureOr<bool> Function() onHome;
   final bool returnToGame;
   final Future<StockfishReview> Function(String fen)? evaluator;
 
@@ -3675,8 +3676,8 @@ class _ReviewPageState extends State<ReviewPage>
             Navigator.of(context).pop();
             return;
           }
-          await widget.onHome();
-          if (context.mounted) {
+          final leave = await widget.onHome();
+          if (leave && context.mounted) {
             Navigator.of(context).popUntil((route) => route.isFirst);
           }
         },

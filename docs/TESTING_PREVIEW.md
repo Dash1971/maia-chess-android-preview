@@ -30,6 +30,10 @@ coverage is recorded separately from supported-device status.
 
 ## From Preview to Stable
 
+Carry the [Stable 2.7 release-note items](releases/stable-2.7.0-draft.md) into the
+promotion PR and final notes. In particular, #290 fixes human move timing in
+regular games as well as drills.
+
 For the 2.7 scanner, resolve F-Droid acceptance of the disclosed training-data/licensing basis before Stable promotion. The maintainer authorized separate Preview testing.
 
 A tested Preview beta is followed by owner acceptance, a separate Stable

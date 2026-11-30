@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:chessground/chessground.dart' as cg;
+import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
@@ -82,12 +83,22 @@ void main() {
     for (var i = 0; controller.busy && i < 20; i++) {
       await tester.pump(const Duration(milliseconds: 10));
     }
-    expect(controller.busy, false);
+    expect(
+      controller.busy,
+      false,
+      reason:
+          'problem=${controller.problem} config=${controller.config?.kind} writes=${store.writes}',
+    );
   }
 
   Future<void> unmount(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox());
     await tester.pump();
+  }
+
+  Future<void> openPlayMenu(WidgetTester tester) async {
+    await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
+    await tester.pumpAndSettle();
   }
 
   void selectKind(WidgetTester tester, EndgameKind kind) => tester
@@ -196,10 +207,9 @@ void main() {
     ) async {
       SharedPreferences.setMockInitialValues({'humanTiming': timing});
       await mount(tester);
-      expect(controller.humanTiming, timing);
       await start(tester);
-      expect(find.byKey(const ValueKey('drill-clock')), findsOneWidget);
-      expect(find.byKey(const ValueKey('drill-maia-clock')), findsOneWidget);
+      expect(find.byKey(const ValueKey('white-clock')), findsOneWidget);
+      expect(find.byKey(const ValueKey('black-clock')), findsOneWidget);
       expect(find.text('No clock'), findsNothing);
       expect(find.text('2:00'), findsOneWidget);
       expect(find.text('2:30'), findsOneWidget);
@@ -263,13 +273,13 @@ void main() {
     (tester) async {
       await mount(tester);
       await start(tester);
-      expect(find.text('New position'), findsOneWidget);
+      expect(find.text('New position'), findsNothing);
       expect(find.text('Next position'), findsNothing);
       expect(find.text('Save game'), findsNothing);
       expect(store.archives, isEmpty);
-      await tester.tap(find.byKey(const ValueKey('drill-menu')));
+      await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
       await tester.pumpAndSettle();
-      expect(controller.paused, true);
+      expect(controller.paused, false);
       expect(find.text('Save game'), findsOneWidget);
       await tester.tap(find.text('Save game'));
       await tester.pumpAndSettle();
@@ -419,13 +429,14 @@ void main() {
       await start(tester);
       final originalId = controller.attemptId;
       final originalFen = controller.start!.fen;
+      await openPlayMenu(tester);
       final action = find.text(retry ? 'Retry' : 'New position');
       await tester.ensureVisible(action);
       await tester.tap(action);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 350));
       expect(controller.busy, true);
-      await tester.tap(find.byKey(const ValueKey('drill-menu')));
+      await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
       await tester.pump();
       pending.complete(policy());
       await tester.pumpAndSettle();
@@ -453,6 +464,7 @@ void main() {
       await mount(tester);
       await start(tester);
       final id = controller.attemptId;
+      await openPlayMenu(tester);
       await tester.ensureVisible(find.text('New position'));
       await tester.tap(find.text('New position'));
       await tester.pump();
@@ -494,6 +506,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       expect(controller.config!.toJson(), original.toJson());
       final id = controller.attemptId;
+      await openPlayMenu(tester);
       await tester.ensureVisible(find.text('New position'));
       await tester.tap(find.text('New position'));
       await tester.pump();
@@ -511,13 +524,19 @@ void main() {
       await start(tester);
       expect(find.text('Move to start'), findsOneWidget);
       expect(controller.waitingForFirstMove, true);
-      expect(await controller.play('e1e8'), false);
+      tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).onMove!(
+        dc.NormalMove.fromUci('e1e8'),
+      );
+      expect(controller.moves, isEmpty);
       await tester.pump();
       expect(find.text('Move to start'), findsOneWidget);
-      await controller.play('e1d2');
+      tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).onMove!(
+        dc.NormalMove.fromUci('e1d2'),
+      );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.text('Move to start'), findsNothing);
+      await openPlayMenu(tester);
       await tester.ensureVisible(find.text('Retry'));
       await tester.tap(find.text('Retry'));
       await tester.pump();
@@ -600,7 +619,7 @@ void main() {
         expect(find.text(s.drillNoPawns), findsOneWidget);
         await start(tester);
         expect(find.text(s.drillMoveToStart), findsOneWidget);
-        await tester.tap(find.byKey(const ValueKey('drill-menu')));
+        await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
         await tester.pumpAndSettle();
         expect(find.text(s.drillSaveGame), findsOneWidget);
         expect(find.text(s.drillNewPosition), findsWidgets);

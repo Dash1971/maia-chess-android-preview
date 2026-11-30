@@ -1901,4 +1901,8 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get drillMaiaTimeBonus => 'У Maia на 30 секунд больше.';
+
+  @override
+  String get drillLeaveUnsaved =>
+      'Не удалось сохранить последние ходы. Всё равно выйти?';
 }

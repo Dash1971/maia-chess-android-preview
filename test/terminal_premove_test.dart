@@ -1,0 +1,105 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:maia_chess/main.dart';
+
+import 'fixtures/immediate_maia_preferences.dart';
+import 'fixtures/launch_game.dart';
+
+void main() {
+  for (final multiple in [false, true]) {
+    for (final scenario in [
+      ('mate', '8/8/8/8/8/6k1/P3q3/6K1 b - - 0 1', 'e2e1', 'a2a3', '0-1'),
+      (
+        'stalemate',
+        '8/8/8/8/8/p5k1/P3q3/7K b - - 0 1',
+        'e2f2',
+        'h1g1',
+        '1/2-1/2',
+      ),
+      (
+        'fifty moves',
+        '7k/8/8/8/8/3Q4/P7/4K3 b - - 99 50',
+        'h8g8',
+        'a2a3',
+        '1/2-1/2',
+      ),
+      (
+        'insufficient material',
+        '8/8/8/8/8/6k1/5P2/K7 b - - 0 1',
+        'g3f2',
+        'a1b1',
+        '1/2-1/2',
+      ),
+      ('threefold', '', 'f6g8', 'e2e4', '1/2-1/2'),
+    ]) {
+      testWidgets(
+        'Maia ${scenario.$1} cancels premoves without invalid feedback, stacked=$multiple',
+        (tester) async {
+          setImmediateMaiaPreferences({'multiplePremoves': multiple});
+          await ActiveSessionStore.clear();
+          if (scenario.$1 == 'threefold') {
+            await ActiveSessionStore.save(
+              gameRecord(
+                pgn: '1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 *',
+                preset: 'unlimited',
+              ),
+            );
+          }
+          final maia = ControlledMaia();
+          final events = <GameFeedbackEvent>[];
+          await tester.pumpWidget(
+            MaterialApp(
+              home: GamePage(
+                startingFen: scenario.$2.isEmpty ? null : scenario.$2,
+                startingSide: PlayerSide.white,
+                maiaEvaluator: maia.call,
+                gameFeedbackPlayer: (event, _, _) async => events.add(event),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          await queueMove(tester, scenario.$4);
+          if (multiple) {
+            expect(find.byKey(const ValueKey('premove-queue')), findsOneWidget);
+          } else {
+            expect(boardOf(tester).controller.premove, isNotNull);
+          }
+          maia.reply(scenario.$3);
+          await tester.pumpAndSettle();
+          await tester.pump(const Duration(milliseconds: 600));
+          await tester.pumpAndSettle();
+          expect(
+            maia.requests.length,
+            1,
+            reason: 'No inference after a terminal reply',
+          );
+          expect(find.byKey(const ValueKey('premove-queue')), findsNothing);
+          expect(
+            find.byKey(const ValueKey('game-conclusion-dialog')),
+            findsOneWidget,
+          );
+          expect(events, isNot(contains(GameFeedbackEvent.invalid)));
+          expect(
+            events.where((event) => event == GameFeedbackEvent.gameEnd).length,
+            1,
+          );
+          final saved = await ActiveSessionStore.load();
+          expect(saved!['uciMoves'], [
+            if (scenario.$1 == 'threefold') ...[
+              'g1f3',
+              'g8f6',
+              'f3g1',
+              'f6g8',
+              'g1f3',
+              'g8f6',
+              'f3g1',
+            ],
+            scenario.$3,
+          ]);
+          expect(saved['pgn'], contains('[Result "${scenario.$5}"]'));
+          await disposeGame(tester);
+        },
+      );
+    }
+  }
+}

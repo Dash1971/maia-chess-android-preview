@@ -72,7 +72,7 @@ void main() {
               sanMoves: const [],
               pgn: '*',
               playerIsWhite: true,
-              onHome: () {},
+              onHome: () => true,
               title: 'Analysis Board',
               maiaElo: 1500,
               secondMaiaElo: 2600,

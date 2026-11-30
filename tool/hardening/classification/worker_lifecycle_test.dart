@@ -136,7 +136,7 @@ void main() {
                     : const ['Bxc6'],
                 playerIsWhite: true,
                 pgn: '*',
-                onHome: () {},
+                onHome: () => true,
                 onSessionChanged: action == 'graph-invalidation'
                     ? (_, _, _, _) async {}
                     : null,

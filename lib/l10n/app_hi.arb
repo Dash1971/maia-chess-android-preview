@@ -520,5 +520,6 @@
   "drillPawnWin": "प्यादा एंडगेम: जीतें",
   "drillPawnDraw": "प्यादा एंडगेम: ड्रॉ बचाएँ",
   "drillMoveToStart": "शुरू करने के लिए एक चाल खेलें।",
-  "drillMaiaTimeBonus": "Maia को 30 सेकंड अतिरिक्त मिलते हैं।"
+  "drillMaiaTimeBonus": "Maia को 30 सेकंड अतिरिक्त मिलते हैं।",
+  "drillLeaveUnsaved": "हाल की चालें सहेजी नहीं जा सकीं। फिर भी बाहर निकलें?"
 }

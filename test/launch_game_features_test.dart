@@ -31,6 +31,75 @@ void main() {
         .setMockMethodCallHandler(maiaEngineChannel, null),
   );
 
+  for (final white in [false, true]) {
+    for (final multiple in [false, true]) {
+      testWidgets(
+        'shared normal-game board retains drag premoves white=$white stacked=$multiple',
+        (tester) async {
+          setImmediateMaiaPreferences({'multiplePremoves': multiple});
+          await ActiveSessionStore.clear();
+          final maia = ControlledMaia();
+          const root = '8/p7/7k/8/8/3Q4/8/4K3 w - - 0 1';
+          String square(String name) {
+            if (white) return name;
+            final s = dc.Square.fromName(name);
+            return dc.Square.fromCoords(
+              dc.File(7 - s.file),
+              dc.Rank(7 - s.rank),
+            ).name;
+          }
+
+          String move(String uci) =>
+              '${square(uci.substring(0, 2))}${square(uci.substring(2))}';
+          await tester.pumpWidget(
+            MaterialApp(
+              home: GamePage(
+                startingFen: white
+                    ? root
+                    : transformEndgameFen(root, swap: true),
+                startingSide: white ? PlayerSide.white : PlayerSide.black,
+                maiaEvaluator: maia.call,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          Future<void> drag(String uci) async {
+            final from = squareCenter(tester, square(uci.substring(0, 2)));
+            final to = squareCenter(tester, square(uci.substring(2)));
+            await tester.dragFrom(from, to - from);
+            await tester.pumpAndSettle();
+          }
+
+          await drag('d3d4');
+          await drag('d4d5');
+          if (multiple) await drag('d5d6');
+          maia.reply(move('a7a6'));
+          await tester.pumpAndSettle();
+          expect(maia.requests.length, 2);
+          final fen = maia.requests.last.$1;
+          expect(
+            dc.Setup.parseFen(fen).board
+                .pieceAt(dc.Square.fromName(square('d5')))
+                ?.role,
+            dc.Role.queen,
+          );
+          if (multiple) {
+            expect(find.byKey(const ValueKey('premove-queue')), findsOneWidget);
+            maia.reply(move('a6a5'));
+            await tester.pumpAndSettle();
+            expect(maia.requests.length, 3);
+            expect(
+              dc.Setup.parseFen(maia.requests.last.$1).board
+                  .pieceAt(dc.Square.fromName(square('d6')))
+                  ?.role,
+              dc.Role.queen,
+            );
+          }
+          await disposeGame(tester);
+        },
+      );
+    }
+  }
   for (final penalty in [false, true]) {
     for (final multiple in [false, true]) {
       for (final unlimited in [false, true]) {

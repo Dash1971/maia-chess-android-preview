@@ -24,6 +24,21 @@ research. Check that the requested language actually loaded. Follow
 context exceptions, and Maia-specific behavior. Never reuse a language-setting
 message for a theme setting just because their English labels match.
 
+## Shared playing experience
+
+New play modes must reuse the normal game's board mechanics, piece and board
+assets, interaction preferences, promotion, premoves and feedback. Share the
+existing UI components too: player rows, clocks, move strips and play layouts.
+Prefer using the existing GamePage for new play modes, with small boundaries for
+mode-specific rules and persistence. Sharing widgets while retaining a second
+gameplay loop, navigation or lifecycle implementation does not meet this rule.
+Extract common behavior from the existing implementation when needed; do not
+copy or independently reimplement its handlers. Keep mode-specific code limited
+to what its rules require, such as drill position generation, goals, timing and
+recovery. Preserve the established Lichess-based playing experience. Cover
+equivalent tap/drag and premove behavior in the normal game and the new mode
+with regression tests.
+
 ## Research publication
 
 Publish research reports, datasets and reproduction tools in the separate

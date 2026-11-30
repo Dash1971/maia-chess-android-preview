@@ -81,7 +81,7 @@ Future<void> _open(
                   .single
                   .children,
               initialCurrentFen: fen,
-              onHome: () {},
+              onHome: () => true,
               evaluator: (_) async => const StockfishReview(0, ''),
               maiaEvaluator: (_, _) async => null,
             ),

@@ -520,5 +520,6 @@
   "drillPawnWin": "兵残局：争胜",
   "drillPawnDraw": "兵残局：守和",
   "drillMoveToStart": "走一步棋以开始",
-  "drillMaiaTimeBonus": "Maia 额外获得 30 秒。"
+  "drillMaiaTimeBonus": "Maia 额外获得 30 秒。",
+  "drillLeaveUnsaved": "最近的着法未能保存。仍要退出吗？"
 }

@@ -96,7 +96,7 @@ void main() {
               sanMoves: ['e4', 'e5'],
             ),
           ],
-          onHome: () {},
+          onHome: () => true,
           onSessionChanged: (_, _, _, _) async {},
           evaluator: (_) async => const StockfishReview(0, 'e2e4'),
         ),
@@ -118,7 +118,7 @@ void main() {
             sanMoves: const [],
             pgn: '[Result "*"]\n\n*',
             playerIsWhite: true,
-            onHome: () {},
+            onHome: () => true,
             onSessionChanged: (_, _, _, _) async {},
             evaluator: (_) async => const StockfishReview(0, 'e2e4'),
           ),
@@ -176,7 +176,7 @@ void main() {
           sanMoves: const [],
           pgn: '*',
           playerIsWhite: true,
-          onHome: () {},
+          onHome: () => true,
           evaluator: (_) async => const StockfishReview(0, 'e2e4'),
         ),
       ),
@@ -203,7 +203,7 @@ void main() {
             sanMoves: session.sanMoves,
             pgn: session.pgn,
             playerIsWhite: true,
-            onHome: () {},
+            onHome: () => true,
             evaluator: (fen) {
               evaluated.add(fen);
               if (evaluated.length == 2) return gate.future;

@@ -520,5 +520,6 @@
   "drillPawnWin": "Finale de pions : gagner",
   "drillPawnDraw": "Finale de pions : tenir la nulle",
   "drillMoveToStart": "Jouez un coup pour commencer",
-  "drillMaiaTimeBonus": "Maia dispose de 30 secondes supplémentaires."
+  "drillMaiaTimeBonus": "Maia dispose de 30 secondes supplémentaires.",
+  "drillLeaveUnsaved": "Les derniers coups n’ont pas pu être enregistrés. Quitter quand même ?"
 }

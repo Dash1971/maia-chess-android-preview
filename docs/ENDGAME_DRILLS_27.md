@@ -6,6 +6,8 @@ Published in [Preview 2.7.0-beta.1](https://github.com/Dash1971/maia-chess-andro
 [issue #285 and the reviewed specification](https://github.com/Dash1971/maia-chess-android-preview/issues/285#issuecomment-7250859581).
 The entry uses the Home tools menu introduced by [scanner PR #283](https://github.com/Dash1971/maia-chess-android-preview/pull/283).
 
+The shared GamePage behavior below is in [draft PR #290](https://github.com/Dash1971/maia-chess-android-preview/pull/290), not beta.1. Beta.1 retains the earlier drill screen.
+
 ## Use
 
 Open **Home → ⋮ → Endgame drills**. Choose a drill, Maia strength and time.
@@ -53,12 +55,28 @@ activates them. Each side then spends its own time and receives the selected
 increment. Retry and New position reset both clocks; pause, Resume and recovery
 retain their activation state and remaining times. Restoring an existing attempt
 never adds another bonus; older equal-time checkpoints keep their saved clocks.
-Retry and New position start fresh with the new allowance. Taking back to the
-root does not grant another untimed inspection or refund either clock.
+Retry and New position start fresh with the new allowance. Takeback restores
+recorded clock snapshots, as in regular play, without granting another untimed
+inspection or another bonus. Beta.1 checkpoints have no per-move clock history;
+the regular game's fallback applies to those older positions.
 
-Drills honor **Human move timing** in Settings. On uses the existing 1+0 bullet
-pacing (roughly a one-second average target, up to three seconds); off moves as soon as inference finishes. Maia pays for inference and
-any enabled response delay on its own clock. This gives time to stack premoves.
+Drills honor **Human move timing** in Settings and use the regular game's timing
+function with **Maia's initial allowance and the selected increment**. Both
+regular games and drills select pacing using [Lichess's speed categories](https://lichess.org/faq#time-controls):
+initial seconds + 40 × increment. Below 180 estimated seconds uses bullet pacing
+(including shorter controls); 180–479 uses blitz pacing. Rapid, classical and
+Unlimited retain the default distribution. A two-minute drill gives Maia 2:30:
+2+0 therefore uses bullet pacing, while 2+1 gives Maia 2:30+1 and uses blitz.
+The remaining clock does not select the timing profile. With timing off, Maia
+moves when inference finishes. Maia pays for inference and any response delay, and can flag. Opening variety does
+not override drill sampling, including restored attempts; the chosen Temperature
+and Top-P still apply.
+
+Drills run in the existing `GamePage`. Board interaction, single and stacked
+premoves, history navigation (including long-press jumps), flip, menus, feedback,
+clock display, wake lock and responsive layouts use the ordinary playing path.
+The same premove settings apply, including the optional 0.1-second charge.
+Use the bottom **Game menu** for Retry, New position and explicit Save game.
 
 Choose a preset, Unlimited, or a custom 1–3600 seconds with a 0–30 second
 increment. In timed drills, Maia starts with **30 extra seconds**: 30 seconds
@@ -74,15 +92,27 @@ Unlimited remains `-`; legacy equal-time attempts retain their old control.
 PGN header extensions, following the [per-side convention used by DroidFish](https://github.com/peterosterlund2/droidfish/blob/master/DroidFishApp/src/main/java/org/petero/droidfish/gamelogic/GameTree.java);
 the games still reopen in the normal reader.
 
-Back pauses and returns to drill setup. Resume restores the same attempt.
-Backgrounding also pauses it. Analysis opens the existing Analysis Board and
-leaves the drill paused when you return.
+Back pauses and returns to drill setup, retaining the latest attempt in memory
+even if a checkpoint write fails. Retry saves those retained moves. Home asks
+before leaving only when the latest checkpoint actually could not be saved.
+Leaving setup performs the same check: Cancel retains the attempt, and Continue
+allows leaving with unsaved moves. If writing now succeeds, no warning appears.
+Home from Analysis also respects Cancel. A successful later write clears a
+checkpoint failure; an outstanding Save game error remains until that archive
+write also succeeds. Resume restores the same attempt.
+Backgrounding pauses play and returning resumes it automatically, as in a normal
+game. Opening the game menu does not pause the clock. Analysis uses the configured
+Analysis rating, second Maia and analysis quality; returning resumes play.
 
-During New position or Retry preparation, the three-dot menu is disabled;
-Back and Cancel still cancel preparation. A storage error offers **Retry**:
-it rereads a saved attempt when none is loaded, or retries saving the current
-paused attempt. Failed directory initialization is retried rather than cached
-permanently. With no loaded attempt, Back can leave setup without changing its
+During New position or Retry preparation, the game menu is disabled;
+Back cancels preparation, and setup also provides Cancel. A storage error offers **Retry**:
+it rereads a saved attempt after a restore failure, or retries saving the current
+paused attempt. Failed restores return to setup without rewriting the checkpoint
+or showing the normal Home screen. All checkpoint metadata is parsed before
+publishing a recovered attempt. Reset actions are guarded before their first
+write; Back can cancel during that write without restarting the old clock.
+Failed directory initialization is retried rather than cached permanently.
+With no loaded attempt, Back can leave setup without changing its
 checkpoint. Start can retry a failed first save or explicitly replace a corrupt
 drill after a successful save. Unsupported newer formats are preserved and show
 the existing update-required message; they are never overwritten by Start.
@@ -90,9 +120,14 @@ the existing update-required message; they are never overwritten by Start.
 ## Saving
 
 Drills **never save automatically to Recent games**. To keep an attempt, choose
-**⋮ → Save game**. A brief “Saved to Recent games” message confirms it. Saving
-again updates that entry. If you later continue the saved copy as a normal game,
-its later moves are preserved when saving the practice copy again.
+**Game menu → Save game**. A brief “Saved to Recent games” message confirms it. Saving
+again updates that entry. If saving fails, Retry completes the requested save
+to Recent games, including after returning to setup. A checkpoint write alone
+is not reported as a successful archive save. If you later continue the saved
+copy as a normal game, its later moves are preserved when saving the practice copy again.
+
+Sampling capture retains fractional-minute controls (for example, `0.5+0` for
+30 seconds) and records Maia's initial seconds separately.
 
 The separate drill checkpoint is only for recovery and Resume; it is not a
 Recent games entry. Save PGN file, Share PGN and Copy PGN use the existing
@@ -123,7 +158,21 @@ Players interested in learning the techniques may want to explore **Aman
 Hambleton’s Checkmate Fundamentals**, a paid course. No purchase is needed for
 the drills.
 
-## Host renders
+## Shared board and UI follow-up (draft)
+
+These host renders show the follow-up after beta.1, before any new Android build.
+This is the existing game screen in drill mode, including its move-history
+navigation and menu. The drill name, goal and result actions remain specific to
+practice.
+
+<img src="images/drill-shared-board/phone-playing.png" width="300" alt="Drill on phone with the regular player rows, clock tiles and move strip">
+
+![Landscape phone with shared game panel](images/drill-shared-board/landscape-playing.png)
+![Tablet with shared game panel](images/drill-shared-board/tablet-playing.png)
+
+<a id="host-renders"></a>
+
+## Beta.1 host renders
 
 These show the actual Flutter widgets rendered by host tests, not an Android
 build or a claim of physical-tablet testing.
@@ -142,11 +191,30 @@ build or a claim of physical-tablet testing.
 
 ## Authoring and checks
 
-`endgame_positions.dart` is a small independent rules/generation library; the
-controller and UI are parts of `main.dart`. The existing board renderer, move
-sampling, premove sequence, feedback, PGN exporter and analysis screen are reused.
-The ordinary game clock, eboard support and release tooling are unchanged.
-This is Preview-only work until a later Stable promotion.
+`endgame_positions.dart` provides position generation. `EndgameDrillsPage` contains
+setup; `EndgameDrillController` prepares positions and stores a separate normal-game
+record. It has no live move loop, running clocks or inference loop. `GamePage`
+owns live play, menus, lifecycle, review and feedback. Only drill preparation,
+goals/results, first-move activation, asymmetric initial time and separate
+persistence are mode-specific. The temporary shared-board/widget wrappers from
+the first #290 revision have been removed.
+
+Recovery reads beta.1's version-1 checkpoints and writes version 2 containing the
+normal game record and clock history. It retains the original initial allowance;
+restoring never adds 30 seconds. Unsupported newer formats remain untouched.
+Electronic-board support and release tooling are unchanged. Stable promotion is
+separate.
+
+Current draft host validation: **2,342 Preview tests pass**, with the existing
+Dev-only diagnostics test skipped; 210 focused checks pass. Static analysis and
+localization contracts pass. Regressions cover opening-variety exclusion,
+checkpoint and archive retry, unsaved exits from setup and Analysis, reset
+reentrancy/cancellation, corrupt restoration, sampling time values and shared
+timing boundaries in normal/restored/drill play. No Android builds, Actions or
+LFS downloads were run; these checks do not claim device qualification.
+
+The following qualification/evidence is historical beta.1 evidence, not validation
+of the draft GamePage revision.
 
 Installed production-signed ARM64 qualification passed: visible 30/60-second clocks remained frozen before the first move; a legal Black move received an actual Maia reply; both clocks charged correctly. Pause/process restart retained the attempt without adding another bonus. Explicit saving added exactly one archive without changing existing games; independent PGN parsing confirmed both moves and asymmetric clock headers. A subsequent scanner flow preserved the drill checkpoint. [Release evidence](releases/preview-2.7.0-beta.1.md) records scope and cleanup.
 

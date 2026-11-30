@@ -1481,7 +1481,7 @@ void main() {
           sanMoves: const ['b4'],
           playerIsWhite: true,
           pgn: '1. b4',
-          onHome: () {},
+          onHome: () => true,
           evaluator: (_) async => const StockfishReview(0, 'e2e4'),
         ),
       ),
@@ -1561,7 +1561,7 @@ void main() {
           sanMoves: const [],
           playerIsWhite: true,
           pgn: '*',
-          onHome: () {},
+          onHome: () => true,
           evaluator: (_) async => const StockfishReview(25, 'e2e4'),
         ),
       ),
@@ -1619,7 +1619,7 @@ void main() {
             sanMoves: const [],
             playerIsWhite: true,
             pgn: '*',
-            onHome: () {},
+            onHome: () => true,
             evaluator: (_) async => const StockfishReview(25, 'e2e4'),
           ),
         ),
@@ -1651,7 +1651,7 @@ void main() {
           sanMoves: const ['e4'],
           playerIsWhite: true,
           pgn: '1. e4 *',
-          onHome: () {},
+          onHome: () => true,
           evaluator: (_) {
             evaluations++;
             if (evaluations == 1) {
@@ -1703,7 +1703,7 @@ void main() {
           sanMoves: const ['e4'],
           playerIsWhite: true,
           pgn: '1. e4 *',
-          onHome: () {},
+          onHome: () => true,
           evaluator: (_) async => const StockfishReview(0, 'e2e4'),
           classifier: ({
             required scores,
@@ -1782,7 +1782,7 @@ void main() {
           sanMoves: const ['f3'],
           playerIsWhite: true,
           pgn: '1. f3',
-          onHome: () {},
+          onHome: () => true,
           evaluator: (fen) async => fen == afterF3
               ? const StockfishReview(-250, 'e7e5')
               : const StockfishReview(0, 'e2e4'),
@@ -1853,7 +1853,7 @@ void main() {
             initialVariations: const [
               RecordedVariation(basePly: 0, baseFen: start, sanMoves: moves),
             ],
-            onHome: () {},
+            onHome: () => true,
             evaluator: (fen) async {
               evaluated.add(fen);
               return StockfishReview(evaluated.length * 10, 'e2e4');
@@ -1905,7 +1905,7 @@ void main() {
               sanMoves: ['f3'],
             ),
           ],
-          onHome: () {},
+          onHome: () => true,
           onSessionChanged: (_, _, _, _) async {},
           evaluator: (fen) async => fen == afterF3
               ? const StockfishReview(-250, 'e7e5')
@@ -1963,7 +1963,7 @@ void main() {
           sanMoves: const ['e4', 'e5'],
           playerIsWhite: true,
           pgn: '[Result "*"]\n\n1. e4 e5 *',
-          onHome: () {},
+          onHome: () => true,
           onSessionChanged: (_, _, variations, _) async {
             savedTree = variations;
           },
@@ -2013,7 +2013,7 @@ void main() {
           initialVariations: [root],
           initialTreeIsAuthoritative: true,
           initialCurrentFen: positions[1],
-          onHome: () {},
+          onHome: () => true,
           onSessionChanged: (_, _, _, _) async {},
           evaluator: (_) async => const StockfishReview(0, 'e2e4'),
           maiaEvaluator: (_, _) async => null,
@@ -2050,7 +2050,7 @@ void main() {
           playerIsWhite: true,
           pgn: '[Result "*"]\n\n1. e4 e5 2. Nf3 *',
           initialCurrentFen: positions[1],
-          onHome: () {},
+          onHome: () => true,
           evaluator: (_) async => const StockfishReview(0, 'e2e4'),
           maiaEvaluator: (_, _) async => null,
         ),
@@ -2087,7 +2087,7 @@ void main() {
           sanMoves: const ['f3'],
           playerIsWhite: true,
           pgn: '[Result "*"]\n\n1. f3 *',
-          onHome: () {},
+          onHome: () => true,
           evaluator: (_) async => const StockfishReview(0, 'e2e4'),
           classifier: ({
             required scores,
@@ -2167,7 +2167,7 @@ void main() {
           sanMoves: const [],
           playerIsWhite: true,
           pgn: '',
-          onHome: () {},
+          onHome: () => true,
           evaluator: (_) async => const StockfishReview(0, '0000'),
         ),
       ),
@@ -2191,7 +2191,7 @@ void main() {
           sanMoves: const [],
           playerIsWhite: true,
           pgn: '[Result "*"]\n\n*',
-          onHome: () {},
+          onHome: () => true,
           evaluator: (_) async => const StockfishReview(20, 'e7e5'),
           maiaEvaluator: (positions, _) async {
             maiaHistoryLengths.add(positions.length);
@@ -2283,7 +2283,7 @@ void main() {
             ),
           ],
           initialCurrentFen: expectedHistory.last,
-          onHome: () {},
+          onHome: () => true,
           onSessionChanged: (_, _, _, _) async {},
           evaluator: (_) async => const StockfishReview(0, 'a2a3'),
           maiaEvaluator: (positions, _) async {
@@ -2320,7 +2320,7 @@ void main() {
           sanMoves: const [],
           playerIsWhite: true,
           pgn: '[Result "*"]\n\n*',
-          onHome: () {},
+          onHome: () => true,
           evaluator: (fen) async {
             stockfishCalls++;
             final turn = fen.split(' ')[1];
@@ -2369,7 +2369,7 @@ void main() {
           sanMoves: const [],
           playerIsWhite: true,
           pgn: '[Result "*"]\n\n*',
-          onHome: () {},
+          onHome: () => true,
           evaluator: (_) async => const StockfishReview(20, 'e2e4'),
           maiaEvaluator: (_, _) => maia.future,
         ),
@@ -2429,7 +2429,7 @@ void main() {
             sanMoves: const [],
             playerIsWhite: true,
             pgn: '*',
-            onHome: () {},
+            onHome: () => true,
             evaluator: (_) async => const StockfishReview(20, 'e2e4'),
             maiaPolicyEvaluator: (_, _) async => policy,
           ),
@@ -2476,7 +2476,7 @@ void main() {
           sanMoves: const ['e4'],
           playerIsWhite: true,
           pgn: '1. e4 *',
-          onHome: () {},
+          onHome: () => true,
           evaluator: (fen) async =>
               StockfishReview(0, fen == afterE4 ? 'e7e5' : 'e2e4'),
           maiaPolicyEvaluator: (positions, _) =>
@@ -2522,7 +2522,7 @@ void main() {
           sanMoves: const ['e4'],
           playerIsWhite: true,
           pgn: '1. e4 *',
-          onHome: () {},
+          onHome: () => true,
           maiaElo: 1600,
           secondMaiaElo: 2400,
           evaluator: (fen) async =>
@@ -2581,7 +2581,7 @@ void main() {
           sanMoves: const [],
           playerIsWhite: true,
           pgn: '*',
-          onHome: () {},
+          onHome: () => true,
           evaluator: (_) async => const StockfishReview(20, 'e2e4'),
           maiaPolicyEvaluator: (_, _) async => policy,
         ),
@@ -2629,7 +2629,7 @@ void main() {
             sanMoves: const [],
             playerIsWhite: true,
             pgn: '*',
-            onHome: () {},
+            onHome: () => true,
             maiaElo: 1600,
             secondMaiaElo: 2400,
             evaluator: (_) async => const StockfishReview(20, 'a2a3'),
@@ -2682,7 +2682,7 @@ void main() {
           sanMoves: const [],
           playerIsWhite: true,
           pgn: '*',
-          onHome: () {},
+          onHome: () => true,
           maiaElo: 1600,
           secondMaiaElo: 2400,
           evaluator: (_) async => const StockfishReview(20, 'a2a3'),
@@ -2724,7 +2724,7 @@ void main() {
           sanMoves: const [],
           playerIsWhite: true,
           pgn: '*',
-          onHome: () {},
+          onHome: () => true,
           maiaElo: 1600,
           secondMaiaElo: 2400,
           evaluator: (_) async => const StockfishReview(20, 'e2e4'),
@@ -2761,7 +2761,7 @@ void main() {
           sanMoves: const [],
           playerIsWhite: true,
           pgn: '*',
-          onHome: () {},
+          onHome: () => true,
           maiaElo: 1600,
           secondMaiaElo: 2400,
           evaluator: (_) async => const StockfishReview(20, 'e2e4'),
@@ -2795,7 +2795,7 @@ void main() {
           sanMoves: const [],
           playerIsWhite: true,
           pgn: '*',
-          onHome: () {},
+          onHome: () => true,
           maiaElo: 1600,
           secondMaiaElo: 2400,
           evaluator: (_) async => const StockfishReview(20, 'e2e4'),
@@ -2832,7 +2832,7 @@ void main() {
             sanMoves: const [],
             playerIsWhite: true,
             pgn: '*',
-            onHome: () {},
+            onHome: () => true,
             evaluator: (_) async => const StockfishReview(
               20,
               'e2e4',
@@ -2887,7 +2887,7 @@ void main() {
             sanMoves: const [],
             playerIsWhite: true,
             pgn: '[Result "*"]\n\n*',
-            onHome: () {},
+            onHome: () => true,
             evaluator: (_) async => const StockfishReview(20, 'a2a3'),
           ),
         ),
@@ -2967,7 +2967,7 @@ void main() {
             sanMoves: const [],
             playerIsWhite: true,
             pgn: '[Result "*"]\n\n*',
-            onHome: () {},
+            onHome: () => true,
             onSessionChanged: (_, _, variations, _) async {
               saved = variations;
             },
@@ -3016,7 +3016,7 @@ void main() {
           sanMoves: const ['e4', 'e5'],
           playerIsWhite: true,
           pgn: '[Result "*"]\n\n1. e4 e5 *',
-          onHome: () {},
+          onHome: () => true,
           evaluator: (_) async => const StockfishReview(0, ''),
         ),
       ),
@@ -3071,7 +3071,7 @@ void main() {
               sanMoves: const ['c5', 'Nf3'],
             ),
           ],
-          onHome: () {},
+          onHome: () => true,
           evaluator: (_) async => const StockfishReview(0, 'a2a3'),
           onSessionChanged: (_, _, variations, _) async {
             saved = variations;
@@ -3111,7 +3111,7 @@ void main() {
           sanMoves: session.sanMoves,
           playerIsWhite: true,
           pgn: session.pgn,
-          onHome: () {},
+          onHome: () => true,
           evaluator: (_) async => const StockfishReview(0, 'a2a3'),
           onSessionChanged: (_, _, variations, _) async {
             saved = variations;
@@ -3146,7 +3146,7 @@ void main() {
           sanMoves: const ['e5'],
           playerIsWhite: true,
           pgn: '1... e5',
-          onHome: () {},
+          onHome: () => true,
           evaluator: (fen) {
             if (fen == start) {
               startEvaluations++;
@@ -3197,7 +3197,7 @@ void main() {
           sanMoves: List.filled(61, 'e4'),
           playerIsWhite: true,
           pgn: '',
-          onHome: () {},
+          onHome: () => true,
           evaluator: (_) async => const StockfishReview(0, 'e2e4'),
         ),
       ),
@@ -3268,7 +3268,7 @@ void main() {
           sanMoves: const ['f3', 'Qh4#'],
           playerIsWhite: true,
           pgn: '1. f3 e5 2. g4 Qh4#',
-          onHome: () {},
+          onHome: () => true,
           evaluator: evaluator,
         ),
       ),
@@ -3342,7 +3342,7 @@ void main() {
           sanMoves: sanMoves,
           playerIsWhite: true,
           pgn: pgn,
-          onHome: () {},
+          onHome: () => true,
           evaluator: (_) async => const StockfishReview(0, 'e2e4'),
         ),
       ),

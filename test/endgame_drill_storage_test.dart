@@ -51,9 +51,7 @@ void main() {
       ),
       true,
     );
-    await c.pause();
     await c.newPosition(c.config!, retry: true);
-    await c.pause();
     expect(await file.readAsString(), before);
     expect((await ordinary.recent()).length, recentBefore.length);
     expect(await Directory('${directory.path}/drills/games').exists(), false);
@@ -90,7 +88,6 @@ void main() {
       await c.newPosition(
         const DrillConfig(kind: EndgameKind.rookPawn, seconds: 120),
       );
-      await c.pause();
       final root = c.start!.fen;
       await ordinary.startNew();
       await ordinary.save({'type': 'game', 'pgn': '1. d4 *'});

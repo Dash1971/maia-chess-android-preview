@@ -79,7 +79,7 @@ Widget review({
       playerIsWhite: true,
       pgn: fixture.pgn,
       secondMaiaElo: twoEngines ? 2400 : null,
-      onHome: () {},
+      onHome: () => true,
       // Deterministic display fixtures; this test does not run chess engines.
       evaluator: (_) async => StockfishReview(
         -30,

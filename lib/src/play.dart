@@ -92,6 +92,8 @@ List<String> restoreMaiaHistoryPrefix(Object? value, String initialFen) {
 class GamePage extends StatefulWidget {
   const GamePage({
     this.startingFen,
+    this.drill,
+    this.onDrillExit,
     this.startingBoardLease,
     this.startingUseMoveHistory,
     this.startingPositionHistory,
@@ -119,6 +121,8 @@ class GamePage extends StatefulWidget {
   // Independent of move sampling; injectable for deterministic timing tests.
   final Random? humanTimingRandom;
   final String? startingFen;
+  final EndgameDrillController? drill;
+  final ValueChanged<bool>? onDrillExit;
   final BoardConnectionLease? startingBoardLease;
   final bool? startingUseMoveHistory;
   final List<String>? startingPositionHistory;
@@ -144,6 +148,15 @@ class GamePage extends StatefulWidget {
 
 class _GamePageState extends State<GamePage>
     with WidgetsBindingObserver, RouteAware {
+  EndgameDrillController? get _drill => widget.drill;
+  String? _drillAttemptId;
+  bool? _drillExitAfterPreparation;
+  bool get _clocksActivated => _drill?.clockActivated ?? true;
+  int? get _maiaTimingSeconds => !_clockEnabled
+      ? null
+      : _drill == null
+      ? _baseMinutes * 60
+      : _drill!.maiaInitialMillis ~/ 1000;
   chess.Chess _game = chess.Chess();
   final List<String> _positionHistory = [];
   final List<String> _uciMoves = [];
@@ -281,7 +294,9 @@ class _GamePageState extends State<GamePage>
   int get _displayPly => _viewedPly ?? max(0, _positionHistory.length - 1);
   bool get _isViewingLivePosition =>
       _viewedPly == null || _displayPly == _positionHistory.length - 1;
-  bool get _clockEnabled => _timePreset != TimePreset.unlimited;
+  bool get _clockEnabled => _drill == null
+      ? _timePreset != TimePreset.unlimited
+      : _drill!.config!.seconds != 0;
   bool get _chessnutReady =>
       _chessnutState == ElectronicBoardConnectionState.ready;
   bool get _chessnutStartPositionReady {
@@ -323,6 +338,7 @@ class _GamePageState extends State<GamePage>
   }
 
   bool get _canOfferDraw =>
+      _drill == null &&
       _started &&
       !_gameFinished &&
       !_engineThinking &&
@@ -339,9 +355,11 @@ class _GamePageState extends State<GamePage>
 
   int get _baseMinutes =>
       _timePreset == TimePreset.custom ? _customMinutes : _timePreset.minutes;
-  int get _incrementSeconds => _timePreset == TimePreset.custom
-      ? _customIncrement
-      : _timePreset.increment;
+  int get _incrementSeconds =>
+      _drill?.config?.increment ??
+      (_timePreset == TimePreset.custom
+          ? _customIncrement
+          : _timePreset.increment);
 
   @override
   void initState() {
@@ -363,7 +381,7 @@ class _GamePageState extends State<GamePage>
     if (widget.startingElo != null) {
       _elo = normalizeMaiaRating(widget.startingElo!);
     }
-    if (widget.startingFen == null) {
+    if (widget.startingFen == null && _drill == null) {
       maiaEngineChannel.setMethodCallHandler((call) async {
         if (call.method == 'pgnReceived') {
           _incomingPgnCheckRequested = true;
@@ -379,7 +397,9 @@ class _GamePageState extends State<GamePage>
     setState(() => _storageFailed = false);
     await _loadEnginePreferences();
     if (!mounted) return;
-    if (widget.startingFen != null) {
+    if (_drill != null) {
+      await _restoreDrillGame();
+    } else if (widget.startingFen != null) {
       if (widget.startingBoardLease != null) _ensureChessnutListening();
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => _startGame(waitForBoardSetup: widget.startingBoardLease != null),
@@ -429,7 +449,7 @@ class _GamePageState extends State<GamePage>
     DevDiagnostics.record('app.lifecycle', {'state': state.name});
     _traceGrandKingdom('lifecycle-${state.name}');
     _feedbackForeground = state == AppLifecycleState.resumed;
-    if (state == AppLifecycleState.paused) {
+    if (state == AppLifecycleState.paused && _drill == null) {
       unawaited(
         ActiveSessionStore.finishAutomaticRestore().catchError(
           (Object error, StackTrace stack) =>
@@ -611,7 +631,12 @@ class _GamePageState extends State<GamePage>
                           updated,
                           pgn,
                         ),
-                    onHome: _started ? _goHome : ActiveSessionStore.clear,
+                    onHome: _started
+                        ? _goHome
+                        : () async {
+                            await ActiveSessionStore.clear();
+                            return true;
+                          },
                     returnToGame: _started && !_gameFinished,
                   ),
                 ),
@@ -872,9 +897,14 @@ class _GamePageState extends State<GamePage>
       }
       return true;
     } catch (error, stackTrace) {
-      await AppDiagnostics.record('game-session-restore', error, stackTrace);
-      await ActiveSessionStore.blockAutomaticRestore();
-      _showSessionRecovery();
+      if (_drill == null) {
+        await AppDiagnostics.record('game-session-restore', error, stackTrace);
+        await ActiveSessionStore.blockAutomaticRestore();
+        _showSessionRecovery();
+      } else {
+        await _drill!._failedRestore(error, stackTrace);
+        _handleStorageFailure(error, stackTrace);
+      }
       return false;
     }
   }
@@ -900,6 +930,7 @@ class _GamePageState extends State<GamePage>
         _startingGame ||
         _chessnutResetPending ||
         _storageBlocked ||
+        (_drill != null && _storageFailed) ||
         (WidgetsBinding.instance.lifecycleState != null &&
             WidgetsBinding.instance.lifecycleState !=
                 AppLifecycleState.resumed) ||
@@ -914,7 +945,7 @@ class _GamePageState extends State<GamePage>
     final resumedNewGame = _resumeStartedGameWhenVisible;
     _resumeStartedGameWhenVisible = false;
     _clockPaused = false;
-    _turnStartedAt = _clockEnabled
+    _turnStartedAt = _clockEnabled && _clocksActivated
         ? ((widget.clockFactory?.call() ?? Stopwatch())..start())
         : null;
     _tickClock();
@@ -941,7 +972,11 @@ class _GamePageState extends State<GamePage>
       return;
     }
     _updateSamplingGame();
-    await ActiveSessionStore.save(_gameSnapshot());
+    if (_drill != null) {
+      await _persistDrillGame();
+    } else {
+      await ActiveSessionStore.save(_gameSnapshot());
+    }
   }
 
   Map<String, Object?> _gameSnapshot({String? recentState}) => {
@@ -1008,20 +1043,23 @@ class _GamePageState extends State<GamePage>
     bool flipped,
     List<RecordedVariation> variations, [
     String? pgn,
-  ]) => ActiveSessionStore.save({
-    'type': 'review',
-    'treeIsAuthoritative': true,
-    if (_started) 'activeGame': _gameSnapshot(),
-    'session': {...session.toJson(), 'pgn': pgn ?? session.pgn},
-    'variations': variations.map((item) => item.toJson()).toList(),
-    'currentFen': currentFen,
-    'flipped': flipped,
-    'playerIsWhite': playerIsWhite,
-    'maiaElo': _analysisElo,
-    'maiaUseMoveHistory': _reviewUseMoveHistory,
-    'historyPrefix': _reviewHistoryPrefix,
-    if (_secondMaiaEnabled) 'secondMaiaElo': _secondMaiaElo,
-  });
+  ]) {
+    if (_drill != null) return _persistDrillGame();
+    return ActiveSessionStore.save({
+      'type': 'review',
+      'treeIsAuthoritative': true,
+      if (_started) 'activeGame': _gameSnapshot(),
+      'session': {...session.toJson(), 'pgn': pgn ?? session.pgn},
+      'variations': variations.map((item) => item.toJson()).toList(),
+      'currentFen': currentFen,
+      'flipped': flipped,
+      'playerIsWhite': playerIsWhite,
+      'maiaElo': _analysisElo,
+      'maiaUseMoveHistory': _reviewUseMoveHistory,
+      'historyPrefix': _reviewHistoryPrefix,
+      if (_secondMaiaEnabled) 'secondMaiaElo': _secondMaiaElo,
+    });
+  }
 
   Future<void> _handleReviewSessionChanged(
     AnalysisSession session,
@@ -1679,9 +1717,11 @@ class _GamePageState extends State<GamePage>
                 ? l10n(context).savedGameVersionUnsupported
                 : l10n(context).gameStorageFailed,
           ),
-          if (!_storageBlocked && !_initialized && !_startingGame)
+          if (!_storageBlocked &&
+              (!_initialized || _drill != null) &&
+              !_startingGame)
             TextButton(
-              onPressed: _initialize,
+              onPressed: _drill == null ? _initialize : _retryDrillSave,
               child: Text(l10n(context).retry),
             ),
         ],
@@ -3128,6 +3168,7 @@ class _GamePageState extends State<GamePage>
   int _liveMillis(chess.Color color) {
     final base = color == chess.Color.WHITE ? _whiteMillis : _blackMillis;
     if (!_clockEnabled ||
+        !_clocksActivated ||
         _clockPaused ||
         _gameFinished ||
         _game.turn != color) {
@@ -3140,6 +3181,7 @@ class _GamePageState extends State<GamePage>
 
   bool _commitClock(chess.Color mover, {bool premove = false}) {
     if (_clockPaused) return false;
+    if (_drill != null) _drill!.clockActivated = true;
     if (!_clockEnabled) return true;
     final base = mover == chess.Color.WHITE ? _whiteMillis : _blackMillis;
     final remaining = premove && _premovePenalty
@@ -3167,6 +3209,7 @@ class _GamePageState extends State<GamePage>
     if (!mounted ||
         !_started ||
         !_clockEnabled ||
+        !_clocksActivated ||
         _clockPaused ||
         _gameFinished) {
       return;
@@ -3355,14 +3398,20 @@ class _GamePageState extends State<GamePage>
   String _samplingGameId = SamplingCapture.newId();
   DateTime? _samplingStartedAt;
 
-  Map<String, Object?> _samplingGameSummary() => {
-    'playerIsWhite': _playerIsWhite,
-    'elo': _elo,
-    'result': naturalGameResult(_game) ?? _forcedResult ?? '*',
-    'opening': OpeningNames.identifyPositions(_positionHistory),
-    'timeControl': _clockEnabled ? '$_baseMinutes+$_incrementSeconds' : '-',
-    'startedAt': _samplingStartedAt?.toUtc().toIso8601String(),
-  };
+  Map<String, Object?> _samplingGameSummary() {
+    final seconds = _drill?.config?.seconds ?? _baseMinutes * 60;
+    final minutes = seconds % 60 == 0 ? seconds ~/ 60 : seconds / 60;
+    return {
+      'playerIsWhite': _playerIsWhite,
+      'elo': _elo,
+      'result': naturalGameResult(_game) ?? _forcedResult ?? '*',
+      'opening': OpeningNames.identifyPositions(_positionHistory),
+      'timeControl': _clockEnabled ? '$minutes+$_incrementSeconds' : '-',
+      if (_drill != null)
+        'maiaInitialSeconds': _drill!.maiaInitialMillis ~/ 1000,
+      'startedAt': _samplingStartedAt?.toUtc().toIso8601String(),
+    };
+  }
 
   void _updateSamplingGame() {
     final capture = SamplingCapture.instance;
@@ -3455,11 +3504,13 @@ class _GamePageState extends State<GamePage>
       if (_humanTiming) {
         final target = sampleHumanMoveTime(
           _timingRandom,
-          baseSeconds: _clockEnabled ? _baseMinutes * 60 : null,
+          baseSeconds: _maiaTimingSeconds,
           incrementSeconds: _incrementSeconds,
         );
         final remaining = target - thinkingTimer.elapsed;
-        if (remaining > Duration.zero) await Future<void>.delayed(remaining);
+        if (remaining > Duration.zero) {
+          await (_drill?.responseDelay ?? Future<void>.delayed)(remaining);
+        }
       }
       if (!mounted || generation != _gameGeneration || _gameFinished) return;
       if (!_commitClock(_game.turn)) {
@@ -3570,6 +3621,7 @@ class _GamePageState extends State<GamePage>
   }
 
   _PlayMessage? _finishNaturalGame() {
+    _naturalGameOver = _game.game_over;
     final result = naturalGameResult(_game);
     if (result == null) return null;
     _clockTimer?.cancel();
@@ -3741,8 +3793,9 @@ class _GamePageState extends State<GamePage>
     _scheduleGameConclusion();
   }
 
-  Future<void> _goHome() async {
-    if (_startingGame || _clearingGameSession) return;
+  Future<bool> _goHome() async {
+    if (_drill != null) return _exitDrill(home: true);
+    if (_startingGame || _clearingGameSession) return false;
     // A lifecycle autosave after clear() would create a new ID for this same
     // game. Keep autosaves suspended until Home has stopped owning the game.
     _clearingGameSession = true;
@@ -3755,7 +3808,7 @@ class _GamePageState extends State<GamePage>
       final snapshot = _gameSnapshot();
       await ActiveSessionStore.save(snapshot);
       await ActiveSessionStore.clear();
-      if (!mounted) return;
+      if (!mounted) return false;
       _gameGeneration++;
       _gameInferenceScope.invalidate();
       _clockTimer?.cancel();
@@ -3781,6 +3834,7 @@ class _GamePageState extends State<GamePage>
       });
       _recentGamesPosition = null;
       _syncGameBoard(animate: false, resetPremove: true);
+      return true;
     } finally {
       _clearingGameSession = false;
     }
@@ -3807,6 +3861,15 @@ class _GamePageState extends State<GamePage>
       false;
 
   Future<void> _requestHome({bool returnToRecentGames = false}) async {
+    if (_drill != null) {
+      if (_startingGame || _drill!.busy) {
+        _drillExitAfterPreparation = !returnToRecentGames;
+        _drill!.cancelPreparation();
+        return;
+      }
+      await _exitDrill(home: !returnToRecentGames);
+      return;
+    }
     if (_startingGame || _leavingGame) return;
     _leavingGame = true;
     try {
@@ -3882,6 +3945,10 @@ class _GamePageState extends State<GamePage>
   }
 
   Future<void> _requestNewGame({bool fromBoard = false}) async {
+    if (_drill != null) {
+      await _newDrillPosition();
+      return;
+    }
     if (_storageBlocked || _startingGame || _resetDialogOpen) return;
     final generation = _gameGeneration;
     _resetDialogOpen = true;
@@ -4245,10 +4312,24 @@ class _GamePageState extends State<GamePage>
                     ? () => Navigator.pop(context, 'takeback')
                     : null,
               ),
+              if (_drill != null) ...[
+                ListTile(
+                  leading: const Icon(Icons.replay),
+                  title: Text(l10n(context).retry),
+                  onTap: () => Navigator.pop(context, 'retry'),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.save_outlined),
+                  title: Text(l10n(context).drillSaveGame),
+                  onTap: () => Navigator.pop(context, 'save-drill'),
+                ),
+              ],
               ListTile(
                 leading: const Icon(Icons.refresh),
                 title: Text(
-                  _gameFinished
+                  _drill != null
+                      ? l10n(context).drillNewPosition
+                      : _gameFinished
                       ? l10n(context).newGame
                       : l10n(context).resetGame,
                 ),
@@ -4261,6 +4342,10 @@ class _GamePageState extends State<GamePage>
     );
     if (!mounted || action == null) return;
     switch (action) {
+      case 'retry':
+        await _newDrillPosition(retry: true);
+      case 'save-drill':
+        await _saveDrillToRecent();
       case 'flip':
         setState(() => _boardFlipped = !_boardFlipped);
         unawaited(_saveGameState());
@@ -4299,6 +4384,10 @@ class _GamePageState extends State<GamePage>
   }
 
   Future<void> _showGameConclusion() async {
+    if (_drill != null) {
+      await _showDrillConclusion();
+      return;
+    }
     final result =
         naturalGameResult(_game) ??
         _forcedResult ??
@@ -4412,6 +4501,7 @@ class _GamePageState extends State<GamePage>
         .cast<Map<String, dynamic>>()
         .map((move) => move['san'] as String)
         .toList(growable: false);
+    if (_drill != null) _setDrillPgnHeaders();
     final pgn = PgnVariationExporter.export(
       _game.pgn(),
       moves,
@@ -4424,13 +4514,30 @@ class _GamePageState extends State<GamePage>
     return PgnClockExporter.export(
       pgn,
       history: _clockHistory,
-      baseSeconds: _clockEnabled ? _baseMinutes * 60 : null,
+      baseSeconds: !_clockEnabled
+          ? null
+          : _drill?.config?.seconds ?? _baseMinutes * 60,
       incrementSeconds: _incrementSeconds,
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_drill != null && !_started) {
+      return Scaffold(
+        appBar: _storageFailed
+            ? AppBar(
+                title: Text(l10n(context).endgameDrills),
+                leading: BackButton(onPressed: () => _exitDrill(home: false)),
+              )
+            : null,
+        body: Center(
+          child: _storageFailed
+              ? _storageWarning()
+              : const CircularProgressIndicator(),
+        ),
+      );
+    }
     final showingSettings = !_started && _settingsOpen;
     // The sidebar adds 8 dp above and below the board. Android system bars
     // must leave room for that padding as well as the minimum 160 dp grid;
@@ -4462,7 +4569,7 @@ class _GamePageState extends State<GamePage>
           : null,
       title: Text(
         _started
-            ? ''
+            ? (_drill?.config?.kind.label(l10n(context)) ?? '')
             : showingSettings
             ? l10n(context).settings
             : 'Mobile Maia Preview',
@@ -4492,7 +4599,9 @@ class _GamePageState extends State<GamePage>
                 ? null
                 : _requestNewGame,
             icon: const Icon(Icons.refresh),
-            tooltip: _gameFinished
+            tooltip: _drill != null
+                ? l10n(context).drillNewPosition
+                : _gameFinished
                 ? l10n(context).newGame
                 : l10n(context).resetGame,
           ),
@@ -4674,7 +4783,9 @@ class _GamePageState extends State<GamePage>
                       child: Text(l10n(context).maiaErrorRetry),
                     )
                   else if (_engineThinking)
-                    Text(l10n(context).maiaIsThinking),
+                    Text(l10n(context).maiaIsThinking)
+                  else if (_drill != null)
+                    Text(_drillPromptText, textAlign: TextAlign.center),
                 ],
               );
               return Padding(
@@ -4843,7 +4954,9 @@ class _GamePageState extends State<GamePage>
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
-                  ),
+                  )
+                else if (_drill != null)
+                  Text(_drillPromptText, textAlign: TextAlign.center),
                 _liveGameControls(),
               ],
             );
@@ -5811,7 +5924,7 @@ class _GamePageState extends State<GamePage>
     headerActions: [
       IconButton(
         key: const ValueKey('game-actions-menu'),
-        onPressed: _drawOfferEvaluating ? null : _showGameMenu,
+        onPressed: _drawOfferEvaluating || _startingGame ? null : _showGameMenu,
         icon: const Icon(Icons.menu),
         tooltip: l10n(context).gameMenu,
       ),
@@ -5849,7 +5962,11 @@ class _GamePageState extends State<GamePage>
                 ),
                 const SizedBox(width: 8),
                 Flexible(
-                  child: MaterialDifference(fen: _game.fen, side: color),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: MaterialDifference(fen: _game.fen, side: color),
+                  ),
                 ),
               ],
             ),
@@ -5995,6 +6112,244 @@ class _GamePageState extends State<GamePage>
         },
       ),
     );
+  }
+
+  String get _drillPromptText => !_clocksActivated
+      ? l10n(context).drillMoveToStart
+      : _drill!.config!.kind.goal(l10n(context));
+
+  Future<void> _restoreDrillGame() async {
+    final drill = _drill!;
+    _drillAttemptId = drill.attemptId;
+    final saved = drill.gameRecord;
+    saved.putIfAbsent('maiaUseMoveHistory', () => _useMoveHistory);
+    saved.putIfAbsent(
+      'maiaSampling',
+      () => MaiaPlaySettings(
+        temperature: _temperature,
+        topP: _topP,
+        maxOpeningVariety: _maxOpeningVariety,
+      ).toJson(),
+    );
+    if (!await _restoreGame(saved, paused: true)) {
+      if (mounted) {
+        _clockTimer?.cancel();
+        _gameInferenceScope.invalidate();
+        setState(() => _started = false);
+        _updateScreenWakeLock();
+        widget.onDrillExit?.call(false);
+      }
+      return;
+    }
+    if (!mounted) return;
+    // Opening variety applies to game openings, not move-one endgame FENs.
+    _gameSampling = MaiaPlaySettings(
+      temperature: _gameSampling.temperature,
+      topP: _gameSampling.topP,
+      maxOpeningVariety: false,
+    );
+    setState(() {
+      _initialized = true;
+      _storageFailed = false;
+    });
+    _resumeStartedGameWhenVisible = true;
+    if (_gameCanRun) _resumeGame();
+  }
+
+  Map<String, dynamic> _drillGameRecord() => {
+    ..._gameSnapshot(),
+    'result': naturalGameResult(_game) ?? _forcedResult,
+    'termination': _game.header['Termination'],
+  };
+
+  Future<void> _persistDrillGame() async {
+    final drill = _drill!;
+    final owner = _drillAttemptId;
+    if (!_started || owner == null || owner != drill.attemptId) return;
+    final saved = await drill.persistGame(_drillGameRecord(), owner);
+    if (saved && mounted && owner == drill.attemptId) {
+      if (_storageFailed && drill.problem == null) {
+        setState(() => _storageFailed = false);
+      }
+    } else if (!saved && mounted && owner == drill.attemptId) {
+      _pauseGame();
+      _handleStorageFailure(
+        const FileSystemException('Drill checkpoint unavailable'),
+        StackTrace.current,
+      );
+    }
+  }
+
+  Future<void> _retryDrillSave() async {
+    if (!_started) {
+      await _drill!.restore();
+      if (mounted && _drill!.problem == null) await _restoreDrillGame();
+      return;
+    }
+    if (_drill!._archiveRequested) {
+      await _saveDrillToRecent();
+    } else {
+      await _persistDrillGame();
+    }
+    if (!mounted || _drill!.problem != null) return;
+    setState(() => _storageFailed = false);
+    _resumeGame();
+  }
+
+  Future<bool> _exitDrill({required bool home}) async {
+    if (_startingGame || _leavingGame) return false;
+    _leavingGame = true;
+    try {
+      if (_started) {
+        _pauseGame();
+        await _persistDrillGame();
+        if (!mounted) return false;
+      }
+      if (home && !await _confirmUnsavedDrillExit(context, _drill!)) {
+        return false;
+      }
+      // Back keeps the controller and its latest unsaved game in setup.
+      if (!mounted) return false;
+      widget.onDrillExit?.call(home);
+      return true;
+    } finally {
+      _leavingGame = false;
+    }
+  }
+
+  Future<void> _newDrillPosition({bool retry = false}) async {
+    if (_startingGame || _storageBlocked) return;
+    setState(() => _startingGame = true);
+    try {
+      _pauseGame();
+      await _persistDrillGame();
+      if (!mounted || _storageFailed || _drillExitAfterPreparation != null) {
+        return;
+      }
+      final prepared = await _drill!.newPosition(_drill!.config!, retry: retry);
+      if (!mounted) return;
+      if (prepared) {
+        await _restoreDrillGame();
+      } else if (_drill!.problem == DrillProblem.storage) {
+        _handleStorageFailure(
+          const FileSystemException('Drill preparation could not be saved'),
+          StackTrace.current,
+        );
+      } else if (_drill!.problem != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              _drill!.problem == DrillProblem.engine
+                  ? l10n(context).maiaErrorPleaseRetry
+                  : l10n(context).drillPositionUnavailable,
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _startingGame = false);
+        final exitHome = _drillExitAfterPreparation;
+        _drillExitAfterPreparation = null;
+        if (exitHome != null) {
+          await _exitDrill(home: exitHome);
+        } else if (_gameCanRun && !_storageFailed) {
+          _resumeGame();
+        }
+      }
+    }
+  }
+
+  Future<void> _saveDrillToRecent() async {
+    if (await _drill!.saveGame(game: _drillGameRecord()) && mounted) {
+      setState(() => _storageFailed = false);
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n(context).drillSaved)));
+    } else if (mounted) {
+      _pauseGame();
+      _handleStorageFailure(
+        const FileSystemException('Drill archive unavailable'),
+        StackTrace.current,
+      );
+    }
+  }
+
+  void _setDrillPgnHeaders() {
+    final drill = _drill!, cfg = _drill!.config!;
+    final maia = drill.maiaInitialMillis ~/ 1000;
+    final white = _playerIsWhite ? cfg.seconds : maia;
+    final black = _playerIsWhite ? maia : cfg.seconds;
+    _game.set_header([
+      'TimeControl',
+      !_clockEnabled
+          ? '-'
+          : white == black
+          ? '$white+${cfg.increment}'
+          : '?',
+      'WhiteTimeControl',
+      !_clockEnabled ? '-' : '$white+${cfg.increment}',
+      'BlackTimeControl',
+      !_clockEnabled ? '-' : '$black+${cfg.increment}',
+      'XMobileMaiaDrill',
+      cfg.kind.name,
+      'XMobileMaiaDrillVariant',
+      cfg.variant,
+      'XMobileMaiaDrillMaiaTimeSeconds',
+      '$maia',
+    ]);
+  }
+
+  Future<void> _showDrillConclusion() async {
+    final result = naturalGameResult(_game) ?? _forcedResult;
+    final success =
+        result == (_playerIsWhite ? '1-0' : '0-1') ||
+        (_drill!.config!.kind.defending && result == '1/2-1/2');
+    final s = l10n(context);
+    final title = result == '1/2-1/2'
+        ? (success ? s.drillDrawHeld : s.drillDraw)
+        : _game.in_checkmate
+        ? (success ? s.drillCheckmate : s.drillCheckmated)
+        : (success ? s.youWin : s.maiaWins);
+    final action = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        key: const ValueKey('game-conclusion-dialog'),
+        title: Text(title),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, 'save'),
+            child: Text(s.drillSaveGame),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, 'retry'),
+            child: Text(s.retry),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, 'analysis'),
+            child: Text(s.analysisBoard),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, 'close'),
+            child: Text(s.close),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, 'new'),
+            child: Text(s.drillNewPosition),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    switch (action) {
+      case 'save':
+        await _saveDrillToRecent();
+      case 'retry':
+        await _newDrillPosition(retry: true);
+      case 'new':
+        await _newDrillPosition();
+      case 'analysis':
+        await _analyzeGame();
+    }
   }
 
   @override

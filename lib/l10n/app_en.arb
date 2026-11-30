@@ -2398,5 +2398,9 @@
   "drillMaiaTimeBonus": "Maia gets 30 extra seconds.",
   "@drillMaiaTimeBonus": {
     "description": "Endgame drills setup: Maia starts with 30 seconds more than the selected player time, in timed drills only. Same increment for both. App-specific rule with no Lichess equivalent."
+  },
+  "drillLeaveUnsaved": "The latest moves couldn't be saved. Leave anyway?",
+  "@drillLeaveUnsaved": {
+    "description": "Drill-only confirmation when leaving for Home or leaving drill setup after a checkpoint write failed. Cancel keeps the in-memory attempt; continuing can lose unsaved moves. No direct Lichess equivalent; existing translated navigation/action labels are reused."
   }
 }

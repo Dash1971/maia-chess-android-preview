@@ -65,7 +65,7 @@ void main() {
                 initialVariations: tree,
                 initialTreeIsAuthoritative: true,
                 initialCurrentFen: currentFen,
-                onHome: () {},
+                onHome: () => true,
                 evaluator: (_) async => const StockfishReview(0, ''),
                 maiaEvaluator: (_, _) async => null,
                 onSessionChanged: (fen, flipped, variations, _) async {

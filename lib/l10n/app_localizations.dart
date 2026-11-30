@@ -3243,6 +3243,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Maia gets 30 extra seconds.'**
   String get drillMaiaTimeBonus;
+
+  /// Drill-only confirmation when leaving for Home or leaving drill setup after a checkpoint write failed. Cancel keeps the in-memory attempt; continuing can lose unsaved moves. No direct Lichess equivalent; existing translated navigation/action labels are reused.
+  ///
+  /// In en, this message translates to:
+  /// **'The latest moves couldn\'t be saved. Leave anyway?'**
+  String get drillLeaveUnsaved;
 }
 
 class _AppLocalizationsDelegate

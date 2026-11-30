@@ -1733,4 +1733,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get drillMaiaTimeBonus => 'Maiaの持ち時間は30秒長くなります。';
+
+  @override
+  String get drillLeaveUnsaved => '直近の指し手を保存できませんでした。このまま終了しますか？';
 }

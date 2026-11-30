@@ -520,5 +520,6 @@
   "drillPawnWin": "폰 엔드게임: 승리",
   "drillPawnDraw": "폰 엔드게임: 무승부 지키기",
   "drillMoveToStart": "기물을 움직이면 시작",
-  "drillMaiaTimeBonus": "Maia에게 30초가 추가됩니다."
+  "drillMaiaTimeBonus": "Maia에게 30초가 추가됩니다.",
+  "drillLeaveUnsaved": "최근 수를 저장하지 못했습니다. 그래도 나가시겠습니까?"
 }
