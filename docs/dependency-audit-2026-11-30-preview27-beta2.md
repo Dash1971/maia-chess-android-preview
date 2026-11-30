@@ -1,5 +1,7 @@
 # Preview 2.7 beta.2 upstream review — 30 November 2026
 
+> Later licensing decision: [accepted for Stable 2.7](decisions/2026-11-30-board-scanner-stable.md). This supersedes the pending scanner licensing condition recorded below.
+
 Fresh upstream release/advisory feeds, exact hosted Pub locks and three direct Maven pins were checked before qualification. All **63 OSV queries** returned no findings; this is scoped Preview evidence, not a complete Stable transitive-Maven audit.
 
 - Retain Flutter 3.47.8 / Dart 3.13.7 and the guarded reproducible asset-order backport. The [current Flutter changelog](https://github.com/flutter/flutter/blob/stable/CHANGELOG.md) lists 3.50.1; its configuration/assets fixes follow 3.50.0, while the pinned release already contains the BoringSSL/Conscrypt security servicing. The [Dart changelog](https://github.com/dart-lang/sdk/blob/stable/CHANGELOG.md) lists 3.14.2's older-macOS process-path fix. No required current Android fix was identified; compiler/API migration is deferred.

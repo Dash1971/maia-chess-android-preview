@@ -24,7 +24,7 @@ licensing and downstream redistribution remain unresolved; the
 [support decision](decisions/2026-11-22-electronic-board-support.md) explains the distinction
 from GPL-licensed protocol references. Older APKs retain their original payloads.
 
-The former camera/image prototype remains withdrawn. [Preview 2.7 beta.1](BOARD_SCANNER_27.md) publishes Open Board Scanner with Home and Board Editor entry points after exact-source Android qualification. The maintainer authorized Preview publication; F-Droid acceptance remains unresolved and must be addressed before Stable promotion. See the [roadmap](../README.md#roadmap).
+The former camera/image prototype remains withdrawn. [Preview 2.7 beta.1](BOARD_SCANNER_27.md) publishes Open Board Scanner with Home and Board Editor entry points after exact-source Android qualification. The scanner is [planned for Stable 2.7 on its disclosed licensing basis](decisions/2026-11-30-board-scanner-stable.md). See the [roadmap](../README.md#roadmap).
 
 ## Release instructions
 

@@ -408,7 +408,7 @@ section 13. The existing bundled GPL license text is available in license inform
 - Source: [Open Board Scanner](https://github.com/Dash1971/open-board-scanner/tree/5c2b9bea9788ba8b8daeb48d22b98c665c34f4ef), revision `5c2b9bea9788ba8b8daeb48d22b98c665c34f4ef`.
 - Android `BoardScanCore.kt` adapts `boardscan/pipeline.py` and `boardscan/geometry.py`.
 - Code and published `models-v4` weights: AGPL-3.0-only. The complete [license](assets/board_scanner/LICENSE.txt), [weight license/training disclosure](assets/board_scanner/MODEL-LICENSE.md) and [model pins](docs/BOARD_SCANNER_27.md#model-and-scope) are retained with the app.
-- The model notice discloses noncommercial artwork, copyrighted diagram photos/scans, app screenshots, artwork of unstated terms, and publisher/teacher PDFs, including the additional v7 book sources. Training-data licensing implications and F-Droid acceptance remain open; this is not an assertion of upstream approval.
+- The model notice discloses noncommercial artwork, copyrighted diagram photos/scans, app screenshots, artwork of unstated terms, and publisher/teacher PDFs, including the additional v7 book sources. Training images and intermediate training checkpoints are excluded from Mobile Maia’s repository and APK. See the [Stable 2.7 inclusion decision](docs/decisions/2026-11-30-board-scanner-stable.md).
 
 ## Maia-3 Dev 5M conversion
 

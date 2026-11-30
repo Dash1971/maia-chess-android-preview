@@ -1,5 +1,7 @@
 # Preview 2.7.0-beta.1 — 30 November 2026
 
+> Later licensing decision: [accepted for Stable 2.7](../decisions/2026-11-30-board-scanner-stable.md). This supersedes the pending scanner licensing condition recorded below.
+
 [Published prerelease](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.1) · [integration #288](https://github.com/Dash1971/maia-chess-android-preview/pull/288) · reviewed PRs [#283](https://github.com/Dash1971/maia-chess-android-preview/pull/283), [#284](https://github.com/Dash1971/maia-chess-android-preview/pull/284), [#286](https://github.com/Dash1971/maia-chess-android-preview/pull/286), [#287](https://github.com/Dash1971/maia-chess-android-preview/pull/287). All are merged.
 
 ## Delivered

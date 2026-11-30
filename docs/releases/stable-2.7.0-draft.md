@@ -3,6 +3,7 @@
 Carry these items into the Stable promotion PR and published release notes.
 This is a planning record, not a published release.
 
+- Offline board scanning with Open Board Scanner, on the [documented licensing basis](../decisions/2026-11-30-board-scanner-stable.md).
 - Fix human move timing to follow Lichess time-control ranges in regular games
   and endgame drills, including custom time controls.
 

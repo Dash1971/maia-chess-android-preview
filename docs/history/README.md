@@ -7,6 +7,7 @@ remain unperformed. Current instructions are in [the docs index](../README.md).
 - [decisions/2026-11-13-image-scanner-withdrawal.md](../decisions/2026-11-13-image-scanner-withdrawal.md)
 - [decisions/2026-11-22-electronic-board-support.md](../decisions/2026-11-22-electronic-board-support.md)
 - [decisions/2026-11-23-open-board-scanner-direction.md](../decisions/2026-11-23-open-board-scanner-direction.md)
+- [decisions/2026-11-30-board-scanner-stable.md](../decisions/2026-11-30-board-scanner-stable.md)
 - [dependency-audit-2026-09-29.md](../dependency-audit-2026-09-29.md)
 - [dependency-audit-2026-10-17.md](../dependency-audit-2026-10-17.md)
 - [dependency-audit-2026-10-22-preview-beta5.md](../dependency-audit-2026-10-22-preview-beta5.md)

@@ -1,7 +1,7 @@
 # Maia-3 model provenance
 
 Preview 2.7.0-beta.1 also includes two pinned Open Board Scanner models. Their
-source, hashes, license and remaining acceptance checks are documented in
+source, hashes, license, training disclosures and Stable 2.7 inclusion decision are documented in
 [Board Scanner 2.7](docs/BOARD_SCANNER_27.md#model-and-scope).
 
 The official Preview flavor bundles **79M**; red-icon Dev bundles **5M**.

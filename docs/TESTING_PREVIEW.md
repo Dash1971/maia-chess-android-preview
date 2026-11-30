@@ -34,7 +34,7 @@ Carry the [Stable 2.7 release-note items](releases/stable-2.7.0-draft.md) into t
 promotion PR and final notes. In particular, #290 fixes human move timing in
 regular games as well as drills.
 
-For the 2.7 scanner, resolve F-Droid acceptance of the disclosed training-data/licensing basis before Stable promotion. The maintainer authorized separate Preview testing.
+The scanner’s [disclosed licensing basis is accepted for Stable 2.7](decisions/2026-11-30-board-scanner-stable.md).
 
 A tested Preview beta is followed by owner acceptance, a separate Stable
 promotion PR, and Stable's own exact-source CI, independent canonical Linux/
