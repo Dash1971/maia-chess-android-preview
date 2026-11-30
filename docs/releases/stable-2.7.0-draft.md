@@ -15,3 +15,5 @@ blitz pacing. Longer controls and Unlimited retain the existing default.
 This is a regular-game bug fix as well as a drill improvement. Keep that scope
 explicit when preparing Stable 2.7 notes. Preview beta.1 and Stable 2.6.0 do not
 contain this fix. See the [drill timing reference](../ENDGAME_DRILLS_27.md).
+
+Published for testing in [Preview 2.7.0-beta.2](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.2); still awaiting separate Stable promotion.

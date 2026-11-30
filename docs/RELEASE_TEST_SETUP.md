@@ -82,6 +82,10 @@ cannot accidentally read an older file with the same name.
 
 ## Schedule checks and retain failures accurately
 
+- Serialize Flutter build and test commands within each checkout. Different
+  flavors still share generated assets; an overlapping command can remove
+  shaders or board assets while another test is using them. Parallel work
+  requires independent hosts or checkouts and their own generated output.
 - Freeze source once after review. Run independent Linux reproduction and CI in
   parallel; download the prior APK and sign the verified matching Linux artifact
   while native checks run. Signing alone is not publication approval. Serialize
@@ -183,6 +187,12 @@ justify rebuilding/repeating already-qualified app/native checks.
 
 
 ## State and snapshot checks
+
+Respect the ADB adapter’s shell contract. If it quotes individual tokens, put
+operators inside `sh -c` and pass paths as positional arguments, for example
+`shell('sh', '-c', 'test -f "$1" && echo present || echo absent', 'sh', path)`.
+Passing `&&` or `||` as separate quoted tokens makes them literal arguments.
+Keep explicit file-absence checks and preserve transport/XML failures.
 
 Inspect actual catalog labels and the current Android tree before adapting a feature driver. File-picker headings vary with the requested MIME type. A menu tooltip can be shared by different routes; wait for the current route's menu contents. PGN player headers need not be the names shown by an ordinary-game fixture in Recent games: verify the restored checkpoint identity after selecting a row.
 
