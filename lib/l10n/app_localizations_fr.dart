@@ -1880,4 +1880,98 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get drillLeaveUnsaved =>
       'Les derniers coups n’ont pas pu être enregistrés. Quitter quand même ?';
+
+  @override
+  String get drillQueenPieces => 'Roi et dame avec pièces';
+
+  @override
+  String get drillTwoQueensPieces => 'Deux dames avec pièces';
+
+  @override
+  String get drillYourPawns => 'Vos pions';
+
+  @override
+  String get drillReturnToMenu => 'Retour au menu';
+
+  @override
+  String get drillTechnique => 'Objectif et technique';
+
+  @override
+  String get drillPracticeTips => 'Conseils d’entraînement';
+
+  @override
+  String get drillPracticeMaster =>
+      'Maîtrisez les finales en manque de temps !';
+
+  @override
+  String get drillPracticeRepetition =>
+      'Répétez les schémas jusqu’à pouvoir les réaliser à l’aveugle, même en dormant.';
+
+  @override
+  String get drillPracticePremoves =>
+      'Nous recommandons d’activer les pré-coups multiples dans les paramètres, de les utiliser autant que possible et de réduire progressivement votre temps à quelques secondes.';
+
+  @override
+  String get drillTechniquePawnWin =>
+      'Utilisez le roi et l’opposition pour créer ou escorter un pion passé. Faites promotion, puis matez.';
+
+  @override
+  String get drillTechniquePawnDraw =>
+      'Utilisez l’opposition, les cases clés et un roi actif pour empêcher la promotion et tenir la nulle.';
+
+  @override
+  String get drillTechniqueQueen =>
+      'Coordonnez roi et dame en avançant le roi sur la case quittée par la dame. Repoussez le roi dans un coin et matez sans pat.';
+
+  @override
+  String get drillTechniqueQueenPieces =>
+      'Délimitez une zone sûre avec la dame. Déplacez-y vos pièces et pions supplémentaires avec des pré-coups, bloquez les diagonales des fous supplémentaires, puis matez avec roi et dame.';
+
+  @override
+  String get drillTechniqueTwoQueens =>
+      'Alternez les dames protégées en escalier. Reliez-les si nécessaire avant les derniers échecs pour éviter le pat.';
+
+  @override
+  String get drillTechniqueTwoQueensPieces =>
+      'Dégagez le passage des dames en anticipant les déplacements du roi, des pièces et des pions supplémentaires. Formez un escalier protégé et reliez les dames avant les derniers échecs pour éviter le pat.';
+
+  @override
+  String get drillTechniqueTwoPawns =>
+      'Gardez les pions liés et avancez avec l’appui du roi. Forcez la promotion, puis matez.';
+
+  @override
+  String get drillTechniqueQueenRook =>
+      'Placez la tour plus près du roi adverse, avec la dame derrière. Alternez les deux pièces dans un escalier protégé.';
+
+  @override
+  String get drillTechniqueTwoRooks =>
+      'Utilisez l’escalier de tours et mettez la tour attaquée à l’abri. Avec le roi, entraînez le schéma tour–roi–tour.';
+
+  @override
+  String get drillTechniqueRook =>
+      'Réduisez l’espace du roi adverse et approchez le vôtre. Utilisez l’opposition et les coups d’attente plutôt que des échecs répétés.';
+
+  @override
+  String get drillTechniqueRookPawn =>
+      'Avancez une formation protégée roi–tour–pion avec des pré-coups. Après promotion, utilisez l’escalier dame-tour.';
+
+  @override
+  String get drillTechniqueRookThreePawns =>
+      'Avancez les pions liés avec l’appui du roi et de la tour. Poussez le pion face à la tour adverse et simplifiez pour promouvoir.';
+
+  @override
+  String get drillTechniqueBishops =>
+      'Coordonnez roi et fous pour repousser le roi vers un bord, puis un coin. Laissez une case de fuite jusqu’à la séquence finale d’échecs.';
+
+  @override
+  String get drillTechniqueBishopKnight =>
+      'Utilisez le parcours en W du cavalier et coordonnez les trois pièces pour conduire le roi vers un coin de la couleur du fou.';
+
+  @override
+  String get drillTechniqueLucena =>
+      'Construisez un pont avec la tour pour abriter le roi des échecs. Dégagez le roi devant le pion et utilisez la tour pour couvrir la promotion.';
+
+  @override
+  String get drillTechniquePhilidor =>
+      'Gardez la tour défensive sur votre troisième rangée tant que le pion reste en retrait. Lorsqu’il avance, passez aux échecs par derrière.';
 }

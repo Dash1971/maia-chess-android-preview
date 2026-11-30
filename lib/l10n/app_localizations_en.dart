@@ -1854,4 +1854,97 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get drillLeaveUnsaved =>
       'The latest moves couldn\'t be saved. Leave anyway?';
+
+  @override
+  String get drillQueenPieces => 'Queen + king with pieces';
+
+  @override
+  String get drillTwoQueensPieces => 'Two queens with pieces';
+
+  @override
+  String get drillYourPawns => 'Your pawns';
+
+  @override
+  String get drillReturnToMenu => 'Return to menu';
+
+  @override
+  String get drillTechnique => 'Goal & technique';
+
+  @override
+  String get drillPracticeTips => 'Practice tips';
+
+  @override
+  String get drillPracticeMaster => 'Become a time-scramble endgame master!';
+
+  @override
+  String get drillPracticeRepetition =>
+      'Practice until you can do the patterns blindfolded, in your sleep.';
+
+  @override
+  String get drillPracticePremoves =>
+      'We recommend enabling Multiple premoves in Settings, premoving as much as possible in the drills, and gradually reducing your time to a few seconds.';
+
+  @override
+  String get drillTechniquePawnWin =>
+      'Use your king and opposition to create or escort a passed pawn. Promote, then finish the mate.';
+
+  @override
+  String get drillTechniquePawnDraw =>
+      'Use opposition, key squares and an active king to stop promotion and hold the draw.';
+
+  @override
+  String get drillTechniqueQueen =>
+      'Keep king and queen together, stepping into the square the queen leaves. Drive the king toward a corner, then finish without stalemate.';
+
+  @override
+  String get drillTechniqueQueenPieces =>
+      'Fence off a safe area with the queen. Premove your spare pieces and pawns behind it, block spare bishops’ diagonals, then mate with king and queen.';
+
+  @override
+  String get drillTechniqueTwoQueens =>
+      'Alternate protected queens in a ladder. Connect them before the final checks when needed to avoid stalemate.';
+
+  @override
+  String get drillTechniqueTwoQueensPieces =>
+      'Premove your king, spare pieces and pawns out of the queens’ way. Use a protected queen ladder and connect the queens before the final checks to avoid stalemate.';
+
+  @override
+  String get drillTechniqueTwoPawns =>
+      'Keep the pawns connected and advance them with king support. Force promotion, then finish the mate.';
+
+  @override
+  String get drillTechniqueQueenRook =>
+      'Keep the rook closer to the opposing king, with the queen behind it. Alternate the two pieces in a protected ladder.';
+
+  @override
+  String get drillTechniqueTwoRooks =>
+      'Use a rook ladder and move an attacked rook to safety. With your king involved, practice the rook–king–rook pattern.';
+
+  @override
+  String get drillTechniqueRook =>
+      'Shrink the king’s box and bring your king closer. Use opposition and waiting moves rather than chasing with checks.';
+
+  @override
+  String get drillTechniqueRookPawn =>
+      'Advance a protected king–rook–pawn formation with premoves. After promotion, use the queen-and-rook ladder.';
+
+  @override
+  String get drillTechniqueRookThreePawns =>
+      'Advance connected pawns with king and rook support. Push the pawn opposite the enemy rook and simplify into promotion.';
+
+  @override
+  String get drillTechniqueBishops =>
+      'Use king and bishops together to force the king to an edge, then a corner. Keep an escape move until the final checking sequence.';
+
+  @override
+  String get drillTechniqueBishopKnight =>
+      'Use the knight’s W pattern and coordinate all three pieces to drive the king toward a corner matching your bishop.';
+
+  @override
+  String get drillTechniqueLucena =>
+      'Build a rook bridge to shelter your king from checks. Bring the king clear of the pawn and use the rook as cover to promote.';
+
+  @override
+  String get drillTechniquePhilidor =>
+      'Keep your defending rook on your third rank while the pawn stays back. When it advances, switch to checks from behind.';
 }

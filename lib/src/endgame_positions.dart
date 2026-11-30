@@ -9,23 +9,40 @@ enum EndgameKind {
   pawnWin,
   pawnDraw,
   queen,
+  queenPieces,
   twoQueens,
+  twoQueensPieces,
+  twoPawns,
   queenRook,
   twoRooks,
   rook,
-  bishops,
-  bishopKnight,
-  twoPawns,
   rookPawn,
   rookThreePawns,
+  bishops,
+  bishopKnight,
   lucena,
   philidor;
 
-  bool get optionalPawns => index >= queen.index && index <= bishopKnight.index;
-  // Stable generation seeds/material order for the seven original mating types.
-  int get matingIndex => index - queen.index;
+  bool get withPieces => this == queenPieces || this == twoQueensPieces;
+  bool get hasPawnOption => optionalPawns || withPieces;
+  bool get optionalPawns => matingIndex >= 0;
+  // Keep the original generation seeds stable when the menu order changes.
+  int get matingIndex => switch (this) {
+    queen => 0,
+    twoQueens => 1,
+    queenRook => 2,
+    twoRooks => 3,
+    rook => 4,
+    bishops => 5,
+    bishopKnight => 6,
+    _ => -1,
+  };
   bool get defending => this == philidor || this == pawnDraw;
-  int get defaultSeconds => optionalPawns && this != bishopKnight ? 30 : 120;
+  int get defaultSeconds => switch (this) {
+    pawnWin || pawnDraw || twoPawns || rookPawn || rookThreePawns => 30,
+    bishops || bishopKnight || lucena || philidor => 60,
+    _ => 10,
+  };
 }
 
 /// Structural pattern labels for our tablebase-certified pawn collections.
@@ -149,18 +166,24 @@ class EndgamePositions {
   final Random random;
   final List<String> recent = [];
 
-  static String variant(EndgameKind kind, bool noPawns) =>
-      kind.optionalPawns ? (noPawns ? 'bare' : 'pawns') : 'fixed';
+  static String variant(EndgameKind kind, bool noPawns) => kind.withPieces
+      ? (noPawns ? 'pieces' : 'pieces-pawns')
+      : kind.optionalPawns
+      ? (noPawns ? 'bare' : 'pawns')
+      : 'fixed';
 
   EndgameStart choose(EndgameKind kind, {required bool noPawns}) {
-    if (kind.optionalPawns && noPawns) {
+    if (kind.withPieces || (kind.optionalPawns && noPawns)) {
       for (var attempt = 0; attempt < 128; attempt++) {
-        final fen = generateBare(kind, random);
+        final fen = kind.withPieces
+            ? _generateMating(kind, random, noPawns: noPawns)
+            : generateBare(kind, random);
         if (fen != null && !recent.contains(canonicalEndgameFen(fen))) {
           return _assign(fen, 'generated/${kind.name}');
         }
       }
     }
+    if (kind.withPieces) throw StateError('No fresh drill position');
     final key = '${kind.name}/${variant(kind, noPawns)}';
     final seeds = endgameSeeds[key]!;
     final candidates = <(String, String)>[];
@@ -195,21 +218,25 @@ class EndgamePositions {
   /// No positive evaluation or runtime tablebase request is used as proof.
   static String? generateBare(EndgameKind kind, Random random) {
     if (!kind.optionalPawns) return null;
+    return _generateMating(kind, random);
+  }
+
+  // Spare pieces belong to the player and start under the king's protection.
+  // The opposing king cannot capture the mating material on its first turn.
+  static String? _generateMating(
+    EndgameKind kind,
+    Random random, {
+    bool noPawns = true,
+  }) {
     final attacker = (1 + random.nextInt(6)) * 8 + 1 + random.nextInt(6);
     final defender = random.nextInt(64);
     int distance(int a, int b) =>
         max((a ~/ 8 - b ~/ 8).abs(), (a % 8 - b % 8).abs());
     if (distance(attacker, defender) < 4) return null;
     final board = <int, String>{attacker: 'K', defender: 'k'};
-    final material = const [
-      'Q',
-      'QQ',
-      'QR',
-      'RR',
-      'R',
-      'BB',
-      'BN',
-    ][kind.matingIndex];
+    final material = kind.withPieces
+        ? (kind == EndgameKind.queenPieces ? 'QBN' : 'QQBN')
+        : const ['Q', 'QQ', 'QR', 'RR', 'R', 'BB', 'BN'][kind.matingIndex];
     for (final piece in material.split('')) {
       final pool = [
         for (var s = 0; s < 64; s++)
@@ -227,6 +254,17 @@ class EndgamePositions {
           .map((e) => (e.key ~/ 8 + e.key % 8) % 2)
           .toSet();
       if (colors.length != 2) return null;
+    }
+    if (kind.withPieces && !noPawns) {
+      // Own pawns only, on ranks two/three and clear of immediate king capture.
+      final pool = [
+        for (var s = 40; s < 56; s++)
+          if (!board.containsKey(s) && distance(s, defender) > 1) s,
+      ]..shuffle(random);
+      if (pool.length < 2) return null;
+      for (final square in pool.take(2)) {
+        board[square] = 'P';
+      }
     }
     final rows = <String>[];
     for (var rank = 0; rank < 8; rank++) {

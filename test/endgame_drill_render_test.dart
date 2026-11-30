@@ -128,7 +128,20 @@ void main() {
         });
       }
 
-      if (size.width < 500) await save('phone-setup');
+      tester
+          .widget<DropdownButtonFormField<EndgameKind>>(
+            find.byType(DropdownButtonFormField<EndgameKind>),
+          )
+          .onChanged!(EndgameKind.queenPieces);
+      await tester.pump();
+      if (size.width < 500) {
+        await save('phone-setup');
+        await tester.tap(find.byKey(const ValueKey('drill-practice-tips')));
+        await tester.pumpAndSettle();
+        await save('phone-tips');
+        await tester.tap(find.text('Close'));
+        await tester.pumpAndSettle();
+      }
       if (size.width > 500) {
         tester
             .widget<DropdownButtonFormField<EndgameKind>>(
@@ -157,12 +170,18 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
         await tester.pumpAndSettle();
         await save('phone-menu');
+        await tester.tap(find.text('Resign'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(FilledButton, 'Resign'));
+        await tester.pumpAndSettle();
+        await tester.pump(const Duration(milliseconds: 600));
+        await tester.pumpAndSettle();
+        await save('phone-completed');
+        await tester.tap(find.text('Return to menu'));
+        await tester.pumpAndSettle();
+        await save('phone-returned-menu');
       }
       if (size.width < 500) {
-        await tester.tapAt(const Offset(10, 80));
-        await tester.pumpAndSettle();
-        await tester.binding.handlePopRoute();
-        await tester.pumpAndSettle();
         tester
             .widget<DropdownButtonFormField<EndgameKind>>(
               find.byType(DropdownButtonFormField<EndgameKind>),

@@ -1905,4 +1905,97 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get drillLeaveUnsaved =>
       'Не удалось сохранить последние ходы. Всё равно выйти?';
+
+  @override
+  String get drillQueenPieces => 'Король и ферзь с другими фигурами';
+
+  @override
+  String get drillTwoQueensPieces => 'Два ферзя с другими фигурами';
+
+  @override
+  String get drillYourPawns => 'Ваши пешки';
+
+  @override
+  String get drillReturnToMenu => 'Вернуться в меню';
+
+  @override
+  String get drillTechnique => 'Цель и техника';
+
+  @override
+  String get drillPracticeTips => 'Советы по тренировке';
+
+  @override
+  String get drillPracticeMaster => 'Станьте мастером эндшпиля в цейтноте!';
+
+  @override
+  String get drillPracticeRepetition =>
+      'Повторяйте приёмы, пока не сможете выполнить их вслепую, даже во сне.';
+
+  @override
+  String get drillPracticePremoves =>
+      'Рекомендуем включить несколько предварительных ходов в настройках, использовать их в упражнениях как можно чаще и постепенно сократить время до нескольких секунд.';
+
+  @override
+  String get drillTechniquePawnWin =>
+      'Используйте короля и оппозицию, чтобы создать или провести проходную пешку. Превратите её и поставьте мат.';
+
+  @override
+  String get drillTechniquePawnDraw =>
+      'Используйте оппозицию, ключевые поля и активного короля, чтобы помешать превращению и удержать ничью.';
+
+  @override
+  String get drillTechniqueQueen =>
+      'Держите короля и ферзя рядом, переводя короля на поле, покинутое ферзём. Оттесните короля в угол и поставьте мат, избегая пата.';
+
+  @override
+  String get drillTechniqueQueenPieces =>
+      'Отгородите ферзём безопасную область. Предварительными ходами уберите туда лишние фигуры и пешки, перекройте диагонали лишних слонов и поставьте мат королём и ферзём.';
+
+  @override
+  String get drillTechniqueTwoQueens =>
+      'Поочерёдно двигайте защищённых ферзей лесенкой. При необходимости соедините их перед последними шахами, чтобы избежать пата.';
+
+  @override
+  String get drillTechniqueTwoQueensPieces =>
+      'Предварительными ходами уберите короля, лишние фигуры и пешки с пути ферзей. Используйте защищённую лесенку и соедините ферзей перед последними шахами, чтобы избежать пата.';
+
+  @override
+  String get drillTechniqueTwoPawns =>
+      'Сохраняйте пешки связанными и продвигайте их при поддержке короля. Добейтесь превращения и поставьте мат.';
+
+  @override
+  String get drillTechniqueQueenRook =>
+      'Держите ладью ближе к королю соперника, а ферзя позади. Поочерёдно двигайте фигуры защищённой лесенкой.';
+
+  @override
+  String get drillTechniqueTwoRooks =>
+      'Используйте ладейную лесенку и уводите атакованную ладью в безопасность. При участии короля отрабатывайте схему ладья–король–ладья.';
+
+  @override
+  String get drillTechniqueRook =>
+      'Сокращайте пространство короля соперника и приближайте своего. Используйте оппозицию и выжидательные ходы, а не погоню шахами.';
+
+  @override
+  String get drillTechniqueRookPawn =>
+      'Предварительными ходами продвигайте защищённую связку король–ладья–пешка. После превращения используйте лесенку ферзём и ладьёй.';
+
+  @override
+  String get drillTechniqueRookThreePawns =>
+      'Продвигайте связанные пешки при поддержке короля и ладьи. Двигайте пешку напротив чужой ладьи и упрощайте позицию для превращения.';
+
+  @override
+  String get drillTechniqueBishops =>
+      'Королём и слонами оттесните короля к краю, затем в угол. Оставляйте поле для отступления до заключительных шахов.';
+
+  @override
+  String get drillTechniqueBishopKnight =>
+      'Используйте W-образный маршрут коня и взаимодействие трёх фигур, чтобы загнать короля в угол цвета вашего слона.';
+
+  @override
+  String get drillTechniqueLucena =>
+      'Постройте мост ладьёй для защиты короля от шахов. Выведите короля из-под пешки и прикройте его ладьёй для превращения.';
+
+  @override
+  String get drillTechniquePhilidor =>
+      'Держите защищающуюся ладью на своей третьей горизонтали, пока пешка не продвинулась. После её продвижения переходите к шахам сзади.';
 }

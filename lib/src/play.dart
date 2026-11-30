@@ -1895,6 +1895,7 @@ class _GamePageState extends State<GamePage>
         dimension: 48,
         child: PopupMenuButton<String>(
           key: const ValueKey('home-tools-menu'),
+          constraints: const BoxConstraints(minWidth: 256, maxWidth: 320),
           enabled: _initialized && !_storageBlocked && !_startingGame,
           icon: const Icon(Icons.more_vert),
           onSelected: (value) async {
@@ -1917,6 +1918,8 @@ class _GamePageState extends State<GamePage>
           itemBuilder: (_) => [
             PopupMenuItem(
               value: 'drills',
+              height: 64,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
               child: ListTile(
                 leading: const Icon(Icons.adjust),
                 title: Text(l10n(context).endgameDrills),
@@ -1924,6 +1927,8 @@ class _GamePageState extends State<GamePage>
             ),
             PopupMenuItem(
               value: 'scan',
+              height: 64,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
               child: ListTile(
                 leading: const Icon(Icons.photo_camera_outlined),
                 title: Text(l10n(context).scanBoard),
@@ -6315,11 +6320,25 @@ class _GamePageState extends State<GamePage>
       builder: (context) => AlertDialog(
         key: const ValueKey('game-conclusion-dialog'),
         title: Text(title),
+        scrollable: true,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(_drill!.config!.kind.label(s)),
+            const SizedBox(height: 20),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, 'new'),
+              child: Text(s.drillNewPosition),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              onPressed: () => Navigator.pop(context, 'menu'),
+              child: Text(s.drillReturnToMenu),
+            ),
+          ],
+        ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, 'save'),
-            child: Text(s.drillSaveGame),
-          ),
           TextButton(
             onPressed: () => Navigator.pop(context, 'retry'),
             child: Text(s.retry),
@@ -6329,12 +6348,8 @@ class _GamePageState extends State<GamePage>
             child: Text(s.analysisBoard),
           ),
           TextButton(
-            onPressed: () => Navigator.pop(context, 'close'),
-            child: Text(s.close),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, 'new'),
-            child: Text(s.drillNewPosition),
+            onPressed: () => Navigator.pop(context, 'save'),
+            child: Text(s.drillSaveGame),
           ),
         ],
       ),
@@ -6347,6 +6362,8 @@ class _GamePageState extends State<GamePage>
         await _newDrillPosition(retry: true);
       case 'new':
         await _newDrillPosition();
+      case 'menu':
+        await _exitDrill(home: false);
       case 'analysis':
         await _analyzeGame();
     }

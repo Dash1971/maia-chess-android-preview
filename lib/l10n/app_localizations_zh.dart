@@ -1716,4 +1716,81 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get drillLeaveUnsaved => '最近的着法未能保存。仍要退出吗？';
+
+  @override
+  String get drillQueenPieces => '后和王＋其他棋子';
+
+  @override
+  String get drillTwoQueensPieces => '双后＋其他棋子';
+
+  @override
+  String get drillYourPawns => '己方兵';
+
+  @override
+  String get drillReturnToMenu => '返回菜单';
+
+  @override
+  String get drillTechnique => '目标与技巧';
+
+  @override
+  String get drillPracticeTips => '练习提示';
+
+  @override
+  String get drillPracticeMaster => '成为残局时间争夺战的高手！';
+
+  @override
+  String get drillPracticeRepetition => '反复练习，直到闭着眼睛、睡梦中都能完成这些模式。';
+
+  @override
+  String get drillPracticePremoves => '建议在设置中启用多步预走棋，在练习中尽量使用预走棋，并逐渐将用时缩短到几秒。';
+
+  @override
+  String get drillTechniquePawnWin => '利用王和对王制造或护送通路兵。升变后完成将杀。';
+
+  @override
+  String get drillTechniquePawnDraw => '利用对王、关键格和积极的王阻止升变，守住和棋。';
+
+  @override
+  String get drillTechniqueQueen => '王后协同，王走到后刚离开的格子。把对方王逼向角落，避免逼和并完成将杀。';
+
+  @override
+  String get drillTechniqueQueenPieces =>
+      '用后划出安全区域，用预走棋把多余棋子和兵移到区域内，挡住多余象的斜线，再用王后将杀。';
+
+  @override
+  String get drillTechniqueTwoQueens => '用互相保护的双后交替推进阶梯。必要时在最后的将军前连接双后，避免逼和。';
+
+  @override
+  String get drillTechniqueTwoQueensPieces =>
+      '用预走棋将王、多余棋子和兵移出双后的路线。使用互相保护的双后阶梯，并在最后的将军前连接双后，避免逼和。';
+
+  @override
+  String get drillTechniqueTwoPawns => '保持双兵相连，用王支援推进。确保升变后完成将杀。';
+
+  @override
+  String get drillTechniqueQueenRook => '车更靠近对方王，后在车后方支援。两子交替推进，形成受保护的阶梯。';
+
+  @override
+  String get drillTechniqueTwoRooks => '用双车阶梯推进，被攻击的车移至安全一侧。王参与时，练习车—王—车的配合。';
+
+  @override
+  String get drillTechniqueRook => '缩小对方王的活动范围，并让己方王靠近。使用对王和等着，不要只顾将军追赶。';
+
+  @override
+  String get drillTechniqueRookPawn => '用预走棋推进互相保护的王、车、兵阵形。升变后用后车阶梯将杀。';
+
+  @override
+  String get drillTechniqueRookThreePawns => '用王车支援相连兵推进。推进与对方车相对的兵，简化局面以实现升变。';
+
+  @override
+  String get drillTechniqueBishops => '王和双象协同，把对方王逼到边线再逼到角落。最后的连续将军前保留逃生格。';
+
+  @override
+  String get drillTechniqueBishopKnight => '运用马的W形路线，协调王、象、马，把对方王逼向与象同色的角落。';
+
+  @override
+  String get drillTechniqueLucena => '用车搭桥，掩护王躲避将军。王离开兵的前方，用车作掩护完成升变。';
+
+  @override
+  String get drillTechniquePhilidor => '对方兵未推进时，将守方车放在己方第三横线。兵推进后，改为从后方将军。';
 }

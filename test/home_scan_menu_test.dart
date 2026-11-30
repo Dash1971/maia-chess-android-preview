@@ -91,6 +91,7 @@ void main() {
   }
 
   for (final size in [
+    const Size(320, 640),
     const Size(360, 720),
     const Size(844, 390),
     const Size(1024, 768),
@@ -109,6 +110,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Scan board'), findsOneWidget);
       expect(find.text('Endgame drills'), findsOneWidget);
+      for (final item in tester.widgetList<PopupMenuItem<String>>(
+        find.byType(PopupMenuItem<String>),
+      )) {
+        expect(item.height, greaterThanOrEqualTo(64));
+      }
+      final menuItem = find.byType(PopupMenuItem<String>).first;
+      expect(tester.getSize(menuItem).width, greaterThanOrEqualTo(256));
+      expect(tester.getSize(menuItem).height, greaterThanOrEqualTo(64));
       expect(tester.takeException(), isNull);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();

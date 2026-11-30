@@ -8,6 +8,18 @@ The entry uses the Home tools menu introduced by [scanner PR #283](https://githu
 
 The shared GamePage behavior below is published in beta.2 from [PR #290](https://github.com/Dash1971/maia-chess-android-preview/pull/290). Beta.1 retains the earlier drill screen; [Build channels](BUILD_CHANNELS.md) maintains current status.
 
+## Menu refinements awaiting Preview publication
+
+The follow-up source change adds two with-pieces drills, larger setup/menu tap
+areas, technique descriptions and practice tips. It fixes entry so **Home → ⋮ →
+Endgame drills** always opens setup; only an unfinished attempt offers **Resume
+drill**. A finished attempt has **New position**, **Return to menu**, Retry,
+Analysis and Save game. Saving to Recent games remains explicit.
+
+The table below describes that follow-up, not the published beta.2 defaults.
+The [reviewed follow-up specification](DRILL_MENU_REFINEMENTS_27.md) records the
+screen flow and test scope. The shared playing mechanics remain those in beta.2.
+
 ## Use
 
 Open **Home → ⋮ → Endgame drills**. Choose a drill, Maia strength and time.
@@ -16,23 +28,27 @@ The ordinary Home screen’s White/Black/Random controls do not apply to drills.
 
 | Drill | Goal | Initial player time |
 | --- | --- | --- |
-| Pawn endgames: Win | Convert the win | 2 minutes |
-| Pawn endgames: Hold a draw | Draw or win | 2 minutes |
-| Queen vs. king | Checkmate | 30 seconds |
-| Two queens vs. king | Checkmate | 30 seconds |
-| Queen and rook vs. king | Checkmate | 30 seconds |
-| Two rooks vs. king | Checkmate | 30 seconds |
-| Rook vs. king | Checkmate | 30 seconds |
-| Two bishops vs. king | Checkmate | 30 seconds |
-| Bishop and knight vs. king | Checkmate | 2 minutes |
-| Two connected pawns vs. king | Convert the win | 2 minutes |
-| Rook and pawn vs. king | Convert the win | 2 minutes |
-| Rook and three connected pawns vs. rook | Convert the win | 2 minutes |
-| Lucena | Convert the win | 2 minutes |
-| Philidor | Draw or win | 2 minutes |
+| Pawn endgames: Win | Convert the win | 30 seconds |
+| Pawn endgames: Hold a draw | Draw or win | 30 seconds |
+| Queen vs. king | Checkmate | 10 seconds |
+| Queen + king with pieces | Clear own material, then checkmate | 10 seconds |
+| Two queens vs. king | Checkmate | 10 seconds |
+| Two queens with pieces | Clear own material, then checkmate | 10 seconds |
+| Two connected pawns vs. king | Convert the win | 30 seconds |
+| Queen and rook vs. king | Checkmate | 10 seconds |
+| Two rooks vs. king | Checkmate | 10 seconds |
+| Rook vs. king | Checkmate | 10 seconds |
+| Rook and pawn vs. king | Convert the win | 30 seconds |
+| Rook and three connected pawns vs. rook | Convert the win | 30 seconds |
+| Two bishops vs. king | Checkmate | 1 minute |
+| Bishop and knight vs. king | Checkmate | 1 minute |
+| Lucena | Convert the win | 1 minute |
+| Philidor | Draw or win | 1 minute |
 
-Each drill remembers its last chosen time. Maia strength initially uses Home's
-play rating; drills then remember their own shared rating without changing Home.
+Defaults apply only when a drill has no saved time. Each drill remembers its
+last chosen time; saved presets, custom controls and increments are retained.
+Maia strength initially uses Home's play rating; drills then remember their own
+shared rating without changing Home.
 
 The first two collections mix single-pawn endings, pawn races, and creating or
 defending against passed pawns. Each has 86 single-pawn bases, 85 race bases,
@@ -42,8 +58,12 @@ are certified; a draw or win succeeds in the defensive collection. A loss on tim
 
 Both kings are included. **No pawns** defaults off for the seven mating drills;
 checking it removes the optional pawns. The seven pawn/technique drills always keep their
-required pawn structures. Lucena practices converting the win; Philidor practices
-holding the draw. A win also succeeds in Philidor. Promotion alone does not end
+required pawn structures. The two **with pieces** drills add the player's own
+bishop and knight alongside the mating material. Their **Your pawns** option
+starts checked and adds two own pawns, never opposing pawns. This is independent
+of the older **No pawns** preference. Park the spare material clear of the mating
+area with premoves; it does not need to be captured. Lucena practices converting
+the win; Philidor practices holding the draw. A win also succeeds in Philidor. Promotion alone does not end
 an exercise: play continues until the game ends.
 
 **New position** starts another position of the same drill, strength, time and
@@ -137,12 +157,16 @@ Opening or importing a drill PGN elsewhere does not automatically start a timed 
 ## Variety and offline use
 
 Bare mating drills generate fresh legal positions within a restricted winning
-family, using bounded retries and certified fallbacks. Each pawn/technique variant
-has **256 base positions plus their file reflections: 512 distinct layouts**.
+family, using bounded retries and certified fallbacks. The two with-pieces drills
+extend that generator with protected own minor pieces and optional own pawns.
+They generate random starts rather than using a 512-position bank. Generation
+is bounded; failure leaves the previous attempt available. Neither king starts
+in check, there is no mate in one, and Maia cannot immediately capture a queen.
+Each pawn/technique variant has **256 base positions plus their file reflections: 512 distinct layouts**.
 Either color can be assigned; color swaps are not counted toward the 512.
 The last 16 starts are excluded from New position; Retry deliberately repeats one.
 
-All constrained starts have development-time tablebase certificates for the
+All existing constrained banks have development-time tablebase certificates for the
 intended win/draw result. Philidor contains equal coverage of its third-rank
 barrier and rear-check transition. These are practical games against Maia,
 whose moves may differ from textbook defense. There is no forced solution line.
@@ -152,11 +176,9 @@ and makes no tablebase requests. Position strings total about 120 KiB before
 compilation/compression. Tests, certificates and documentation are not bundled
 as app assets; per-release APK sizes are recorded in the release evidence.
 
-These are standard checkmate patterns and endgame techniques. We create our own
-positions and do not redistribute course PGNs, annotations or lesson lines.
-Players interested in learning the techniques may want to explore **Aman
-Hambleton’s Checkmate Fundamentals**, a paid course. No purchase is needed for
-the drills.
+These are standard checkmate patterns and endgame techniques. Positions and
+technique summaries are authored for this app; no course PGNs, annotations or
+lesson lines are distributed.
 
 ## Shared game screen
 
