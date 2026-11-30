@@ -2,7 +2,7 @@
 
 > **Prerelease channel:** Preview is the testing channel for future Mobile Maia
 > changes. It has a separate Android package and can be installed beside Stable.
-> Preview 2.7.0-beta.1 adds offline board scanning, endgame drills and Open Brilly Finder ahead of Stable 2.6.0.
+> Preview 2.7.0-beta.2 shares the normal game screen with endgame drills and improves timing and save recovery, alongside offline scanning and Open Brilly Finder ahead of Stable 2.6.0.
 > Future Preview features may change or be withdrawn before a Stable release.
 
 Mobile Maia is an offline-first Android chess app for playing against
@@ -29,7 +29,7 @@ Report reproducible bugs in the tracker for the channel you use; see
 
 ## Current Preview status
 
-[Preview 2.7.0-beta.1](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.1) is published with the **79M Maia-3 model**. It adds offline scanning, fourteen endgame drills and Open Brilly Finder, plus an upstream Stockfish output-buffer race fix. See [qualification, public-download verification and cleanup](docs/releases/preview-2.7.0-beta.1.md).
+[Preview 2.7.0-beta.2](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.2) is published with the **79M Maia-3 model**. Drills now use the regular game screen; timing in normal/custom games and drills, plus drill save recovery, are fixed. Terminal-premove guards are retained. Offline scanning, fourteen drills and Open Brilly Finder carry forward from beta.1. See [qualification, public-download verification and cleanup](docs/releases/preview-2.7.0-beta.2.md).
 
 These 2.7 additions are available for Preview testing ahead of [Stable 2.6.0](https://github.com/Dash1971/maia-chess-android/releases/tag/v2.6.0). Grand Kingdom remains supported with passed user acceptance; Pegasus and the former scanner prototype remain withdrawn.
 Use [Stable distribution status](https://github.com/Dash1971/maia-chess-android/blob/main/docs/BUILD_CHANNELS.md)
@@ -66,12 +66,12 @@ covers features already released in Stable.
 
 ## Roadmap
 
-**Endgame drills: published in Preview 2.7 beta.1**
+**Endgame drills: shared game screen in Preview 2.7 beta.2**
 
 [Practice fourteen endgames](docs/ENDGAME_DRILLS_27.md), starting with pawn wins and draw defense, plus Lucena and Philidor,
 from **Home → ⋮ → Endgame drills**. Random bare mating starts, 512 layouts per
 constrained variant, first-move clock activation and optional saving to Recent games.
-Available in the current Preview.
+Beta.2 shares regular-game board interaction, premoves, history, menus, clocks and Analysis settings, with separate recovery and explicit Save game.
 
 **Offline board scanning: published in Preview 2.7 beta.1**
 

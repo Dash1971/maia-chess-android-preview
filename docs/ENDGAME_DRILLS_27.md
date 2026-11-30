@@ -2,11 +2,11 @@
 
 # Endgame drills — Preview 2.7
 
-Published in [Preview 2.7.0-beta.1](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.1); Stable promotion is separate. See
+Published in [Preview 2.7.0-beta.2](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.2); first introduced in beta.1. Stable promotion is separate. See
 [issue #285 and the reviewed specification](https://github.com/Dash1971/maia-chess-android-preview/issues/285#issuecomment-7250859581).
 The entry uses the Home tools menu introduced by [scanner PR #283](https://github.com/Dash1971/maia-chess-android-preview/pull/283).
 
-The shared GamePage behavior below is included in the 2.7.0-beta.2 release source from [PR #290](https://github.com/Dash1971/maia-chess-android-preview/pull/290). Beta.1 retains the earlier drill screen; publication status is maintained in [Build channels](BUILD_CHANNELS.md).
+The shared GamePage behavior below is published in beta.2 from [PR #290](https://github.com/Dash1971/maia-chess-android-preview/pull/290). Beta.1 retains the earlier drill screen; [Build channels](BUILD_CHANNELS.md) maintains current status.
 
 ## Use
 
@@ -190,6 +190,8 @@ build or a claim of physical-tablet testing.
 ![Tablet: fixed board and Move to start](images/endgame-drills/tablet-ready.png)
 
 ## Authoring and checks
+
+Beta.2 passed exact-source Linux reproduction, signing, full ARM64/79M native checks and installed production-APK drill qualification. A played beta.1 drill migrated to version 2 with the same moves and initial allowance. Fresh clocks stayed frozen until moving; actual Maia reply, restart/Resume, explicit saving, PGN clock tags, Retry and shared-screen layouts passed. [Release evidence](releases/preview-2.7.0-beta.2.md) records the exact checks and limits.
 
 `endgame_positions.dart` provides position generation. `EndgameDrillsPage` contains
 setup; `EndgameDrillController` prepares positions and stores a separate normal-game

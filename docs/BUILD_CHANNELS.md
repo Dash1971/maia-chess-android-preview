@@ -7,7 +7,7 @@ are authoritative for Stable publication.
 
 | Channel | Published release | Package / model | Scope |
 | --- | --- | --- | --- |
-| Preview | [2.7.0-beta.1 / code 2701](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.1) | `com.dash1971.maia_chess.preview`, gold icon, 79M | Offline board scanning, fourteen endgame drills, Open Brilly Finder and the Stockfish output-buffer fix, plus the 2.6 features. |
+| Preview | [2.7.0-beta.2 / code 2702](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.2) | `com.dash1971.maia_chess.preview`, gold icon, 79M | Shared-screen drills, regular/custom-game timing and save-recovery fixes, plus the beta.1 and 2.6 features. |
 | Dev | [2.6.0-alpha.2-dev](https://github.com/Dash1971/maia-chess-android-preview-dev/releases) | `com.dash1971.maia_chess.preview.dev`, red icon, 5M | Historical snapshot retaining the former scanner prototype. Future builds follow current source policy. Automatic detailed tracing is Dev-only. |
 
 Both install beside blue-icon Stable with separate app data. PGN transfers games
@@ -99,3 +99,7 @@ for dated evidence.
 ## Preview 2.7 beta.1 publication
 
 [2.7.0-beta.1](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.1) publishes the four reviewed PRs (#283, #284, #286 and #287) through integration #288. Canonical and independent Linux APKs matched; signing/reconstruction, full ARM64/79M native, signed upgrade, installed feature checks and the actual public download passed. Build/test output was retired and APK/download copies removed before documentation CI. [Release evidence and limits](releases/preview-2.7.0-beta.1.md) records the exact source, hashes, maintainer direction and cleanup. Stable and Dev releases are unchanged.
+
+## Preview 2.7 beta.2 publication
+
+[2.7.0-beta.2](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.2) publishes #290 through release #291 after exact-source CI, matching independent Linux APKs, established signing/reconstruction, full ARM64/79M checks, actual signed beta.1 upgrade and installed drill checks. All owned bulk output was cleaned before documentation CI. [Evidence and cleanup](releases/preview-2.7.0-beta.2.md) record scope and limits. Stable and Dev publications are unchanged.
