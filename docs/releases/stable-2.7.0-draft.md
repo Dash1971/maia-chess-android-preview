@@ -1,0 +1,17 @@
+# Stable 2.7.0 release notes — draft
+
+Carry these items into the Stable promotion PR and published release notes.
+This is a planning record, not a published release.
+
+- Fix human move timing to follow Lichess time-control ranges in regular games
+  and endgame drills, including custom time controls.
+
+Implemented in [draft Preview PR #290](https://github.com/Dash1971/maia-chess-android-preview/pull/290).
+The previous helper matched only a few exact presets, so other bullet and blitz
+controls could receive slower pacing. Both modes now select pacing from Maia's
+initial seconds + 40 × increment: below 180 uses bullet pacing; 180–479 uses
+blitz pacing. Longer controls and Unlimited retain the existing default.
+
+This is a regular-game bug fix as well as a drill improvement. Keep that scope
+explicit when preparing Stable 2.7 notes. Preview beta.1 and Stable 2.6.0 do not
+contain this fix. See the [drill timing reference](../ENDGAME_DRILLS_27.md).

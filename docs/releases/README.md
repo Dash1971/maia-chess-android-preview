@@ -3,6 +3,12 @@
 Dated records describe their original source and checks. They do not authorize
 a new release. Use [channel status](../BUILD_CHANNELS.md) for current publication.
 
+## Planned release notes
+
+- [Stable 2.7.0 draft — carry-forward fixes](stable-2.7.0-draft.md)
+
+## Published release records
+
 - [HISTORY](HISTORY.md)
 - [dev-2.6.0-alpha.2](dev-2.6.0-alpha.2.md)
 - [preview-2.5.0-beta.1](preview-2.5.0-beta.1.md)
