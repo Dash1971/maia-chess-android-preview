@@ -1913,9 +1913,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get drillTwoQueensPieces => 'Два ферзя с другими фигурами';
 
   @override
-  String get drillYourPawns => 'Ваши пешки';
-
-  @override
   String get drillReturnToMenu => 'Вернуться в меню';
 
   @override

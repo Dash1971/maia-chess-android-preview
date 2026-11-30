@@ -1750,9 +1750,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get drillTwoQueensPieces => '퀸 두 개 + 추가 기물';
 
   @override
-  String get drillYourPawns => '내 폰';
-
-  @override
   String get drillReturnToMenu => '메뉴로 돌아가기';
 
   @override

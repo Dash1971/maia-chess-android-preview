@@ -1888,9 +1888,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get drillTwoQueensPieces => 'Deux dames avec pièces';
 
   @override
-  String get drillYourPawns => 'Vos pions';
-
-  @override
   String get drillReturnToMenu => 'Retour au menu';
 
   @override

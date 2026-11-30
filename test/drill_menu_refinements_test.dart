@@ -58,7 +58,7 @@ void main() {
   for (final kind in [EndgameKind.queenPieces, EndgameKind.twoQueensPieces]) {
     for (final noPawns in [false, true]) {
       test(
-        '${kind.name}: own spare material, both colors, safe fresh starts; noPawns=$noPawns',
+        '${kind.name}: own spare material, both colors, safe fresh starts ignore legacy noPawns=$noPawns',
         () {
           final positions = EndgamePositions(random: Random(1729));
           final recent = <String>[];
@@ -82,7 +82,8 @@ void main() {
             );
             expect(p.board.bishops.intersect(own).size, 1);
             expect(p.board.knights.intersect(own).size, 1);
-            expect(p.board.pawns.intersect(own).size, noPawns ? 0 : 2);
+            expect(p.board.pawns.intersect(own).size, 2);
+            expect(EndgamePositions.variant(kind, noPawns), 'pieces-pawns');
             final king = p.board.kingOf(
               start.playerWhite ? dc.Side.black : dc.Side.white,
             )!;
@@ -236,6 +237,7 @@ void main() {
       expect(find.text(s.drillResume), findsNothing);
       expect(f.store.archives, isEmpty);
       expect(f.controller.finished, true);
+      expect(find.byType(AlertDialog), findsNothing);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       await tester.tap(find.text('Open drills'));
@@ -248,10 +250,10 @@ void main() {
   });
 
   testWidgets(
-    'larger selector, own pawns default on, and saved custom times survive',
+    'larger selector, no with-pieces pawn option, and saved custom times survive',
     (tester) async {
       setImmediateMaiaPreferences({
-        'endgameDrillSettingsV1': '{"kind":"queen","noPawns":true,"times":{"queen":{"preset":"custom","seconds":17,"increment":2}}}',
+        'endgameDrillSettingsV1': '{"kind":"queen","noPawns":true,"withPiecesPawns":false,"times":{"queen":{"preset":"custom","seconds":17,"increment":2}}}',
       });
       final c = controller(MemoryDrillStore());
       await mount(tester, c);
@@ -273,10 +275,7 @@ void main() {
           kind,
         );
         await tester.pump();
-        expect(
-          tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value,
-          true,
-        );
+        expect(find.byType(CheckboxListTile), findsNothing);
         expect(
           tester
               .widget<DropdownButtonFormField<String>>(
@@ -312,7 +311,10 @@ void main() {
     testWidgets(
       '${kind.name} uses GamePage and recovers its exact material and clocks',
       (tester) async {
-        setImmediateMaiaPreferences({});
+        setImmediateMaiaPreferences({
+          'endgameDrillSettingsV1':
+              '{"kind":"queen","noPawns":true,"withPiecesPawns":false}',
+        });
         final store = MemoryDrillStore();
         final c = EndgameDrillController(
           store: store,
@@ -334,6 +336,10 @@ void main() {
         expect(find.byType(cg.Chessboard), findsOneWidget);
         expect(c.config!.seconds, 10);
         expect(c.config!.noPawns, false);
+        final start = dc.Chess.fromSetup(dc.Setup.parseFen(c.start!.fen));
+        final own = c.playerWhite ? start.board.white : start.board.black;
+        expect(start.board.pawns.intersect(own).size, 2);
+        expect(find.byType(CheckboxListTile), findsNothing);
         expect(c.maiaRemainingMillis, 40000);
         expect(c.remainingMillis, 10000);
         expect(c.waitingForFirstMove, true);

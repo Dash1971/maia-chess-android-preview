@@ -1744,9 +1744,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get drillTwoQueensPieces => 'クイーン2枚＋追加の駒';
 
   @override
-  String get drillYourPawns => '自分のポーン';
-
-  @override
   String get drillReturnToMenu => 'メニューに戻る';
 
   @override

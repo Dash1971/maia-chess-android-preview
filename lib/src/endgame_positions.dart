@@ -24,7 +24,6 @@ enum EndgameKind {
   philidor;
 
   bool get withPieces => this == queenPieces || this == twoQueensPieces;
-  bool get hasPawnOption => optionalPawns || withPieces;
   bool get optionalPawns => matingIndex >= 0;
   // Keep the original generation seeds stable when the menu order changes.
   int get matingIndex => switch (this) {
@@ -167,7 +166,7 @@ class EndgamePositions {
   final List<String> recent = [];
 
   static String variant(EndgameKind kind, bool noPawns) => kind.withPieces
-      ? (noPawns ? 'pieces' : 'pieces-pawns')
+      ? 'pieces-pawns'
       : kind.optionalPawns
       ? (noPawns ? 'bare' : 'pawns')
       : 'fixed';
@@ -175,9 +174,7 @@ class EndgamePositions {
   EndgameStart choose(EndgameKind kind, {required bool noPawns}) {
     if (kind.withPieces || (kind.optionalPawns && noPawns)) {
       for (var attempt = 0; attempt < 128; attempt++) {
-        final fen = kind.withPieces
-            ? _generateMating(kind, random, noPawns: noPawns)
-            : generateBare(kind, random);
+        final fen = _generateMating(kind, random);
         if (fen != null && !recent.contains(canonicalEndgameFen(fen))) {
           return _assign(fen, 'generated/${kind.name}');
         }
@@ -223,11 +220,7 @@ class EndgamePositions {
 
   // Spare pieces belong to the player and start under the king's protection.
   // The opposing king cannot capture the mating material on its first turn.
-  static String? _generateMating(
-    EndgameKind kind,
-    Random random, {
-    bool noPawns = true,
-  }) {
+  static String? _generateMating(EndgameKind kind, Random random) {
     final attacker = (1 + random.nextInt(6)) * 8 + 1 + random.nextInt(6);
     final defender = random.nextInt(64);
     int distance(int a, int b) =>
@@ -255,7 +248,7 @@ class EndgamePositions {
           .toSet();
       if (colors.length != 2) return null;
     }
-    if (kind.withPieces && !noPawns) {
+    if (kind.withPieces) {
       // Own pawns only, on ranks two/three and clear of immediate king capture.
       final pool = [
         for (var s = 40; s < 56; s++)

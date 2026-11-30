@@ -157,7 +157,7 @@ void main() {
         await tester.pump();
         expect(
           find.byKey(const ValueKey('drill-no-pawns')),
-          kind.hasPawnOption ? findsOneWidget : findsNothing,
+          kind.optionalPawns ? findsOneWidget : findsNothing,
         );
       }
       selectKind(tester, EndgameKind.queen);

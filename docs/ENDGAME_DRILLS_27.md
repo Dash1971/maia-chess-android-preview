@@ -14,7 +14,8 @@ The follow-up source change adds two with-pieces drills, larger setup/menu tap
 areas, technique descriptions and practice tips. It fixes entry so **Home → ⋮ →
 Endgame drills** always opens setup; only an unfinished attempt offers **Resume
 drill**. A finished attempt has **New position**, **Return to menu**, Retry,
-Analysis and Save game. Saving to Recent games remains explicit.
+Analysis and Save game. Returning to setup leaves finished history behind
+without a confirmation; Save game remains available before leaving.
 
 The table below describes that follow-up, not the published beta.2 defaults.
 The [reviewed follow-up specification](DRILL_MENU_REFINEMENTS_27.md) records the
@@ -59,9 +60,9 @@ are certified; a draw or win succeeds in the defensive collection. A loss on tim
 Both kings are included. **No pawns** defaults off for the seven mating drills;
 checking it removes the optional pawns. The seven pawn/technique drills always keep their
 required pawn structures. The two **with pieces** drills add the player's own
-bishop and knight alongside the mating material. Their **Your pawns** option
-starts checked and adds two own pawns, never opposing pawns. This is independent
-of the older **No pawns** preference. Park the spare material clear of the mating
+bishop, knight and two pawns alongside the mating material. They have no pawn
+option and always include those own pawns; the older **No pawns** preference does
+not affect them. Park the spare material clear of the mating
 area with premoves; it does not need to be captured. Lucena practices converting
 the win; Philidor practices holding the draw. A win also succeeds in Philidor. Promotion alone does not end
 an exercise: play continues until the game ends.
@@ -158,7 +159,7 @@ Opening or importing a drill PGN elsewhere does not automatically start a timed 
 
 Bare mating drills generate fresh legal positions within a restricted winning
 family, using bounded retries and certified fallbacks. The two with-pieces drills
-extend that generator with protected own minor pieces and optional own pawns.
+extend that generator with protected own minor pieces and required own pawns.
 They generate random starts rather than using a 512-position bank. Generation
 is bounded; failure leaves the previous attempt available. Neither king starts
 in check, there is no mate in one, and Maia cannot immediately capture a queen.

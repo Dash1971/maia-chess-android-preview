@@ -3250,151 +3250,145 @@ abstract class AppLocalizations {
   /// **'The latest moves couldn\'t be saved. Leave anyway?'**
   String get drillLeaveUnsaved;
 
-  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
+  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
   ///
   /// In en, this message translates to:
   /// **'Queen + king with pieces'**
   String get drillQueenPieces;
 
-  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
+  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
   ///
   /// In en, this message translates to:
   /// **'Two queens with pieces'**
   String get drillTwoQueensPieces;
 
-  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
-  ///
-  /// In en, this message translates to:
-  /// **'Your pawns'**
-  String get drillYourPawns;
-
-  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
+  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
   ///
   /// In en, this message translates to:
   /// **'Return to menu'**
   String get drillReturnToMenu;
 
-  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
+  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
   ///
   /// In en, this message translates to:
   /// **'Goal & technique'**
   String get drillTechnique;
 
-  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
+  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
   ///
   /// In en, this message translates to:
   /// **'Practice tips'**
   String get drillPracticeTips;
 
-  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
+  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
   ///
   /// In en, this message translates to:
   /// **'Become a time-scramble endgame master!'**
   String get drillPracticeMaster;
 
-  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
+  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
   ///
   /// In en, this message translates to:
   /// **'Practice until you can do the patterns blindfolded, in your sleep.'**
   String get drillPracticeRepetition;
 
-  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
+  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
   ///
   /// In en, this message translates to:
   /// **'We recommend enabling Multiple premoves in Settings, premoving as much as possible in the drills, and gradually reducing your time to a few seconds.'**
   String get drillPracticePremoves;
 
-  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
+  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
   ///
   /// In en, this message translates to:
   /// **'Use your king and opposition to create or escort a passed pawn. Promote, then finish the mate.'**
   String get drillTechniquePawnWin;
 
-  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
+  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
   ///
   /// In en, this message translates to:
   /// **'Use opposition, key squares and an active king to stop promotion and hold the draw.'**
   String get drillTechniquePawnDraw;
 
-  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
+  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
   ///
   /// In en, this message translates to:
   /// **'Keep king and queen together, stepping into the square the queen leaves. Drive the king toward a corner, then finish without stalemate.'**
   String get drillTechniqueQueen;
 
-  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
+  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
   ///
   /// In en, this message translates to:
   /// **'Fence off a safe area with the queen. Premove your spare pieces and pawns behind it, block spare bishops’ diagonals, then mate with king and queen.'**
   String get drillTechniqueQueenPieces;
 
-  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
+  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
   ///
   /// In en, this message translates to:
   /// **'Alternate protected queens in a ladder. Connect them before the final checks when needed to avoid stalemate.'**
   String get drillTechniqueTwoQueens;
 
-  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
+  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
   ///
   /// In en, this message translates to:
   /// **'Premove your king, spare pieces and pawns out of the queens’ way. Use a protected queen ladder and connect the queens before the final checks to avoid stalemate.'**
   String get drillTechniqueTwoQueensPieces;
 
-  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
+  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
   ///
   /// In en, this message translates to:
   /// **'Keep the pawns connected and advance them with king support. Force promotion, then finish the mate.'**
   String get drillTechniqueTwoPawns;
 
-  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
+  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
   ///
   /// In en, this message translates to:
   /// **'Keep the rook closer to the opposing king, with the queen behind it. Alternate the two pieces in a protected ladder.'**
   String get drillTechniqueQueenRook;
 
-  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
+  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
   ///
   /// In en, this message translates to:
   /// **'Use a rook ladder and move an attacked rook to safety. With your king involved, practice the rook–king–rook pattern.'**
   String get drillTechniqueTwoRooks;
 
-  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
+  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
   ///
   /// In en, this message translates to:
   /// **'Shrink the king’s box and bring your king closer. Use opposition and waiting moves rather than chasing with checks.'**
   String get drillTechniqueRook;
 
-  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
+  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
   ///
   /// In en, this message translates to:
   /// **'Advance a protected king–rook–pawn formation with premoves. After promotion, use the queen-and-rook ladder.'**
   String get drillTechniqueRookPawn;
 
-  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
+  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
   ///
   /// In en, this message translates to:
   /// **'Advance connected pawns with king and rook support. Push the pawn opposite the enemy rook and simplify into promotion.'**
   String get drillTechniqueRookThreePawns;
 
-  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
+  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
   ///
   /// In en, this message translates to:
   /// **'Use king and bishops together to force the king to an edge, then a corner. Keep an escape move until the final checking sequence.'**
   String get drillTechniqueBishops;
 
-  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
+  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
   ///
   /// In en, this message translates to:
   /// **'Use the knight’s W pattern and coordinate all three pieces to drive the king toward a corner matching your bishop.'**
   String get drillTechniqueBishopKnight;
 
-  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
+  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
   ///
   /// In en, this message translates to:
   /// **'Build a rook bridge to shelter your king from checks. Bring the king clear of the pawn and use the rook as cover to promote.'**
   String get drillTechniqueLucena;
 
-  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
+  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
   ///
   /// In en, this message translates to:
   /// **'Keep your defending rook on your third rank while the pawn stays back. When it advances, switch to checks from behind.'**

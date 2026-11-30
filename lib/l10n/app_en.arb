@@ -2405,102 +2405,98 @@
   },
   "drillQueenPieces": "Queen + king with pieces",
   "@drillQueenPieces": {
-    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
+    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
   },
   "drillTwoQueensPieces": "Two queens with pieces",
   "@drillTwoQueensPieces": {
-    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
-  },
-  "drillYourPawns": "Your pawns",
-  "@drillYourPawns": {
-    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
+    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
   },
   "drillReturnToMenu": "Return to menu",
   "@drillReturnToMenu": {
-    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
+    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
   },
   "drillTechnique": "Goal & technique",
   "@drillTechnique": {
-    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
+    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
   },
   "drillPracticeTips": "Practice tips",
   "@drillPracticeTips": {
-    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
+    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
   },
   "drillPracticeMaster": "Become a time-scramble endgame master!",
   "@drillPracticeMaster": {
-    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
+    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
   },
   "drillPracticeRepetition": "Practice until you can do the patterns blindfolded, in your sleep.",
   "@drillPracticeRepetition": {
-    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
+    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
   },
   "drillPracticePremoves": "We recommend enabling Multiple premoves in Settings, premoving as much as possible in the drills, and gradually reducing your time to a few seconds.",
   "@drillPracticePremoves": {
-    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
+    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
   },
   "drillTechniquePawnWin": "Use your king and opposition to create or escort a passed pawn. Promote, then finish the mate.",
   "@drillTechniquePawnWin": {
-    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
+    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
   },
   "drillTechniquePawnDraw": "Use opposition, key squares and an active king to stop promotion and hold the draw.",
   "@drillTechniquePawnDraw": {
-    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
+    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
   },
   "drillTechniqueQueen": "Keep king and queen together, stepping into the square the queen leaves. Drive the king toward a corner, then finish without stalemate.",
   "@drillTechniqueQueen": {
-    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
+    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
   },
   "drillTechniqueQueenPieces": "Fence off a safe area with the queen. Premove your spare pieces and pawns behind it, block spare bishops’ diagonals, then mate with king and queen.",
   "@drillTechniqueQueenPieces": {
-    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
+    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
   },
   "drillTechniqueTwoQueens": "Alternate protected queens in a ladder. Connect them before the final checks when needed to avoid stalemate.",
   "@drillTechniqueTwoQueens": {
-    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
+    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
   },
   "drillTechniqueTwoQueensPieces": "Premove your king, spare pieces and pawns out of the queens’ way. Use a protected queen ladder and connect the queens before the final checks to avoid stalemate.",
   "@drillTechniqueTwoQueensPieces": {
-    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
+    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
   },
   "drillTechniqueTwoPawns": "Keep the pawns connected and advance them with king support. Force promotion, then finish the mate.",
   "@drillTechniqueTwoPawns": {
-    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
+    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
   },
   "drillTechniqueQueenRook": "Keep the rook closer to the opposing king, with the queen behind it. Alternate the two pieces in a protected ladder.",
   "@drillTechniqueQueenRook": {
-    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
+    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
   },
   "drillTechniqueTwoRooks": "Use a rook ladder and move an attacked rook to safety. With your king involved, practice the rook–king–rook pattern.",
   "@drillTechniqueTwoRooks": {
-    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
+    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
   },
   "drillTechniqueRook": "Shrink the king’s box and bring your king closer. Use opposition and waiting moves rather than chasing with checks.",
   "@drillTechniqueRook": {
-    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
+    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
   },
   "drillTechniqueRookPawn": "Advance a protected king–rook–pawn formation with premoves. After promotion, use the queen-and-rook ladder.",
   "@drillTechniqueRookPawn": {
-    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
+    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
   },
   "drillTechniqueRookThreePawns": "Advance connected pawns with king and rook support. Push the pawn opposite the enemy rook and simplify into promotion.",
   "@drillTechniqueRookThreePawns": {
-    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
+    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
   },
   "drillTechniqueBishops": "Use king and bishops together to force the king to an edge, then a corner. Keep an escape move until the final checking sequence.",
   "@drillTechniqueBishops": {
-    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
+    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
   },
   "drillTechniqueBishopKnight": "Use the knight’s W pattern and coordinate all three pieces to drive the king toward a corner matching your bishop.",
   "@drillTechniqueBishopKnight": {
-    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
+    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
   },
   "drillTechniqueLucena": "Build a rook bridge to shelter your king from checks. Bring the king clear of the pawn and use the rook as cover to promote.",
   "@drillTechniqueLucena": {
-    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
+    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
   },
   "drillTechniquePhilidor": "Keep your defending rook on your third rank while the pawn stays back. When it advances, switch to checks from behind.",
   "@drillTechniquePhilidor": {
-    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All pieces and optional pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
+    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
   }
 }

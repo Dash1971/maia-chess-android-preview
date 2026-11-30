@@ -21,7 +21,7 @@ extension EndgameLabels on EndgameKind {
   };
   String goal(AppLocalizations s) => defending
       ? s.drillDrawGoal
-      : hasPawnOption
+      : optionalPawns || withPieces
       ? s.drillCheckmateGoal
       : s.drillWinGoal;
   String technique(AppLocalizations s) => switch (this) {
@@ -86,7 +86,6 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
       _increment = TextEditingController(text: '0');
   EndgameKind _kind = EndgameKind.pawnWin;
   bool _noPawns = false,
-      _withPiecesPawns = true,
       _setup = true,
       _loading = true,
       _spinner = false,
@@ -138,7 +137,6 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
           final data = jsonDecode(raw) as Map;
           _kind = EndgameKind.values.byName(data['kind'] as String);
           _noPawns = data['noPawns'] == true;
-          _withPiecesPawns = data['withPiecesPawns'] != false;
           _elo = _decodeMaiaRating(data['elo']) ?? _elo;
           final times = data['times'];
           if (times is Map) {
@@ -180,7 +178,7 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
           (int.tryParse(_increment.text) ?? 31) <= 30);
   DrillConfig get _selection => DrillConfig(
     kind: _kind,
-    noPawns: _kind.withPieces ? !_withPiecesPawns : _noPawns,
+    noPawns: _kind.optionalPawns && _noPawns,
     elo: _elo,
     seconds: _time == 'custom' ? int.parse(_seconds.text) : int.parse(_time),
     increment: _time == 'custom' ? int.parse(_increment.text) : 0,
@@ -197,7 +195,6 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
         'kind': _kind.name,
         'elo': _elo,
         'noPawns': _noPawns,
-        'withPiecesPawns': _withPiecesPawns,
         'times': _times,
       }),
     )) {
@@ -365,24 +362,16 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
                     ? null
                     : (v) => setState(() => _elo = v.round()),
               ),
-              if (_kind.hasPawnOption)
+              if (_kind.optionalPawns)
                 CheckboxListTile(
                   key: const ValueKey('drill-no-pawns'),
                   contentPadding: EdgeInsets.zero,
                   controlAffinity: ListTileControlAffinity.leading,
-                  value: _kind.withPieces ? _withPiecesPawns : _noPawns,
-                  title: Text(
-                    _kind.withPieces ? s.drillYourPawns : s.drillNoPawns,
-                  ),
+                  value: _noPawns,
+                  title: Text(s.drillNoPawns),
                   onChanged: c.busy
                       ? null
-                      : (value) => setState(() {
-                          if (_kind.withPieces) {
-                            _withPiecesPawns = value!;
-                          } else {
-                            _noPawns = value!;
-                          }
-                        }),
+                      : (value) => setState(() => _noPawns = value!),
                 ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(

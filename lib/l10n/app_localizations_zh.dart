@@ -1724,9 +1724,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get drillTwoQueensPieces => '双后＋其他棋子';
 
   @override
-  String get drillYourPawns => '己方兵';
-
-  @override
   String get drillReturnToMenu => '返回菜单';
 
   @override

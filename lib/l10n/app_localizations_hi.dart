@@ -1877,9 +1877,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get drillTwoQueensPieces => 'दो वज़ीरों के साथ अतिरिक्त मोहरे';
 
   @override
-  String get drillYourPawns => 'आपके प्यादे';
-
-  @override
   String get drillReturnToMenu => 'मेन्यू पर लौटें';
 
   @override

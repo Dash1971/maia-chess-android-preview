@@ -1893,9 +1893,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get drillTwoQueensPieces => 'Duas damas com peças';
 
   @override
-  String get drillYourPawns => 'Seus peões';
-
-  @override
   String get drillReturnToMenu => 'Voltar ao menu';
 
   @override

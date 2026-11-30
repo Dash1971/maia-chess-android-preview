@@ -16,6 +16,8 @@ publication is part of this change. Related: [#285](https://github.com/Dash1971/
 - After finishing: full-width **New position**, then **Return to menu**;
   Retry, Analysis and Save game remain available.
 - Return to menu opens setup without a new attempt or automatic archive save.
+  Finished history is no longer accessible there; save it before leaving if
+  wanted. No confirmation or history-loss warning is added.
 - Back from play also returns to setup. Back from setup returns Home, retaining
   the existing protection after an actual checkpoint failure.
 - Every new entry from Home opens setup, including after completing a drill or
@@ -54,9 +56,9 @@ with their existing fixed structures.
 ## New position families
 
 **Queen + king with pieces** and **Two queens with pieces** use the existing
-mating-position generator. Each adds one own bishop and knight. **Your pawns**
-starts on and adds two own pawns; off removes only those pawns. Maia has a lone
-king. The option is independent of the older No pawns preference.
+mating-position generator. Each always includes one own bishop, one own knight
+and two own pawns. Maia has a lone king. These two drills have no pawn option;
+the older No pawns preference does not affect them.
 
 Starts are generated at random, not drawn from a 512-layout bank. The existing
 last-16 exclusion, automatic color assignment and chess-preserving transforms
@@ -88,7 +90,7 @@ and position families are authored for this app; no course content is included.
 
 Regression coverage includes completed and unfinished reentry, explicit Return
 to menu, Resume, storage retry, exact new-mode recovery, saved time preservation,
-original generation certificates, both colors and optional own pawns, material
+original generation certificates, both colors and required own pawns, material
 safety, last-16 exclusion, shared board/premoves, enlarged Home menu, and all ten
 locales at 200% text on compact layouts.
 
