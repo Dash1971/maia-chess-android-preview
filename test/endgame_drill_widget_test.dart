@@ -108,7 +108,7 @@ void main() {
       .onChanged!(kind);
 
   testWidgets(
-    'setup puts both pawn collections before the twelve existing drills',
+    'setup puts both pawn collections before the checkmate and technique drills',
     (tester) async {
       await mount(tester);
       final field = tester.widget<DropdownButtonFormField<EndgameKind>>(
@@ -125,7 +125,7 @@ void main() {
         EndgameKind.pawnDraw,
         EndgameKind.queen,
       ]);
-      expect(items.length, 14);
+      expect(items.length, 16);
       expect(find.byKey(const ValueKey('drill-no-pawns')), findsNothing);
       selectKind(tester, EndgameKind.queen);
       await tester.pump();
@@ -211,8 +211,8 @@ void main() {
       expect(find.byKey(const ValueKey('white-clock')), findsOneWidget);
       expect(find.byKey(const ValueKey('black-clock')), findsOneWidget);
       expect(find.text('No clock'), findsNothing);
-      expect(find.text('2:00'), findsOneWidget);
-      expect(find.text('2:30'), findsOneWidget);
+      expect(find.text('0:30'), findsOneWidget);
+      expect(find.text('1:00'), findsOneWidget);
       await unmount(tester);
     });
   }
@@ -390,7 +390,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(controller.finished, true);
       expect(controller.result, '1-0');
-      expect(find.byType(cg.Chessboard), findsOneWidget);
+      expect(find.byType(cg.Chessboard), findsNothing);
+      expect(find.byKey(const ValueKey('start-drill')), findsOneWidget);
+      expect(find.text('Resume drill'), findsNothing);
       expect(store.writes, 0);
       await unmount(tester);
 

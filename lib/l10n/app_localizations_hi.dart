@@ -1869,4 +1869,94 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get drillLeaveUnsaved =>
       'हाल की चालें सहेजी नहीं जा सकीं। फिर भी बाहर निकलें?';
+
+  @override
+  String get drillQueenPieces => 'राजा और वज़ीर के साथ अतिरिक्त मोहरे';
+
+  @override
+  String get drillTwoQueensPieces => 'दो वज़ीरों के साथ अतिरिक्त मोहरे';
+
+  @override
+  String get drillReturnToMenu => 'मेन्यू पर लौटें';
+
+  @override
+  String get drillTechnique => 'लक्ष्य और तकनीक';
+
+  @override
+  String get drillPracticeTips => 'अभ्यास के सुझाव';
+
+  @override
+  String get drillPracticeMaster => 'समय की कमी में एंडगेम के उस्ताद बनें!';
+
+  @override
+  String get drillPracticeRepetition =>
+      'इन पैटर्न का इतना अभ्यास करें कि इन्हें आँखें बंद करके, नींद में भी कर सकें।';
+
+  @override
+  String get drillPracticePremoves =>
+      'हम सेटिंग्स में कई चालें पहले से चुनने का विकल्प चालू करने, अभ्यास में अधिक से अधिक चालें पहले से चुनने और धीरे-धीरे अपना समय कुछ सेकंड तक घटाने की सलाह देते हैं।';
+
+  @override
+  String get drillTechniquePawnWin =>
+      'राजा और ऑपोज़िशन का उपयोग करके पास्ड प्यादा बनाएँ या उसे आगे बढ़ाएँ। पदोन्नति के बाद मात दें।';
+
+  @override
+  String get drillTechniquePawnDraw =>
+      'ऑपोज़िशन, मुख्य घरों और सक्रिय राजा से पदोन्नति रोकें और ड्रॉ बचाएँ।';
+
+  @override
+  String get drillTechniqueQueen =>
+      'राजा और वज़ीर को साथ रखें; वज़ीर के छोड़े घर पर राजा लाएँ। विरोधी राजा को कोने में धकेलें और स्टेलमेट से बचकर मात दें।';
+
+  @override
+  String get drillTechniqueQueenPieces =>
+      'वज़ीर से सुरक्षित क्षेत्र बनाएँ। पहले से चुनी गई चालों से अतिरिक्त मोहरे और प्यादे उसके पीछे हटाएँ, अतिरिक्त ऊँटों के विकर्ण रोकें, फिर राजा और वज़ीर से मात दें।';
+
+  @override
+  String get drillTechniqueTwoQueens =>
+      'सुरक्षित वज़ीरों को बारी-बारी सीढ़ी के ढंग से चलाएँ। स्टेलमेट रोकने के लिए ज़रूरत पड़ने पर अंतिम शह से पहले उन्हें जोड़ें।';
+
+  @override
+  String get drillTechniqueTwoQueensPieces =>
+      'पहले से चुनी गई चालों से राजा, अतिरिक्त मोहरे और प्यादे वज़ीरों के रास्ते से हटाएँ। सुरक्षित वज़ीरों की सीढ़ी बनाएँ और अंतिम शह से पहले उन्हें जोड़कर स्टेलमेट से बचें।';
+
+  @override
+  String get drillTechniqueTwoPawns =>
+      'प्यादों को जुड़ा रखें और राजा की सहायता से बढ़ाएँ। पदोन्नति सुनिश्चित करके मात दें।';
+
+  @override
+  String get drillTechniqueQueenRook =>
+      'हाथी को विरोधी राजा के पास और वज़ीर को उसके पीछे रखें। दोनों को बारी-बारी सुरक्षित सीढ़ी में आगे बढ़ाएँ।';
+
+  @override
+  String get drillTechniqueTwoRooks =>
+      'हाथियों की सीढ़ी बनाएँ और हमले वाले हाथी को सुरक्षित हटाएँ। राजा की सहायता से हाथी–राजा–हाथी पैटर्न का अभ्यास करें।';
+
+  @override
+  String get drillTechniqueRook =>
+      'विरोधी राजा का क्षेत्र छोटा करें और अपना राजा पास लाएँ। केवल शह देकर पीछा करने के बजाय ऑपोज़िशन और प्रतीक्षा चालें चलें।';
+
+  @override
+  String get drillTechniqueRookPawn =>
+      'पहले से चुनी गई चालों से सुरक्षित राजा–हाथी–प्यादा संरचना आगे बढ़ाएँ। पदोन्नति के बाद वज़ीर और हाथी की सीढ़ी बनाएँ।';
+
+  @override
+  String get drillTechniqueRookThreePawns =>
+      'जुड़े प्यादों को राजा और हाथी की सहायता से बढ़ाएँ। विरोधी हाथी के सामने वाला प्यादा बढ़ाकर पदोन्नति के लिए स्थिति सरल करें।';
+
+  @override
+  String get drillTechniqueBishops =>
+      'राजा और ऊँटों से विरोधी राजा को किनारे, फिर कोने में धकेलें। अंतिम शह के क्रम तक बचने की एक चाल छोड़ें।';
+
+  @override
+  String get drillTechniqueBishopKnight =>
+      'घोड़े के W आकार के रास्ते और तीनों मोहरों के तालमेल से राजा को अपने ऊँट के रंग वाले कोने में धकेलें।';
+
+  @override
+  String get drillTechniqueLucena =>
+      'शह से राजा को बचाने के लिए हाथी का पुल बनाएँ। प्यादे के सामने से राजा हटाएँ और हाथी की आड़ में पदोन्नति करें।';
+
+  @override
+  String get drillTechniquePhilidor =>
+      'प्यादा पीछे रहने तक बचाव वाला हाथी अपनी तीसरी पंक्ति पर रखें। प्यादा बढ़े तो पीछे से शह देना शुरू करें।';
 }

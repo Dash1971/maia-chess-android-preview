@@ -1885,4 +1885,94 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get drillLeaveUnsaved =>
       'Não foi possível salvar os últimos lances. Sair mesmo assim?';
+
+  @override
+  String get drillQueenPieces => 'Rei e dama com peças';
+
+  @override
+  String get drillTwoQueensPieces => 'Duas damas com peças';
+
+  @override
+  String get drillReturnToMenu => 'Voltar ao menu';
+
+  @override
+  String get drillTechnique => 'Objetivo e técnica';
+
+  @override
+  String get drillPracticeTips => 'Dicas de treino';
+
+  @override
+  String get drillPracticeMaster => 'Domine os finais nos apuros de tempo!';
+
+  @override
+  String get drillPracticeRepetition =>
+      'Pratique os padrões até conseguir fazê-los às cegas, até dormindo.';
+
+  @override
+  String get drillPracticePremoves =>
+      'Recomendamos ativar os vários pré-movimentos nas Configurações, usá-los o máximo possível nos exercícios e reduzir gradualmente seu tempo para poucos segundos.';
+
+  @override
+  String get drillTechniquePawnWin =>
+      'Use o rei e a oposição para criar ou escoltar um peão passado. Promova e depois dê mate.';
+
+  @override
+  String get drillTechniquePawnDraw =>
+      'Use a oposição, casas-chave e um rei ativo para impedir a promoção e segurar o empate.';
+
+  @override
+  String get drillTechniqueQueen =>
+      'Coordene rei e dama, levando o rei à casa que a dama deixa. Encurrale o rei adversário e dê mate sem afogá-lo.';
+
+  @override
+  String get drillTechniqueQueenPieces =>
+      'Delimite uma área segura com a dama. Use pré-movimentos para retirar as peças e peões extras, bloqueie as diagonais dos bispos extras e dê mate com rei e dama.';
+
+  @override
+  String get drillTechniqueTwoQueens =>
+      'Alterne as damas protegidas em uma escada. Conecte-as antes dos xeques finais quando necessário para evitar o afogamento.';
+
+  @override
+  String get drillTechniqueTwoQueensPieces =>
+      'Use pré-movimentos para tirar seu rei, peças e peões extras do caminho das damas. Faça a escada protegida e conecte as damas antes dos xeques finais para evitar o afogamento.';
+
+  @override
+  String get drillTechniqueTwoPawns =>
+      'Mantenha os peões unidos e avance com apoio do rei. Force a promoção e depois dê mate.';
+
+  @override
+  String get drillTechniqueQueenRook =>
+      'Mantenha a torre mais perto do rei adversário, com a dama atrás. Alterne as peças em uma escada protegida.';
+
+  @override
+  String get drillTechniqueTwoRooks =>
+      'Use a escada de torres e leve a torre atacada para um lado seguro. Com apoio do rei, pratique o padrão torre–rei–torre.';
+
+  @override
+  String get drillTechniqueRook =>
+      'Reduza o espaço do rei adversário e aproxime o seu. Use oposição e lances de espera em vez de persegui-lo com xeques.';
+
+  @override
+  String get drillTechniqueRookPawn =>
+      'Avance uma formação protegida de rei, torre e peão com pré-movimentos. Após promover, use a escada de dama e torre.';
+
+  @override
+  String get drillTechniqueRookThreePawns =>
+      'Avance os peões unidos com apoio do rei e da torre. Empurre o peão em frente à torre adversária e simplifique para promover.';
+
+  @override
+  String get drillTechniqueBishops =>
+      'Coordene rei e bispos para levar o rei adversário à borda e depois ao canto. Deixe uma fuga até a sequência final de xeques.';
+
+  @override
+  String get drillTechniqueBishopKnight =>
+      'Use o trajeto em W do cavalo e coordene as três peças para levar o rei a um canto da cor do seu bispo.';
+
+  @override
+  String get drillTechniqueLucena =>
+      'Construa uma ponte com a torre para proteger o rei dos xeques. Tire o rei da frente do peão e use a torre como abrigo para promover.';
+
+  @override
+  String get drillTechniquePhilidor =>
+      'Mantenha a torre defensora na sua terceira fileira enquanto o peão não avança. Quando avançar, passe a dar xeques por trás.';
 }

@@ -1742,4 +1742,93 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get drillLeaveUnsaved => '최근 수를 저장하지 못했습니다. 그래도 나가시겠습니까?';
+
+  @override
+  String get drillQueenPieces => '퀸과 킹 + 추가 기물';
+
+  @override
+  String get drillTwoQueensPieces => '퀸 두 개 + 추가 기물';
+
+  @override
+  String get drillReturnToMenu => '메뉴로 돌아가기';
+
+  @override
+  String get drillTechnique => '목표와 기법';
+
+  @override
+  String get drillPracticeTips => '연습 도움말';
+
+  @override
+  String get drillPracticeMaster => '시간 압박 속 엔드게임의 달인이 되세요!';
+
+  @override
+  String get drillPracticeRepetition =>
+      '눈을 감고도, 잠결에도 할 수 있을 만큼 패턴을 반복해서 연습하세요.';
+
+  @override
+  String get drillPracticePremoves =>
+      '설정에서 여러 수 미리두기를 켜고, 연습에서 최대한 미리두기를 사용하며, 제한 시간을 서서히 몇 초까지 줄이는 것을 권장합니다.';
+
+  @override
+  String get drillTechniquePawnWin =>
+      '킹과 오포지션으로 패스드 폰을 만들거나 호위하세요. 승격한 뒤 체크메이트하세요.';
+
+  @override
+  String get drillTechniquePawnDraw => '오포지션, 핵심 칸과 적극적인 킹으로 승격을 막고 무승부를 지키세요.';
+
+  @override
+  String get drillTechniqueQueen =>
+      '퀸이 떠난 칸으로 킹을 옮기며 함께 전진하세요. 상대 킹을 구석으로 몰고 스테일메이트를 피하며 메이트하세요.';
+
+  @override
+  String get drillTechniqueQueenPieces =>
+      '퀸으로 안전한 구역을 만드세요. 미리두기로 여분의 기물과 폰을 그 뒤로 옮기고, 여분의 비숍 대각선을 막은 뒤 킹과 퀸으로 메이트하세요.';
+
+  @override
+  String get drillTechniqueTwoQueens =>
+      '서로 보호하는 두 퀸으로 번갈아 사다리를 만드세요. 필요하면 마지막 체크 전에 퀸을 연결해 스테일메이트를 피하세요.';
+
+  @override
+  String get drillTechniqueTwoQueensPieces =>
+      '미리두기로 킹, 여분의 기물과 폰을 퀸의 길에서 치우세요. 보호되는 퀸 사다리를 만들고 마지막 체크 전에 퀸을 연결해 스테일메이트를 피하세요.';
+
+  @override
+  String get drillTechniqueTwoPawns =>
+      '폰을 연결한 채 킹의 지원으로 전진하세요. 승격을 이룬 뒤 메이트하세요.';
+
+  @override
+  String get drillTechniqueQueenRook =>
+      '룩을 상대 킹 가까이에 두고 퀸이 뒤에서 지원하게 하세요. 두 기물을 번갈아 전진시켜 사다리를 만드세요.';
+
+  @override
+  String get drillTechniqueTwoRooks =>
+      '룩 사다리를 사용하고 공격받는 룩은 안전한 쪽으로 옮기세요. 킹이 참여하면 룩–킹–룩 패턴을 연습하세요.';
+
+  @override
+  String get drillTechniqueRook =>
+      '상대 킹의 공간을 줄이고 내 킹을 가까이 보내세요. 체크로 쫓기보다 오포지션과 대기 수를 사용하세요.';
+
+  @override
+  String get drillTechniqueRookPawn =>
+      '서로 보호하는 킹–룩–폰 대형을 미리두기로 전진시키세요. 승격 후에는 퀸과 룩의 사다리를 사용하세요.';
+
+  @override
+  String get drillTechniqueRookThreePawns =>
+      '킹과 룩으로 연결된 폰을 지원하며 전진하세요. 상대 룩 맞은편의 폰을 밀고 승격할 수 있도록 단순화하세요.';
+
+  @override
+  String get drillTechniqueBishops =>
+      '킹과 비숍이 협력해 상대 킹을 가장자리에서 구석으로 모세요. 마지막 연속 체크 전까지 탈출 수를 남기세요.';
+
+  @override
+  String get drillTechniqueBishopKnight =>
+      '나이트의 W자 경로와 세 기물의 협력으로 상대 킹을 비숍과 같은 색 구석으로 모세요.';
+
+  @override
+  String get drillTechniqueLucena =>
+      '룩으로 다리를 만들어 킹을 체크에서 보호하세요. 킹을 폰 앞에서 빼고 룩을 방패로 승격하세요.';
+
+  @override
+  String get drillTechniquePhilidor =>
+      '폰이 전진하기 전에는 수비 룩을 내 쪽 세 번째 랭크에 두세요. 폰이 전진하면 뒤에서 체크하세요.';
 }

@@ -5,7 +5,9 @@ extension EndgameLabels on EndgameKind {
     EndgameKind.pawnWin => s.drillPawnWin,
     EndgameKind.pawnDraw => s.drillPawnDraw,
     EndgameKind.queen => s.drillQueen,
+    EndgameKind.queenPieces => s.drillQueenPieces,
     EndgameKind.twoQueens => s.drillTwoQueens,
+    EndgameKind.twoQueensPieces => s.drillTwoQueensPieces,
     EndgameKind.queenRook => s.drillQueenRook,
     EndgameKind.twoRooks => s.drillTwoRooks,
     EndgameKind.rook => s.drillRook,
@@ -19,9 +21,27 @@ extension EndgameLabels on EndgameKind {
   };
   String goal(AppLocalizations s) => defending
       ? s.drillDrawGoal
-      : optionalPawns
+      : optionalPawns || withPieces
       ? s.drillCheckmateGoal
       : s.drillWinGoal;
+  String technique(AppLocalizations s) => switch (this) {
+    EndgameKind.pawnWin => s.drillTechniquePawnWin,
+    EndgameKind.pawnDraw => s.drillTechniquePawnDraw,
+    EndgameKind.queen => s.drillTechniqueQueen,
+    EndgameKind.queenPieces => s.drillTechniqueQueenPieces,
+    EndgameKind.twoQueens => s.drillTechniqueTwoQueens,
+    EndgameKind.twoQueensPieces => s.drillTechniqueTwoQueensPieces,
+    EndgameKind.twoPawns => s.drillTechniqueTwoPawns,
+    EndgameKind.queenRook => s.drillTechniqueQueenRook,
+    EndgameKind.twoRooks => s.drillTechniqueTwoRooks,
+    EndgameKind.rook => s.drillTechniqueRook,
+    EndgameKind.rookPawn => s.drillTechniqueRookPawn,
+    EndgameKind.rookThreePawns => s.drillTechniqueRookThreePawns,
+    EndgameKind.bishops => s.drillTechniqueBishops,
+    EndgameKind.bishopKnight => s.drillTechniqueBishopKnight,
+    EndgameKind.lucena => s.drillTechniqueLucena,
+    EndgameKind.philidor => s.drillTechniquePhilidor,
+  };
 }
 
 // Used only when leaving the drill route, not when returning to its setup.
@@ -73,6 +93,17 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
       _leaving = false;
   int _elo = 1600;
   String _time = '30';
+  static const _timePresets = [
+    '5',
+    '10',
+    '15',
+    '30',
+    '60',
+    '120',
+    '300',
+    '0',
+    'custom',
+  ];
   final Map<String, Map<String, dynamic>> _times = {};
   Timer? _preparing;
   @override
@@ -122,9 +153,6 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
       }
       _chooseTime();
       await c.restore();
-      if (c.hasAttempt && c.finished) {
-        _setup = false;
-      }
     } catch (error, stack) {
       await AppDiagnostics.record('endgame-load', error, stack);
     }
@@ -134,7 +162,7 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
   void _chooseTime() {
     final value = _times[_kind.name];
     final preset = value?['preset'];
-    _time = ['15', '30', '60', '120', '300', '0', 'custom'].contains(preset)
+    _time = _timePresets.contains(preset)
         ? preset as String
         : '${_kind.defaultSeconds}';
     final sec = value?['seconds'], inc = value?['increment'];
@@ -150,7 +178,7 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
           (int.tryParse(_increment.text) ?? 31) <= 30);
   DrillConfig get _selection => DrillConfig(
     kind: _kind,
-    noPawns: _noPawns,
+    noPawns: _kind.optionalPawns && _noPawns,
     elo: _elo,
     seconds: _time == 'custom' ? int.parse(_seconds.text) : int.parse(_time),
     increment: _time == 'custom' ? int.parse(_increment.text) : 0,
@@ -216,7 +244,6 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(l10n(context).drillSaved)));
       }
-      if (c.hasAttempt && c.finished) setState(() => _setup = false);
     }
   }
 
@@ -281,12 +308,33 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
                 key: ValueKey(_kind),
                 initialValue: _kind,
                 isExpanded: true,
-                decoration: InputDecoration(labelText: s.drill),
+                itemHeight: null,
+                selectedItemBuilder: (context) => [
+                  for (final kind in EndgameKind.values)
+                    Text(kind.label(s), softWrap: true),
+                ],
+                decoration: InputDecoration(
+                  labelText: s.drill,
+                  constraints: const BoxConstraints(minHeight: 64),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 18,
+                  ),
+                ),
                 items: [
                   for (final kind in EndgameKind.values)
                     DropdownMenuItem(
                       value: kind,
-                      child: Text(kind.label(s), softWrap: true),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 56),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Text(kind.label(s), softWrap: true),
+                          ),
+                        ),
+                      ),
                     ),
                 ],
                 onChanged: c.busy
@@ -301,26 +349,6 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
                         }
                       },
               ),
-              if (_kind.optionalPawns)
-                CheckboxListTile(
-                  key: const ValueKey('drill-no-pawns'),
-                  contentPadding: EdgeInsets.zero,
-                  controlAffinity: ListTileControlAffinity.leading,
-                  value: _noPawns,
-                  title: Text(s.drillNoPawns),
-                  onChanged: c.busy
-                      ? null
-                      : (value) => setState(() => _noPawns = value!),
-                ),
-              const SizedBox(height: 12),
-              Text(_kind.goal(s)),
-              if (_kind.optionalPawns && !_noPawns)
-                Text(
-                  s.drillWithPawns,
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
               const SizedBox(height: 20),
               Text(s.playMaiaRating),
               Text('Maia $_elo'),
@@ -334,21 +362,25 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
                     ? null
                     : (v) => setState(() => _elo = v.round()),
               ),
+              if (_kind.optionalPawns)
+                CheckboxListTile(
+                  key: const ValueKey('drill-no-pawns'),
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: _noPawns,
+                  title: Text(s.drillNoPawns),
+                  onChanged: c.busy
+                      ? null
+                      : (value) => setState(() => _noPawns = value!),
+                ),
+              const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                 key: ValueKey('time-$_kind-$_time'),
                 isExpanded: true,
                 initialValue: _time,
                 decoration: InputDecoration(labelText: s.timeControl),
                 items: [
-                  for (final value in [
-                    '15',
-                    '30',
-                    '60',
-                    '120',
-                    '300',
-                    '0',
-                    'custom',
-                  ])
+                  for (final value in _timePresets)
                     DropdownMenuItem(
                       value: value,
                       child: Text(
@@ -421,9 +453,52 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
                   onPressed: c.cancelPreparation,
                   child: Text(s.cancel),
                 ),
+              const SizedBox(height: 24),
+              Text(
+                s.drillTechnique,
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              const SizedBox(height: 8),
+              Text(_kind.goal(s)),
+              const SizedBox(height: 8),
+              Text(
+                _kind.technique(s),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Future<void> _showPracticeTips() async {
+    final s = l10n(context);
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(s.drillPracticeTips),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(s.drillPracticeMaster),
+              const SizedBox(height: 16),
+              Text(s.drillPracticeRepetition),
+              const SizedBox(height: 16),
+              Text(s.drillPracticePremoves),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(s.close),
+          ),
+        ],
       ),
     );
   }
@@ -461,7 +536,17 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
         }
       },
       child: Scaffold(
-        appBar: AppBar(title: Text(l10n(context).endgameDrills)),
+        appBar: AppBar(
+          title: Text(l10n(context).endgameDrills),
+          actions: [
+            IconButton(
+              key: const ValueKey('drill-practice-tips'),
+              tooltip: l10n(context).drillPracticeTips,
+              icon: const Icon(Icons.info_outline),
+              onPressed: _showPracticeTips,
+            ),
+          ],
+        ),
         body: SafeArea(
           child: _loading
               ? const Center(child: CircularProgressIndicator())

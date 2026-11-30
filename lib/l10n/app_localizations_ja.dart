@@ -1736,4 +1736,93 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get drillLeaveUnsaved => '直近の指し手を保存できませんでした。このまま終了しますか？';
+
+  @override
+  String get drillQueenPieces => 'クイーンとキング＋追加の駒';
+
+  @override
+  String get drillTwoQueensPieces => 'クイーン2枚＋追加の駒';
+
+  @override
+  String get drillReturnToMenu => 'メニューに戻る';
+
+  @override
+  String get drillTechnique => '目標と手筋';
+
+  @override
+  String get drillPracticeTips => '練習のヒント';
+
+  @override
+  String get drillPracticeMaster => '時間切迫のエンドゲームを得意にしよう！';
+
+  @override
+  String get drillPracticeRepetition => '目隠しでも、寝ていてもできるほど、形を繰り返し練習しましょう。';
+
+  @override
+  String get drillPracticePremoves =>
+      '設定で複数のプリムーブを有効にし、練習ではできるだけプリムーブを使い、持ち時間を徐々に数秒まで短くすることをおすすめします。';
+
+  @override
+  String get drillTechniquePawnWin =>
+      'キングとオポジションを使ってパスポーンを作るか支えましょう。昇格したらメイトまで進めます。';
+
+  @override
+  String get drillTechniquePawnDraw =>
+      'オポジション、重要なマス、積極的なキングの動きで昇格を防ぎ、引き分けを守りましょう。';
+
+  @override
+  String get drillTechniqueQueen =>
+      'クイーンが離れたマスにキングを進め、2枚を協力させます。相手キングを隅へ追い込み、ステイルメイトを避けてメイトしましょう。';
+
+  @override
+  String get drillTechniqueQueenPieces =>
+      'クイーンで安全な区域を作り、余分な駒とポーンをプリムーブでその内側へ移します。余分なビショップの利きを遮ってから、キングとクイーンでメイトしましょう。';
+
+  @override
+  String get drillTechniqueTwoQueens =>
+      '互いに守り合うクイーンを交互に動かす階段メイトです。必要なら最後のチェック前に連結し、ステイルメイトを避けましょう。';
+
+  @override
+  String get drillTechniqueTwoQueensPieces =>
+      'キング、余分な駒とポーンをプリムーブでクイーンの進路からどけます。クイーン同士を守り合う階段メイトを使い、最後のチェック前に連結してステイルメイトを避けましょう。';
+
+  @override
+  String get drillTechniqueTwoPawns =>
+      'ポーンを連結させ、キングで支えながら進めます。昇格を実現してからメイトしましょう。';
+
+  @override
+  String get drillTechniqueQueenRook =>
+      'ルークを相手キングの近くに置き、その後ろからクイーンで支えます。2枚を交互に進めて階段メイトを狙いましょう。';
+
+  @override
+  String get drillTechniqueTwoRooks =>
+      'ルーク2枚で階段メイトを狙い、攻撃されたルークは安全な側へ移します。キングも参加させ、ルーク・キング・ルークの形を練習しましょう。';
+
+  @override
+  String get drillTechniqueRook =>
+      '相手キングの動ける区域を狭め、自分のキングを近づけます。チェックで追い回さず、オポジションと待ち手を使いましょう。';
+
+  @override
+  String get drillTechniqueRookPawn =>
+      'キング・ルーク・ポーンが守り合う形をプリムーブで進めます。昇格後はクイーンとルークで階段メイトを狙いましょう。';
+
+  @override
+  String get drillTechniqueRookThreePawns =>
+      '連結したポーンをキングとルークで支えて進めます。相手ルークの向かい側のポーンを押し、昇格できる形へ簡略化しましょう。';
+
+  @override
+  String get drillTechniqueBishops =>
+      'キングとビショップで協力し、相手キングを端から隅へ追い込みます。最後の連続チェックまでは逃げ道を残しましょう。';
+
+  @override
+  String get drillTechniqueBishopKnight =>
+      'ナイトのW字移動と3枚の協力で、ビショップと同じ色の隅へ相手キングを追い込みましょう。';
+
+  @override
+  String get drillTechniqueLucena =>
+      'ルークで橋を作り、キングをチェックから守ります。キングをポーンの前からどけ、ルークを盾に昇格しましょう。';
+
+  @override
+  String get drillTechniquePhilidor =>
+      '相手ポーンが進むまでは守備側のルークを自分から見た第3ランクに置きます。ポーンが進んだら背後からのチェックに切り替えましょう。';
 }

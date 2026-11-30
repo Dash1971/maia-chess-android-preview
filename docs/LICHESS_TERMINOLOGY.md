@@ -553,3 +553,15 @@ Lichess catalog has no direct equivalent for this recovery case. All ten catalog
 have contextual translations;
 the existing Cancel, Continue and leave-game labels are reused. Back from play
 retains the attempt in setup without this confirmation. Native-language review remains pending.
+
+
+## Drill menu refinements — Preview 2.7 follow-up
+
+The two with-pieces names, Return to menu, Goal & technique,
+practice tips and standard-technique summaries are contextual drill messages in
+all ten catalogs. The pinned Lichess baseline has no direct equivalent for these
+combined flows. Existing piece, premove, settings and result terminology is
+retained. These translations remain provisional pending native-speaker review.
+
+The unused Your pawns message was removed in all ten catalogs: both with-pieces
+drills always include two own pawns and have no pawn checkbox.

@@ -160,7 +160,7 @@ void main() {
     ]);
     for (final kind in [EndgameKind.pawnWin, EndgameKind.pawnDraw]) {
       expect(kind.optionalPawns, false);
-      expect(kind.defaultSeconds, 120);
+      expect(kind.defaultSeconds, 30);
       expect(kind.defending, kind == EndgameKind.pawnDraw);
       final records = (banks['${kind.name}/fixed'] as List).cast<Map>();
       final themes = <String, int>{};

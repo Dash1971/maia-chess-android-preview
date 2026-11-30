@@ -1878,4 +1878,94 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get drillLeaveUnsaved =>
       'No se pudieron guardar las últimas jugadas. ¿Salir de todos modos?';
+
+  @override
+  String get drillQueenPieces => 'Rey y dama con piezas';
+
+  @override
+  String get drillTwoQueensPieces => 'Dos damas con piezas';
+
+  @override
+  String get drillReturnToMenu => 'Volver al menú';
+
+  @override
+  String get drillTechnique => 'Objetivo y técnica';
+
+  @override
+  String get drillPracticeTips => 'Consejos de práctica';
+
+  @override
+  String get drillPracticeMaster => '¡Domina los finales con apuros de tiempo!';
+
+  @override
+  String get drillPracticeRepetition =>
+      'Practica hasta poder hacer los patrones a ciegas, incluso dormido.';
+
+  @override
+  String get drillPracticePremoves =>
+      'Recomendamos activar las varios movimientos anticipados en Preferencias, usarlos tanto como puedas en los ejercicios y reducir gradualmente tu tiempo a unos pocos segundos.';
+
+  @override
+  String get drillTechniquePawnWin =>
+      'Usa el rey y la oposición para crear o escoltar un peón pasado. Corona y después da mate.';
+
+  @override
+  String get drillTechniquePawnDraw =>
+      'Usa la oposición, las casillas clave y un rey activo para impedir la coronación y mantener las tablas.';
+
+  @override
+  String get drillTechniqueQueen =>
+      'Coordina rey y dama, llevando el rey a la casilla que deja la dama. Arrincona al rey rival y da mate sin ahogarlo.';
+
+  @override
+  String get drillTechniqueQueenPieces =>
+      'Delimita una zona segura con la dama. Aparta las piezas y peones sobrantes con movimientos anticipados, bloquea las diagonales de los alfiles sobrantes y da mate con rey y dama.';
+
+  @override
+  String get drillTechniqueTwoQueens =>
+      'Alterna las damas protegidas en una escalera. Conéctalas antes de los jaques finales si hace falta para evitar el ahogado.';
+
+  @override
+  String get drillTechniqueTwoQueensPieces =>
+      'Aparta tu rey, piezas y peones con movimientos anticipados para despejar el paso de las damas. Haz la escalera con damas protegidas y conéctalas antes de los jaques finales para evitar el ahogado.';
+
+  @override
+  String get drillTechniqueTwoPawns =>
+      'Mantén los peones unidos y avanza con apoyo del rey. Fuerza la coronación y después da mate.';
+
+  @override
+  String get drillTechniqueQueenRook =>
+      'Coloca la torre más cerca del rey rival y la dama detrás. Alterna ambas piezas en una escalera protegida.';
+
+  @override
+  String get drillTechniqueTwoRooks =>
+      'Usa la escalera de torres y aparta la torre atacada. Con ayuda del rey, practica el patrón torre–rey–torre.';
+
+  @override
+  String get drillTechniqueRook =>
+      'Reduce el espacio del rey rival y acerca el tuyo. Usa la oposición y jugadas de espera en vez de perseguirlo con jaques.';
+
+  @override
+  String get drillTechniqueRookPawn =>
+      'Avanza una formación protegida de rey, torre y peón con movimientos anticipados. Tras coronar, usa la escalera de dama y torre.';
+
+  @override
+  String get drillTechniqueRookThreePawns =>
+      'Avanza los peones unidos con apoyo del rey y la torre. Empuja el peón frente a la torre rival y simplifica para coronar.';
+
+  @override
+  String get drillTechniqueBishops =>
+      'Coordina rey y alfiles para llevar al rey rival al borde y después a una esquina. Deja una salida hasta la secuencia final de jaques.';
+
+  @override
+  String get drillTechniqueBishopKnight =>
+      'Usa el recorrido en W del caballo y coordina las tres piezas para llevar al rey a una esquina del color de tu alfil.';
+
+  @override
+  String get drillTechniqueLucena =>
+      'Construye un puente con la torre para proteger al rey de los jaques. Aparta el rey del peón y usa la torre como refugio para coronar.';
+
+  @override
+  String get drillTechniquePhilidor =>
+      'Mantén la torre defensora en tu tercera fila mientras el peón no avance. Cuando avance, cambia a jaques por detrás.';
 }
