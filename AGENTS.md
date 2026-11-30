@@ -67,6 +67,10 @@ Preview 2.5 artifacts still exclude it. Stable releases use the Stable repositor
 authoritative release procedure, including its Zapstore and F-Droid follow-up.
 Preview/Dev publication does not authorize a Stable or app-store release.
 
+Open Board Scanner’s disclosed licensing basis is accepted for Stable 2.7; see
+the [decision](docs/decisions/2026-11-30-board-scanner-stable.md). Preserve the
+training disclosures and exclusion of training images and intermediate checkpoints.
+
 Before every Preview release, the release agent must review upstream advisories
 and available updates without waiting for a user reminder. Record dated sources
 plus upgrade/deferral decisions. A passing

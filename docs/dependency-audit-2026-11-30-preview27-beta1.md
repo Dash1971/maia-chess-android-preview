@@ -1,5 +1,7 @@
 # Preview 2.7 beta.1 upstream review — 30 November 2026
 
+> Later licensing decision: [accepted for Stable 2.7](decisions/2026-11-30-board-scanner-stable.md). This supersedes the pending scanner licensing condition recorded below.
+
 Fresh review completed across the November 29 UTC / November 30 JST boundary.
 The exact final lockfile has 63 hosted-Pub/direct ONNX, AGP and Kotlin OSV queries
 with no findings. This is scoped Preview coverage, not a complete Stable

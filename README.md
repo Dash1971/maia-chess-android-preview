@@ -82,11 +82,10 @@ training disclosures and limits. Generated integration fixtures check the port;
 they do not establish independent accuracy or phone performance.
 
 **The code and model weights are published under AGPL-3.0-only**, the same
-licence as Mobile Maia. Training included noncommercial piece artwork and
-copyrighted diagram photos. F-Droid acceptance of this training-data/licensing basis remains unresolved.
-The maintainer authorized Preview publication; F-Droid acceptance must be addressed before Stable promotion, as recorded in the [release evidence](docs/releases/preview-2.7.0-beta.1.md). The
-[model licence and provenance](https://github.com/Dash1971/open-board-scanner/blob/main/MODEL-LICENSE.md)
-sets out the details.
+license as Mobile Maia. Training sources, including noncommercial artwork and
+copyrighted diagrams, are documented in the [model license and provenance](https://github.com/Dash1971/open-board-scanner/blob/main/MODEL-LICENSE.md).
+Training images and intermediate training checkpoints are excluded from Mobile
+Maia’s repository and APK. [Planned for Stable 2.7](docs/decisions/2026-11-30-board-scanner-stable.md).
 
 Manual Board Editor, FEN import, Analysis and Continue from here remain
 available. See [the original proposal (#179)](https://github.com/Dash1971/maia-chess-android-preview/issues/179).

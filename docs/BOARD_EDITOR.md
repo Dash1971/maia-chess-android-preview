@@ -64,4 +64,4 @@ Preview evidence applies only to its recorded artifacts.
 
 ## Image scanning status
 
-The former Preview camera/image prototype was withdrawn in 2.6.0-beta.3. The manual editor and FEN import remain available. [Preview 2.7 beta.1](BOARD_SCANNER_27.md) adds Open Board Scanner with Home and Lichess-style Board Editor camera entry points after installed Android qualification. F-Droid acceptance must be addressed before Stable promotion; see the [roadmap](../README.md#roadmap) and [historical prototype](BOARD_IMAGE_IMPORT.md).
+The former Preview camera/image prototype was withdrawn in 2.6.0-beta.3. The manual editor and FEN import remain available. [Preview 2.7 beta.1](BOARD_SCANNER_27.md) adds Open Board Scanner with Home and Lichess-style Board Editor camera entry points after installed Android qualification. The scanner is [planned for Stable 2.7](decisions/2026-11-30-board-scanner-stable.md); see the [roadmap](../README.md#roadmap) and [historical prototype](BOARD_IMAGE_IMPORT.md).

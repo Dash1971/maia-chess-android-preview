@@ -2,7 +2,7 @@
 
 # Offline board scanning — Preview 2.7
 
-Published in [2.7.0-beta.1](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.1). [Release qualification and limits](releases/preview-2.7.0-beta.1.md) records installed ARM64 checks and maintainer authorization; F-Droid acceptance must be addressed before Stable promotion.
+Published in [2.7.0-beta.1](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.1). [Release qualification and limits](releases/preview-2.7.0-beta.1.md) records installed ARM64 checks and maintainer authorization. [Planned for Stable 2.7](decisions/2026-11-30-board-scanner-stable.md).
 
 In Board Editor, tap the outlined camera beside Share, then **Take a photo** or
 **Choose a photo**. Recognition reads the image locally and loads the pieces into
@@ -86,9 +86,11 @@ The publisher licenses the code and weights under AGPL-3.0-only. Its
 training artwork, copyrighted diagram photos and scans, app screenshots, artwork
 of unstated terms, and publisher/teacher PDFs. The v7 notice adds 105 books and
 magazines, including 23 free PDFs, some marked all rights reserved or for
-noncommercial use. F-Droid acceptance of
-that licensing basis remains unresolved. The maintainer approved Preview publication, with F-Droid acceptance required before Stable promotion; see the release evidence. The original withdrawn scanner/model and
-Pegasus remain withdrawn. Stable 2.6 is unchanged.
+noncommercial use. The [Stable 2.7 inclusion decision](decisions/2026-11-30-board-scanner-stable.md)
+records Mobile Maia’s assessment of this disclosed basis. Training images and
+intermediate training checkpoints are excluded from Mobile Maia’s repository
+and APK. The original withdrawn scanner/model and Pegasus remain withdrawn.
+Stable 2.6 is unchanged.
 
 ## Image handling
 
