@@ -47,14 +47,36 @@ void main() {
           ),
         );
       await icons.load();
+      final lichess = FontLoader('LichessIcons')
+        ..addFont(
+          Future.value(
+            ByteData.sublistView(
+              File('assets/fonts/LichessIcons.ttf').readAsBytesSync(),
+            ),
+          ),
+        );
+      await lichess.load();
     });
-    final output = Directory('docs/images/endgame-drills')
-      ..createSync(recursive: true);
-    for (final size in [const Size(390, 844), const Size(1024, 768)]) {
+    final output = Directory(
+      const String.fromEnvironment(
+        'DRILL_CAPTURE_DIR',
+        defaultValue: 'docs/images/endgame-drills',
+      ),
+    )..createSync(recursive: true);
+    for (final size in [
+      const Size(390, 844),
+      const Size(844, 390),
+      const Size(1024, 768),
+    ]) {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       SharedPreferences.setMockInitialValues({});
       ManualWatch? watch;
+      final prefix = size.width < 500
+          ? 'phone'
+          : size.width < 1000
+          ? 'landscape'
+          : 'tablet';
       final c = EndgameDrillController(
         responseDelay: (_) async {},
         store: MemoryDrillStore(),
@@ -108,10 +130,12 @@ void main() {
             .onChanged!(EndgameKind.lucena);
         await tester.pump();
       }
+      await tester.ensureVisible(find.byKey(const ValueKey('start-drill')));
       await tester.tap(find.byKey(const ValueKey('start-drill')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
-      await save(size.width < 500 ? 'phone-ready' : 'tablet-ready');
+      expect(find.byKey(const ValueKey('drill-board')), findsOneWidget);
+      await save('$prefix-ready');
       final first = chess.Chess.fromFEN(c.fen).generate_moves().first;
       await c.play(MaiaEncoding.uci(first));
       await tester.pump();
@@ -119,7 +143,7 @@ void main() {
       watch?.millis = 1000;
       c.tick();
       await tester.pump();
-      await save(size.width < 500 ? 'phone-playing' : 'tablet-playing');
+      await save('$prefix-playing');
       if (size.width < 500) {
         await tester.tap(find.byKey(const ValueKey('drill-menu')));
         await tester.pumpAndSettle();

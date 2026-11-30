@@ -286,6 +286,47 @@ void main() {
       expect(store.archives, isEmpty);
     },
   );
+
+  for (final penalty in [false, true]) {
+    for (final premove in [false, true]) {
+      for (final seconds in [0, 30]) {
+        test(
+          'drill move clock penalty=$penalty premove=$premove seconds=$seconds',
+          () async {
+            await c.newPosition(
+              DrillConfig(
+                kind: EndgameKind.queen,
+                noPawns: true,
+                seconds: seconds,
+                increment: 2,
+              ),
+            );
+            c.premovePenalty = penalty;
+            await c.play('e1d2');
+            await flush();
+            if (seconds > 0) watches.last.millis = 17;
+            expect(await c.play('d2c3', premove: premove), isTrue);
+            await flush();
+            expect(
+              c.remainingMillis,
+              seconds == 0 ? 0 : 34000 - (premove && penalty ? 100 : 17),
+            );
+          },
+        );
+      }
+    }
+  }
+  test('premove penalty can flag before committing a drill move', () async {
+    store.data = checkpoint(config, queenRoot, remaining: 50);
+    await c.restore();
+    c.premovePenalty = true;
+    await c.resume();
+    expect(await c.play('e1d2', premove: true), isFalse);
+    expect(c.timedOut, isTrue);
+    expect(c.remainingMillis, 0);
+    expect(c.moves, isEmpty);
+    expect(store.data!['timedOut'], isTrue);
+  });
   test('invalid moves and repeated move taps earn no increment', () async {
     await c.newPosition(config);
     expect(await c.play('e1e8'), false);

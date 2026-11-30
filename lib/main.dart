@@ -55,6 +55,8 @@ part 'src/endgame_drills.dart';
 part 'src/endgame_drill_page.dart';
 part 'src/human_timing.dart';
 part 'src/premoves.dart';
+part 'src/live_game_board.dart';
+part 'src/live_game_widgets.dart';
 part 'src/active_session_store.dart';
 part 'src/session_model.dart';
 part 'src/openings.dart';

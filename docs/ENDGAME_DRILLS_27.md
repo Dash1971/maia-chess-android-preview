@@ -60,6 +60,14 @@ Drills honor **Human move timing** in Settings. On uses the existing 1+0 bullet
 pacing (roughly a one-second average target, up to three seconds); off moves as soon as inference finishes. Maia pays for inference and
 any enabled response delay on its own clock. This gives time to stack premoves.
 
+The board-mechanics follow-up (draft, after beta.1) makes drills and normal games
+use the same live-board component, premove handling, highlights and cancel
+control. Player rows, clocks (including the under-ten-second display), the move
+strip and the landscape side panel are shared with regular play too. Single premoves retain the ordinary board highlight; stacked premoves
+show the queued positions. Illegal premoves cancel the remaining queue. The
+existing premove settings apply, including the optional 0.1-second clock penalty.
+Pause, Retry and New position clear pending premoves.
+
 Choose a preset, Unlimited, or a custom 1–3600 seconds with a 0–30 second
 increment. In timed drills, Maia starts with **30 extra seconds**: 30 seconds
 for the player gives Maia 60; two minutes gives Maia 2:30. Both sides receive
@@ -123,7 +131,21 @@ Players interested in learning the techniques may want to explore **Aman
 Hambleton’s Checkmate Fundamentals**, a paid course. No purchase is needed for
 the drills.
 
-## Host renders
+## Shared board and UI follow-up (draft)
+
+These host renders show the follow-up after beta.1, before any new Android build.
+The drill name, goal and Retry/New position actions remain specific to practice;
+the board, player rows, clock tiles, move strip and landscape panel use the
+regular game's components.
+
+<img src="images/drill-shared-board/phone-playing.png" width="300" alt="Drill on phone with the regular player rows, clock tiles and move strip">
+
+![Landscape phone with shared game panel](images/drill-shared-board/landscape-playing.png)
+![Tablet with shared game panel](images/drill-shared-board/tablet-playing.png)
+
+<a id="host-renders"></a>
+
+## Beta.1 host renders
 
 These show the actual Flutter widgets rendered by host tests, not an Android
 build or a claim of physical-tablet testing.
@@ -145,7 +167,12 @@ build or a claim of physical-tablet testing.
 `endgame_positions.dart` is a small independent rules/generation library; the
 controller and UI are parts of `main.dart`. The existing board renderer, move
 sampling, premove sequence, feedback, PGN exporter and analysis screen are reused.
-The ordinary game clock, eboard support and release tooling are unchanged.
+The board-mechanics follow-up extracts the normal game's board wrapper and
+premove interaction into `live_game_board.dart` for both screens. The shared
+presentation widgets live in `live_game_widgets.dart`. Move legality,
+queen promotion of premoves, queue limits, cancellation and the premove clock
+rule are shared. Drill objectives and checkpoint storage remain separate.
+Electronic-board support and release tooling are unchanged.
 This is Preview-only work until a later Stable promotion.
 
 Installed production-signed ARM64 qualification passed: visible 30/60-second clocks remained frozen before the first move; a legal Black move received an actual Maia reply; both clocks charged correctly. Pause/process restart retained the attempt without adding another bonus. Explicit saving added exactly one archive without changing existing games; independent PGN parsing confirmed both moves and asymmetric clock headers. A subsequent scanner flow preserved the drill checkpoint. [Release evidence](releases/preview-2.7.0-beta.1.md) records scope and cleanup.

@@ -171,16 +171,8 @@ class _GamePageState extends State<GamePage>
   bool _premovePenalty = false;
   bool _multiplePremoves = false;
   final PremoveSequence _premoves = PremoveSequence();
-  bool _changingPremove = false;
-  bool _premoveUpdateScheduled = false;
-  bool get _showPremovePlan =>
-      _multiplePremoves &&
-      _premovesEnabled &&
-      !_premoves.isEmpty &&
-      !_chessnutGameActive &&
-      !_gameFinished &&
-      _isViewingLivePosition &&
-      !_isPlayerTurn;
+  late final LiveGameBoardInteraction _boardInteraction;
+  bool get _showPremovePlan => _boardInteraction.showPlan;
 
   bool _maxOpeningVariety = defaultMaxOpeningVariety;
   MaiaPlaySettings _gameSampling = const MaiaPlaySettings();
@@ -357,8 +349,27 @@ class _GamePageState extends State<GamePage>
     _boardLease.onSuspended = _suspendBoardOwnership;
     _useChessnutGo = widget.startingBoardLease != null;
     _chessnutLeds = ChessnutLedController(_chessnut);
-    _gameBoardController = cg.ChessboardController(game: _gameBoardData());
-    _gameBoardController.premoveNotifier.addListener(_onPremoveChanged);
+    _gameBoardController = cg.ChessboardController(
+      game: _gameBoardData(includePremoves: false),
+    );
+    _boardInteraction = LiveGameBoardInteraction(
+      board: _gameBoardController,
+      premoves: _premoves,
+      data: _gameBoardData,
+      fen: () => _game.fen,
+      side: () => _playerIsWhite ? dc.Side.white : dc.Side.black,
+      multiple: () => _multiplePremoves,
+      enabled: () => _premovesEnabled && !_chessnutGameActive,
+      canQueue: () =>
+          !_gameFinished && !_isPlayerTurn && _isViewingLivePosition,
+      canPlay: () => _isPlayerTurn && !_gameFinished,
+      changed: () => setState(() {}),
+      onLimit: () {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n(context).premoveLimit)));
+      },
+    );
     if (widget.startingSide != null) _sideChoice = widget.startingSide!;
     if (widget.startingElo != null) {
       _elo = normalizeMaiaRating(widget.startingElo!);
@@ -2793,37 +2804,25 @@ class _GamePageState extends State<GamePage>
     );
   }
 
-  cg.GameData _gameBoardData() {
+  cg.GameData _gameBoardData({bool includePremoves = true}) {
     final ply = _displayPly
         .clamp(0, max(0, _positionHistory.length - 1))
         .toInt();
     final fen = _positionHistory.isEmpty ? _game.fen : _positionHistory[ply];
-    final position = dc.Chess.fromSetup(dc.Setup.parseFen(fen));
     final lastMove = ply == 0 || _uciMoves.isEmpty
         ? null
         : dc.NormalMove.fromUci(_uciMoves[ply - 1]);
-    return cg.GameData(
-      fen: _showPremovePlan
-          ? _premoves.project(
-              fen,
-              _playerIsWhite ? dc.Side.white : dc.Side.black,
-            )
-          : fen,
-      playerSide:
-          !_started ||
-              _gameFinished ||
-              _drawOfferEvaluating ||
-              !_isViewingLivePosition ||
-              _chessnutGameActive
-          ? cg.PlayerSide.none
-          : _playerIsWhite
-          ? cg.PlayerSide.white
-          : cg.PlayerSide.black,
-      sideToMove: position.turn,
-      validMoves: dc.makeLegalMoves(position),
-      kingSquareInCheck: position.isCheck
-          ? position.board.kingOf(position.turn)
-          : null,
+    return liveGameBoardData(
+      fen: fen,
+      side: _playerIsWhite ? dc.Side.white : dc.Side.black,
+      interactive:
+          _started &&
+          !_gameFinished &&
+          !_drawOfferEvaluating &&
+          _isViewingLivePosition &&
+          !_chessnutGameActive,
+      premoves: _premoves,
+      showPlan: includePremoves && _showPremovePlan,
       lastMove: lastMove,
     );
   }
@@ -2888,16 +2887,8 @@ class _GamePageState extends State<GamePage>
     });
   }
 
-  void _scrollLiveMovesToEnd() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_liveMovesController.hasClients) return;
-      _liveMovesController.animateTo(
-        _liveMovesController.position.maxScrollExtent,
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOut,
-      );
-    });
-  }
+  void _scrollLiveMovesToEnd() =>
+      scrollLiveMovesToEnd(_liveMovesController, () => mounted);
 
   void _publishClock() {
     _clockDisplay.value = ClockSnapshot(
@@ -3142,9 +3133,12 @@ class _GamePageState extends State<GamePage>
     if (_clockPaused) return false;
     if (!_clockEnabled) return true;
     final base = mover == chess.Color.WHITE ? _whiteMillis : _blackMillis;
-    final remaining = premove && _premovePenalty
-        ? base - 100
-        : _liveMillis(mover);
+    final remaining = moveClockRemaining(
+      baseMillis: base,
+      liveMillis: _liveMillis(mover),
+      premove: premove,
+      penalty: _premovePenalty,
+    );
     if (remaining <= 0) {
       _finishTimeout();
       return false;
@@ -3205,52 +3199,9 @@ class _GamePageState extends State<GamePage>
     _scheduleGameConclusion();
   }
 
-  void _clearPremoves() {
-    _premoves.clear();
-    _changingPremove = true;
-    _gameBoardController.premove = null;
-    _changingPremove = false;
-  }
+  void _clearPremoves() => _boardInteraction.clear();
 
-  void _onPremoveChanged() {
-    if (_changingPremove || !_multiplePremoves) return;
-    final move = _gameBoardController.premove;
-    if (move is! dc.NormalMove) return;
-    if (_premovesEnabled &&
-        !_chessnutGameActive &&
-        !_gameFinished &&
-        !_isPlayerTurn &&
-        _isViewingLivePosition) {
-      if (_premoves.length == PremoveSequence.maximumLength) {
-        ScaffoldMessenger.of(context).hideCurrentSnackBar();
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(l10n(context).premoveLimit)));
-      }
-      _premoves.add(
-        _game.fen,
-        _playerIsWhite ? dc.Side.white : dc.Side.black,
-        move,
-      );
-    }
-    _changingPremove = true;
-    _gameBoardController.premove = null;
-    _changingPremove = false;
-    // Let Chessground finish its gesture before replacing the visual position.
-    if (_premoveUpdateScheduled) return;
-    _premoveUpdateScheduled = true;
-    scheduleMicrotask(() {
-      _premoveUpdateScheduled = false;
-      if (!mounted) return;
-      setState(() {});
-      _gameBoardController.updatePosition(_gameBoardData(), animate: false);
-    });
-  }
-
-  void _cancelPremoves() {
-    _clearPremoves();
-    setState(() {});
-    _gameBoardController.updatePosition(_gameBoardData(), animate: false);
-  }
+  void _cancelPremoves() => _boardInteraction.cancel();
 
   Future<void> _onGameBoardMove(dc.Move move, {bool? viaDragAndDrop}) async {
     if (!_started ||
@@ -3313,36 +3264,13 @@ class _GamePageState extends State<GamePage>
   }
 
   Future<bool> _playQueuedPremove() async {
-    if (_chessnutGameActive || !_premovesEnabled) {
-      _clearPremoves();
-      return false;
-    }
-    final move = _multiplePremoves
-        ? _premoves.takeNext()
-        : _gameBoardController.premove;
-    _changingPremove = true;
-    _gameBoardController.premove = null;
-    _changingPremove = false;
-    if (move is! dc.NormalMove || !_isPlayerTurn || _gameFinished) {
-      _clearPremoves();
-      return false;
-    }
-    final piece = dc.Setup.parseFen(_game.fen).board.pieceAt(move.from);
-    final normalized = piece == null
-        ? move
-        : PremoveSequence.normalize(piece, move);
-    final chosen = _game
-        .moves({'asObjects': true})
-        .cast<chess.Move>()
-        .where((candidate) => MaiaEncoding.uci(candidate) == normalized.uci)
-        .firstOrNull;
-    if (chosen == null) {
-      _clearPremoves();
-      _emitGameFeedback(GameFeedbackEvent.invalid);
-      return false;
-    }
+    final chosen = _boardInteraction.takeLegalPremove(
+      _game,
+      onInvalid: () => _emitGameFeedback(GameFeedbackEvent.invalid),
+    );
+    if (chosen == null) return false;
     if (!_commitClock(_playerColor, premove: true)) return false;
-    _uciMoves.add(normalized.uci);
+    _uciMoves.add(MaiaEncoding.uci(chosen));
     _game.move(chosen);
     _finishNaturalGame();
     _emitAcceptedMoveFeedback(chosen);
@@ -3477,8 +3405,7 @@ class _GamePageState extends State<GamePage>
       // A multi-premove board already shows the queued destination. Resolve
       // the next premove before publishing a position, or Chessground animates
       // those pieces back to the real position and out to the plan again.
-      final deferBoardUpdate =
-          _multiplePremoves && !_chessnutGameActive && !_game.game_over;
+      final deferBoardUpdate = _boardInteraction.deferReplyUpdate;
       if (!deferBoardUpdate) _syncGameBoard();
       if (_chessnutGameActive) {
         // Persist guidance with the committed move even if the app pauses
@@ -4685,64 +4612,36 @@ class _GamePageState extends State<GamePage>
                     SizedBox(width: size, height: size, child: _board()),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: LayoutBuilder(
-                        builder: (context, panel) {
-                          final header = SizedBox(
-                            height: 56,
-                            child: gameAppBar,
-                          );
-                          final top = SizedBox(
-                            height: rowHeight,
-                            child: _playerInfoRow(
-                              _topBoardColor,
-                              _playerLabel(_topBoardColor),
-                            ),
-                          );
-                          final bottom = SizedBox(
-                            height: rowHeight,
-                            child: _playerInfoRow(
-                              _bottomBoardColor,
-                              _playerLabel(_bottomBoardColor),
-                            ),
-                          );
-                          final minimumMiddle =
-                              40 +
-                              (_chessnutGameActive
-                                  ? _chessnutBannerHeight + 6
-                                  : 0) +
-                              (!_premoves.isEmpty ? 48 : 0);
-                          if (panel.maxHeight <
-                              56 + rowHeight * 2 + 56 + minimumMiddle) {
-                            final recoveryFirst =
-                                _chessnutGameActive &&
-                                (!_chessnutReady ||
-                                    _chessnutResetPending ||
-                                    _pendingMotorPromotion != null);
-                            return SingleChildScrollView(
-                              child: Column(
-                                children: [
-                                  header,
-                                  if (recoveryFirst) middle(),
-                                  top,
-                                  if (!recoveryFirst) middle(),
-                                  bottom,
-                                  _liveGameControls(),
-                                ],
-                              ),
-                            );
-                          }
-                          return Column(
-                            children: [
-                              header,
-                              top,
-                              Expanded(
-                                child: SingleChildScrollView(child: middle()),
-                              ),
-                              bottom,
-                              _liveGameControls(),
-                            ],
-                          );
-                        },
+                      child: LiveGameSidePanel(
+                        rowHeight: rowHeight,
+                        minimumMiddle:
+                            40 +
+                            (_chessnutGameActive
+                                ? _chessnutBannerHeight + 6
+                                : 0) +
+                            (!_premoves.isEmpty ? 48 : 0),
+                        middleFirstInCompact:
+                            _chessnutGameActive &&
+                            (!_chessnutReady ||
+                                _chessnutResetPending ||
+                                _pendingMotorPromotion != null),
+                        header: SizedBox(height: 56, child: gameAppBar),
+                        top: SizedBox(
+                          height: rowHeight,
+                          child: _playerInfoRow(
+                            _topBoardColor,
+                            _playerLabel(_topBoardColor),
+                          ),
+                        ),
+                        bottom: SizedBox(
+                          height: rowHeight,
+                          child: _playerInfoRow(
+                            _bottomBoardColor,
+                            _playerLabel(_bottomBoardColor),
+                          ),
+                        ),
+                        middle: middle(),
+                        footer: _liveGameControls(),
                       ),
                     ),
                   ],
@@ -5688,115 +5587,17 @@ class _GamePageState extends State<GamePage>
       ? l10n(context).you
       : l10n(context).maiaOpponentRating(displayNumber(context, _elo));
 
-  Widget _liveMoveStrip() {
-    final moves = _liveSanMoves;
-    final children = <Widget>[];
-    for (var index = 0; index < moves.length; index++) {
-      final selected = index == _displayPly - 1;
-      final root = _positionHistory.first.split(' ');
-      final absolute =
-          ((int.tryParse(root[5]) ?? 1) - 1) * 2 +
-          (root[1] == 'b' ? 1 : 0) +
-          index;
-      if (index == 0 || absolute.isEven) {
-        children.add(
-          Padding(
-            padding: const EdgeInsets.only(left: 10, right: 4),
-            child: Text(
-              '${absolute ~/ 2 + 1}${absolute.isOdd ? '...' : '.'}',
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-          ),
-        );
-      }
-      children.add(
-        AnimatedContainer(
-          key: _liveMoveKeys.putIfAbsent(
-            index,
-            () => GlobalKey(debugLabel: 'live-move-$index'),
-          ),
-          duration: const Duration(milliseconds: 140),
-          curve: Curves.easeOut,
-          margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-          decoration: BoxDecoration(
-            color: selected
-                ? Theme.of(context).colorScheme.primaryContainer
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Text(
-            moves[index],
-            style: TextStyle(
-              color: selected
-                  ? Theme.of(context).colorScheme.onPrimaryContainer
-                  : null,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-      );
-    }
-    return Container(
-      key: const ValueKey('live-move-strip'),
-      height: 40,
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainer,
-        borderRadius: BorderRadius.circular(4),
-      ),
-      alignment: Alignment.centerLeft,
-      child: moves.isEmpty
-          ? Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Text(
-                l10n(context).gameReady,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-            )
-          : Row(
-              children: [
-                if (!_isViewingLivePosition)
-                  Container(
-                    key: const ValueKey('game-history-indicator'),
-                    height: double.infinity,
-                    padding: const EdgeInsets.symmetric(horizontal: 9),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.surfaceContainerHigh,
-                      borderRadius: const BorderRadius.horizontal(
-                        left: Radius.circular(4),
-                      ),
-                    ),
-                    child: Text(
-                      _displayPly == 0
-                          ? l10n(context).start
-                          : l10n(context).history,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.primary,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                  ),
-                Expanded(
-                  child: SingleChildScrollView(
-                    key: const ValueKey('live-move-scroll'),
-                    controller: _liveMovesController,
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.only(right: 12),
-                    child: Row(children: children),
-                  ),
-                ),
-              ],
-            ),
-    );
-  }
+  Widget _liveMoveStrip() => LiveMoveStrip(
+    moves: _liveSanMoves,
+    rootFen: _positionHistory.first,
+    displayPly: _displayPly,
+    scrollController: _liveMovesController,
+    isViewingLivePosition: _isViewingLivePosition,
+    moveKey: (index) => _liveMoveKeys.putIfAbsent(
+      index,
+      () => GlobalKey(debugLabel: 'live-move-$index'),
+    ),
+  );
 
   Widget _liveGameControls() => MoveHistoryNavigator(
     key: const ValueKey('live-game-controls'),
@@ -5826,44 +5627,14 @@ class _GamePageState extends State<GamePage>
     ],
   );
 
-  double get _playerRowHeight => max(
-    _clockEnabled ? 44.0 : 24.0,
-    MediaQuery.textScalerOf(context).scale(_clockEnabled ? 20 : 14) + 16,
-  );
+  double get _playerRowHeight =>
+      livePlayerRowHeight(context, timed: _clockEnabled);
 
-  Widget _playerInfoRow(chess.Color color, String label) => SizedBox(
-    height: _playerRowHeight,
-    child: LayoutBuilder(
-      builder: (context, constraints) => Row(
-        children: [
-          Expanded(
-            child: Row(
-              children: [
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: MaterialDifference(fen: _game.fen, side: color),
-                ),
-              ],
-            ),
-          ),
-          if (_clockEnabled)
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: max(48, constraints.maxWidth - 88),
-              ),
-              child: _clockTile(color),
-            ),
-        ],
-      ),
-    ),
+  Widget _playerInfoRow(chess.Color color, String label) => LivePlayerRow(
+    label: label,
+    fen: _game.fen,
+    side: color,
+    clock: _clockEnabled ? _clockTile(color) : null,
   );
 
   Widget _clockTile(chess.Color color) {
@@ -5879,84 +5650,19 @@ class _GamePageState extends State<GamePage>
         final milliseconds = color == chess.Color.WHITE
             ? snapshot?.whiteMillis
             : snapshot?.blackMillis;
-        final urgent = milliseconds != null && milliseconds < 10000;
-        return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: _game.turn == color && !_gameFinished
-                ? const Color(0xfff0f0f0)
-                : const Color(0xff343735),
-            borderRadius: BorderRadius.circular(6),
-          ),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              milliseconds == null ? '—' : _formatClock(milliseconds),
-              key: ValueKey(
-                color == chess.Color.WHITE ? 'white-clock' : 'black-clock',
-              ),
-              style: TextStyle(
-                color: urgent
-                    ? Colors.redAccent
-                    : _game.turn == color && !_gameFinished
-                    ? Colors.black
-                    : Colors.white70,
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
+        return LiveClockTile(
+          milliseconds: milliseconds,
+          active: _game.turn == color && !_gameFinished,
+          textKey: ValueKey(
+            color == chess.Color.WHITE ? 'white-clock' : 'black-clock',
           ),
         );
       },
     );
   }
 
-  String _formatClock(int milliseconds) {
-    final safe = max(0, milliseconds);
-    final minutes = safe ~/ 60000;
-    final seconds = (safe % 60000) ~/ 1000;
-    if (safe < 10000) {
-      final tenths = (safe % 1000) ~/ 100;
-      final decimalSeparator = NumberFormat.decimalPattern(
-        l10n(context).localeName,
-      ).symbols.DECIMAL_SEP;
-      return '$minutes:${seconds.toString().padLeft(2, '0')}$decimalSeparator$tenths';
-    }
-    return '$minutes:${seconds.toString().padLeft(2, '0')}';
-  }
-
-  Widget _premoveStrip() => SizedBox(
-    height: 48,
-    child: _premoves.isEmpty
-        ? null
-        : Row(
-            key: const ValueKey('premove-queue'),
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Text(
-                    l10n(context).premovesList(
-                      _premoves.moves.indexed
-                          .map(
-                            (entry) =>
-                                '${entry.$1 + 1}. ${entry.$2.from.name}–${entry.$2.to.name}${entry.$2.promotion?.uppercaseLetter ?? ''}',
-                          )
-                          .join('  '),
-                    ),
-                  ),
-                ),
-              ),
-              IconButton(
-                key: const ValueKey('cancel-premoves'),
-                tooltip: l10n(context).cancelPremoves,
-                onPressed: _cancelPremoves,
-                icon: const Icon(Icons.close),
-              ),
-            ],
-          ),
-  );
+  Widget _premoveStrip() =>
+      LivePremoveStrip(premoves: _premoves, onCancel: _cancelPremoves);
 
   Widget _board() {
     return KeyedSubtree(
@@ -5964,33 +5670,12 @@ class _GamePageState extends State<GamePage>
       child: LayoutBuilder(
         builder: (context, constraints) {
           final size = constraints.biggest.shortestSide;
-          return Stack(
-            children: [
-              cg.Chessboard(
-                key: const ValueKey('game-board'),
-                size: size,
-                orientation: _boardOrientation,
-                controller: _gameBoardController,
-                onMove: _onGameBoardMove,
-                settings: boardPreferencesOf(context).interactiveSettings
-                    .copyWith(enablePremoves: _premovesEnabled),
-              ),
-              if (_showPremovePlan)
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: CustomPaint(
-                      painter: PremoveHighlights(
-                        _premoves.destinations,
-                        _boardOrientation,
-                        boardPreferencesOf(context)
-                            .interactiveSettings
-                            .colorScheme
-                            .validPremoves,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
+          return LiveGameBoard(
+            boardKey: const ValueKey('game-board'),
+            size: size,
+            orientation: _boardOrientation,
+            interaction: _boardInteraction,
+            onMove: _onGameBoardMove,
           );
         },
       ),
@@ -6017,7 +5702,7 @@ class _GamePageState extends State<GamePage>
     unawaited(
       _boardLease.release(disconnect: widget.startingBoardLease != null),
     );
-    _gameBoardController.premoveNotifier.removeListener(_onPremoveChanged);
+    _boardInteraction.dispose();
     _gameBoardController.dispose();
     super.dispose();
   }

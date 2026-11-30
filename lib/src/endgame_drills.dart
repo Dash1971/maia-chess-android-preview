@@ -602,18 +602,30 @@ class EndgameDrillController extends ChangeNotifier {
     _invalidate();
   }
 
-  Future<bool> play(String uci) async {
+  bool premovePenalty = false;
+
+  Future<bool> play(String uci, {bool premove = false}) async {
     if (!canMove) return false;
     final chosen = _game
         .generate_moves()
         .where((m) => MaiaEncoding.uci(m) == uci)
         .firstOrNull;
     if (chosen == null) return false;
-    if (config!.seconds > 0 && remainingMillis <= 0) {
-      tick();
+    final remaining = moveClockRemaining(
+      baseMillis: _remaining,
+      liveMillis: remainingMillis,
+      premove: premove,
+      penalty: premovePenalty,
+    );
+    if (config!.seconds > 0 && remaining <= 0) {
+      _remaining = 0;
+      _flag();
+      _changed();
+      await checkpoint();
       return false;
     }
     _stopClock();
+    _remaining = remaining;
     clockActivated = true;
     if (config!.seconds > 0) _remaining += config!.increment * 1000;
     _commit(chosen);

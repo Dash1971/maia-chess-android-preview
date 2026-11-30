@@ -41,10 +41,8 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
       _increment = TextEditingController(text: '0');
   EndgameKind _kind = EndgameKind.pawnWin;
   bool _noPawns = false, _setup = true, _loading = true, _spinner = false;
-  bool _changingPremove = false,
-      _premoveScheduled = false,
-      _multiple = false,
-      _premovesEnabled = true;
+  late final LiveGameBoardInteraction _boardInteraction;
+  bool _premoveScheduled = false, _multiple = false, _premovesEnabled = true;
   bool _sounds = false,
       _haptics = true,
       _includeAnalysis = true,
@@ -56,13 +54,31 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
   String? _seenAttempt, _shownResult;
   String? _boardSignature, _feedbackFen;
   int _feedbackMoves = 0;
+  List<String> _liveSanMoves = const [];
+  final _liveMovesController = ScrollController();
   Timer? _ticker, _preparing;
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    board = cg.ChessboardController(game: _boardData());
-    board.premoveNotifier.addListener(_onPremove);
+    board = cg.ChessboardController(game: _boardData(includePremoves: false));
+    _boardInteraction = LiveGameBoardInteraction(
+      board: board,
+      premoves: _premoves,
+      data: _boardData,
+      fen: () => c.fen,
+      side: () => c.playerWhite ? dc.Side.white : dc.Side.black,
+      multiple: () => _multiple,
+      enabled: () => _premovesEnabled,
+      canQueue: () => c.hasAttempt && !c.paused && !c.finished && !c.playerTurn,
+      canPlay: () => c.hasAttempt && !c.paused && !c.finished && c.playerTurn,
+      changed: () => setState(() {}),
+      onLimit: () {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n(context).premoveLimit)));
+      },
+    );
     c.addListener(_changed);
     _ticker = Timer.periodic(
       const Duration(milliseconds: 100),
@@ -108,6 +124,7 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
       _chooseTime();
       _multiple = prefs.getBool('multiplePremoves') == true;
       _premovesEnabled = prefs.getBool('premovesEnabled') ?? true;
+      c.premovePenalty = prefs.getBool('premovePenalty') ?? false;
       _sounds = prefs.getBool(gameSoundsPreferenceKey) ?? false;
       _haptics = prefs.getBool(gameHapticsPreferenceKey) ?? true;
       c.useMoveHistory = prefs.getBool('maiaUseMoveHistoryV1') ?? false;
@@ -244,31 +261,55 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
         if (c.finished) _feedback(GameFeedbackEvent.gameEnd);
       }
     }
+    if (changedAttempt || _feedbackMoves != c.moves.length) {
+      _liveSanMoves = c._game.getHistory().cast<String>().toList(
+        growable: false,
+      );
+      scrollLiveMovesToEnd(_liveMovesController, () => mounted);
+    }
     _feedbackMoves = c.moves.length;
     _feedbackFen = c.hasAttempt ? c.fen : null;
     if (c.attemptId != _seenAttempt || c.paused || c.finished) {
-      _premoves.clear();
-      _changingPremove = true;
-      board.premove = null;
-      _changingPremove = false;
+      _boardInteraction.clear();
       _seenAttempt = c.attemptId;
     }
+    // As in normal games, resolve a premove before publishing Maia's reply.
+    // Checkpoint writes can yield to clock ticks after the reply is committed.
+    // Keep the plan visible until storage completes and the move can execute.
+    if (_boardInteraction.hasPending &&
+        _boardInteraction.deferReplyUpdate &&
+        !c.canMove) {
+      return;
+    }
+    if (c.canMove && _boardInteraction.hasPending && !_premoveScheduled) {
+      _premoveScheduled = true;
+      scheduleMicrotask(() async {
+        try {
+          if (!mounted || !c.canMove) return;
+          final move = _boardInteraction.takeLegalPremove(
+            c._game,
+            onInvalid: () => _feedback(GameFeedbackEvent.invalid),
+          );
+          if (move != null &&
+              !await c.play(MaiaEncoding.uci(move), premove: true)) {
+            _boardInteraction.clear();
+          }
+        } finally {
+          _premoveScheduled = false;
+          if (mounted) _changed();
+        }
+      });
+      if (_boardInteraction.deferReplyUpdate) return;
+    }
+    if (_premoveScheduled && _boardInteraction.deferReplyUpdate) return;
+    final data = _boardData();
     final signature =
-        '${c.fen}/${c.paused}/${c.busy}/${c.hasAttempt ? c.playerWhite : true}/${_premoves.moves.map((m) => m.uci).join(',')}';
+        '${data.fen}/${data.playerSide}/${data.sideToMove}/${c.attemptId}';
     if (signature != _boardSignature) {
-      board.updatePosition(_boardData(), animate: true);
+      board.updatePosition(data, animate: true);
       _boardSignature = signature;
     }
     setState(() {});
-    if (c.canMove && !_premoves.isEmpty && !_premoveScheduled) {
-      _premoveScheduled = true;
-      scheduleMicrotask(() async {
-        _premoveScheduled = false;
-        if (!mounted || !c.canMove) return;
-        final move = _premoves.takeNext();
-        if (move != null && !await c.play(move.uci)) _premoves.clear();
-      });
-    }
     if (!_setup && c.finished && _shownResult != c.attemptId) {
       _shownResult = c.attemptId;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -277,44 +318,21 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
     }
   }
 
-  cg.GameData _boardData() {
+  cg.GameData _boardData({bool includePremoves = true}) {
     final fen = c.hasAttempt ? c.fen : chess.Chess.DEFAULT_POSITION;
-    final pos = dc.Chess.fromSetup(dc.Setup.parseFen(fen));
     final side = c.hasAttempt && c.playerWhite ? dc.Side.white : dc.Side.black;
-    return cg.GameData(
-      fen: _premoves.isEmpty ? fen : _premoves.project(fen, side),
-      playerSide: !c.hasAttempt || c.paused || c.finished || c.busy
-          ? cg.PlayerSide.none
-          : c.playerWhite
-          ? cg.PlayerSide.white
-          : cg.PlayerSide.black,
-      sideToMove: pos.turn,
-      validMoves: dc.makeLegalMoves(pos),
-      kingSquareInCheck: pos.isCheck ? pos.board.kingOf(pos.turn) : null,
+    return liveGameBoardData(
+      fen: fen,
+      side: side,
+      interactive:
+          c.hasAttempt &&
+          !c.paused &&
+          !c.finished &&
+          (!c.playerTurn || !c.busy),
+      premoves: _premoves,
+      showPlan: includePremoves && _boardInteraction.showPlan,
       lastMove: c.moves.isEmpty ? null : dc.NormalMove.fromUci(c.moves.last),
     );
-  }
-
-  void _onPremove() {
-    if (_changingPremove || !c.hasAttempt) return;
-    final move = board.premove;
-    if (move is! dc.NormalMove) return;
-    if (!c.paused && !c.finished && !c.playerTurn && _premovesEnabled) {
-      if (!_multiple) _premoves.clear();
-      if (!_premoves.add(
-        c.fen,
-        c.playerWhite ? dc.Side.white : dc.Side.black,
-        move,
-      )) {
-        _feedback(GameFeedbackEvent.invalid);
-      }
-    }
-    _changingPremove = true;
-    board.premove = null;
-    _changingPremove = false;
-    scheduleMicrotask(() {
-      if (mounted) _changed();
-    });
   }
 
   Future<void> _move(dc.Move move, {bool? viaDragAndDrop}) async {
@@ -660,121 +678,116 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
 
   Widget _playView(BoxConstraints box, {Widget? header}) {
     final s = l10n(context), cfg = c.config!;
-    Widget player(bool human) => Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Flexible(
-          child: Text(
-            human
-                ? '${s.you} · ${c.playerWhite ? s.white : s.black}'
-                : 'Maia ${cfg.elo}',
-          ),
-        ),
-        const SizedBox(width: 8),
-        Text(
-          cfg.seconds == 0
-              ? s.unlimited
-              : _clockText(human ? c.remainingMillis : c.maiaRemainingMillis),
-          key: ValueKey(human ? 'drill-clock' : 'drill-maia-clock'),
-          style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
-        ),
-      ],
+    final timed = cfg.seconds != 0;
+    final rowHeight = livePlayerRowHeight(context, timed: timed);
+    Widget player(bool human) {
+      final white = human == c.playerWhite;
+      return LivePlayerRow(
+        label: human
+            ? s.you
+            : s.maiaOpponentRating(displayNumber(context, cfg.elo)),
+        fen: c.fen,
+        side: white ? chess.Color.WHITE : chess.Color.BLACK,
+        clock: timed
+            ? LiveClockTile(
+                milliseconds: human ? c.remainingMillis : c.maiaRemainingMillis,
+                active: c.playerTurn == human && !c.finished,
+                textKey: ValueKey(human ? 'drill-clock' : 'drill-maia-clock'),
+              )
+            : null,
+      );
+    }
+
+    Widget moves() => LiveMoveStrip(
+      moves: _liveSanMoves,
+      rootFen: c.start!.fen,
+      displayPly: c.moves.length,
+      scrollController: _liveMovesController,
     );
-    Widget controls() => Column(
+    Widget premoves() => LivePremoveStrip(
+      premoves: _premoves,
+      onCancel: _boardInteraction.cancel,
+    );
+    Widget details() => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(cfg.kind.goal(s), style: Theme.of(context).textTheme.titleMedium),
-        if (cfg.kind.optionalPawns && cfg.variant == 'pawns')
-          Text(s.drillWithPawns),
-        const SizedBox(height: 12),
-        if (c.finished)
-          Text(_outcome(s), style: Theme.of(context).textTheme.titleMedium)
-        else if (c.thinking)
-          Text(s.maiaIsThinking)
-        else
-          Text(
-            c.paused
-                ? s.drillPaused
-                : c.waitingForFirstMove
-                ? s.drillMoveToStart
-                : c.playerTurn
-                ? s.yourMove
-                : s.maiaIsThinking,
+        Text(
+          cfg.kind.goal(s),
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
+        ),
+        if (cfg.kind.optionalPawns && cfg.variant == 'pawns')
+          Text(s.drillWithPawns, textAlign: TextAlign.center),
+        const SizedBox(height: 6),
+        Text(
+          c.finished
+              ? _outcome(s)
+              : c.paused
+              ? s.drillPaused
+              : c.waitingForFirstMove
+              ? s.drillMoveToStart
+              : c.playerTurn
+              ? s.yourMove
+              : s.maiaIsThinking,
+          textAlign: TextAlign.center,
+        ),
         if (c.problem != null) _problem(),
         if (c.paused && !c.finished)
-          FilledButton(
+          TextButton(
             onPressed: c.busy ? null : c.resume,
             child: Text(s.drillResume),
           ),
-        if (!_premoves.isEmpty)
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  s.premovesList(_premoves.moves.map((m) => m.uci).join(' ')),
-                ),
-              ),
-              IconButton(
-                onPressed: () {
-                  _premoves.clear();
-                  _changed();
-                },
-                icon: const Icon(Icons.close),
-                tooltip: s.cancelPremoves,
-              ),
-            ],
+      ],
+    );
+    Widget actions() => SizedBox(
+      height: 56,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          TextButton.icon(
+            onPressed: c.busy ? null : () => _new(retry: true),
+            icon: const Icon(Icons.refresh),
+            label: Text(s.retry),
           ),
-        const SizedBox(height: 12),
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          spacing: 12,
-          runSpacing: 8,
-          children: [
-            TextButton(
-              onPressed: c.busy ? null : () => _new(retry: true),
-              child: Text(s.retry),
-            ),
-            FilledButton(
+          Flexible(
+            child: FilledButton(
               onPressed: c.busy ? null : () => _new(),
               child: Text(s.drillNewPosition),
             ),
-          ],
-        ),
-      ],
+          ),
+        ],
+      ),
     );
-    final split = header != null;
-    if (split) {
+    if (header != null) {
       final size = min(
         box.maxHeight - 16,
-        box.maxWidth - _sidebarMinimum(context) - 32,
-      ).clamp(120.0, double.infinity);
+        box.maxWidth - _sidebarMinimum(context) - 28,
+      ).clamp(80.0, double.infinity);
       return Padding(
         padding: const EdgeInsets.all(8),
         child: Row(
           children: [
-            SizedBox.square(
-              dimension: size,
-              child: LayoutBuilder(
-                builder: (_, b) => _sizedBoard(b.biggest.shortestSide),
-              ),
-            ),
-            const SizedBox(width: 16),
+            _sizedBoard(size),
+            const SizedBox(width: 12),
             Expanded(
-              child: Align(
-                alignment: Alignment.topCenter,
-                child: SingleChildScrollView(
-                  child: Column(
-                    children: [
-                      SizedBox(height: 56, child: header),
-                      player(false),
-                      const SizedBox(height: 20),
-                      controls(),
-                      const SizedBox(height: 20),
-                      player(true),
-                    ],
-                  ),
+              child: LiveGameSidePanel(
+                rowHeight: rowHeight,
+                minimumMiddle:
+                    40 + (_multiple && _premovesEnabled ? 48 : 0) + 64,
+                header: SizedBox(height: 56, child: header),
+                top: player(false),
+                bottom: player(true),
+                middle: Column(
+                  children: [
+                    moves(),
+                    if (_multiple && _premovesEnabled) premoves(),
+                    const SizedBox(height: 12),
+                    details(),
+                  ],
                 ),
+                footer: actions(),
               ),
             ),
           ],
@@ -785,22 +798,30 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
     final boardSize = min(
       box.maxWidth - 24,
       box.maxHeight -
-          24 -
-          28 -
-          2 * max(24, scale.scale(14) * 1.5) -
-          max(120, scale.scale(14) * 7),
+          16 -
+          40 -
+          (_multiple && _premovesEnabled ? 48 : 0) -
+          2 * rowHeight -
+          14 -
+          56 -
+          max(72, scale.scale(14) * 5),
     ).clamp(80.0, double.infinity);
     return Padding(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          moves(),
+          if (_multiple && _premovesEnabled) premoves(),
+          const SizedBox(height: 6),
           player(false),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
           Center(child: _sizedBoard(boardSize)),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
           player(true),
-          const SizedBox(height: 12),
-          Expanded(child: SingleChildScrollView(child: controls())),
+          const SizedBox(height: 6),
+          Expanded(child: SingleChildScrollView(child: details())),
+          actions(),
         ],
       ),
     );
@@ -808,21 +829,14 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
 
   Widget _sizedBoard(double size) => SizedBox.square(
     dimension: size,
-    child: cg.Chessboard(
-      key: const ValueKey('drill-board'),
+    child: LiveGameBoard(
+      boardKey: const ValueKey('drill-board'),
       size: size,
       orientation: c.playerWhite ? dc.Side.white : dc.Side.black,
-      controller: board,
+      interaction: _boardInteraction,
       onMove: _move,
-      settings: boardPreferencesOf(context).interactiveSettings
-          .copyWith(enablePremoves: _premovesEnabled),
     ),
   );
-  String _clockText(int millis) {
-    final seconds = (millis / 1000).ceil();
-    return '${NumberFormat('0', l10n(context).localeName).format(seconds ~/ 60)}:${NumberFormat('00', l10n(context).localeName).format(seconds % 60)}';
-  }
-
   @override
   Widget build(BuildContext context) {
     final s = l10n(context);
@@ -907,8 +921,9 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
     _ticker?.cancel();
     _preparing?.cancel();
     c.removeListener(_changed);
-    board.premoveNotifier.removeListener(_onPremove);
+    _boardInteraction.dispose();
     board.dispose();
+    _liveMovesController.dispose();
     _seconds.dispose();
     _increment.dispose();
     if (widget.controller == null) {
