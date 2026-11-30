@@ -6,7 +6,7 @@ This is a planning record, not a published release.
 - Fix human move timing to follow Lichess time-control ranges in regular games
   and endgame drills, including custom time controls.
 
-Implemented in [draft Preview PR #290](https://github.com/Dash1971/maia-chess-android-preview/pull/290).
+Implemented in [Preview PR #290](https://github.com/Dash1971/maia-chess-android-preview/pull/290).
 The previous helper matched only a few exact presets, so other bullet and blitz
 controls could receive slower pacing. Both modes now select pacing from Maia's
 initial seconds + 40 × increment: below 180 uses bullet pacing; 180–479 uses

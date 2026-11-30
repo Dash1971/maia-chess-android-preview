@@ -6,7 +6,7 @@ Published in [Preview 2.7.0-beta.1](https://github.com/Dash1971/maia-chess-andro
 [issue #285 and the reviewed specification](https://github.com/Dash1971/maia-chess-android-preview/issues/285#issuecomment-7250859581).
 The entry uses the Home tools menu introduced by [scanner PR #283](https://github.com/Dash1971/maia-chess-android-preview/pull/283).
 
-The shared GamePage behavior below is in [draft PR #290](https://github.com/Dash1971/maia-chess-android-preview/pull/290), not beta.1. Beta.1 retains the earlier drill screen.
+The shared GamePage behavior below is included in the 2.7.0-beta.2 release source from [PR #290](https://github.com/Dash1971/maia-chess-android-preview/pull/290). Beta.1 retains the earlier drill screen; publication status is maintained in [Build channels](BUILD_CHANNELS.md).
 
 ## Use
 
@@ -150,7 +150,7 @@ whose moves may differ from textbook defense. There is no forced solution line.
 The app uses its existing Maia model. It downloads no tablebases or new model,
 and makes no tablebase requests. Position strings total about 120 KiB before
 compilation/compression. Tests, certificates and documentation are not bundled
-as app assets; an APK size measurement remains pending an authorized build.
+as app assets; per-release APK sizes are recorded in the release evidence.
 
 These are standard checkmate patterns and endgame techniques. We create our own
 positions and do not redistribute course PGNs, annotations or lesson lines.
@@ -158,9 +158,9 @@ Players interested in learning the techniques may want to explore **Aman
 Hambleton’s Checkmate Fundamentals**, a paid course. No purchase is needed for
 the drills.
 
-## Shared board and UI follow-up (draft)
+## Shared game screen
 
-These host renders show the follow-up after beta.1, before any new Android build.
+These host renders show the shared game screen introduced after beta.1.
 This is the existing game screen in drill mode, including its move-history
 navigation and menu. The drill name, goal and result actions remain specific to
 practice.
@@ -205,7 +205,7 @@ restoring never adds 30 seconds. Unsupported newer formats remain untouched.
 Electronic-board support and release tooling are unchanged. Stable promotion is
 separate.
 
-Current draft host validation: **2,342 Preview tests pass**, with the existing
+PR #290 author host validation: **2,342 Preview tests pass**, with the existing
 Dev-only diagnostics test skipped; 210 focused checks pass. Static analysis and
 localization contracts pass. Regressions cover opening-variety exclusion,
 checkpoint and archive retry, unsaved exits from setup and Analysis, reset
@@ -214,7 +214,7 @@ timing boundaries in normal/restored/drill play. No Android builds, Actions or
 LFS downloads were run; these checks do not claim device qualification.
 
 The following qualification/evidence is historical beta.1 evidence, not validation
-of the draft GamePage revision.
+of the beta.2 GamePage revision.
 
 Installed production-signed ARM64 qualification passed: visible 30/60-second clocks remained frozen before the first move; a legal Black move received an actual Maia reply; both clocks charged correctly. Pause/process restart retained the attempt without adding another bonus. Explicit saving added exactly one archive without changing existing games; independent PGN parsing confirmed both moves and asymmetric clock headers. A subsequent scanner flow preserved the drill checkpoint. [Release evidence](releases/preview-2.7.0-beta.1.md) records scope and cleanup.
 
