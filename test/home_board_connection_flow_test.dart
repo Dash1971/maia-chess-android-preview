@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:chess/chess.dart' as chess;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/l10n/app_localizations.dart';
 import 'package:maia_chess/main.dart';
@@ -11,6 +13,91 @@ import 'board_connection_widget_test.dart' show DiscoveryBoard;
 import 'fixtures/home_board_setup.dart';
 
 void main() {
+  testWidgets('missing remembered board can be replaced through discovery', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    const methods = MethodChannel('maia_chess/chessnut');
+    const events = MethodChannel('maia_chess/chessnut/events');
+    const codec = StandardMethodCodec();
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final calls = <MethodCall>[];
+    messenger.setMockMethodCallHandler(methods, (call) async {
+      calls.add(call);
+      return null;
+    });
+    messenger.setMockMethodCallHandler(events, (_) async => null);
+    addTearDown(() {
+      messenger.setMockMethodCallHandler(methods, null);
+      messenger.setMockMethodCallHandler(events, null);
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GamePage(
+          electronicBoardTransport: ChessnutPlatformTransport.instance,
+          maiaEvaluator: (_, _) async => Float32List(4352),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await openHomeBoardSetup(tester);
+    Future<void> tap(String key) async {
+      final target = find.byKey(ValueKey(key));
+      await tester.ensureVisible(target);
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> emit(Map<String, Object?> event) async {
+      final delivered = Completer<void>();
+      messenger.handlePlatformMessage(
+        events.name,
+        codec.encodeSuccessEnvelope(event),
+        (_) => delivered.complete(),
+      );
+      await delivered.future;
+      await tester.pumpAndSettle();
+    }
+
+    await tap('chessnut-connect-button');
+    expect(calls.where((c) => c.method == 'connect').single.arguments, isNull);
+    expect(calls.where((c) => c.method == 'discover'), isEmpty);
+    // Native Connect may try its remembered board without publishing candidates.
+    for (final state in ['connecting', 'error']) {
+      await emit({
+        'type': 'status',
+        'state': state,
+        'boardKind': 'chessnut',
+        'boardId': 'remembered-but-absent',
+        'connectionSession': 'old-board-attempt',
+      });
+      expect(
+        find.byKey(const ValueKey('choose-another-board')),
+        findsOneWidget,
+      );
+    }
+    await tap('choose-another-board');
+    expect(calls.where((c) => c.method == 'discover'), hasLength(1));
+    expect(calls.where((c) => c.method == 'connect'), hasLength(1));
+    await emit({
+      'type': 'candidates',
+      'candidates': [
+        {'id': 'replacement', 'name': 'Chessnut Air', 'kind': 'chessnut'},
+      ],
+    });
+    await tap('board-candidate-replacement');
+    expect(calls.where((c) => c.method == 'selectBoard').single.arguments, {
+      'candidateId': 'replacement',
+    });
+    expect(tester.takeException(), isNull);
+    await closeHomeBoardSetup(tester);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
   for (final size in [
     const Size(390, 844),
     const Size(844, 390),
@@ -92,6 +179,7 @@ void main() {
         expect(notice, findsNothing);
         await openHomeBoardSetup(tester);
         expect(keyed('home-chessnut-toggle'), findsNothing);
+        expect(keyed('choose-another-board'), findsNothing);
         expect(
           find.widgetWithText(OutlinedButton, strings.connectBoard),
           findsOneWidget,
@@ -99,11 +187,13 @@ void main() {
         expect(tester.getSize(connect).height, greaterThanOrEqualTo(56));
         await tap(connect);
         expect(board.discoveries, 1);
+        expect(find.text(strings.chooseAnotherBoard), findsOneWidget);
         expect(tester.widget<OutlinedButton>(connect).onPressed, isNull);
         // The connection can be cancelled even while discovery is pending.
         await tap(keyed('home-board-play-in-app'));
         expect(canStart(), isTrue);
         expect(board.disconnects, 1);
+        expect(keyed('choose-another-board'), findsNothing);
         expect(
           find.widgetWithText(OutlinedButton, strings.connectBoard),
           findsOneWidget,
@@ -143,7 +233,9 @@ void main() {
         await tester.pumpAndSettle();
         expect(canStart(), isFalse);
         expect(noticeText(), strings.namedBoardDisconnected('Chessnut'));
+        expect(keyed('choose-another-board'), findsNothing);
         await tap(notice);
+        expect(find.text(strings.chooseAnotherBoard), findsOneWidget);
         expect(
           find.widgetWithText(OutlinedButton, strings.connectBoard),
           findsOneWidget,
@@ -157,6 +249,7 @@ void main() {
         board.controller.addError(StateError('Test connection stream failure'));
         await tester.pumpAndSettle();
         expect(tester.widget<OutlinedButton>(connect).onPressed, isNotNull);
+        expect(find.text(strings.chooseAnotherBoard), findsOneWidget);
         await tap(keyed('home-board-play-in-app'));
         // A late ready event after opting out must not turn board mode back on.
         status(ElectronicBoardConnectionState.ready);

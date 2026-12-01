@@ -2028,7 +2028,7 @@ class _GamePageState extends State<GamePage>
             icon: const Icon(Icons.smartphone_outlined),
             label: Text(l10n(context).playInApp),
           ),
-        if (_genericBoards && _chessnutReady)
+        if (_genericBoards && _useChessnutGo)
           TextButton.icon(
             key: const ValueKey('choose-another-board'),
             onPressed: _chooseOtherBoard,

@@ -17,7 +17,9 @@ Not included in beta.4 or PR #297. These app-source changes need a later build.
   existing discovery/connection flow; the separate board-mode switch is removed.
   **Disconnect** restores on-screen play and the preferred time control.
 - Unexpected connection loss keeps board mode active and offers **Connect board**
-  again. **Play in app** also restores on-screen play, including during discovery.
+  again. **Choose another board** remains available whenever board mode is active,
+  including while connecting or after failure, and starts a fresh discovery.
+  **Play in app** also restores on-screen play, including during discovery.
 - When board mode prevents Start, a tappable status beneath Start opens the sheet.
   It distinguishes connection status, required physical-position confirmation and
   an incorrect/missing starting position. Start's existing safety checks remain.
