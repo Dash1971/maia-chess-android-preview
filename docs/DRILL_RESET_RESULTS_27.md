@@ -1,7 +1,6 @@
 # Drill settings reset and result controls
 
-Implemented for Preview 2.7.0-beta.4 qualification, December 1, 2026.
-The published release remains beta.3 until qualification and publication succeed.
+Published in [Preview 2.7.0-beta.4](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.4). See [qualification and cleanup](releases/preview-2.7.0-beta.4.md).
 
 ## Reset defaults
 
