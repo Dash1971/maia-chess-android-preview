@@ -158,6 +158,64 @@ void main() {
     },
   );
 
+  for (final home in [true, false]) {
+    testWidgets(
+      'setup Home returns to root; Android Back returns one route: home=$home',
+      (tester) async {
+        setImmediateMaiaPreferences({});
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: TextButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (context) => Scaffold(
+                        body: TextButton(
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const EndgameDrillsPage(),
+                            ),
+                          ),
+                          child: const Text('Open drills'),
+                        ),
+                      ),
+                    ),
+                  ),
+                  child: const Text('Home root'),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('Home root'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Open drills'));
+        await tester.pumpAndSettle();
+        expect(find.byType(BackButton), findsNothing);
+        final button = find.byKey(const ValueKey('drill-setup-home'));
+        expect(
+          find.descendant(
+            of: button,
+            matching: find.byIcon(Icons.home_outlined),
+          ),
+          findsOneWidget,
+        );
+        if (home) {
+          await tester.tap(button);
+        } else {
+          await tester.binding.handlePopRoute();
+        }
+        await tester.pumpAndSettle();
+        expect(find.text(home ? 'Home root' : 'Open drills'), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump();
+      },
+    );
+  }
+
   for (final locale in AppLocalizations.supportedLocales) {
     for (final size in [
       const Size(320, 640),

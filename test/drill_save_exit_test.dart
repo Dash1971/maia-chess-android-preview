@@ -98,7 +98,9 @@ void main() {
             f.store.fail = !recovered;
             Future<void> leaveSetup() async {
               if (appBar) {
-                await tester.tap(find.byType(BackButton));
+                await tester.tap(
+                  find.byKey(const ValueKey('drill-setup-home')),
+                );
               } else {
                 await tester.binding.handlePopRoute();
               }

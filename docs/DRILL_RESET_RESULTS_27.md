@@ -13,6 +13,13 @@ ordinary play rating remains unchanged, and provides the fresh drill rating.
 Canceling the reset changes neither preferences nor recovery data. A failed
 preference write uses the existing reset error and retry path.
 
+## Drill menu navigation
+
+The setup screen uses the ordinary outlined **Home** icon at top left, replacing
+the Back arrow. It returns to Home using the existing checkpoint protection.
+Android Back still retraces one route. Both preserve an unfinished drill for
+Resume; an actual checkpoint write failure still uses the existing recovery path.
+
 ## Result controls
 
 The result appears immediately in the existing modal dialog style, with a small
@@ -37,6 +44,14 @@ result actions and their timing are unchanged.
 A wrapped drill hint also reserves its extra line height in the compact portrait
 layout. This prevents a small existing overflow at 200% text. Single-line hints,
 regular-game sizing, landscape/tablet sidebars and board mechanics are unchanged.
+
+## Actual host renders
+
+Rendered from the Flutter widgets on this branch, without an Android build.
+
+| Drill menu | First 1.5 seconds | Actions visible |
+| --- | --- | --- |
+| ![Setup with Home](images/drill-reset-results/phone-setup.png) | ![Result before buttons appear](images/drill-reset-results/phone-result-pause.png) | ![Grouped result actions](images/drill-reset-results/phone-completed.png) |
 
 ## Verification scope
 

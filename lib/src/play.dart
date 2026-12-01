@@ -6340,117 +6340,14 @@ class _GamePageState extends State<GamePage>
         ? (success ? s.drillCheckmate : s.drillCheckmated)
         : (success ? s.youWin : s.maiaWins);
     final moves = (_game.getHistory().length + 1) ~/ 2;
-    // Keep the same future across dialog rebuilds. Late board taps cannot hit
-    // actions during the pause; an already-started pointer stays on its target.
-    final revealActions = Future<void>.delayed(
-      const Duration(milliseconds: 1500),
-    );
     final action = await showDialog<String>(
       context: context,
       barrierDismissible: false,
-      builder: (context) => FutureBuilder<void>(
-        future: revealActions,
-        builder: (context, snapshot) {
-          final s = l10n(context);
-          Widget secondary(String action, IconData icon, String label) =>
-              Expanded(
-                child: TextButton(
-                  onPressed: () => Navigator.pop(context, action),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(icon),
-                      const SizedBox(height: 4),
-                      Text(label, textAlign: TextAlign.center),
-                    ],
-                  ),
-                ),
-              );
-          return AlertDialog(
-            key: const ValueKey('game-conclusion-dialog'),
-            scrollable: true,
-            title: Row(
-              children: [
-                Icon(
-                  success ? Icons.emoji_events_outlined : Icons.flag_outlined,
-                  color: success
-                      ? Theme.of(context).colorScheme.primary
-                      : Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-                const SizedBox(width: 12),
-                Expanded(child: Text(title)),
-              ],
-            ),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  '${_drill!.config!.kind.label(s)} · ${s.drillMoveCount(moves)}',
-                ),
-                const SizedBox(height: 20),
-                // Reserve the actions' space without showing or exposing them
-                // to touch, keyboard or screen readers before the pause ends.
-                Visibility(
-                  visible: snapshot.connectionState == ConnectionState.done,
-                  maintainSize: true,
-                  maintainState: true,
-                  maintainAnimation: true,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IntrinsicHeight(
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Expanded(
-                              child: OutlinedButton(
-                                onPressed: () =>
-                                    Navigator.pop(context, 'retry'),
-                                child: Text(
-                                  s.retry,
-                                  textAlign: TextAlign.center,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: FilledButton(
-                                onPressed: () => Navigator.pop(context, 'new'),
-                                child: Text(
-                                  s.drillNewPosition,
-                                  textAlign: TextAlign.center,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      const Divider(),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          secondary(
-                            'analysis',
-                            Icons.analytics_outlined,
-                            s.analysisBoard,
-                          ),
-                          secondary(
-                            'save',
-                            Icons.save_outlined,
-                            s.drillSaveGame,
-                          ),
-                          secondary('menu', Icons.list, s.drillReturnToMenu),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
+      builder: (context) => _DrillResultDialog(
+        title: title,
+        drillName: _drill!.config!.kind.label(s),
+        moves: moves,
+        success: success,
       ),
     );
     if (!mounted) return;

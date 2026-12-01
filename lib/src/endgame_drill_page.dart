@@ -247,7 +247,7 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
     }
   }
 
-  Future<void> _leaveSetup() async {
+  Future<void> _leaveSetup({bool home = false}) async {
     if (_leaving || c.busy) return;
     _leaving = true;
     try {
@@ -257,7 +257,11 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
       if (!mounted || !await _confirmUnsavedDrillExit(context, c) || !mounted) {
         return;
       }
-      Navigator.of(context).pop();
+      if (home) {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      } else {
+        Navigator.of(context).pop();
+      }
     } finally {
       _leaving = false;
     }
@@ -538,6 +542,12 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
       child: Scaffold(
         appBar: AppBar(
           title: Text(l10n(context).endgameDrills),
+          leading: IconButton(
+            key: const ValueKey('drill-setup-home'),
+            tooltip: l10n(context).home,
+            icon: const Icon(Icons.home_outlined),
+            onPressed: c.busy ? null : () => _leaveSetup(home: true),
+          ),
           actions: [
             IconButton(
               key: const ValueKey('drill-practice-tips'),
@@ -565,5 +575,130 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
     _increment.dispose();
     if (widget.controller == null) c.dispose();
     super.dispose();
+  }
+}
+
+class _DrillResultDialog extends StatefulWidget {
+  const _DrillResultDialog({
+    required this.title,
+    required this.drillName,
+    required this.moves,
+    required this.success,
+  });
+  final String title, drillName;
+  final int moves;
+  final bool success;
+  @override
+  State<_DrillResultDialog> createState() => _DrillResultDialogState();
+}
+
+class _DrillResultDialogState extends State<_DrillResultDialog> {
+  bool _actionsVisible = false;
+  late final Timer _reveal;
+  @override
+  void initState() {
+    super.initState();
+    _reveal = Timer(const Duration(milliseconds: 1500), () {
+      setState(() => _actionsVisible = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _reveal.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = l10n(context);
+    Widget secondary(String action, IconData icon, String label) => Expanded(
+      child: TextButton(
+        onPressed: () => Navigator.pop(context, action),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon),
+            const SizedBox(height: 4),
+            Text(label, textAlign: TextAlign.center),
+          ],
+        ),
+      ),
+    );
+
+    return AlertDialog(
+      key: const ValueKey('game-conclusion-dialog'),
+      scrollable: true,
+      title: Row(
+        children: [
+          Icon(
+            widget.success ? Icons.emoji_events_outlined : Icons.flag_outlined,
+            color: widget.success
+                ? Theme.of(context).colorScheme.primary
+                : Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+          const SizedBox(width: 12),
+          Expanded(child: Text(widget.title)),
+        ],
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('${widget.drillName} · ${s.drillMoveCount(widget.moves)}'),
+          const SizedBox(height: 20),
+          // Reserve the actions' space without showing or exposing them
+          // to touch, keyboard or screen readers before the pause ends.
+          Visibility(
+            visible: _actionsVisible,
+            maintainSize: true,
+            maintainState: true,
+            maintainAnimation: true,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => Navigator.pop(context, 'retry'),
+                          child: Text(s.retry, textAlign: TextAlign.center),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: FilledButton(
+                          onPressed: () => Navigator.pop(context, 'new'),
+                          child: Text(
+                            s.drillNewPosition,
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const Divider(),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    secondary(
+                      'analysis',
+                      Icons.analytics_outlined,
+                      s.analysisBoard,
+                    ),
+                    secondary('save', Icons.save_outlined, s.drillSaveGame),
+                    secondary('menu', Icons.list, s.drillReturnToMenu),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

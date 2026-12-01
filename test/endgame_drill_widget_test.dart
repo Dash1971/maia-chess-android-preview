@@ -340,7 +340,7 @@ void main() {
           if (systemBack) {
             await tester.binding.handlePopRoute();
           } else {
-            await tester.tap(find.byType(BackButton));
+            await tester.tap(find.byKey(const ValueKey('drill-setup-home')));
           }
           await tester.pumpAndSettle();
           expect(
