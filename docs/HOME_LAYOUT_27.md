@@ -1,7 +1,7 @@
 # Home layout — Preview 2.7 follow-up
 
-Implemented in draft [PR #300](https://github.com/Dash1971/maia-chess-android-preview/pull/300).
-Not included in beta.4 or PR #297. These app-source changes need a later build.
+Implemented in [PR #300](https://github.com/Dash1971/maia-chess-android-preview/pull/300).
+Prepared for Preview 2.7.0-beta.5. Publication and exact-source Android qualification are pending. Beta.4 and PR #297 did not include this layout.
 
 - The play card contains side, rating, time control and Start game.
 - Analysis Board and Recent games are full-width actions outside the play card.
