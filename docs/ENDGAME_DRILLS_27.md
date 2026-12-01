@@ -2,13 +2,13 @@
 
 # Endgame drills — Preview 2.7
 
-Published in [Preview 2.7.0-beta.3](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.3); first introduced in beta.1. Stable promotion is separate. See
+Published in [Preview 2.7.0-beta.4](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.4); first introduced in beta.1. Stable promotion is separate. See
 [issue #285 and the reviewed specification](https://github.com/Dash1971/maia-chess-android-preview/issues/285#issuecomment-7250859581).
 The entry uses the Home tools menu introduced by [scanner PR #283](https://github.com/Dash1971/maia-chess-android-preview/pull/283).
 
 The shared GamePage behavior below is published in beta.2 from [PR #290](https://github.com/Dash1971/maia-chess-android-preview/pull/290). Beta.1 retains the earlier drill screen; [Build channels](BUILD_CHANNELS.md) maintains current status.
 
-## Next Preview changes in source
+## Setup, reset and result controls published in beta.4
 
 **Settings → Reset settings to default** also resets drill setup choices,
 including each drill's remembered time, increment, strength and pawn preference.
@@ -26,15 +26,14 @@ have no pawn option. Short screens can scroll the complete form.
 The revised result dialog shows the outcome immediately, then reveals its actions
 **1.5 seconds later** to avoid accidental time-scramble taps. Retry and New position
 are the main pair; Analysis, Save game and Drill menu form a quieter row. There
-is still no confirmation for leaving finished history. These follow-up changes
-are not in beta.3. See [the specification and host renders](DRILL_RESET_RESULTS_27.md).
+is still no confirmation for leaving finished history. These follow-up changes are published in beta.4; beta.3 retains its earlier setup and results. See [the specification and host renders](DRILL_RESET_RESULTS_27.md).
 
 ## Menu refinements published in beta.3
 
 Beta.3 adds two with-pieces drills, larger setup/menu tap
 areas, technique descriptions and practice tips. It fixes entry so **Home → ⋮ →
 Endgame drills** always opens setup; only an unfinished attempt offers **Resume
-drill**. A finished attempt has **New position**, **Return to menu**, Retry,
+drill**. A finished attempt has **New position**, **Drill menu** (called Return to menu in beta.3), Retry,
 Analysis and Save game. Returning to setup leaves finished history behind
 without a confirmation; Save game remains available before leaving.
 
@@ -78,8 +77,8 @@ and 85 passed-pawn or blocked-pawn-defense bases, plus their file reflections.
 They contain only kings and pawns, with at most seven pieces. Starting outcomes
 are certified; a draw or win succeeds in the defensive collection. A loss on time is not a held draw.
 
-Both kings are included. **No pawns** defaults off for the seven mating drills;
-checking it removes the optional pawns. The seven pawn/technique drills always keep their
+Both kings are included. **Include pawns** defaults on for the seven original mating drills;
+turning it off removes the optional pawns. The seven pawn/technique drills always keep their
 required pawn structures. The two **with pieces** drills add the player's own
 bishop, knight and two pawns alongside the mating material. They have no pawn
 option and always include those own pawns; the older **No pawns** preference does
@@ -234,6 +233,8 @@ build or a claim of physical-tablet testing.
 ![Tablet: fixed board and Move to start](images/endgame-drills/tablet-ready.png)
 
 ## Authoring and checks
+
+Beta.4 passed exact-source CI, independent Linux reproduction, established signing/reconstruction, all 18 ARM64/79M native tests, actual signed beta.3 upgrade, installed reset/recovery/result/layout checks and all 3 archive/restart fixtures. [Evidence and cleanup](releases/preview-2.7.0-beta.4.md) record scope and limits.
 
 Beta.3 passed fresh exact-source CI, independent Linux reproduction, production signing/reconstruction, all 18 ARM64/79M native tests, actual signed beta.2 upgrade and installed new-collection/navigation/layout checks. [Release evidence](releases/preview-2.7.0-beta.3.md) records the PGN fixture repair, limits and completed cleanup.
 
