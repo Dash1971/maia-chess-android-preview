@@ -16,6 +16,7 @@ import 'package:maia_chess/main.dart';
 import '../test/fixtures/variation_navigation_game.dart';
 import '../test/fixtures/electronic_board.dart';
 import '../test/fixtures/launch_game.dart';
+import '../test/fixtures/home_board_setup.dart';
 import '../test/fixtures/nested_takeback_game.dart';
 import 'fixtures/maia3_reference.dart';
 
@@ -487,14 +488,21 @@ void main() {
         tester,
         () => find.text('Recent games').evaluate().isNotEmpty,
       );
+      await openHomeBoardSetup(tester);
       expect(
-        tester
-            .widget<SwitchListTile>(
-              find.byKey(const ValueKey('home-chessnut-toggle')),
-            )
-            .value,
-        isFalse,
+        find.byKey(const ValueKey('chessnut-setup-status')),
+        findsNothing,
       );
+      expect(
+        find.byKey(const ValueKey('home-board-play-in-app')),
+        findsNothing,
+      );
+      expect(
+        find.widgetWithText(OutlinedButton, 'Connect board'),
+        findsOneWidget,
+      );
+      expect(board.connects, 0);
+      await closeHomeBoardSetup(tester);
       // Selecting another completed record must not inherit the old result-dialog flag.
       await openRecent(
         tester,
