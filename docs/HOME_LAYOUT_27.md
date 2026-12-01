@@ -1,7 +1,7 @@
 # Home layout — Preview 2.7 follow-up
 
 Implemented in [PR #300](https://github.com/Dash1971/maia-chess-android-preview/pull/300).
-Prepared for Preview 2.7.0-beta.5. Publication and exact-source Android qualification are pending. Beta.4 and PR #297 did not include this layout.
+Published in [Preview 2.7.0-beta.5](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.5) after exact-source qualification and installed production-APK checks. Beta.4 and PR #297 did not include this layout.
 
 - The play card contains side, rating, time control and Start game.
 - Analysis Board and Recent games are full-width actions outside the play card.
@@ -53,3 +53,5 @@ sheet has no board-mode switch.
 ![Landscape board connection](images/home-layout-27/board-connect-844-390.png)
 
 ![Tablet board connection](images/home-layout-27/board-connect-1024-768.png)
+
+Installed production-signed checks covered portrait, landscape, tablet and large text; direct Analysis, Recent games, drill/scanner entry, Settings and Bluetooth discovery/on-screen recovery. The screenshots above remain author host renders. See [release evidence](releases/preview-2.7.0-beta.5.md); physical BLE acceptance is separate.

@@ -24,6 +24,8 @@ Start with the [app README](../README.md), [Stable user guide](https://github.co
 
 ## Feature and design references
 
+- [Home layout — published in Preview 2.7 beta.5](HOME_LAYOUT_27.md)
+
 - [Endgame drills in Preview 2.7](ENDGAME_DRILLS_27.md)
 - [Offline board scanning in Preview 2.7](BOARD_SCANNER_27.md)
 - [Scanner licensing assessment for Stable 2.7](decisions/2026-11-30-board-scanner-stable.md)

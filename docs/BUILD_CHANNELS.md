@@ -1,13 +1,13 @@
 # Build channels and promotion status
 
-Updated November 30, 2026. This page owns current Preview/Dev status.
+Updated December 1, 2026. This page owns current Preview/Dev status.
 Stable's own [channel and distribution status](https://github.com/Dash1971/maia-chess-android/blob/main/docs/BUILD_CHANNELS.md)
 and [release procedure](https://github.com/Dash1971/maia-chess-android/blob/main/docs/RELEASING.md)
 are authoritative for Stable publication.
 
 | Channel | Published release | Package / model | Scope |
 | --- | --- | --- | --- |
-| Preview | [2.7.0-beta.4 / code2704](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.4) | `com.dash1971.maia_chess.preview`, gold icon, 79M | Drill setup/reset/result refinements plus earlier 2.7 and 2.6 features. |
+| Preview | [2.7.0-beta.5 / code2705](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.5) | `com.dash1971.maia_chess.preview`, gold icon, 79M | Redesigned Home, direct feature shortcuts and Bluetooth connection sheet plus earlier 2.7 and 2.6 features. |
 | Dev | [2.6.0-alpha.2-dev](https://github.com/Dash1971/maia-chess-android-preview-dev/releases) | `com.dash1971.maia_chess.preview.dev`, red icon, 5M | Historical snapshot retaining the former scanner prototype. Future builds follow current source policy. Automatic detailed tracing is Dev-only. |
 
 Both install beside blue-icon Stable with separate app data. PGN transfers games

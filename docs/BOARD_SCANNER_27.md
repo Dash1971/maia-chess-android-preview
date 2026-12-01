@@ -9,10 +9,10 @@ In Board Editor, tap the outlined camera beside Share, then **Take a photo** or
 the existing editor. Correct pieces there, set position details through the
 existing controls, then use Analysis Board or Continue from here.
 
-In beta.5 source, tap **Home → Scan board** directly. Published beta.4 uses the bottom-right three-dot menu.
+In beta.5, tap **Home → Scan board** directly. Beta.4 uses the bottom-right three-dot menu.
 It opens the same photo choices and editor flow. Canceling the source chooser
 or external picker returns Home without replacing an active game. Recognition
-failure leaves the editor open for correction or retry. The beta.5 footer keeps Settings on the left and Bluetooth on the right, with direct [Endgame drills](ENDGAME_DRILLS_27.md) and scanner shortcuts above it. See [Home layout](HOME_LAYOUT_27.md); beta.5 publication is pending.
+failure leaves the editor open for correction or retry. The beta.5 footer keeps Settings on the left and Bluetooth on the right, with direct [Endgame drills](ENDGAME_DRILLS_27.md) and scanner shortcuts above it. See [Home layout](HOME_LAYOUT_27.md); beta.5 is published.
 
 This follows Lichess Mobile's [Board Editor camera placement](https://github.com/lichess-org/mobile/blob/378270dcf71b654cffe8a891a41acd0334507416/lib/src/view/board_editor/board_editor_screen.dart)
 and [photo-source flow](https://github.com/lichess-org/mobile/blob/378270dcf71b654cffe8a891a41acd0334507416/lib/src/view/board_editor/board_from_image.dart).

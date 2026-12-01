@@ -2,9 +2,9 @@
 
 # Endgame drills — Preview 2.7
 
-Published in [Preview 2.7.0-beta.4](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.4); first introduced in beta.1. Stable promotion is separate. See
+Published in [Preview 2.7.0-beta.5](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.5); first introduced in beta.1. Stable promotion is separate. See
 [issue #285 and the reviewed specification](https://github.com/Dash1971/maia-chess-android-preview/issues/285#issuecomment-7250859581).
-Current source uses the direct Home shortcut described in [Home layout](HOME_LAYOUT_27.md), prepared for beta.5. Published beta.4 uses the Home tools menu introduced by [scanner PR #283](https://github.com/Dash1971/maia-chess-android-preview/pull/283).
+Beta.5 uses the direct Home shortcut described in [Home layout](HOME_LAYOUT_27.md). Beta.4 uses the Home tools menu introduced by [scanner PR #283](https://github.com/Dash1971/maia-chess-android-preview/pull/283).
 
 The shared GamePage behavior below is published in beta.2 from [PR #290](https://github.com/Dash1971/maia-chess-android-preview/pull/290). Beta.1 retains the earlier drill screen; [Build channels](BUILD_CHANNELS.md) maintains current status.
 
@@ -46,7 +46,7 @@ screen flow and test scope. The shared playing mechanics remain those in beta.2.
 
 ## Use
 
-Open **Home → Endgame drills** in beta.5 source (beta.4: **Home → ⋮ → Endgame drills**). Choose a drill, Maia strength and time.
+Open **Home → Endgame drills** in beta.5 (beta.4: **Home → ⋮ → Endgame drills**). Choose a drill, Maia strength and time.
 Your color is assigned automatically, with your pieces at the bottom.
 The ordinary Home screen’s White/Black/Random controls do not apply to drills.
 
