@@ -10,6 +10,7 @@ import 'package:maia_chess/l10n/app_localizations.dart';
 
 import 'board_connection_widget_test.dart' show DiscoveryBoard;
 import 'fixtures/immediate_maia_preferences.dart';
+import 'fixtures/home_board_setup.dart';
 
 class PromotionBoard extends DiscoveryBoard {
   Completer<void>? movementGate, confirmationGate;
@@ -151,10 +152,11 @@ void main() {
       await tester.tap(find.text(translations.black).first);
       await tester.pumpAndSettle();
     }
+    await openHomeBoardSetup(tester);
     await tester.ensureVisible(
-      find.byKey(const ValueKey('home-chessnut-toggle')),
+      find.byKey(const ValueKey('chessnut-connect-button')),
     );
-    await tester.tap(find.byKey(const ValueKey('home-chessnut-toggle')));
+    await tester.tap(find.byKey(const ValueKey('chessnut-connect-button')));
     await tester.pumpAndSettle();
     board.status(BoardKind.squareOff);
     await tester.pumpAndSettle();
@@ -163,6 +165,7 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('board-confirm-setup')));
     await tester.pumpAndSettle();
+    await closeHomeBoardSetup(tester);
     final start = find.widgetWithText(FilledButton, translations.startGame);
     await tester.ensureVisible(start.first);
     await tester.tap(start.first);

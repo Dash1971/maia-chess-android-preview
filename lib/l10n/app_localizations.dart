@@ -3136,7 +3136,7 @@ abstract class AppLocalizations {
   /// **'With pawns'**
   String get drillWithPawns;
 
-  /// Single rating label above the drill slider. App-specific Maia rating, independent of Home after first use. The value is formatted for the current locale.
+  /// Single rating label above the Home or drill slider. The current screen uses its own Maia rating preference; the displayed number is formatted for the current locale.
   ///
   /// In en, this message translates to:
   /// **'Maia rating · {rating}'**

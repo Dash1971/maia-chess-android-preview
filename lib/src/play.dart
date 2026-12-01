@@ -252,7 +252,12 @@ class _GamePageState extends State<GamePage>
   ElectronicBoardConnectionState _chessnutState =
       ElectronicBoardConnectionState.disconnected;
   _PlayMessage _chessnutMessage = _PlayMessage.chessnutIsDisconnected;
-  void _updateBoardUi(VoidCallback action) => setState(action);
+  VoidCallback? _homeBoardRefresh;
+  void _updateBoardUi(VoidCallback action) {
+    setState(action);
+    _homeBoardRefresh?.call();
+  }
+
   BoardKind _boardKind = BoardKind.chessnut;
   String? _selectedBoardId;
   String? _boardConnectionSession;
@@ -1879,70 +1884,282 @@ class _GamePageState extends State<GamePage>
     await _openAnalysisBoard(initialFen: fen);
   }
 
+  Future<void> _openHomeDrills() async {
+    try {
+      await _saveGameState();
+      await ActiveSessionStore.startNew();
+      if (!mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => const EndgameDrillsPage()),
+      );
+    } catch (error, stack) {
+      _handleStorageFailure(error, stack);
+    }
+  }
+
+  Future<void> _showHomeBoardSetup() async {
+    try {
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (context) => StatefulBuilder(
+          builder: (sheetContext, refresh) {
+            _homeBoardRefresh = () {
+              if (sheetContext.mounted) refresh(() {});
+            };
+            return SafeArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                child: _homeBoardControls(),
+              ),
+            );
+          },
+        ),
+      );
+    } finally {
+      _homeBoardRefresh = null;
+    }
+  }
+
+  Widget _homeBoardControls() {
+    final busy =
+        _chessnutState == ElectronicBoardConnectionState.scanning ||
+        _chessnutState == ElectronicBoardConnectionState.connecting ||
+        _chessnutState == ElectronicBoardConnectionState.connected;
+    return Column(
+      key: const ValueKey('home-board-setup'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                l10n(context).electronicBoard,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ),
+            IconButton(
+              tooltip: l10n(context).close,
+              onPressed: () => Navigator.of(context).pop(),
+              icon: const Icon(Icons.close),
+            ),
+          ],
+        ),
+        if (_useChessnutGo) ...[
+          Container(
+            key: const ValueKey('chessnut-setup-status'),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  _chessnutReady
+                      ? Icons.bluetooth_connected
+                      : Icons.bluetooth_searching,
+                ),
+                const SizedBox(width: 10),
+                Expanded(child: Text(_boardText(_chessnutMessage))),
+                if (_chessnutBatteryPercent != null)
+                  Text(
+                    l10n(context).chessnutBattery(
+                      displayNumber(context, _chessnutBatteryPercent!),
+                      _chessnutCharging ? 'yes' : 'no',
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (_genericBoards &&
+              _boardKind != BoardKind.chessnut &&
+              _chessnutReady)
+            CheckboxListTile(
+              key: const ValueKey('board-confirm-setup'),
+              contentPadding: EdgeInsets.zero,
+              value: _boardSetupConfirmed,
+              title: Text(l10n(context).boardConfirmSetup),
+              subtitle: Text(l10n(context).boardConfirmSetupHelp),
+              onChanged: (value) => _updateBoardUi(() {
+                _boardSetupConfirmed = value ?? false;
+                if (_boardKind == BoardKind.squareOff && _boardSetupConfirmed) {
+                  _chessnutPosition = ChessnutProtocol.pieceMapFromFen(
+                    chess.Chess.DEFAULT_POSITION,
+                  );
+                }
+              }),
+            ),
+          if (_chessnutReady &&
+              (!_genericBoards || _boardKind == BoardKind.chessnut))
+            SwitchListTile(
+              title: Text(l10n(context).boardSounds),
+              subtitle: Text(l10n(context).checkCheckmateIllegalMoves),
+              value: _chessnutSoundsEnabled,
+              onChanged: (value) async {
+                await _setChessnutSoundsEnabled(value);
+                _homeBoardRefresh?.call();
+              },
+            ),
+          const SizedBox(height: 8),
+        ],
+        OutlinedButton.icon(
+          key: const ValueKey('chessnut-connect-button'),
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size.fromHeight(56),
+          ),
+          onPressed: busy ? null : () => _setUseChessnutGo(!_chessnutReady),
+          icon: Icon(
+            _chessnutReady ? Icons.bluetooth_disabled : Icons.bluetooth,
+          ),
+          label: Text(
+            _chessnutReady
+                ? l10n(context).disconnect
+                : l10n(context).connectBoard,
+          ),
+        ),
+        if (_useChessnutGo && !_chessnutReady)
+          TextButton.icon(
+            key: const ValueKey('home-board-play-in-app'),
+            style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+            onPressed: () => _setUseChessnutGo(false),
+            icon: const Icon(Icons.smartphone_outlined),
+            label: Text(l10n(context).playInApp),
+          ),
+        if (_genericBoards && _useChessnutGo)
+          TextButton.icon(
+            key: const ValueKey('choose-another-board'),
+            onPressed: _chooseOtherBoard,
+            icon: const Icon(Icons.devices_other),
+            label: Text(l10n(context).chooseAnotherBoard),
+          ),
+        if (_useChessnutGo)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              _genericBoards
+                  ? l10n(context).boardGameRestriction
+                  : l10n(context).chessnutGameRestriction,
+              style: const TextStyle(fontSize: 12),
+            ),
+          ),
+      ],
+    );
+  }
+
+  String get _homeBoardStatus {
+    if (!_chessnutReady) return _boardText(_chessnutMessage);
+    if (_genericBoards &&
+        _boardKind != BoardKind.chessnut &&
+        !_boardSetupConfirmed) {
+      return l10n(context).boardConfirmPosition;
+    }
+    return l10n(context).boardStartingPosition;
+  }
+
   Widget _homeActions() => Row(
     mainAxisAlignment: MainAxisAlignment.spaceBetween,
     children: [
-      Flexible(
-        child: OutlinedButton.icon(
-          key: const ValueKey('home-settings-button'),
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size(0, 48),
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            textStyle: const TextStyle(fontSize: 16),
-          ),
-          onPressed: () => setState(() => _settingsOpen = true),
-          icon: const Icon(Icons.settings_outlined),
-          label: Text(l10n(context).settings),
-        ),
+      IconButton(
+        key: const ValueKey('home-settings-button'),
+        constraints: const BoxConstraints(minWidth: 56, minHeight: 56),
+        iconSize: 30,
+        tooltip: l10n(context).settings,
+        onPressed: () => setState(() => _settingsOpen = true),
+        icon: const Icon(Icons.settings_outlined),
       ),
-      SizedBox.square(
-        dimension: 48,
-        child: PopupMenuButton<String>(
-          key: const ValueKey('home-tools-menu'),
-          constraints: const BoxConstraints(minWidth: 256, maxWidth: 320),
-          enabled: _initialized && !_storageBlocked && !_startingGame,
-          icon: const Icon(Icons.more_vert),
-          onSelected: (value) async {
-            if (value == 'scan') await _scanBoardFromHome();
-            if (value == 'drills') {
-              try {
-                await _saveGameState();
-                await ActiveSessionStore.startNew();
-                if (!mounted) return;
-                await Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const EndgameDrillsPage(),
-                  ),
-                );
-              } catch (error, stack) {
-                _handleStorageFailure(error, stack);
-              }
-            }
-          },
-          itemBuilder: (_) => [
-            PopupMenuItem(
-              value: 'drills',
-              height: 64,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-              child: ListTile(
-                leading: const Icon(Icons.adjust),
-                title: Text(l10n(context).endgameDrills),
-              ),
-            ),
-            PopupMenuItem(
-              value: 'scan',
-              height: 64,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-              child: ListTile(
-                leading: const Icon(Icons.photo_camera_outlined),
-                title: Text(l10n(context).scanBoard),
-              ),
-            ),
-          ],
+      IconButton(
+        key: const ValueKey('home-board-button'),
+        constraints: const BoxConstraints(minWidth: 56, minHeight: 56),
+        iconSize: 30,
+        tooltip: l10n(context).electronicBoard,
+        onPressed: _initialized && !_startingGame && !_storageBlocked
+            ? _showHomeBoardSetup
+            : null,
+        icon: Badge(
+          isLabelVisible: _chessnutReady,
+          backgroundColor: Theme.of(context).colorScheme.primary,
+          child: Icon(
+            _chessnutReady ? Icons.bluetooth_connected : Icons.bluetooth,
+            color: _chessnutReady
+                ? Theme.of(context).colorScheme.primary
+                : Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
         ),
       ),
     ],
   );
+
+  Widget _homeShortcuts() {
+    final enabled = _initialized && !_storageBlocked && !_startingGame;
+    Widget action(
+      Key key,
+      IconData icon,
+      String label,
+      VoidCallback? onPressed,
+    ) => OutlinedButton.icon(
+      key: key,
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(56),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+      ),
+      onPressed: onPressed,
+      icon: Icon(icon),
+      label: Text(label, textAlign: TextAlign.center),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        action(
+          const ValueKey('home-analysis-board'),
+          Icons.analytics_outlined,
+          l10n(context).analysisBoard,
+          enabled ? _openAnalysisBoard : null,
+        ),
+        const SizedBox(height: 12),
+        action(
+          const ValueKey('home-recent-games'),
+          Icons.history,
+          l10n(context).recentGames,
+          enabled ? _showRecentGames : null,
+        ),
+        const SizedBox(height: 12),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final drills = action(
+              const ValueKey('home-endgame-drills'),
+              Icons.adjust,
+              l10n(context).endgameDrills,
+              enabled ? _openHomeDrills : null,
+            );
+            final scan = action(
+              const ValueKey('home-scan-board'),
+              Icons.photo_camera_outlined,
+              l10n(context).scanBoard,
+              enabled ? _scanBoardFromHome : null,
+            );
+            if (constraints.maxWidth < 300 ||
+                MediaQuery.textScalerOf(context).scale(14) > 21) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [drills, const SizedBox(height: 12), scan],
+              );
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: drills),
+                const SizedBox(width: 12),
+                Expanded(child: scan),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
 
   void _suspendBoardOwnership() {
     _cancelBoardInteractions();
@@ -1953,7 +2170,7 @@ class _GamePageState extends State<GamePage>
     _gameInferenceScope.invalidate();
     _pauseGame();
     if (!mounted) return;
-    setState(() {
+    _updateBoardUi(() {
       _chessnutState = ElectronicBoardConnectionState.disconnected;
       _chessnutPosition = null;
       _chessnutMessage = _PlayMessage.chessnutIsDisconnected;
@@ -1969,7 +2186,7 @@ class _GamePageState extends State<GamePage>
         unawaited(AppDiagnostics.record('chessnut-events', error, stackTrace));
         _chessnutLeds.invalidate();
         if (!mounted || !_useChessnutGo) return;
-        setState(() {
+        _updateBoardUi(() {
           _chessnutState = ElectronicBoardConnectionState.error;
           if (_chessnutResetPending) {
             _chessnutPosition = null;
@@ -1984,7 +2201,7 @@ class _GamePageState extends State<GamePage>
 
   Future<void> _setUseChessnutGo(bool enabled) async {
     if (_started) return;
-    setState(() {
+    _updateBoardUi(() {
       _useChessnutGo = enabled;
       _timePreset = enabled ? TimePreset.unlimited : _preferredTimePreset;
       if (!enabled) {
@@ -2023,7 +2240,7 @@ class _GamePageState extends State<GamePage>
       ),
     );
     if (mounted) {
-      setState(() {
+      _updateBoardUi(() {
         _chessnutPosition = null;
         _chessnutDeviceName = null;
         _boardNameKind = null;
@@ -2044,7 +2261,7 @@ class _GamePageState extends State<GamePage>
           !_useChessnutGo) {
         return;
       }
-      setState(() {
+      _updateBoardUi(() {
         _chessnutState = ElectronicBoardConnectionState.error;
         _chessnutMessage = _PlayMessage.fromPlatformError(error.code);
         if (_chessnutGameActive) _status = _chessnutMessage;
@@ -2058,7 +2275,7 @@ class _GamePageState extends State<GamePage>
           !_useChessnutGo) {
         return;
       }
-      setState(() {
+      _updateBoardUi(() {
         _chessnutState = ElectronicBoardConnectionState.error;
         _chessnutMessage = _PlayMessage.chessnutAndroidOnly;
       });
@@ -2097,7 +2314,7 @@ class _GamePageState extends State<GamePage>
       // Unit tests and non-Android builds have no Chessnut platform bridge.
     }
     if (!mounted || generation != _chessnutConnectionGeneration) return;
-    setState(() {
+    _updateBoardUi(() {
       _chessnutState = ElectronicBoardConnectionState.disconnected;
       _chessnutMessage = _PlayMessage.chessnutIsDisconnected;
       _chessnutPosition = null;
@@ -2197,7 +2414,7 @@ class _GamePageState extends State<GamePage>
       return;
     }
     if (event.type == 'battery') {
-      setState(() {
+      _updateBoardUi(() {
         _chessnutBatteryPercent = event.batteryPercent;
         _chessnutCharging = event.charging ?? false;
       });
@@ -2225,7 +2442,7 @@ class _GamePageState extends State<GamePage>
       if (_chessnutResetPending && !_chessnutReady) return;
       final position = event.position;
       if (position == null) return;
-      setState(() => _chessnutPosition = position);
+      _updateBoardUi(() => _chessnutPosition = position);
       _queueChessnutPosition(position);
       return;
     }
@@ -2276,7 +2493,7 @@ class _GamePageState extends State<GamePage>
         ),
       );
     }
-    setState(() {
+    _updateBoardUi(() {
       _chessnutState = nextState;
       _chessnutMessage = _PlayMessage.fromConnection(nextState);
       _chessnutDeviceName = event.deviceName ?? _chessnutDeviceName;
@@ -4701,48 +4918,31 @@ class _GamePageState extends State<GamePage>
                       padding: const EdgeInsets.all(8),
                       child: Row(
                         key: const ValueKey('adaptive-home'),
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Expanded(
-                            flex: 3,
+                            flex: 1,
                             child: SingleChildScrollView(
                               child: _setupCard(
-                                includeShortcuts: false,
+                                minimumHeight: constraints.maxHeight < 500
+                                    ? max(0.0, constraints.maxHeight - 24)
+                                    : 0,
                                 compact: constraints.maxHeight < 500,
                               ),
                             ),
                           ),
                           const SizedBox(width: 16),
                           Expanded(
-                            flex: 2,
-                            child: SingleChildScrollView(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  OutlinedButton.icon(
-                                    style: OutlinedButton.styleFrom(
-                                      minimumSize: const Size.fromHeight(52),
-                                    ),
-                                    key: const ValueKey('home-analysis-board'),
-                                    onPressed:
-                                        _initialized &&
-                                            !_storageBlocked &&
-                                            !_startingGame
-                                        ? _openAnalysisBoard
-                                        : null,
-                                    icon: const Icon(Icons.analytics_outlined),
-                                    label: Text(l10n(context).analysisBoard),
+                            child: Column(
+                              children: [
+                                Expanded(
+                                  child: SingleChildScrollView(
+                                    child: _homeShortcuts(),
                                   ),
-                                  const SizedBox(height: 12),
-                                  OutlinedButton.icon(
-                                    style: OutlinedButton.styleFrom(
-                                      minimumSize: const Size.fromHeight(52),
-                                    ),
-                                    onPressed: _showRecentGames,
-                                    icon: const Icon(Icons.history),
-                                    label: Text(l10n(context).recentGames),
-                                  ),
-                                ],
-                              ),
+                                ),
+                                const SizedBox(height: 12),
+                                _homeActions(),
+                              ],
                             ),
                           ),
                         ],
@@ -4756,7 +4956,14 @@ class _GamePageState extends State<GamePage>
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 560),
-                    child: _setupCard(),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _setupCard(),
+                        const SizedBox(height: 16),
+                        _homeShortcuts(),
+                      ],
+                    ),
                   ),
                 ),
               );
@@ -5009,7 +5216,7 @@ class _GamePageState extends State<GamePage>
           },
         ),
       ),
-      bottomNavigationBar: !_started && !_settingsOpen
+      bottomNavigationBar: !_started && !_settingsOpen && !wideHome
           ? SafeArea(
               top: false,
               child: Padding(
@@ -5036,292 +5243,201 @@ class _GamePageState extends State<GamePage>
     );
   }
 
-  Widget _setupCard({bool includeShortcuts = true, bool compact = false}) {
+  Widget _setupCard({bool compact = false, double minimumHeight = 0}) {
     return Card(
-      child: Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: compact ? 8 : 16,
-          vertical: compact ? 4 : 16,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (!compact)
-              Text(
-                l10n(context).playMaia,
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
-              ),
-            SizedBox(height: compact ? 0 : 16),
-            Text(l10n(context).yourSide),
-            SizedBox(height: compact ? 4 : 8),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final stackSides =
-                    constraints.maxWidth /
-                        (MediaQuery.textScalerOf(context).scale(14) / 14) <
-                    280;
-                return SegmentedButton<PlayerSide>(
-                  // Three narrow segments can clip translated labels inside their
-                  // rounded outline even when no RenderFlex overflow is reported.
-                  direction: stackSides ? Axis.vertical : Axis.horizontal,
-                  style: stackSides
-                      ? ButtonStyle(
-                          shape: WidgetStatePropertyAll(
-                            RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+      key: const ValueKey('home-play-card'),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+      ),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: minimumHeight),
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 8 : 16,
+            vertical: compact ? 4 : 16,
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (!compact) Text(l10n(context).yourSide),
+                  SizedBox(height: compact ? 4 : 8),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final stackSides =
+                          constraints.maxWidth /
+                              (MediaQuery.textScalerOf(context).scale(14) /
+                                  14) <
+                          280;
+                      return SegmentedButton<PlayerSide>(
+                        // Three narrow segments can clip translated labels inside their
+                        // rounded outline even when no RenderFlex overflow is reported.
+                        direction: stackSides ? Axis.vertical : Axis.horizontal,
+                        style: stackSides
+                            ? ButtonStyle(
+                                shape: WidgetStatePropertyAll(
+                                  RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                              )
+                            : null,
+                        segments: [
+                          ButtonSegment(
+                            value: PlayerSide.white,
+                            label: Text(l10n(context).white),
+                          ),
+                          ButtonSegment(
+                            value: PlayerSide.black,
+                            label: Text(l10n(context).black),
+                          ),
+                          ButtonSegment(
+                            value: PlayerSide.random,
+                            label: Text(l10n(context).random),
+                          ),
+                        ],
+                        selected: {_sideChoice},
+                        onSelectionChanged: (value) {
+                          final selected = value.first;
+                          setState(() => _sideChoice = selected);
+                          unawaited(_persistSideChoice(selected));
+                        },
+                      );
+                    },
+                  ),
+                  SizedBox(height: compact ? 0 : 16),
+                  Text(
+                    l10n(context).drillRatingValue(
+                      displayNumber(context, normalizeMaiaRating(_elo)),
+                    ),
+                  ),
+                  Slider(
+                    min: maiaMinimumRating.toDouble(),
+                    max: maiaMaximumRating.toDouble(),
+                    divisions: maiaRatingDivisions,
+                    value: normalizeMaiaRating(_elo).toDouble(),
+                    label: displayNumber(context, normalizeMaiaRating(_elo)),
+                    onChanged: (value) =>
+                        _changePlayElo(value.round(), persist: false),
+                    onChangeEnd: (value) =>
+                        _changePlayElo(value.round(), persist: true),
+                  ),
+                  SizedBox(height: compact ? 4 : 12),
+                  DropdownButtonFormField<TimePreset>(
+                    key: ValueKey('time-preset-${_timePreset.name}'),
+                    isExpanded: true,
+                    initialValue: _timePreset,
+                    decoration: InputDecoration(
+                      labelText: l10n(context).timeControl,
+                      border: const OutlineInputBorder(),
+                    ),
+                    items: TimePreset.values
+                        .map(
+                          (preset) => DropdownMenuItem(
+                            value: preset,
+                            child: Text(
+                              localizedTimePreset(context, preset),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
                         )
-                      : null,
-                  segments: [
-                    ButtonSegment(
-                      value: PlayerSide.white,
-                      label: Text(l10n(context).white),
-                    ),
-                    ButtonSegment(
-                      value: PlayerSide.black,
-                      label: Text(l10n(context).black),
-                    ),
-                    ButtonSegment(
-                      value: PlayerSide.random,
-                      label: Text(l10n(context).random),
-                    ),
-                  ],
-                  selected: {_sideChoice},
-                  onSelectionChanged: (value) {
-                    final selected = value.first;
-                    setState(() => _sideChoice = selected);
-                    unawaited(_persistSideChoice(selected));
-                  },
-                );
-              },
-            ),
-            SizedBox(height: compact ? 0 : 16),
-            Text(
-              l10n(context).playRatingValue(
-                displayNumber(context, normalizeMaiaRating(_elo)),
-              ),
-            ),
-            Slider(
-              min: maiaMinimumRating.toDouble(),
-              max: maiaMaximumRating.toDouble(),
-              divisions: maiaRatingDivisions,
-              value: normalizeMaiaRating(_elo).toDouble(),
-              label: displayNumber(context, normalizeMaiaRating(_elo)),
-              onChanged: (value) =>
-                  _changePlayElo(value.round(), persist: false),
-              onChangeEnd: (value) =>
-                  _changePlayElo(value.round(), persist: true),
-            ),
-            SizedBox(height: compact ? 4 : 12),
-            DropdownButtonFormField<TimePreset>(
-              key: ValueKey('time-preset-${_timePreset.name}'),
-              isExpanded: true,
-              initialValue: _timePreset,
-              decoration: InputDecoration(
-                labelText: l10n(context).timeControl,
-                border: const OutlineInputBorder(),
-              ),
-              items: TimePreset.values
-                  .map(
-                    (preset) => DropdownMenuItem(
-                      value: preset,
-                      child: Text(
-                        localizedTimePreset(context, preset),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  )
-                  .toList(),
-              onChanged: _useChessnutGo
-                  ? null
-                  : (value) {
-                      if (value == null) return;
-                      setState(() {
-                        _timePreset = value;
-                        _preferredTimePreset = value;
-                      });
-                      unawaited(_persistTimeControl());
-                    },
-            ),
-            if (_timePreset == TimePreset.custom) ...[
-              SizedBox(height: compact ? 4 : 8),
-              Text(
-                l10n(context)
-                    .minutesValue(displayNumber(context, _customMinutes)),
-              ),
-              Slider(
-                min: 1,
-                max: 60,
-                divisions: 59,
-                value: _customMinutes.toDouble(),
-                label: displayNumber(context, _customMinutes),
-                onChanged: (value) => setState(() {
-                  _customMinutes = value.round();
-                  _preferredCustomMinutes = _customMinutes;
-                }),
-                onChangeEnd: (_) => unawaited(_persistTimeControl()),
-              ),
-              Text(
-                l10n(context).incrementSecondsValue(
-                  displayNumber(context, _customIncrement),
-                ),
-              ),
-              Slider(
-                min: 0,
-                max: 30,
-                divisions: 30,
-                value: _customIncrement.toDouble(),
-                label: displayNumber(context, _customIncrement),
-                onChanged: (value) => setState(() {
-                  _customIncrement = value.round();
-                  _preferredCustomIncrement = _customIncrement;
-                }),
-                onChangeEnd: (_) => unawaited(_persistTimeControl()),
-              ),
-            ],
-            SizedBox(height: compact ? 0 : 6),
-            SwitchListTile(
-              key: const ValueKey('home-chessnut-toggle'),
-              contentPadding: EdgeInsets.zero,
-              dense: true,
-              visualDensity: VisualDensity.compact,
-              secondary: const Icon(Icons.bluetooth_outlined, size: 22),
-              value: _useChessnutGo,
-              title: Text(
-                _genericBoards
-                    ? l10n(context).electronicBoard
-                    : l10n(context).chessnutBoard,
-              ),
-              onChanged: (value) => unawaited(_setUseChessnutGo(value)),
-            ),
-            if (_useChessnutGo) ...[
-              Container(
-                key: const ValueKey('chessnut-setup-status'),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      _chessnutReady
-                          ? Icons.bluetooth_connected
-                          : Icons.bluetooth_searching,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(child: Text(_boardText(_chessnutMessage))),
-                    if (_chessnutBatteryPercent != null)
-                      Text(
-                        l10n(context).chessnutBattery(
-                          displayNumber(context, _chessnutBatteryPercent!),
-                          _chessnutCharging ? 'yes' : 'no',
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              SizedBox(height: compact ? 4 : 8),
-              OutlinedButton.icon(
-                key: const ValueKey('chessnut-connect-button'),
-                onPressed:
-                    (_chessnutState ==
-                            ElectronicBoardConnectionState.scanning ||
-                        _chessnutState ==
-                            ElectronicBoardConnectionState.connecting ||
-                        _chessnutState ==
-                            ElectronicBoardConnectionState.connected)
-                    ? null
-                    : _chessnutReady
-                    ? _disconnectChessnut
-                    : _connectChessnut,
-                icon: Icon(
-                  _chessnutReady ? Icons.bluetooth_disabled : Icons.bluetooth,
-                ),
-                label: Text(
-                  _chessnutReady
-                      ? l10n(context).disconnect
-                      : _genericBoards
-                      ? l10n(context).connectBoard
-                      : l10n(context).connectChessnut,
-                ),
-              ),
-              if (_genericBoards) ...[
-                TextButton.icon(
-                  key: const ValueKey('choose-another-board'),
-                  onPressed: _chooseOtherBoard,
-                  icon: const Icon(Icons.devices_other),
-                  label: Text(l10n(context).chooseAnotherBoard),
-                ),
-                if (_boardKind != BoardKind.chessnut && _chessnutReady)
-                  CheckboxListTile(
-                    key: const ValueKey('board-confirm-setup'),
-                    contentPadding: EdgeInsets.zero,
-                    value: _boardSetupConfirmed,
-                    title: Text(l10n(context).boardConfirmSetup),
-                    subtitle: Text(l10n(context).boardConfirmSetupHelp),
-                    onChanged: (value) => setState(() {
-                      _boardSetupConfirmed = value ?? false;
-                      if (_boardKind == BoardKind.squareOff &&
-                          _boardSetupConfirmed) {
-                        _chessnutPosition = ChessnutProtocol.pieceMapFromFen(
-                          chess.Chess.DEFAULT_POSITION,
-                        );
-                      }
-                    }),
+                        .toList(),
+                    onChanged: _useChessnutGo
+                        ? null
+                        : (value) {
+                            if (value == null) return;
+                            setState(() {
+                              _timePreset = value;
+                              _preferredTimePreset = value;
+                            });
+                            unawaited(_persistTimeControl());
+                          },
                   ),
-              ],
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  _genericBoards
-                      ? l10n(context).boardGameRestriction
-                      : l10n(context).chessnutGameRestriction,
-                  style: TextStyle(fontSize: 12),
-                ),
+                  if (_timePreset == TimePreset.custom) ...[
+                    SizedBox(height: compact ? 4 : 8),
+                    Text(
+                      l10n(context)
+                          .minutesValue(displayNumber(context, _customMinutes)),
+                    ),
+                    Slider(
+                      min: 1,
+                      max: 60,
+                      divisions: 59,
+                      value: _customMinutes.toDouble(),
+                      label: displayNumber(context, _customMinutes),
+                      onChanged: (value) => setState(() {
+                        _customMinutes = value.round();
+                        _preferredCustomMinutes = _customMinutes;
+                      }),
+                      onChangeEnd: (_) => unawaited(_persistTimeControl()),
+                    ),
+                    Text(
+                      l10n(context).incrementSecondsValue(
+                        displayNumber(context, _customIncrement),
+                      ),
+                    ),
+                    Slider(
+                      min: 0,
+                      max: 30,
+                      divisions: 30,
+                      value: _customIncrement.toDouble(),
+                      label: displayNumber(context, _customIncrement),
+                      onChanged: (value) => setState(() {
+                        _customIncrement = value.round();
+                        _preferredCustomIncrement = _customIncrement;
+                      }),
+                      onChangeEnd: (_) => unawaited(_persistTimeControl()),
+                    ),
+                  ],
+                ],
+              ),
+              SizedBox(height: compact ? 4 : 10),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  FilledButton.icon(
+                    key: const ValueKey('home-start-game'),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(56),
+                      backgroundColor: Theme.of(context).colorScheme.onSurface,
+                      foregroundColor: Theme.of(context).colorScheme.surface,
+                      shape: const StadiumBorder(),
+                    ),
+                    onPressed:
+                        !_storageBlocked &&
+                            !_startingGame &&
+                            (_initialized || widget.startingFen != null) &&
+                            (!_useChessnutGo || _chessnutStartPositionReady)
+                        ? _startGame
+                        : null,
+                    icon: const Icon(Icons.play_arrow),
+                    label: Text(l10n(context).startGame),
+                  ),
+                  if (_useChessnutGo && !_chessnutStartPositionReady)
+                    TextButton(
+                      key: const ValueKey('home-board-status'),
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size.fromHeight(48),
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                      ),
+                      onPressed: _showHomeBoardSetup,
+                      child: Row(
+                        children: [
+                          Expanded(child: Text(_homeBoardStatus)),
+                          const SizedBox(width: 8),
+                          const Icon(Icons.chevron_right),
+                        ],
+                      ),
+                    ),
+                ],
               ),
             ],
-            SizedBox(height: compact ? 4 : 10),
-            FilledButton.icon(
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(52),
-              ),
-              onPressed:
-                  !_storageBlocked &&
-                      !_startingGame &&
-                      (_initialized || widget.startingFen != null) &&
-                      (!_useChessnutGo || _chessnutStartPositionReady)
-                  ? _startGame
-                  : null,
-              icon: const Icon(Icons.play_arrow),
-              label: Text(l10n(context).startGame),
-            ),
-            if (includeShortcuts) ...[
-              SizedBox(height: compact ? 4 : 12),
-              OutlinedButton.icon(
-                key: const ValueKey('home-analysis-board'),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
-                ),
-                onPressed: _initialized && !_storageBlocked && !_startingGame
-                    ? _openAnalysisBoard
-                    : null,
-                icon: const Icon(Icons.analytics_outlined),
-                label: Text(l10n(context).analysisBoard),
-              ),
-              SizedBox(height: compact ? 4 : 12),
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
-                ),
-                onPressed: _showRecentGames,
-                icon: const Icon(Icons.history),
-                label: Text(l10n(context).recentGames),
-              ),
-            ],
-          ],
+          ),
         ),
       ),
     );

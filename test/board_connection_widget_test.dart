@@ -9,6 +9,7 @@ import 'package:maia_chess/main.dart';
 import 'package:maia_chess/l10n/app_localizations.dart';
 
 import 'fixtures/immediate_maia_preferences.dart';
+import 'fixtures/home_board_setup.dart';
 
 class DiscoveryBoard implements DiscoverableBoardTransport {
   final controller = StreamController<ElectronicBoardEvent>.broadcast(
@@ -159,10 +160,11 @@ void main() {
   }
 
   Future<void> enable(WidgetTester tester) async {
+    await openHomeBoardSetup(tester);
     await tester.ensureVisible(
-      find.byKey(const ValueKey('home-chessnut-toggle')),
+      find.byKey(const ValueKey('chessnut-connect-button')),
     );
-    await tester.tap(find.byKey(const ValueKey('home-chessnut-toggle')));
+    await tester.tap(find.byKey(const ValueKey('chessnut-connect-button')));
     await tester.pumpAndSettle();
   }
 
@@ -320,6 +322,7 @@ void main() {
       await tester.ensureVisible(
         find.widgetWithText(FilledButton, 'Start game'),
       );
+      await closeHomeBoardSetup(tester);
       await tester.tap(find.widgetWithText(FilledButton, 'Start game'));
       await tester.pumpAndSettle();
       board.controller.add(
@@ -433,7 +436,7 @@ void main() {
   );
 
   testWidgets(
-    'chooser Cancel disconnects and late candidates after toggle off are ignored',
+    'chooser Cancel disconnects and late candidates after Play in app are ignored',
     (tester) async {
       await launch(tester);
       await enable(tester);
@@ -443,7 +446,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(board.disconnects, 1);
       expect(board.selected, isEmpty);
-      await enable(tester);
+      final playInApp = find.byKey(const ValueKey('home-board-play-in-app'));
+      await tester.ensureVisible(playInApp);
+      await tester.tap(playInApp);
+      await tester.pumpAndSettle();
       board.candidates();
       await tester.pumpAndSettle();
       expect(find.byType(AlertDialog), findsNothing);
@@ -553,6 +559,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(start(tester).onPressed, isNotNull);
       expect(board.starts, isEmpty);
+      await closeHomeBoardSetup(tester);
       await tester.tap(find.widgetWithText(FilledButton, 'Start game'));
       await tester.pumpAndSettle();
       expect(board.starts, ['black']);
@@ -705,7 +712,8 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        final toggle = find.byKey(const ValueKey('home-chessnut-toggle'));
+        await openHomeBoardSetup(tester);
+        final toggle = find.byKey(const ValueKey('chessnut-connect-button'));
         await tester.ensureVisible(toggle);
         await tester.tap(toggle);
         await tester.pumpAndSettle();
@@ -736,6 +744,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('board-confirm-setup')));
       await tester.pumpAndSettle();
+      await closeHomeBoardSetup(tester);
       await tester.tap(find.widgetWithText(FilledButton, 'Start game'));
       await tester.pumpAndSettle();
       board.acknowledgementGate = Completer<void>();
@@ -784,6 +793,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('board-confirm-setup')));
       await tester.pumpAndSettle();
+      await closeHomeBoardSetup(tester);
       await tester.tap(find.widgetWithText(FilledButton, 'Start game'));
       await tester.pumpAndSettle();
       expect(repository.pending.isCompleted, isTrue);
@@ -820,6 +830,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('board-confirm-setup')));
       await tester.pumpAndSettle();
       board.startGate = Completer<void>();
+      await closeHomeBoardSetup(tester);
       await tester.tap(find.widgetWithText(FilledButton, 'Start game'));
       await tester.pumpAndSettle();
       expect(board.starts, ['black']);

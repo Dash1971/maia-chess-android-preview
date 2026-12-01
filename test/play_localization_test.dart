@@ -11,6 +11,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import 'fixtures/electronic_board.dart';
 import 'fixtures/launch_game.dart' show TestClock;
+import 'fixtures/home_board_setup.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -249,19 +250,27 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text(strings.playMaia), findsOneWidget);
+      expect(find.text(strings.playMaia), findsNothing);
       expect(
         find.text(
-          strings.playRatingValue(
+          strings.drillRatingValue(
             displayNumber(tester.element(find.byType(GamePage)), 1500),
           ),
         ),
         findsOneWidget,
       );
-      await tester.tap(find.byKey(const ValueKey('home-chessnut-toggle')));
+      await openHomeBoardSetup(tester);
+      await tester.tap(find.byKey(const ValueKey('chessnut-connect-button')));
       await tester.pumpAndSettle();
-      expect(find.text(strings.chessnutPermissionPending), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('home-board-setup')),
+          matching: find.text(strings.chessnutPermissionPending),
+        ),
+        findsOneWidget,
+      );
       expect(find.textContaining('Sensitive raw native error'), findsNothing);
+      await closeHomeBoardSetup(tester);
       final settings = find.byKey(const ValueKey('home-settings-button'));
       await tester.ensureVisible(settings);
       await tester.tap(settings);

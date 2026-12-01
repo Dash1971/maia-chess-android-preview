@@ -58,7 +58,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(settingsApp());
     await tester.pumpAndSettle();
-    expect(find.text('Play Maia rating: 1500'), findsOneWidget);
+    expect(find.text('Maia rating · 1500'), findsOneWidget);
     await openSettings(tester);
     expect(find.text('Temperature: 1.00'), findsOneWidget);
     expect(find.text('Top-P: 0.95'), findsOneWidget);

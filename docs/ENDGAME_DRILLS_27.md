@@ -10,6 +10,9 @@ The shared GamePage behavior below is published in beta.2 from [PR #290](https:/
 
 ## Setup, reset and result controls published in beta.4
 
+The separate [Home layout follow-up](HOME_LAYOUT_27.md) adds a direct
+**Endgame drills** button alongside Scan board. Beta.4 still uses the tools menu.
+
 **Settings → Reset settings to default** also resets drill setup choices,
 including each drill's remembered time, increment, strength and pawn preference.
 Saved games, sampling data and the resumable drill checkpoint are preserved.

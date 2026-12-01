@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fixtures/electronic_board.dart';
 import 'fixtures/immediate_maia_preferences.dart';
+import 'fixtures/home_board_setup.dart';
 
 Map<String, Object?> savedGame({
   String pgn = '1. e4 e5 *',
@@ -183,10 +184,12 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('game-home-button')));
       await tester.pumpAndSettle();
-      final toggle = tester.widget<SwitchListTile>(
-        find.byKey(const ValueKey('home-chessnut-toggle')),
+      await openHomeBoardSetup(tester);
+      expect(
+        find.widgetWithText(OutlinedButton, 'Connect board'),
+        findsOneWidget,
       );
-      expect(toggle.value, isFalse);
+      expect(find.byKey(const ValueKey('chessnut-setup-status')), findsNothing);
       await disposeGame(tester, board);
     });
   }

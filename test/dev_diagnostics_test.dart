@@ -8,6 +8,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import 'board_connection_widget_test.dart' show DiscoveryBoard;
 import 'fixtures/immediate_maia_preferences.dart';
+import 'fixtures/home_board_setup.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -116,12 +117,14 @@ void main() {
       );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Black').first);
-      await tester.tap(find.byKey(const ValueKey('home-chessnut-toggle')));
+      await openHomeBoardSetup(tester);
+      await tester.tap(find.byKey(const ValueKey('chessnut-connect-button')));
       await tester.pumpAndSettle();
       board.status(BoardKind.squareOff);
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('board-confirm-setup')));
       await tester.pumpAndSettle();
+      await closeHomeBoardSetup(tester);
       await tester.tap(find.widgetWithText(FilledButton, 'Start game'));
       await tester.pumpAndSettle();
       expect(board.motorMoves, hasLength(1));

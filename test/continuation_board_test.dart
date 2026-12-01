@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fixtures/electronic_board.dart';
 import 'fixtures/immediate_maia_preferences.dart';
+import 'fixtures/home_board_setup.dart';
 
 const before = 'r3k2r/pppp1ppp/2n5/4P3/8/8/PPP2PPP/R3K2R b KQkq - 0 11';
 const target = 'r3k2r/ppp2ppp/2n5/3pP3/8/8/PPP2PPP/R3K2R w KQkq d6 0 12';
@@ -253,8 +254,10 @@ void main() {
     'existing home connection is borrowed without reconnect; cancel restores owner',
     (tester) async {
       await screen(tester, home: true);
-      await tapKey(tester, 'home-chessnut-toggle');
+      await openHomeBoardSetup(tester);
+      await tapKey(tester, 'chessnut-connect-button');
       expect(board.connects, 1);
+      await closeHomeBoardSetup(tester);
       final analysis = find.widgetWithText(OutlinedButton, 'Analysis Board');
       await tester.ensureVisible(analysis);
       await tester.tap(analysis);

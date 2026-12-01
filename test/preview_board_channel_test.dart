@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'board_connection_widget_test.dart' show DiscoveryBoard;
 import 'fixtures/immediate_maia_preferences.dart';
+import 'fixtures/home_board_setup.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -83,9 +84,12 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        if (!legacySave) await openHomeBoardSetup(tester);
         final toggle = find.byKey(
           ValueKey(
-            legacySave ? 'chessnut-inline-reconnect' : 'home-chessnut-toggle',
+            legacySave
+                ? 'chessnut-inline-reconnect'
+                : 'chessnut-connect-button',
           ),
         );
         await tester.ensureVisible(toggle);
@@ -163,7 +167,8 @@ void main() {
         MaterialApp(home: GamePage(electronicBoardTransport: board)),
       );
       await tester.pumpAndSettle();
-      final toggle = find.byKey(const ValueKey('home-chessnut-toggle'));
+      await openHomeBoardSetup(tester);
+      final toggle = find.byKey(const ValueKey('chessnut-connect-button'));
       await tester.ensureVisible(toggle);
       await tester.tap(toggle);
       board.status(BoardKind.chessnut);
@@ -273,10 +278,11 @@ void main() {
       await launch();
       await tester.tap(find.text('Black').first);
       await tester.pumpAndSettle();
+      await openHomeBoardSetup(tester);
       await tester.ensureVisible(
-        find.byKey(const ValueKey('home-chessnut-toggle')),
+        find.byKey(const ValueKey('chessnut-connect-button')),
       );
-      await tester.tap(find.byKey(const ValueKey('home-chessnut-toggle')));
+      await tester.tap(find.byKey(const ValueKey('chessnut-connect-button')));
       await tester.pumpAndSettle();
       board.status(BoardKind.squareOff);
       await tester.pumpAndSettle();
@@ -291,6 +297,7 @@ void main() {
       expect(board.starts, isEmpty);
       await tester.tap(find.byKey(const ValueKey('board-confirm-setup')));
       await tester.pumpAndSettle();
+      await closeHomeBoardSetup(tester);
       await tester.tap(find.widgetWithText(FilledButton, 'Start game'));
       await tester.pumpAndSettle();
       expect(board.starts, ['black']);
