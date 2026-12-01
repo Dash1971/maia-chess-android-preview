@@ -168,7 +168,7 @@ void main() {
         f.store.fail = true;
         await tester.tap(find.widgetWithText(FilledButton, s.resign));
         await tester.pumpAndSettle();
-        await tester.pump(const Duration(milliseconds: 600));
+        await tester.pump(const Duration(milliseconds: 1600));
         await tester.pumpAndSettle();
         await tester.tap(find.text(s.analysisBoard));
         await tester.pumpAndSettle();

@@ -1,0 +1,52 @@
+# Drill settings reset and result controls
+
+Draft Preview follow-up to beta.3, December 1, 2026. Not yet published.
+
+## Reset defaults
+
+Settings resets the drill setup preference record, including the last selected
+drill, independent drill rating, pawn preference, per-drill time and increment.
+It leaves games, sampling data and the separate resumable drill checkpoint intact.
+Opening setup then uses the current 10-second / 30-second / one-minute defaults.
+Resume uses the saved attempt's original position, moves and clocks. Home's
+ordinary play rating remains unchanged, and provides the fresh drill rating.
+Canceling the reset changes neither preferences nor recovery data. A failed
+preference write uses the existing reset error and retry path.
+
+## Result controls
+
+The result appears immediately in the existing modal dialog style, with a small
+trophy for success or neutral flag otherwise. The summary contains the drill name
+and the number of player moves made from its starting position.
+
+For the first **1.5 seconds**, only the result and summary are visible. The action
+space is reserved so the dialog does not jump when the buttons appear. Hidden
+actions receive no touch, keyboard or screen-reader input. A finger pressed
+before they appear cannot release onto a newly available button. Stray taps
+outside the dialog do not dismiss it; Android Back can still dismiss it.
+
+When the pause ends:
+
+- **Retry** (outlined) and **New position** (filled) are equal-width main buttons.
+- **Analysis Board**, **Save game** and **Drill menu** are labeled icon actions below.
+
+All actions use the existing GamePage handlers. Drill menu returns to setup without
+saving or a history-loss confirmation. Save game remains explicit. Regular-game
+result actions and their timing are unchanged.
+
+A wrapped drill hint also reserves its extra line height in the compact portrait
+layout. This prevents a small existing overflow at 200% text. Single-line hints,
+regular-game sizing, landscape/tablet sidebars and board mechanics are unchanged.
+
+## Verification scope
+
+Host regressions cover real reset confirmation/cancellation, retained games and
+recoverable moves/clocks, current defaults for every drill, rapid taps and a
+pointer spanning the 1.5-second boundary, both player colors, all result actions,
+leaving during the pause, and all ten locales at 200% text on compact phones,
+landscape phones and tablets. Host renders show actual Flutter widgets; they do
+not substitute for later APK/device qualification.
+
+This is a Preview-only drill follow-up. Stable 2.6 has no drill preferences or
+result screen to patch; it receives this work through the separate 2.7 promotion.
+No shared build, CI, verification or cleanup tooling changes require a companion PR.

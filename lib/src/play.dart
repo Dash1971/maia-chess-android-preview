@@ -1436,6 +1436,10 @@ class _GamePageState extends State<GamePage>
       // Reset explicit preferences only: never clear games, captures or sessions.
       await _saveEnginePreferences();
       final preferences = await SharedPreferences.getInstance();
+      // Drill setup is independent of its recoverable session/checkpoint.
+      if (!await preferences.remove('endgameDrillSettingsV1')) {
+        throw StateError('Drill preference reset failed');
+      }
       if (!await preferences.setBool('chessnutBoardSounds', true)) {
         throw StateError('Board sound preference write failed');
       }
@@ -4870,6 +4874,25 @@ class _GamePageState extends State<GamePage>
               560.0,
             );
             final contentHeight = max(0.0, constraints.maxHeight - 16);
+            // Large translated drill hints can wrap. Reserve their extra lines
+            // rather than letting them push the fixed board/control column out.
+            var wrappedDrillHintHeight = 0.0;
+            if (_drill != null && contentWidth > 0) {
+              final hint = TextPainter(
+                text: TextSpan(
+                  text: _drillPromptText,
+                  style: DefaultTextStyle.of(context).style,
+                ),
+                textDirection: Directionality.of(context),
+                textScaler: MediaQuery.textScalerOf(context),
+                locale: Localizations.maybeLocaleOf(context),
+              )..layout(maxWidth: contentWidth);
+              final lines = hint.computeLineMetrics();
+              if (lines.length > 1) {
+                wrappedDrillHintHeight = hint.height - lines.first.height;
+              }
+              hint.dispose();
+            }
             // Keep the live board fixed while moves alone scroll horizontally.
             final availableBoardSize = min(
               contentWidth,
@@ -4877,6 +4900,7 @@ class _GamePageState extends State<GamePage>
                 0.0,
                 contentHeight -
                     (206 +
+                        wrappedDrillHintHeight +
                         2 * _playerRowHeight +
                         max(
                               0,
@@ -6315,43 +6339,118 @@ class _GamePageState extends State<GamePage>
         : _game.in_checkmate
         ? (success ? s.drillCheckmate : s.drillCheckmated)
         : (success ? s.youWin : s.maiaWins);
+    final moves = (_game.getHistory().length + 1) ~/ 2;
+    // Keep the same future across dialog rebuilds. Late board taps cannot hit
+    // actions during the pause; an already-started pointer stays on its target.
+    final revealActions = Future<void>.delayed(
+      const Duration(milliseconds: 1500),
+    );
     final action = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        key: const ValueKey('game-conclusion-dialog'),
-        title: Text(title),
-        scrollable: true,
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(_drill!.config!.kind.label(s)),
-            const SizedBox(height: 20),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, 'new'),
-              child: Text(s.drillNewPosition),
+      barrierDismissible: false,
+      builder: (context) => FutureBuilder<void>(
+        future: revealActions,
+        builder: (context, snapshot) {
+          final s = l10n(context);
+          Widget secondary(String action, IconData icon, String label) =>
+              Expanded(
+                child: TextButton(
+                  onPressed: () => Navigator.pop(context, action),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(icon),
+                      const SizedBox(height: 4),
+                      Text(label, textAlign: TextAlign.center),
+                    ],
+                  ),
+                ),
+              );
+          return AlertDialog(
+            key: const ValueKey('game-conclusion-dialog'),
+            scrollable: true,
+            title: Row(
+              children: [
+                Icon(
+                  success ? Icons.emoji_events_outlined : Icons.flag_outlined,
+                  color: success
+                      ? Theme.of(context).colorScheme.primary
+                      : Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 12),
+                Expanded(child: Text(title)),
+              ],
             ),
-            const SizedBox(height: 8),
-            OutlinedButton(
-              onPressed: () => Navigator.pop(context, 'menu'),
-              child: Text(s.drillReturnToMenu),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  '${_drill!.config!.kind.label(s)} · ${s.drillMoveCount(moves)}',
+                ),
+                const SizedBox(height: 20),
+                // Reserve the actions' space without showing or exposing them
+                // to touch, keyboard or screen readers before the pause ends.
+                Visibility(
+                  visible: snapshot.connectionState == ConnectionState.done,
+                  maintainSize: true,
+                  maintainState: true,
+                  maintainAnimation: true,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: () =>
+                                    Navigator.pop(context, 'retry'),
+                                child: Text(
+                                  s.retry,
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: FilledButton(
+                                onPressed: () => Navigator.pop(context, 'new'),
+                                child: Text(
+                                  s.drillNewPosition,
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      const Divider(),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          secondary(
+                            'analysis',
+                            Icons.analytics_outlined,
+                            s.analysisBoard,
+                          ),
+                          secondary(
+                            'save',
+                            Icons.save_outlined,
+                            s.drillSaveGame,
+                          ),
+                          secondary('menu', Icons.list, s.drillReturnToMenu),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, 'retry'),
-            child: Text(s.retry),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, 'analysis'),
-            child: Text(s.analysisBoard),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, 'save'),
-            child: Text(s.drillSaveGame),
-          ),
-        ],
+          );
+        },
       ),
     );
     if (!mounted) return;

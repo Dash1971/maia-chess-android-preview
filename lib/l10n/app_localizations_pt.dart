@@ -1377,7 +1377,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get resetSettingsDefaultsScope =>
-      'Restaura todas as configurações desta tela. As partidas salvas e os dados de seleção de jogadas são mantidos.';
+      'Redefine estas configurações e as dos exercícios de finais. Partidas salvas, exercícios retomáveis e dados de amostragem são mantidos.';
 
   @override
   String get settingsResetError =>
@@ -1389,7 +1389,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get resetSettingsKeepData =>
-      'Suas partidas salvas e os dados de seleção de jogadas serão mantidos.';
+      'Partidas salvas, exercícios retomáveis e dados de amostragem são mantidos.';
 
   @override
   String get resetSettingsAction => 'Restaurar configurações';
@@ -1893,7 +1893,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get drillTwoQueensPieces => 'Duas damas com peças';
 
   @override
-  String get drillReturnToMenu => 'Voltar ao menu';
+  String get drillReturnToMenu => 'Menu de exercícios';
 
   @override
   String get drillTechnique => 'Objetivo e técnica';
@@ -1975,4 +1975,15 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get drillTechniquePhilidor =>
       'Mantenha a torre defensora na sua terceira fileira enquanto o peão não avança. Quando avançar, passe a dar xeques por trás.';
+
+  @override
+  String drillMoveCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lances',
+      one: '$count lance',
+    );
+    return '$_temp0';
+  }
 }

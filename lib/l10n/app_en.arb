@@ -1784,7 +1784,7 @@
   },
   "analysisSettings": "Analysis settings",
   "samplingData": "Sampling data",
-  "resetSettingsDefaultsScope": "Resets all settings on this screen. Saved games and sampling data are kept.",
+  "resetSettingsDefaultsScope": "Resets these settings and endgame drill settings. Saved games, resumable drills and sampling data are kept.",
   "@analysisSettings": {
     "description": "Settings section for analysis ratings and full-game analysis quality. Uses Lichess preferencesAnalysisSettings."
   },
@@ -1792,7 +1792,7 @@
     "description": "Settings: stored Maia sampling captures, with saved count and export/delete actions."
   },
   "@resetSettingsDefaultsScope": {
-    "description": "Reset all preferences shown on Settings, including language, sounds and recording; preserve stored games and captures."
+    "description": "Reset preferences shown on Settings and all drill setup choices, including per-drill times. Preserve saved games, recoverable drill attempts and sampling data. Context-specific app behavior, not a direct Lichess equivalent."
   },
   "settingsResetError": "Some settings could not be reset. Please try again.",
   "@settingsResetError": {
@@ -1802,9 +1802,9 @@
   "@resetSettingsConfirmation": {
     "description": "Settings reset confirmation: question."
   },
-  "resetSettingsKeepData": "Your saved games and sampling data will be kept.",
+  "resetSettingsKeepData": "Saved games, resumable drills and sampling data are kept.",
   "@resetSettingsKeepData": {
-    "description": "Settings reset confirmation: preservation notice."
+    "description": "Reset confirmation: saved games, recoverable drill attempts and sampling data remain intact."
   },
   "resetSettingsAction": "Reset settings",
   "@resetSettingsAction": {
@@ -2411,9 +2411,9 @@
   "@drillTwoQueensPieces": {
     "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
   },
-  "drillReturnToMenu": "Return to menu",
+  "drillReturnToMenu": "Drill menu",
   "@drillReturnToMenu": {
-    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
+    "description": "Quiet result action, labeled Drill menu, that returns to endgame setup. Existing action ID retained. No confirmation for leaving finished history."
   },
   "drillTechnique": "Goal & technique",
   "@drillTechnique": {
@@ -2498,5 +2498,14 @@
   "drillTechniquePhilidor": "Keep your defending rook on your third rank while the pawn stays back. When it advances, switch to checks from behind.",
   "@drillTechniquePhilidor": {
     "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
+  },
+  "drillMoveCount": "{count, plural, one{{count} move} other{{count} moves}}",
+  "@drillMoveCount": {
+    "description": "Player moves made during this drill, counted from its starting position. Both colors begin on the player turn; a pair of half-moves counts as one move, including a final player move. Used after the drill name in the result summary. No direct pinned Lichess equivalent.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

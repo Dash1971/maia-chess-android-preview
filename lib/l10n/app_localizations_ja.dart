@@ -1267,7 +1267,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get resetSettingsDefaultsScope =>
-      'この画面のすべての設定を初期値に戻します。保存済みの対局と手の選択データは残ります。';
+      'この画面の設定とエンドゲーム練習の設定をリセットします。保存した対局、再開できる練習、サンプリングデータは保持されます。';
 
   @override
   String get settingsResetError => '一部の設定を初期値に戻せませんでした。もう一度お試しください。';
@@ -1276,7 +1276,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get resetSettingsConfirmation => 'すべての設定を初期値に戻しますか？';
 
   @override
-  String get resetSettingsKeepData => '保存済みの対局と手の選択データは残ります。';
+  String get resetSettingsKeepData => '保存した対局、再開できる練習、サンプリングデータは保持されます。';
 
   @override
   String get resetSettingsAction => '設定を初期値に戻す';
@@ -1744,7 +1744,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get drillTwoQueensPieces => 'クイーン2枚＋追加の駒';
 
   @override
-  String get drillReturnToMenu => 'メニューに戻る';
+  String get drillReturnToMenu => '練習メニュー';
 
   @override
   String get drillTechnique => '目標と手筋';
@@ -1825,4 +1825,9 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get drillTechniquePhilidor =>
       '相手ポーンが進むまでは守備側のルークを自分から見た第3ランクに置きます。ポーンが進んだら背後からのチェックに切り替えましょう。';
+
+  @override
+  String drillMoveCount(int count) {
+    return '$count手';
+  }
 }

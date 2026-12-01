@@ -1374,7 +1374,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get resetSettingsDefaultsScope =>
-      'Setzt alle Einstellungen auf dieser Seite zurück. Gespeicherte Partien und Zugauswahldaten bleiben erhalten.';
+      'Setzt diese Einstellungen und die Einstellungen der Endspielübungen zurück. Gespeicherte Partien, fortsetzbare Übungen und Sampling-Daten bleiben erhalten.';
 
   @override
   String get settingsResetError =>
@@ -1385,7 +1385,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get resetSettingsKeepData =>
-      'Deine gespeicherten Partien und Zugauswahldaten bleiben erhalten.';
+      'Gespeicherte Partien, fortsetzbare Übungen und Sampling-Daten bleiben erhalten.';
 
   @override
   String get resetSettingsAction => 'Einstellungen zurücksetzen';
@@ -1892,7 +1892,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get drillTwoQueensPieces => 'Zwei Damen mit Figuren';
 
   @override
-  String get drillReturnToMenu => 'Zurück zum Menü';
+  String get drillReturnToMenu => 'Übungsmenü';
 
   @override
   String get drillTechnique => 'Ziel und Technik';
@@ -1974,4 +1974,15 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get drillTechniquePhilidor =>
       'Halte den verteidigenden Turm auf deiner dritten Reihe, solange der Bauer zurückbleibt. Geht er vor, gib Schach von hinten.';
+
+  @override
+  String drillMoveCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Züge',
+      one: '$count Zug',
+    );
+    return '$_temp0';
+  }
 }

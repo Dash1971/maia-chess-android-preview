@@ -174,10 +174,11 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.widgetWithText(FilledButton, 'Resign'));
         await tester.pumpAndSettle();
-        await tester.pump(const Duration(milliseconds: 600));
+        await save('phone-result-pause');
+        await tester.pump(const Duration(milliseconds: 1600));
         await tester.pumpAndSettle();
         await save('phone-completed');
-        await tester.tap(find.text('Return to menu'));
+        await tester.tap(find.text('Drill menu'));
         await tester.pumpAndSettle();
         await save('phone-returned-menu');
       }

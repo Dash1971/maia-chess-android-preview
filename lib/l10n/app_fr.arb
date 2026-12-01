@@ -374,10 +374,10 @@
   "samplingClearConfirmation": "Effacer toutes les données de choix de coups de Maia ? Elles ne pourront pas être récupérées.",
   "analysisSettings": "Paramètres d'analyse",
   "samplingData": "Données de choix de coups",
-  "resetSettingsDefaultsScope": "Rétablit tous les réglages de cet écran. Les parties et les données de choix de coups enregistrées sont conservées.",
+  "resetSettingsDefaultsScope": "Réinitialise ces paramètres et ceux des exercices de finales. Les parties sauvegardées, les exercices reprenables et les données d’échantillonnage sont conservés.",
   "settingsResetError": "Certains réglages n’ont pas pu être réinitialisés. Veuillez réessayer.",
   "resetSettingsConfirmation": "Rétablir tous les réglages par défaut ?",
-  "resetSettingsKeepData": "Vos parties et données de choix de coups enregistrées seront conservées.",
+  "resetSettingsKeepData": "Les parties sauvegardées, les exercices reprenables et les données d’échantillonnage sont conservés.",
   "resetSettingsAction": "Rétablir les réglages",
   "samplingHelpIntro": "La température et Top-P déterminent ensemble la variété dans le jeu de Maia.\n\nNous recommandons une température de 1,0, Top-P à 0,95 et l’option « Variété maximale dans l’ouverture » activée. Ce sont les réglages par défaut. D’après notre recherche, ils offrent un bon équilibre entre un jeu proche de celui des humains, des ouvertures variées et moins de gaffes inhabituelles.\n\nLa suite explique comment fonctionnent ces réglages.",
   "samplingHelpVariety": "Température\n\nÀ température 0, Maia joue toujours le coup qu’elle prédit comme le plus probable pour un joueur de l’Elo sélectionné. C’est ce que l’on appelle techniquement argmax.\n\nÀ température 1, Maia envisage tous les coups qu’elle prédit qu’un joueur de l’Elo sélectionné pourrait jouer, et choisit parmi eux selon leurs probabilités.\n\nAvec une température entre 0 et 1, Maia donne davantage de poids aux coups qu’elle estime les plus probables. Plus la température est basse, plus ses choix sont prévisibles.\n\nPar exemple, dans nos tests avec le modèle 79M et une valeur Elo de 1600 en entrée pour les deux joueurs, les probabilités du premier coup de Maia avec les blancs étaient approximativement les suivantes :\n\n• 1. e4 : 64 %\n• 1. d4 : 25 %\n• 1. c4 : 3 %\n• Tous les autres coups réunis : 8 %\n\nÀ température 0, Maia jouait toujours 1. e4.\n\nÀ température 0,5, elle jouait 1. e4 environ 86 % du temps et 1. d4 environ 13 % du temps. Les autres coups restaient possibles, mais représentaient ensemble moins de 1 %.\n\nÀ température 1, Maia suivait les probabilités d’origine indiquées ci-dessus.",
@@ -524,7 +524,7 @@
   "drillLeaveUnsaved": "Les derniers coups n’ont pas pu être enregistrés. Quitter quand même ?",
   "drillQueenPieces": "Roi et dame avec pièces",
   "drillTwoQueensPieces": "Deux dames avec pièces",
-  "drillReturnToMenu": "Retour au menu",
+  "drillReturnToMenu": "Menu des exercices",
   "drillTechnique": "Objectif et technique",
   "drillPracticeTips": "Conseils d’entraînement",
   "drillPracticeMaster": "Maîtrisez les finales en manque de temps !",
@@ -545,5 +545,6 @@
   "drillTechniqueBishops": "Coordonnez roi et fous pour repousser le roi vers un bord, puis un coin. Laissez une case de fuite jusqu’à la séquence finale d’échecs.",
   "drillTechniqueBishopKnight": "Utilisez le parcours en W du cavalier et coordonnez les trois pièces pour conduire le roi vers un coin de la couleur du fou.",
   "drillTechniqueLucena": "Construisez un pont avec la tour pour abriter le roi des échecs. Dégagez le roi devant le pion et utilisez la tour pour couvrir la promotion.",
-  "drillTechniquePhilidor": "Gardez la tour défensive sur votre troisième rangée tant que le pion reste en retrait. Lorsqu’il avance, passez aux échecs par derrière."
+  "drillTechniquePhilidor": "Gardez la tour défensive sur votre troisième rangée tant que le pion reste en retrait. Lorsqu’il avance, passez aux échecs par derrière.",
+  "drillMoveCount": "{count, plural, one{{count} coup} other{{count} coups}}"
 }

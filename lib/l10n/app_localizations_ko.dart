@@ -1271,7 +1271,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get resetSettingsDefaultsScope =>
-      '이 화면의 모든 설정을 기본값으로 되돌립니다. 저장된 대국과 수 선택 데이터는 유지됩니다.';
+      '이 설정과 엔드게임 연습 설정을 초기화합니다. 저장된 대국, 이어 할 수 있는 연습과 샘플링 데이터는 유지됩니다.';
 
   @override
   String get settingsResetError => '일부 설정을 초기화하지 못했습니다. 다시 시도해 주세요.';
@@ -1280,7 +1280,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get resetSettingsConfirmation => '모든 설정을 기본값으로 되돌릴까요?';
 
   @override
-  String get resetSettingsKeepData => '저장된 대국과 수 선택 데이터는 유지됩니다.';
+  String get resetSettingsKeepData => '저장된 대국, 이어 할 수 있는 연습과 샘플링 데이터는 유지됩니다.';
 
   @override
   String get resetSettingsAction => '설정 초기화';
@@ -1750,7 +1750,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get drillTwoQueensPieces => '퀸 두 개 + 추가 기물';
 
   @override
-  String get drillReturnToMenu => '메뉴로 돌아가기';
+  String get drillReturnToMenu => '연습 메뉴';
 
   @override
   String get drillTechnique => '목표와 기법';
@@ -1831,4 +1831,9 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get drillTechniquePhilidor =>
       '폰이 전진하기 전에는 수비 룩을 내 쪽 세 번째 랭크에 두세요. 폰이 전진하면 뒤에서 체크하세요.';
+
+  @override
+  String drillMoveCount(int count) {
+    return '$count수';
+  }
 }

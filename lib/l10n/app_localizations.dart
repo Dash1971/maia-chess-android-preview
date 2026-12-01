@@ -2362,10 +2362,10 @@ abstract class AppLocalizations {
   /// **'Sampling data'**
   String get samplingData;
 
-  /// Reset all preferences shown on Settings, including language, sounds and recording; preserve stored games and captures.
+  /// Reset preferences shown on Settings and all drill setup choices, including per-drill times. Preserve saved games, recoverable drill attempts and sampling data. Context-specific app behavior, not a direct Lichess equivalent.
   ///
   /// In en, this message translates to:
-  /// **'Resets all settings on this screen. Saved games and sampling data are kept.'**
+  /// **'Resets these settings and endgame drill settings. Saved games, resumable drills and sampling data are kept.'**
   String get resetSettingsDefaultsScope;
 
   /// Settings reset persistence failure; retry is safe and saved games are unaffected.
@@ -2380,10 +2380,10 @@ abstract class AppLocalizations {
   /// **'Reset all settings to default?'**
   String get resetSettingsConfirmation;
 
-  /// Settings reset confirmation: preservation notice.
+  /// Reset confirmation: saved games, recoverable drill attempts and sampling data remain intact.
   ///
   /// In en, this message translates to:
-  /// **'Your saved games and sampling data will be kept.'**
+  /// **'Saved games, resumable drills and sampling data are kept.'**
   String get resetSettingsKeepData;
 
   /// Settings reset confirmation: explicit confirmation action.
@@ -3262,10 +3262,10 @@ abstract class AppLocalizations {
   /// **'Two queens with pieces'**
   String get drillTwoQueensPieces;
 
-  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
+  /// Quiet result action, labeled Drill menu, that returns to endgame setup. Existing action ID retained. No confirmation for leaving finished history.
   ///
   /// In en, this message translates to:
-  /// **'Return to menu'**
+  /// **'Drill menu'**
   String get drillReturnToMenu;
 
   /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
@@ -3393,6 +3393,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Keep your defending rook on your third rank while the pawn stays back. When it advances, switch to checks from behind.'**
   String get drillTechniquePhilidor;
+
+  /// Player moves made during this drill, counted from its starting position. Both colors begin on the player turn; a pair of half-moves counts as one move, including a final player move. Used after the drill name in the result summary. No direct pinned Lichess equivalent.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} move} other{{count} moves}}'**
+  String drillMoveCount(int count);
 }
 
 class _AppLocalizationsDelegate

@@ -1351,7 +1351,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resetSettingsDefaultsScope =>
-      'Resets all settings on this screen. Saved games and sampling data are kept.';
+      'Resets these settings and endgame drill settings. Saved games, resumable drills and sampling data are kept.';
 
   @override
   String get settingsResetError =>
@@ -1362,7 +1362,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resetSettingsKeepData =>
-      'Your saved games and sampling data will be kept.';
+      'Saved games, resumable drills and sampling data are kept.';
 
   @override
   String get resetSettingsAction => 'Reset settings';
@@ -1862,7 +1862,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get drillTwoQueensPieces => 'Two queens with pieces';
 
   @override
-  String get drillReturnToMenu => 'Return to menu';
+  String get drillReturnToMenu => 'Drill menu';
 
   @override
   String get drillTechnique => 'Goal & technique';
@@ -1944,4 +1944,15 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get drillTechniquePhilidor =>
       'Keep your defending rook on your third rank while the pawn stays back. When it advances, switch to checks from behind.';
+
+  @override
+  String drillMoveCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count moves',
+      one: '$count move',
+    );
+    return '$_temp0';
+  }
 }

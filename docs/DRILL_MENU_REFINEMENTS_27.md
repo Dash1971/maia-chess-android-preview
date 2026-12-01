@@ -3,6 +3,9 @@
 Status: published in [Preview 2.7.0-beta.3](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.3).
 See [qualification and cleanup](releases/preview-2.7.0-beta.3.md). Related: [#285](https://github.com/Dash1971/maia-chess-android-preview/issues/285).
 
+The [next result/reset refinement](DRILL_RESET_RESULTS_27.md) is a separate,
+unpublished follow-up to this beta.3 specification.
+
 ## Screen flow
 
 **Home → bottom-right ⋮ → Endgame drills → setup → Start drill → existing game screen.**

@@ -223,7 +223,7 @@ void main() {
       await action(tester, s.resign);
       await tester.tap(find.widgetWithText(FilledButton, s.resign));
       await tester.pumpAndSettle();
-      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump(const Duration(milliseconds: 1600));
       await tester.pumpAndSettle();
       expect(
         find.byKey(const ValueKey('game-conclusion-dialog')),
