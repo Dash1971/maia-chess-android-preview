@@ -87,7 +87,9 @@ void main() {
         if (!legacySave) await openHomeBoardSetup(tester);
         final toggle = find.byKey(
           ValueKey(
-            legacySave ? 'chessnut-inline-reconnect' : 'home-chessnut-toggle',
+            legacySave
+                ? 'chessnut-inline-reconnect'
+                : 'chessnut-connect-button',
           ),
         );
         await tester.ensureVisible(toggle);
@@ -166,7 +168,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       await openHomeBoardSetup(tester);
-      final toggle = find.byKey(const ValueKey('home-chessnut-toggle'));
+      final toggle = find.byKey(const ValueKey('chessnut-connect-button'));
       await tester.ensureVisible(toggle);
       await tester.tap(toggle);
       board.status(BoardKind.chessnut);
@@ -278,9 +280,9 @@ void main() {
       await tester.pumpAndSettle();
       await openHomeBoardSetup(tester);
       await tester.ensureVisible(
-        find.byKey(const ValueKey('home-chessnut-toggle')),
+        find.byKey(const ValueKey('chessnut-connect-button')),
       );
-      await tester.tap(find.byKey(const ValueKey('home-chessnut-toggle')));
+      await tester.tap(find.byKey(const ValueKey('chessnut-connect-button')));
       await tester.pumpAndSettle();
       board.status(BoardKind.squareOff);
       await tester.pumpAndSettle();

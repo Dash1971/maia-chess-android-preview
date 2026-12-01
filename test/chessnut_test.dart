@@ -63,7 +63,7 @@ Future<void> _openSettings(WidgetTester tester) async {
 
 Future<void> _enableChessnut(WidgetTester tester) async {
   await openHomeBoardSetup(tester);
-  final toggle = find.byKey(const ValueKey('home-chessnut-toggle'));
+  final toggle = find.byKey(const ValueKey('chessnut-connect-button'));
   await tester.ensureVisible(toggle);
   await tester.tap(toggle);
   await tester.pumpAndSettle();
@@ -451,14 +451,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
     await tester.pumpAndSettle();
     await openHomeBoardSetup(tester);
-    expect(
-      tester
-          .widget<SwitchListTile>(
-            find.byKey(const ValueKey('home-chessnut-toggle')),
-          )
-          .value,
-      isTrue,
-    );
+    expect(find.widgetWithText(OutlinedButton, 'Disconnect'), findsOneWidget);
     expect(find.byKey(const ValueKey('time-preset-unlimited')), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
@@ -690,7 +683,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     await openHomeBoardSetup(tester);
-    final toggle = find.byKey(const ValueKey('home-chessnut-toggle'));
+    final toggle = find.byKey(const ValueKey('chessnut-connect-button'));
     await tester.ensureVisible(toggle);
     await tester.tap(toggle);
     await tester.pumpAndSettle();

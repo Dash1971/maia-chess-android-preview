@@ -118,7 +118,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Black').first);
       await openHomeBoardSetup(tester);
-      await tester.tap(find.byKey(const ValueKey('home-chessnut-toggle')));
+      await tester.tap(find.byKey(const ValueKey('chessnut-connect-button')));
       await tester.pumpAndSettle();
       board.status(BoardKind.squareOff);
       await tester.pumpAndSettle();

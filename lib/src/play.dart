@@ -1922,108 +1922,61 @@ class _GamePageState extends State<GamePage>
     }
   }
 
-  Widget _homeBoardControls({bool compact = false}) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      SwitchListTile(
-        key: const ValueKey('home-chessnut-toggle'),
-        contentPadding: EdgeInsets.zero,
-        dense: true,
-        visualDensity: VisualDensity.compact,
-        secondary: const Icon(Icons.bluetooth_outlined, size: 22),
-        value: _useChessnutGo,
-        title: Text(
-          _genericBoards
-              ? l10n(context).electronicBoard
-              : l10n(context).chessnutBoard,
-        ),
-        onChanged: (value) async {
-          await _setUseChessnutGo(value);
-          _homeBoardRefresh?.call();
-        },
-      ),
-      if (!_useChessnutGo)
-        OutlinedButton.icon(
-          key: const ValueKey('chessnut-connect-button'),
-          onPressed: () async {
-            await _setUseChessnutGo(true);
-            _homeBoardRefresh?.call();
-          },
-          icon: const Icon(Icons.bluetooth),
-          label: Text(
-            _genericBoards
-                ? l10n(context).connectBoard
-                : l10n(context).connectChessnut,
-          ),
-        ),
-      if (!_genericBoards || _boardKind == BoardKind.chessnut)
-        SwitchListTile(
-          title: Text(l10n(context).boardSounds),
-          subtitle: Text(l10n(context).checkCheckmateIllegalMoves),
-          value: _chessnutSoundsEnabled,
-          onChanged: (value) async {
-            await _setChessnutSoundsEnabled(value);
-            _homeBoardRefresh?.call();
-          },
-        ),
-      if (_useChessnutGo) ...[
-        Container(
-          key: const ValueKey('chessnut-setup-status'),
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                _chessnutReady
-                    ? Icons.bluetooth_connected
-                    : Icons.bluetooth_searching,
+  Widget _homeBoardControls() {
+    final busy =
+        _chessnutState == ElectronicBoardConnectionState.scanning ||
+        _chessnutState == ElectronicBoardConnectionState.connecting ||
+        _chessnutState == ElectronicBoardConnectionState.connected;
+    return Column(
+      key: const ValueKey('home-board-setup'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                l10n(context).electronicBoard,
+                style: Theme.of(context).textTheme.titleLarge,
               ),
-              const SizedBox(width: 10),
-              Expanded(child: Text(_boardText(_chessnutMessage))),
-              if (_chessnutBatteryPercent != null)
-                Text(
-                  l10n(context).chessnutBattery(
-                    displayNumber(context, _chessnutBatteryPercent!),
-                    _chessnutCharging ? 'yes' : 'no',
-                  ),
+            ),
+            IconButton(
+              tooltip: l10n(context).close,
+              onPressed: () => Navigator.of(context).pop(),
+              icon: const Icon(Icons.close),
+            ),
+          ],
+        ),
+        if (_useChessnutGo) ...[
+          Container(
+            key: const ValueKey('chessnut-setup-status'),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  _chessnutReady
+                      ? Icons.bluetooth_connected
+                      : Icons.bluetooth_searching,
                 ),
-            ],
+                const SizedBox(width: 10),
+                Expanded(child: Text(_boardText(_chessnutMessage))),
+                if (_chessnutBatteryPercent != null)
+                  Text(
+                    l10n(context).chessnutBattery(
+                      displayNumber(context, _chessnutBatteryPercent!),
+                      _chessnutCharging ? 'yes' : 'no',
+                    ),
+                  ),
+              ],
+            ),
           ),
-        ),
-        SizedBox(height: compact ? 4 : 8),
-        OutlinedButton.icon(
-          key: const ValueKey('chessnut-connect-button'),
-          onPressed:
-              (_chessnutState == ElectronicBoardConnectionState.scanning ||
-                  _chessnutState == ElectronicBoardConnectionState.connecting ||
-                  _chessnutState == ElectronicBoardConnectionState.connected)
-              ? null
-              : _chessnutReady
-              ? _disconnectChessnut
-              : _connectChessnut,
-          icon: Icon(
-            _chessnutReady ? Icons.bluetooth_disabled : Icons.bluetooth,
-          ),
-          label: Text(
-            _chessnutReady
-                ? l10n(context).disconnect
-                : _genericBoards
-                ? l10n(context).connectBoard
-                : l10n(context).connectChessnut,
-          ),
-        ),
-        if (_genericBoards) ...[
-          TextButton.icon(
-            key: const ValueKey('choose-another-board'),
-            onPressed: _chooseOtherBoard,
-            icon: const Icon(Icons.devices_other),
-            label: Text(l10n(context).chooseAnotherBoard),
-          ),
-          if (_boardKind != BoardKind.chessnut && _chessnutReady)
+          if (_genericBoards &&
+              _boardKind != BoardKind.chessnut &&
+              _chessnutReady)
             CheckboxListTile(
               key: const ValueKey('board-confirm-setup'),
               contentPadding: EdgeInsets.zero,
@@ -2039,19 +1992,72 @@ class _GamePageState extends State<GamePage>
                 }
               }),
             ),
+          if (_chessnutReady &&
+              (!_genericBoards || _boardKind == BoardKind.chessnut))
+            SwitchListTile(
+              title: Text(l10n(context).boardSounds),
+              subtitle: Text(l10n(context).checkCheckmateIllegalMoves),
+              value: _chessnutSoundsEnabled,
+              onChanged: (value) async {
+                await _setChessnutSoundsEnabled(value);
+                _homeBoardRefresh?.call();
+              },
+            ),
+          const SizedBox(height: 8),
         ],
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Text(
-            _genericBoards
-                ? l10n(context).boardGameRestriction
-                : l10n(context).chessnutGameRestriction,
-            style: TextStyle(fontSize: 12),
+        OutlinedButton.icon(
+          key: const ValueKey('chessnut-connect-button'),
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size.fromHeight(56),
+          ),
+          onPressed: busy ? null : () => _setUseChessnutGo(!_chessnutReady),
+          icon: Icon(
+            _chessnutReady ? Icons.bluetooth_disabled : Icons.bluetooth,
+          ),
+          label: Text(
+            _chessnutReady
+                ? l10n(context).disconnect
+                : l10n(context).connectBoard,
           ),
         ),
+        if (_useChessnutGo && !_chessnutReady)
+          TextButton.icon(
+            key: const ValueKey('home-board-play-in-app'),
+            style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+            onPressed: () => _setUseChessnutGo(false),
+            icon: const Icon(Icons.smartphone_outlined),
+            label: Text(l10n(context).playInApp),
+          ),
+        if (_genericBoards && _chessnutReady)
+          TextButton.icon(
+            key: const ValueKey('choose-another-board'),
+            onPressed: _chooseOtherBoard,
+            icon: const Icon(Icons.devices_other),
+            label: Text(l10n(context).chooseAnotherBoard),
+          ),
+        if (_useChessnutGo)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              _genericBoards
+                  ? l10n(context).boardGameRestriction
+                  : l10n(context).chessnutGameRestriction,
+              style: const TextStyle(fontSize: 12),
+            ),
+          ),
       ],
-    ],
-  );
+    );
+  }
+
+  String get _homeBoardStatus {
+    if (!_chessnutReady) return _boardText(_chessnutMessage);
+    if (_genericBoards &&
+        _boardKind != BoardKind.chessnut &&
+        !_boardSetupConfirmed) {
+      return l10n(context).boardConfirmPosition;
+    }
+    return l10n(context).boardStartingPosition;
+  }
 
   Widget _homeActions() => Row(
     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -2164,7 +2170,7 @@ class _GamePageState extends State<GamePage>
     _gameInferenceScope.invalidate();
     _pauseGame();
     if (!mounted) return;
-    setState(() {
+    _updateBoardUi(() {
       _chessnutState = ElectronicBoardConnectionState.disconnected;
       _chessnutPosition = null;
       _chessnutMessage = _PlayMessage.chessnutIsDisconnected;
@@ -2180,7 +2186,7 @@ class _GamePageState extends State<GamePage>
         unawaited(AppDiagnostics.record('chessnut-events', error, stackTrace));
         _chessnutLeds.invalidate();
         if (!mounted || !_useChessnutGo) return;
-        setState(() {
+        _updateBoardUi(() {
           _chessnutState = ElectronicBoardConnectionState.error;
           if (_chessnutResetPending) {
             _chessnutPosition = null;
@@ -2195,7 +2201,7 @@ class _GamePageState extends State<GamePage>
 
   Future<void> _setUseChessnutGo(bool enabled) async {
     if (_started) return;
-    setState(() {
+    _updateBoardUi(() {
       _useChessnutGo = enabled;
       _timePreset = enabled ? TimePreset.unlimited : _preferredTimePreset;
       if (!enabled) {
@@ -2234,7 +2240,7 @@ class _GamePageState extends State<GamePage>
       ),
     );
     if (mounted) {
-      setState(() {
+      _updateBoardUi(() {
         _chessnutPosition = null;
         _chessnutDeviceName = null;
         _boardNameKind = null;
@@ -2255,7 +2261,7 @@ class _GamePageState extends State<GamePage>
           !_useChessnutGo) {
         return;
       }
-      setState(() {
+      _updateBoardUi(() {
         _chessnutState = ElectronicBoardConnectionState.error;
         _chessnutMessage = _PlayMessage.fromPlatformError(error.code);
         if (_chessnutGameActive) _status = _chessnutMessage;
@@ -2269,7 +2275,7 @@ class _GamePageState extends State<GamePage>
           !_useChessnutGo) {
         return;
       }
-      setState(() {
+      _updateBoardUi(() {
         _chessnutState = ElectronicBoardConnectionState.error;
         _chessnutMessage = _PlayMessage.chessnutAndroidOnly;
       });
@@ -2308,7 +2314,7 @@ class _GamePageState extends State<GamePage>
       // Unit tests and non-Android builds have no Chessnut platform bridge.
     }
     if (!mounted || generation != _chessnutConnectionGeneration) return;
-    setState(() {
+    _updateBoardUi(() {
       _chessnutState = ElectronicBoardConnectionState.disconnected;
       _chessnutMessage = _PlayMessage.chessnutIsDisconnected;
       _chessnutPosition = null;
@@ -4912,15 +4918,15 @@ class _GamePageState extends State<GamePage>
                       padding: const EdgeInsets.all(8),
                       child: Row(
                         key: const ValueKey('adaptive-home'),
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Expanded(
                             flex: 1,
                             child: SingleChildScrollView(
                               child: _setupCard(
-                                minimumHeight: max(
-                                  0.0,
-                                  constraints.maxHeight - 24,
-                                ),
+                                minimumHeight: constraints.maxHeight < 500
+                                    ? max(0.0, constraints.maxHeight - 24)
+                                    : 0,
                                 compact: constraints.maxHeight < 500,
                               ),
                             ),
@@ -5239,6 +5245,7 @@ class _GamePageState extends State<GamePage>
 
   Widget _setupCard({bool compact = false, double minimumHeight = 0}) {
     return Card(
+      key: const ValueKey('home-play-card'),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
         side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
@@ -5390,22 +5397,44 @@ class _GamePageState extends State<GamePage>
                 ],
               ),
               SizedBox(height: compact ? 4 : 10),
-              FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(56),
-                  backgroundColor: Theme.of(context).colorScheme.onSurface,
-                  foregroundColor: Theme.of(context).colorScheme.surface,
-                  shape: const StadiumBorder(),
-                ),
-                onPressed:
-                    !_storageBlocked &&
-                        !_startingGame &&
-                        (_initialized || widget.startingFen != null) &&
-                        (!_useChessnutGo || _chessnutStartPositionReady)
-                    ? _startGame
-                    : null,
-                icon: const Icon(Icons.play_arrow),
-                label: Text(l10n(context).startGame),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  FilledButton.icon(
+                    key: const ValueKey('home-start-game'),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(56),
+                      backgroundColor: Theme.of(context).colorScheme.onSurface,
+                      foregroundColor: Theme.of(context).colorScheme.surface,
+                      shape: const StadiumBorder(),
+                    ),
+                    onPressed:
+                        !_storageBlocked &&
+                            !_startingGame &&
+                            (_initialized || widget.startingFen != null) &&
+                            (!_useChessnutGo || _chessnutStartPositionReady)
+                        ? _startGame
+                        : null,
+                    icon: const Icon(Icons.play_arrow),
+                    label: Text(l10n(context).startGame),
+                  ),
+                  if (_useChessnutGo && !_chessnutStartPositionReady)
+                    TextButton(
+                      key: const ValueKey('home-board-status'),
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size.fromHeight(48),
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                      ),
+                      onPressed: _showHomeBoardSetup,
+                      child: Row(
+                        children: [
+                          Expanded(child: Text(_homeBoardStatus)),
+                          const SizedBox(width: 8),
+                          const Icon(Icons.chevron_right),
+                        ],
+                      ),
+                    ),
+                ],
               ),
             ],
           ),

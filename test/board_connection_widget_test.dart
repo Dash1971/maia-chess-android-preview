@@ -162,9 +162,9 @@ void main() {
   Future<void> enable(WidgetTester tester) async {
     await openHomeBoardSetup(tester);
     await tester.ensureVisible(
-      find.byKey(const ValueKey('home-chessnut-toggle')),
+      find.byKey(const ValueKey('chessnut-connect-button')),
     );
-    await tester.tap(find.byKey(const ValueKey('home-chessnut-toggle')));
+    await tester.tap(find.byKey(const ValueKey('chessnut-connect-button')));
     await tester.pumpAndSettle();
   }
 
@@ -436,7 +436,7 @@ void main() {
   );
 
   testWidgets(
-    'chooser Cancel disconnects and late candidates after toggle off are ignored',
+    'chooser Cancel disconnects and late candidates after Play in app are ignored',
     (tester) async {
       await launch(tester);
       await enable(tester);
@@ -446,7 +446,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(board.disconnects, 1);
       expect(board.selected, isEmpty);
-      await enable(tester);
+      final playInApp = find.byKey(const ValueKey('home-board-play-in-app'));
+      await tester.ensureVisible(playInApp);
+      await tester.tap(playInApp);
+      await tester.pumpAndSettle();
       board.candidates();
       await tester.pumpAndSettle();
       expect(find.byType(AlertDialog), findsNothing);
@@ -710,7 +713,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         await openHomeBoardSetup(tester);
-        final toggle = find.byKey(const ValueKey('home-chessnut-toggle'));
+        final toggle = find.byKey(const ValueKey('chessnut-connect-button'));
         await tester.ensureVisible(toggle);
         await tester.tap(toggle);
         await tester.pumpAndSettle();

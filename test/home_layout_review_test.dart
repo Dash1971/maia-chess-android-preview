@@ -10,6 +10,8 @@ import 'package:maia_chess/main.dart';
 import 'package:maia_chess/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fixtures/home_board_setup.dart';
+
 void main() {
   for (final size in [
     const Size(390, 844),
@@ -92,6 +94,16 @@ void main() {
             expect(tester.getSize(button).height, greaterThanOrEqualTo(56));
           }
           expect(tester.takeException(), isNull);
+          if (size == const Size(1024, 768) && scale == 1) {
+            final card = find.byKey(const ValueKey('home-play-card'));
+            final start = find.byKey(const ValueKey('home-start-game'));
+            final time = find.byType(DropdownButtonFormField<TimePreset>);
+            expect(tester.getSize(card).height, lessThan(500));
+            expect(
+              tester.getRect(start).top - tester.getRect(time).bottom,
+              lessThanOrEqualTo(16),
+            );
+          }
           if (capture && locale.languageCode == 'en' && scale == 1) {
             final scrollers = tester.widgetList<Scrollable>(
               find.byType(Scrollable),
@@ -103,7 +115,9 @@ void main() {
               state.position.jumpTo(0);
             }
             await tester.pumpAndSettle();
-            await tester.runAsync(() async {
+            Future<void> captureFrame(
+              String prefix,
+            ) => tester.runAsync(() async {
               const directory = String.fromEnvironment('HOME_CAPTURE_DIR');
               Directory(directory).createSync(recursive: true);
               final image =
@@ -114,10 +128,14 @@ void main() {
                 format: ui.ImageByteFormat.png,
               );
               File(
-                '$directory/home-${size.width.toInt()}-${size.height.toInt()}.png',
+                '$directory/$prefix-${size.width.toInt()}-${size.height.toInt()}.png',
               ).writeAsBytesSync(bytes!.buffer.asUint8List());
               image.dispose();
             });
+            await captureFrame('home');
+            await openHomeBoardSetup(tester);
+            await captureFrame('board-connect');
+            await closeHomeBoardSetup(tester);
           }
           final drills = find.byKey(const ValueKey('home-endgame-drills'));
           await tester.ensureVisible(drills);

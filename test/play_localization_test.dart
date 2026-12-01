@@ -260,9 +260,15 @@ void main() {
         findsOneWidget,
       );
       await openHomeBoardSetup(tester);
-      await tester.tap(find.byKey(const ValueKey('home-chessnut-toggle')));
+      await tester.tap(find.byKey(const ValueKey('chessnut-connect-button')));
       await tester.pumpAndSettle();
-      expect(find.text(strings.chessnutPermissionPending), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('home-board-setup')),
+          matching: find.text(strings.chessnutPermissionPending),
+        ),
+        findsOneWidget,
+      );
       expect(find.textContaining('Sensitive raw native error'), findsNothing);
       await closeHomeBoardSetup(tester);
       final settings = find.byKey(const ValueKey('home-settings-button'));

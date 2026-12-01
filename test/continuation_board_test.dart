@@ -255,7 +255,7 @@ void main() {
     (tester) async {
       await screen(tester, home: true);
       await openHomeBoardSetup(tester);
-      await tapKey(tester, 'home-chessnut-toggle');
+      await tapKey(tester, 'chessnut-connect-button');
       expect(board.connects, 1);
       await closeHomeBoardSetup(tester);
       final analysis = find.widgetWithText(OutlinedButton, 'Analysis Board');

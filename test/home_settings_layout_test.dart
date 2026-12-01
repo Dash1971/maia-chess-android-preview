@@ -111,7 +111,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     await openHomeBoardSetup(tester);
-    final toggle = find.byKey(const ValueKey('home-chessnut-toggle'));
+    final toggle = find.byKey(const ValueKey('chessnut-connect-button'));
     await tester.tap(toggle);
     await tester.pumpAndSettle();
 

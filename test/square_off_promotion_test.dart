@@ -154,9 +154,9 @@ void main() {
     }
     await openHomeBoardSetup(tester);
     await tester.ensureVisible(
-      find.byKey(const ValueKey('home-chessnut-toggle')),
+      find.byKey(const ValueKey('chessnut-connect-button')),
     );
-    await tester.tap(find.byKey(const ValueKey('home-chessnut-toggle')));
+    await tester.tap(find.byKey(const ValueKey('chessnut-connect-button')));
     await tester.pumpAndSettle();
     board.status(BoardKind.squareOff);
     await tester.pumpAndSettle();

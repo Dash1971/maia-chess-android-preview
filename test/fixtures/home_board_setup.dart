@@ -2,10 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Future<void> openHomeBoardSetup(WidgetTester tester) async {
-  if (find
-      .byKey(const ValueKey('home-chessnut-toggle'))
-      .evaluate()
-      .isNotEmpty) {
+  if (find.byKey(const ValueKey('home-board-setup')).evaluate().isNotEmpty) {
     return;
   }
   final button = find.byKey(const ValueKey('home-board-button'));
@@ -15,7 +12,7 @@ Future<void> openHomeBoardSetup(WidgetTester tester) async {
 }
 
 Future<void> closeHomeBoardSetup(WidgetTester tester) async {
-  final toggle = find.byKey(const ValueKey('home-chessnut-toggle'));
+  final toggle = find.byKey(const ValueKey('home-board-setup'));
   if (toggle.evaluate().isEmpty) return;
   final context = tester.element(toggle);
   final route = ModalRoute.of(context)!;

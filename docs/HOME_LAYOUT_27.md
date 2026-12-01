@@ -9,11 +9,21 @@ Not included in beta.4 or PR #297. These app-source changes need a later build.
   or large text. Labels wrap and use existing ten-language translations.
 - Settings and Bluetooth are 56 dp icon buttons with accessible tooltips.
   Connected boards use the accent color and a connected dot.
-- Landscape retains two columns. Start stays at the bottom of the play card
-  when its controls fit. Right-side shortcuts scroll above the fixed footer.
-- Bluetooth opens the existing board controls in a scrollable bottom sheet:
-  connection, discovery/selection, readiness, battery, sound and required motor
-  setup confirmation. Existing connection and protocol handlers are reused.
+- Landscape retains two columns. Short landscape phones keep Start at the
+  bottom of the play card. Taller layouts, including tablets, top-align the
+  columns and keep the card at content height, with Start just below time control.
+  Right-side shortcuts scroll above the fixed footer.
+- Bluetooth opens a scrollable native bottom sheet. **Connect board** starts the
+  existing discovery/connection flow; the separate board-mode switch is removed.
+  **Disconnect** restores on-screen play and the preferred time control.
+- Unexpected connection loss keeps board mode active and offers **Connect board**
+  again. **Play in app** also restores on-screen play, including during discovery.
+- When board mode prevents Start, a tappable status beneath Start opens the sheet.
+  It distinguishes connection status, required physical-position confirmation and
+  an incorrect/missing starting position. Start's existing safety checks remain.
+- The sheet retains board selection, readiness, battery, Chessnut sounds and
+  required motor setup confirmation. Live events refresh the sheet. Existing
+  connection/protocol handlers and all ten catalogs' current labels are reused.
 
 Drill entry, scanner entry, Recent games, settings and game launch use their
 existing handlers. Gameplay, custom time controls and storage safeguards remain.
@@ -30,3 +40,14 @@ Host-only widget renders from this PR; not Android APK screenshots.
 ![Landscape Home](images/home-layout-27/home-844-390.png)
 
 ![Tablet Home](images/home-layout-27/home-1024-768.png)
+
+## Actual connection-sheet renders
+
+The same host widgets, with no board connected. Connect starts discovery; the
+sheet has no board-mode switch.
+
+![Portrait board connection](images/home-layout-27/board-connect-390-844.png)
+
+![Landscape board connection](images/home-layout-27/board-connect-844-390.png)
+
+![Tablet board connection](images/home-layout-27/board-connect-1024-768.png)

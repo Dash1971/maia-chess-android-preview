@@ -185,10 +185,11 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('game-home-button')));
       await tester.pumpAndSettle();
       await openHomeBoardSetup(tester);
-      final toggle = tester.widget<SwitchListTile>(
-        find.byKey(const ValueKey('home-chessnut-toggle')),
+      expect(
+        find.widgetWithText(OutlinedButton, 'Connect board'),
+        findsOneWidget,
       );
-      expect(toggle.value, isFalse);
+      expect(find.byKey(const ValueKey('chessnut-setup-status')), findsNothing);
       await disposeGame(tester, board);
     });
   }
