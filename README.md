@@ -66,6 +66,10 @@ covers features already released in Stable.
 
 ## Roadmap
 
+**Home layout — prepared for Preview 2.7 beta.5**
+
+The [implemented Home layout](docs/HOME_LAYOUT_27.md) puts play settings in one card, with direct Analysis Board, Recent games, Endgame drills and Scan board shortcuts. Settings and Bluetooth stay in the footer; the connection sheet retains readiness and recovery safeguards. Exact-source Android qualification and publication are pending. The current beta.4 download retains the older Home.
+
 **Endgame drills: setup, reset and result refinements in Preview 2.7 beta.4**
 
 [Practice sixteen endgames](docs/ENDGAME_DRILLS_27.md), starting with pawn wins and draw defense, plus Lucena and Philidor,
