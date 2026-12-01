@@ -252,7 +252,12 @@ class _GamePageState extends State<GamePage>
   ElectronicBoardConnectionState _chessnutState =
       ElectronicBoardConnectionState.disconnected;
   _PlayMessage _chessnutMessage = _PlayMessage.chessnutIsDisconnected;
-  void _updateBoardUi(VoidCallback action) => setState(action);
+  VoidCallback? _homeBoardRefresh;
+  void _updateBoardUi(VoidCallback action) {
+    setState(action);
+    _homeBoardRefresh?.call();
+  }
+
   BoardKind _boardKind = BoardKind.chessnut;
   String? _selectedBoardId;
   String? _boardConnectionSession;
@@ -1879,70 +1884,252 @@ class _GamePageState extends State<GamePage>
     await _openAnalysisBoard(initialFen: fen);
   }
 
+  Future<void> _openHomeDrills() async {
+    try {
+      await _saveGameState();
+      await ActiveSessionStore.startNew();
+      if (!mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => const EndgameDrillsPage()),
+      );
+    } catch (error, stack) {
+      _handleStorageFailure(error, stack);
+    }
+  }
+
+  Future<void> _showHomeBoardSetup() async {
+    try {
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (context) => StatefulBuilder(
+          builder: (sheetContext, refresh) {
+            _homeBoardRefresh = () {
+              if (sheetContext.mounted) refresh(() {});
+            };
+            return SafeArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                child: _homeBoardControls(),
+              ),
+            );
+          },
+        ),
+      );
+    } finally {
+      _homeBoardRefresh = null;
+    }
+  }
+
+  Widget _homeBoardControls({bool compact = false}) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      SwitchListTile(
+        key: const ValueKey('home-chessnut-toggle'),
+        contentPadding: EdgeInsets.zero,
+        dense: true,
+        visualDensity: VisualDensity.compact,
+        secondary: const Icon(Icons.bluetooth_outlined, size: 22),
+        value: _useChessnutGo,
+        title: Text(
+          _genericBoards
+              ? l10n(context).electronicBoard
+              : l10n(context).chessnutBoard,
+        ),
+        onChanged: (value) async {
+          await _setUseChessnutGo(value);
+          _homeBoardRefresh?.call();
+        },
+      ),
+      if (_useChessnutGo) ...[
+        Container(
+          key: const ValueKey('chessnut-setup-status'),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                _chessnutReady
+                    ? Icons.bluetooth_connected
+                    : Icons.bluetooth_searching,
+              ),
+              const SizedBox(width: 10),
+              Expanded(child: Text(_boardText(_chessnutMessage))),
+              if (_chessnutBatteryPercent != null)
+                Text(
+                  l10n(context).chessnutBattery(
+                    displayNumber(context, _chessnutBatteryPercent!),
+                    _chessnutCharging ? 'yes' : 'no',
+                  ),
+                ),
+            ],
+          ),
+        ),
+        SizedBox(height: compact ? 4 : 8),
+        OutlinedButton.icon(
+          key: const ValueKey('chessnut-connect-button'),
+          onPressed:
+              (_chessnutState == ElectronicBoardConnectionState.scanning ||
+                  _chessnutState == ElectronicBoardConnectionState.connecting ||
+                  _chessnutState == ElectronicBoardConnectionState.connected)
+              ? null
+              : _chessnutReady
+              ? _disconnectChessnut
+              : _connectChessnut,
+          icon: Icon(
+            _chessnutReady ? Icons.bluetooth_disabled : Icons.bluetooth,
+          ),
+          label: Text(
+            _chessnutReady
+                ? l10n(context).disconnect
+                : _genericBoards
+                ? l10n(context).connectBoard
+                : l10n(context).connectChessnut,
+          ),
+        ),
+        if (_genericBoards) ...[
+          TextButton.icon(
+            key: const ValueKey('choose-another-board'),
+            onPressed: _chooseOtherBoard,
+            icon: const Icon(Icons.devices_other),
+            label: Text(l10n(context).chooseAnotherBoard),
+          ),
+          if (_boardKind != BoardKind.chessnut && _chessnutReady)
+            CheckboxListTile(
+              key: const ValueKey('board-confirm-setup'),
+              contentPadding: EdgeInsets.zero,
+              value: _boardSetupConfirmed,
+              title: Text(l10n(context).boardConfirmSetup),
+              subtitle: Text(l10n(context).boardConfirmSetupHelp),
+              onChanged: (value) => _updateBoardUi(() {
+                _boardSetupConfirmed = value ?? false;
+                if (_boardKind == BoardKind.squareOff && _boardSetupConfirmed) {
+                  _chessnutPosition = ChessnutProtocol.pieceMapFromFen(
+                    chess.Chess.DEFAULT_POSITION,
+                  );
+                }
+              }),
+            ),
+        ],
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(
+            _genericBoards
+                ? l10n(context).boardGameRestriction
+                : l10n(context).chessnutGameRestriction,
+            style: TextStyle(fontSize: 12),
+          ),
+        ),
+      ],
+    ],
+  );
+
   Widget _homeActions() => Row(
     mainAxisAlignment: MainAxisAlignment.spaceBetween,
     children: [
-      Flexible(
-        child: OutlinedButton.icon(
-          key: const ValueKey('home-settings-button'),
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size(0, 48),
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            textStyle: const TextStyle(fontSize: 16),
-          ),
-          onPressed: () => setState(() => _settingsOpen = true),
-          icon: const Icon(Icons.settings_outlined),
-          label: Text(l10n(context).settings),
-        ),
+      IconButton(
+        key: const ValueKey('home-settings-button'),
+        constraints: const BoxConstraints(minWidth: 56, minHeight: 56),
+        iconSize: 30,
+        tooltip: l10n(context).settings,
+        onPressed: () => setState(() => _settingsOpen = true),
+        icon: const Icon(Icons.settings_outlined),
       ),
-      SizedBox.square(
-        dimension: 48,
-        child: PopupMenuButton<String>(
-          key: const ValueKey('home-tools-menu'),
-          constraints: const BoxConstraints(minWidth: 256, maxWidth: 320),
-          enabled: _initialized && !_storageBlocked && !_startingGame,
-          icon: const Icon(Icons.more_vert),
-          onSelected: (value) async {
-            if (value == 'scan') await _scanBoardFromHome();
-            if (value == 'drills') {
-              try {
-                await _saveGameState();
-                await ActiveSessionStore.startNew();
-                if (!mounted) return;
-                await Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const EndgameDrillsPage(),
-                  ),
-                );
-              } catch (error, stack) {
-                _handleStorageFailure(error, stack);
-              }
-            }
-          },
-          itemBuilder: (_) => [
-            PopupMenuItem(
-              value: 'drills',
-              height: 64,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-              child: ListTile(
-                leading: const Icon(Icons.adjust),
-                title: Text(l10n(context).endgameDrills),
-              ),
-            ),
-            PopupMenuItem(
-              value: 'scan',
-              height: 64,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-              child: ListTile(
-                leading: const Icon(Icons.photo_camera_outlined),
-                title: Text(l10n(context).scanBoard),
-              ),
-            ),
-          ],
+      IconButton(
+        key: const ValueKey('home-board-button'),
+        constraints: const BoxConstraints(minWidth: 56, minHeight: 56),
+        iconSize: 30,
+        tooltip: l10n(context).electronicBoard,
+        onPressed: _initialized && !_startingGame && !_storageBlocked
+            ? _showHomeBoardSetup
+            : null,
+        icon: Badge(
+          isLabelVisible: _chessnutReady,
+          backgroundColor: Theme.of(context).colorScheme.primary,
+          child: Icon(
+            _chessnutReady ? Icons.bluetooth_connected : Icons.bluetooth,
+            color: _chessnutReady
+                ? Theme.of(context).colorScheme.primary
+                : Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
         ),
       ),
     ],
   );
+
+  Widget _homeShortcuts() {
+    final enabled = _initialized && !_storageBlocked && !_startingGame;
+    Widget action(
+      Key key,
+      IconData icon,
+      String label,
+      VoidCallback? onPressed,
+    ) => OutlinedButton.icon(
+      key: key,
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(56),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+      ),
+      onPressed: onPressed,
+      icon: Icon(icon),
+      label: Text(label, textAlign: TextAlign.center),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        action(
+          const ValueKey('home-analysis-board'),
+          Icons.analytics_outlined,
+          l10n(context).analysisBoard,
+          enabled ? _openAnalysisBoard : null,
+        ),
+        const SizedBox(height: 12),
+        action(
+          const ValueKey('home-recent-games'),
+          Icons.history,
+          l10n(context).recentGames,
+          enabled ? _showRecentGames : null,
+        ),
+        const SizedBox(height: 12),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final drills = action(
+              const ValueKey('home-endgame-drills'),
+              Icons.adjust,
+              l10n(context).endgameDrills,
+              enabled ? _openHomeDrills : null,
+            );
+            final scan = action(
+              const ValueKey('home-scan-board'),
+              Icons.photo_camera_outlined,
+              l10n(context).scanBoard,
+              enabled ? _scanBoardFromHome : null,
+            );
+            if (constraints.maxWidth < 300 ||
+                MediaQuery.textScalerOf(context).scale(14) > 21) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [drills, const SizedBox(height: 12), scan],
+              );
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: drills),
+                const SizedBox(width: 12),
+                Expanded(child: scan),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
 
   void _suspendBoardOwnership() {
     _cancelBoardInteractions();
@@ -4715,33 +4902,25 @@ class _GamePageState extends State<GamePage>
                           Expanded(
                             flex: 2,
                             child: SingleChildScrollView(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  OutlinedButton.icon(
-                                    style: OutlinedButton.styleFrom(
-                                      minimumSize: const Size.fromHeight(52),
-                                    ),
-                                    key: const ValueKey('home-analysis-board'),
-                                    onPressed:
-                                        _initialized &&
-                                            !_storageBlocked &&
-                                            !_startingGame
-                                        ? _openAnalysisBoard
-                                        : null,
-                                    icon: const Icon(Icons.analytics_outlined),
-                                    label: Text(l10n(context).analysisBoard),
+                              child: ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  minHeight: (constraints.maxHeight - 16).clamp(
+                                    0,
+                                    double.infinity,
                                   ),
-                                  const SizedBox(height: 12),
-                                  OutlinedButton.icon(
-                                    style: OutlinedButton.styleFrom(
-                                      minimumSize: const Size.fromHeight(52),
-                                    ),
-                                    onPressed: _showRecentGames,
-                                    icon: const Icon(Icons.history),
-                                    label: Text(l10n(context).recentGames),
+                                ),
+                                child: IntrinsicHeight(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      _homeShortcuts(),
+                                      const Spacer(),
+                                      const SizedBox(height: 20),
+                                      _homeActions(),
+                                    ],
                                   ),
-                                ],
+                                ),
                               ),
                             ),
                           ),
@@ -5009,7 +5188,7 @@ class _GamePageState extends State<GamePage>
           },
         ),
       ),
-      bottomNavigationBar: !_started && !_settingsOpen
+      bottomNavigationBar: !_started && !_settingsOpen && !wideHome
           ? SafeArea(
               top: false,
               child: Padding(
@@ -5046,12 +5225,6 @@ class _GamePageState extends State<GamePage>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (!compact)
-              Text(
-                l10n(context).playMaia,
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
-              ),
-            SizedBox(height: compact ? 0 : 16),
             Text(l10n(context).yourSide),
             SizedBox(height: compact ? 4 : 8),
             LayoutBuilder(
@@ -5098,7 +5271,7 @@ class _GamePageState extends State<GamePage>
             ),
             SizedBox(height: compact ? 0 : 16),
             Text(
-              l10n(context).playRatingValue(
+              l10n(context).drillRatingValue(
                 displayNumber(context, normalizeMaiaRating(_elo)),
               ),
             ),
@@ -5182,107 +5355,6 @@ class _GamePageState extends State<GamePage>
               ),
             ],
             SizedBox(height: compact ? 0 : 6),
-            SwitchListTile(
-              key: const ValueKey('home-chessnut-toggle'),
-              contentPadding: EdgeInsets.zero,
-              dense: true,
-              visualDensity: VisualDensity.compact,
-              secondary: const Icon(Icons.bluetooth_outlined, size: 22),
-              value: _useChessnutGo,
-              title: Text(
-                _genericBoards
-                    ? l10n(context).electronicBoard
-                    : l10n(context).chessnutBoard,
-              ),
-              onChanged: (value) => unawaited(_setUseChessnutGo(value)),
-            ),
-            if (_useChessnutGo) ...[
-              Container(
-                key: const ValueKey('chessnut-setup-status'),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      _chessnutReady
-                          ? Icons.bluetooth_connected
-                          : Icons.bluetooth_searching,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(child: Text(_boardText(_chessnutMessage))),
-                    if (_chessnutBatteryPercent != null)
-                      Text(
-                        l10n(context).chessnutBattery(
-                          displayNumber(context, _chessnutBatteryPercent!),
-                          _chessnutCharging ? 'yes' : 'no',
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              SizedBox(height: compact ? 4 : 8),
-              OutlinedButton.icon(
-                key: const ValueKey('chessnut-connect-button'),
-                onPressed:
-                    (_chessnutState ==
-                            ElectronicBoardConnectionState.scanning ||
-                        _chessnutState ==
-                            ElectronicBoardConnectionState.connecting ||
-                        _chessnutState ==
-                            ElectronicBoardConnectionState.connected)
-                    ? null
-                    : _chessnutReady
-                    ? _disconnectChessnut
-                    : _connectChessnut,
-                icon: Icon(
-                  _chessnutReady ? Icons.bluetooth_disabled : Icons.bluetooth,
-                ),
-                label: Text(
-                  _chessnutReady
-                      ? l10n(context).disconnect
-                      : _genericBoards
-                      ? l10n(context).connectBoard
-                      : l10n(context).connectChessnut,
-                ),
-              ),
-              if (_genericBoards) ...[
-                TextButton.icon(
-                  key: const ValueKey('choose-another-board'),
-                  onPressed: _chooseOtherBoard,
-                  icon: const Icon(Icons.devices_other),
-                  label: Text(l10n(context).chooseAnotherBoard),
-                ),
-                if (_boardKind != BoardKind.chessnut && _chessnutReady)
-                  CheckboxListTile(
-                    key: const ValueKey('board-confirm-setup'),
-                    contentPadding: EdgeInsets.zero,
-                    value: _boardSetupConfirmed,
-                    title: Text(l10n(context).boardConfirmSetup),
-                    subtitle: Text(l10n(context).boardConfirmSetupHelp),
-                    onChanged: (value) => setState(() {
-                      _boardSetupConfirmed = value ?? false;
-                      if (_boardKind == BoardKind.squareOff &&
-                          _boardSetupConfirmed) {
-                        _chessnutPosition = ChessnutProtocol.pieceMapFromFen(
-                          chess.Chess.DEFAULT_POSITION,
-                        );
-                      }
-                    }),
-                  ),
-              ],
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  _genericBoards
-                      ? l10n(context).boardGameRestriction
-                      : l10n(context).chessnutGameRestriction,
-                  style: TextStyle(fontSize: 12),
-                ),
-              ),
-            ],
             SizedBox(height: compact ? 4 : 10),
             FilledButton.icon(
               style: FilledButton.styleFrom(
@@ -5299,27 +5371,8 @@ class _GamePageState extends State<GamePage>
               label: Text(l10n(context).startGame),
             ),
             if (includeShortcuts) ...[
-              SizedBox(height: compact ? 4 : 12),
-              OutlinedButton.icon(
-                key: const ValueKey('home-analysis-board'),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
-                ),
-                onPressed: _initialized && !_storageBlocked && !_startingGame
-                    ? _openAnalysisBoard
-                    : null,
-                icon: const Icon(Icons.analytics_outlined),
-                label: Text(l10n(context).analysisBoard),
-              ),
-              SizedBox(height: compact ? 4 : 12),
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
-                ),
-                onPressed: _showRecentGames,
-                icon: const Icon(Icons.history),
-                label: Text(l10n(context).recentGames),
-              ),
+              const SizedBox(height: 16),
+              _homeShortcuts(),
             ],
           ],
         ),
