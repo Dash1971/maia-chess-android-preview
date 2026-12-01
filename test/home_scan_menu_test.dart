@@ -84,9 +84,9 @@ void main() {
   }
 
   Future<void> openScanner(WidgetTester tester) async {
-    await tester.tap(find.byKey(const ValueKey('home-tools-menu')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Scan board'));
+    final scan = find.byKey(const ValueKey('home-scan-board'));
+    await tester.ensureVisible(scan);
+    await tester.tap(scan);
     await tester.pumpAndSettle();
   }
 
@@ -96,33 +96,29 @@ void main() {
     const Size(844, 390),
     const Size(1024, 768),
   ]) {
-    testWidgets('Home tools stay bottom right at $size', (tester) async {
-      await mount(tester, size: size);
-      final tools = find.byKey(const ValueKey('home-tools-menu'));
-      final settings = find.byKey(const ValueKey('home-settings-button'));
-      expect(tools.hitTestable(), findsOneWidget);
-      expect(settings.hitTestable(), findsOneWidget);
-      expect(tester.getSize(tools).shortestSide, greaterThanOrEqualTo(48));
-      expect(tester.getCenter(tools).dx, greaterThan(size.width * .8));
-      expect(tester.getCenter(tools).dy, greaterThan(size.height - 70));
-      expect(find.text('Scan board'), findsNothing);
-      await tester.tap(tools);
-      await tester.pumpAndSettle();
-      expect(find.text('Scan board'), findsOneWidget);
-      expect(find.text('Endgame drills'), findsOneWidget);
-      for (final item in tester.widgetList<PopupMenuItem<String>>(
-        find.byType(PopupMenuItem<String>),
-      )) {
-        expect(item.height, greaterThanOrEqualTo(64));
-      }
-      final menuItem = find.byType(PopupMenuItem<String>).first;
-      expect(tester.getSize(menuItem).width, greaterThanOrEqualTo(256));
-      expect(tester.getSize(menuItem).height, greaterThanOrEqualTo(64));
-      expect(tester.takeException(), isNull);
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      expect(find.byType(BoardEditorPage), findsNothing);
-    });
+    testWidgets(
+      'Home shortcuts are direct and Bluetooth stays bottom right at $size',
+      (tester) async {
+        await mount(tester, size: size);
+        final board = find.byKey(const ValueKey('home-board-button'));
+        final settings = find.byKey(const ValueKey('home-settings-button'));
+        for (final action in [board, settings]) {
+          expect(action.hitTestable(), findsOneWidget);
+          expect(tester.getSize(action).shortestSide, greaterThanOrEqualTo(56));
+        }
+        expect(tester.getCenter(board).dx, greaterThan(size.width * .8));
+        expect(tester.getCenter(board).dy, greaterThan(size.height - 80));
+        for (final name in ['home-scan-board', 'home-endgame-drills']) {
+          final action = find.byKey(ValueKey(name));
+          await tester.ensureVisible(action);
+          await tester.pumpAndSettle();
+          expect(action.hitTestable(), findsOneWidget);
+          expect(tester.getSize(action).height, greaterThanOrEqualTo(56));
+        }
+        expect(find.byKey(const ValueKey('home-tools-menu')), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
   }
 
   testWidgets('Cancel source selection preserves the active game', (
@@ -237,7 +233,7 @@ void main() {
       tester,
     ) async {
       await mount(tester, size: const Size(360, 800), scale: 2, locale: locale);
-      await tester.tap(find.byKey(const ValueKey('home-tools-menu')));
+      await tester.ensureVisible(find.byKey(const ValueKey('home-scan-board')));
       await tester.pumpAndSettle();
       final strings = lookupAppLocalizations(locale);
       expect(find.text(strings.scanBoard), findsOneWidget);

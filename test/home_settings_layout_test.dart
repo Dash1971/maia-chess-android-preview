@@ -4,6 +4,7 @@ import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'board_connection_widget_test.dart' show DiscoveryBoard;
+import 'fixtures/home_board_setup.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -21,15 +22,15 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: GamePage()));
     await tester.pumpAndSettle();
 
-    expect(find.text('Play Maia'), findsOneWidget);
-    expect(find.byKey(const ValueKey('home-scan-board')), findsNothing);
-    expect(find.byIcon(Icons.photo_camera_outlined), findsNothing);
+    expect(find.text('Play Maia'), findsNothing);
+    expect(find.byKey(const ValueKey('home-scan-board')), findsOneWidget);
+    expect(find.byIcon(Icons.photo_camera_outlined), findsOneWidget);
     expect(find.text('Play a human-like opponent'), findsNothing);
     expect(find.textContaining('runs entirely on your phone'), findsNothing);
     expect(find.text('Open PGN file'), findsNothing);
     expect(find.text('Advanced'), findsNothing);
     expect(
-      find.byKey(const ValueKey('home-chessnut-toggle')).hitTestable(),
+      find.byKey(const ValueKey('home-board-button')).hitTestable(),
       findsOneWidget,
     );
 
@@ -38,6 +39,8 @@ void main() {
           ? find.widgetWithText(FilledButton, label)
           : find.widgetWithText(OutlinedButton, label);
       expect(button, findsOneWidget);
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
       expect(
         button.hitTestable(),
         findsOneWidget,
@@ -93,7 +96,7 @@ void main() {
 
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text('Play Maia'), findsOneWidget);
+    expect(find.text('Play Maia'), findsNothing);
     expect(find.text('Game settings'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -107,7 +110,7 @@ void main() {
       MaterialApp(home: GamePage(electronicBoardTransport: board)),
     );
     await tester.pumpAndSettle();
-
+    await openHomeBoardSetup(tester);
     final toggle = find.byKey(const ValueKey('home-chessnut-toggle'));
     await tester.tap(toggle);
     await tester.pumpAndSettle();
@@ -123,6 +126,7 @@ void main() {
     );
     expect(find.byKey(const ValueKey('chessnut-sounds-toggle')), findsNothing);
 
+    await closeHomeBoardSetup(tester);
     final start = find.widgetWithText(FilledButton, 'Start game');
     await tester.ensureVisible(start);
     expect(start, findsOneWidget);

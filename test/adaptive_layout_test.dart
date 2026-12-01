@@ -114,7 +114,8 @@ void main() {
         'Start game',
         'Analysis Board',
         'Recent games',
-        'Settings',
+        'Endgame drills',
+        'Scan board',
       ]) {
         final finder = find
             .ancestor(

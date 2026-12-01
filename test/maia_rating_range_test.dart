@@ -147,7 +147,7 @@ void main() {
       for (var restart = 0; restart < 2; restart++) {
         await tester.pumpWidget(const MaterialApp(home: GamePage()));
         await tester.pumpAndSettle();
-        expect(find.text('Play Maia rating: $expected'), findsOneWidget);
+        expect(find.text('Maia rating · $expected'), findsOneWidget);
         final play = tester.widget<Slider>(find.byType(Slider).first);
         expectRange(play);
         expect(play.value, expected);
@@ -186,7 +186,7 @@ void main() {
       });
       await tester.pumpWidget(const MaterialApp(home: GamePage()));
       await tester.pumpAndSettle();
-      expect(find.text('Play Maia rating: 1500'), findsOneWidget);
+      expect(find.text('Maia rating · 1500'), findsOneWidget);
       await openSettings(tester);
       expect(find.text('Maia analysis rating: 1500'), findsOneWidget);
       expect(find.text('Second Maia analysis rating: 2600'), findsOneWidget);
@@ -229,7 +229,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pumpWidget(const MaterialApp(home: GamePage()));
     await tester.pumpAndSettle();
-    expect(find.text('Play Maia rating: 2600'), findsOneWidget);
+    expect(find.text('Maia rating · 2600'), findsOneWidget);
     await openSettings(tester);
     expect(find.text('Maia analysis rating: 2600'), findsOneWidget);
     expect(find.text('Second Maia analysis rating: 2600'), findsOneWidget);
@@ -357,7 +357,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Continue').last);
     await tester.pumpAndSettle();
-    expect(find.text('Play Maia rating: 600'), findsOneWidget);
+    expect(find.text('Maia rating · 600'), findsOneWidget);
     expectRange(tester.widget<Slider>(find.byType(Slider).first));
     expect(await ActiveSessionStore.load(), isNull);
     await openSettings(tester);

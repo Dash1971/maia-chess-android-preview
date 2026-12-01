@@ -1943,6 +1943,30 @@ class _GamePageState extends State<GamePage>
           _homeBoardRefresh?.call();
         },
       ),
+      if (!_useChessnutGo)
+        OutlinedButton.icon(
+          key: const ValueKey('chessnut-connect-button'),
+          onPressed: () async {
+            await _setUseChessnutGo(true);
+            _homeBoardRefresh?.call();
+          },
+          icon: const Icon(Icons.bluetooth),
+          label: Text(
+            _genericBoards
+                ? l10n(context).connectBoard
+                : l10n(context).connectChessnut,
+          ),
+        ),
+      if (!_genericBoards || _boardKind == BoardKind.chessnut)
+        SwitchListTile(
+          title: Text(l10n(context).boardSounds),
+          subtitle: Text(l10n(context).checkCheckmateIllegalMoves),
+          value: _chessnutSoundsEnabled,
+          onChanged: (value) async {
+            await _setChessnutSoundsEnabled(value);
+            _homeBoardRefresh?.call();
+          },
+        ),
       if (_useChessnutGo) ...[
         Container(
           key: const ValueKey('chessnut-setup-status'),
@@ -2384,7 +2408,7 @@ class _GamePageState extends State<GamePage>
       return;
     }
     if (event.type == 'battery') {
-      setState(() {
+      _updateBoardUi(() {
         _chessnutBatteryPercent = event.batteryPercent;
         _chessnutCharging = event.charging ?? false;
       });
@@ -2412,7 +2436,7 @@ class _GamePageState extends State<GamePage>
       if (_chessnutResetPending && !_chessnutReady) return;
       final position = event.position;
       if (position == null) return;
-      setState(() => _chessnutPosition = position);
+      _updateBoardUi(() => _chessnutPosition = position);
       _queueChessnutPosition(position);
       return;
     }
@@ -2463,7 +2487,7 @@ class _GamePageState extends State<GamePage>
         ),
       );
     }
-    setState(() {
+    _updateBoardUi(() {
       _chessnutState = nextState;
       _chessnutMessage = _PlayMessage.fromConnection(nextState);
       _chessnutDeviceName = event.deviceName ?? _chessnutDeviceName;
@@ -4890,38 +4914,29 @@ class _GamePageState extends State<GamePage>
                         key: const ValueKey('adaptive-home'),
                         children: [
                           Expanded(
-                            flex: 3,
+                            flex: 1,
                             child: SingleChildScrollView(
                               child: _setupCard(
-                                includeShortcuts: false,
+                                minimumHeight: max(
+                                  0.0,
+                                  constraints.maxHeight - 24,
+                                ),
                                 compact: constraints.maxHeight < 500,
                               ),
                             ),
                           ),
                           const SizedBox(width: 16),
                           Expanded(
-                            flex: 2,
-                            child: SingleChildScrollView(
-                              child: ConstrainedBox(
-                                constraints: BoxConstraints(
-                                  minHeight: (constraints.maxHeight - 16).clamp(
-                                    0,
-                                    double.infinity,
+                            child: Column(
+                              children: [
+                                Expanded(
+                                  child: SingleChildScrollView(
+                                    child: _homeShortcuts(),
                                   ),
                                 ),
-                                child: IntrinsicHeight(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      _homeShortcuts(),
-                                      const Spacer(),
-                                      const SizedBox(height: 20),
-                                      _homeActions(),
-                                    ],
-                                  ),
-                                ),
-                              ),
+                                const SizedBox(height: 12),
+                                _homeActions(),
+                              ],
                             ),
                           ),
                         ],
@@ -4935,7 +4950,14 @@ class _GamePageState extends State<GamePage>
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 560),
-                    child: _setupCard(),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _setupCard(),
+                        const SizedBox(height: 16),
+                        _homeShortcuts(),
+                      ],
+                    ),
                   ),
                 ),
               );
@@ -5215,166 +5237,178 @@ class _GamePageState extends State<GamePage>
     );
   }
 
-  Widget _setupCard({bool includeShortcuts = true, bool compact = false}) {
+  Widget _setupCard({bool compact = false, double minimumHeight = 0}) {
     return Card(
-      child: Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: compact ? 8 : 16,
-          vertical: compact ? 4 : 16,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(l10n(context).yourSide),
-            SizedBox(height: compact ? 4 : 8),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final stackSides =
-                    constraints.maxWidth /
-                        (MediaQuery.textScalerOf(context).scale(14) / 14) <
-                    280;
-                return SegmentedButton<PlayerSide>(
-                  // Three narrow segments can clip translated labels inside their
-                  // rounded outline even when no RenderFlex overflow is reported.
-                  direction: stackSides ? Axis.vertical : Axis.horizontal,
-                  style: stackSides
-                      ? ButtonStyle(
-                          shape: WidgetStatePropertyAll(
-                            RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+      ),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: minimumHeight),
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 8 : 16,
+            vertical: compact ? 4 : 16,
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (!compact) Text(l10n(context).yourSide),
+                  SizedBox(height: compact ? 4 : 8),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final stackSides =
+                          constraints.maxWidth /
+                              (MediaQuery.textScalerOf(context).scale(14) /
+                                  14) <
+                          280;
+                      return SegmentedButton<PlayerSide>(
+                        // Three narrow segments can clip translated labels inside their
+                        // rounded outline even when no RenderFlex overflow is reported.
+                        direction: stackSides ? Axis.vertical : Axis.horizontal,
+                        style: stackSides
+                            ? ButtonStyle(
+                                shape: WidgetStatePropertyAll(
+                                  RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                              )
+                            : null,
+                        segments: [
+                          ButtonSegment(
+                            value: PlayerSide.white,
+                            label: Text(l10n(context).white),
+                          ),
+                          ButtonSegment(
+                            value: PlayerSide.black,
+                            label: Text(l10n(context).black),
+                          ),
+                          ButtonSegment(
+                            value: PlayerSide.random,
+                            label: Text(l10n(context).random),
+                          ),
+                        ],
+                        selected: {_sideChoice},
+                        onSelectionChanged: (value) {
+                          final selected = value.first;
+                          setState(() => _sideChoice = selected);
+                          unawaited(_persistSideChoice(selected));
+                        },
+                      );
+                    },
+                  ),
+                  SizedBox(height: compact ? 0 : 16),
+                  Text(
+                    l10n(context).drillRatingValue(
+                      displayNumber(context, normalizeMaiaRating(_elo)),
+                    ),
+                  ),
+                  Slider(
+                    min: maiaMinimumRating.toDouble(),
+                    max: maiaMaximumRating.toDouble(),
+                    divisions: maiaRatingDivisions,
+                    value: normalizeMaiaRating(_elo).toDouble(),
+                    label: displayNumber(context, normalizeMaiaRating(_elo)),
+                    onChanged: (value) =>
+                        _changePlayElo(value.round(), persist: false),
+                    onChangeEnd: (value) =>
+                        _changePlayElo(value.round(), persist: true),
+                  ),
+                  SizedBox(height: compact ? 4 : 12),
+                  DropdownButtonFormField<TimePreset>(
+                    key: ValueKey('time-preset-${_timePreset.name}'),
+                    isExpanded: true,
+                    initialValue: _timePreset,
+                    decoration: InputDecoration(
+                      labelText: l10n(context).timeControl,
+                      border: const OutlineInputBorder(),
+                    ),
+                    items: TimePreset.values
+                        .map(
+                          (preset) => DropdownMenuItem(
+                            value: preset,
+                            child: Text(
+                              localizedTimePreset(context, preset),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
                         )
-                      : null,
-                  segments: [
-                    ButtonSegment(
-                      value: PlayerSide.white,
-                      label: Text(l10n(context).white),
+                        .toList(),
+                    onChanged: _useChessnutGo
+                        ? null
+                        : (value) {
+                            if (value == null) return;
+                            setState(() {
+                              _timePreset = value;
+                              _preferredTimePreset = value;
+                            });
+                            unawaited(_persistTimeControl());
+                          },
+                  ),
+                  if (_timePreset == TimePreset.custom) ...[
+                    SizedBox(height: compact ? 4 : 8),
+                    Text(
+                      l10n(context)
+                          .minutesValue(displayNumber(context, _customMinutes)),
                     ),
-                    ButtonSegment(
-                      value: PlayerSide.black,
-                      label: Text(l10n(context).black),
+                    Slider(
+                      min: 1,
+                      max: 60,
+                      divisions: 59,
+                      value: _customMinutes.toDouble(),
+                      label: displayNumber(context, _customMinutes),
+                      onChanged: (value) => setState(() {
+                        _customMinutes = value.round();
+                        _preferredCustomMinutes = _customMinutes;
+                      }),
+                      onChangeEnd: (_) => unawaited(_persistTimeControl()),
                     ),
-                    ButtonSegment(
-                      value: PlayerSide.random,
-                      label: Text(l10n(context).random),
-                    ),
-                  ],
-                  selected: {_sideChoice},
-                  onSelectionChanged: (value) {
-                    final selected = value.first;
-                    setState(() => _sideChoice = selected);
-                    unawaited(_persistSideChoice(selected));
-                  },
-                );
-              },
-            ),
-            SizedBox(height: compact ? 0 : 16),
-            Text(
-              l10n(context).drillRatingValue(
-                displayNumber(context, normalizeMaiaRating(_elo)),
-              ),
-            ),
-            Slider(
-              min: maiaMinimumRating.toDouble(),
-              max: maiaMaximumRating.toDouble(),
-              divisions: maiaRatingDivisions,
-              value: normalizeMaiaRating(_elo).toDouble(),
-              label: displayNumber(context, normalizeMaiaRating(_elo)),
-              onChanged: (value) =>
-                  _changePlayElo(value.round(), persist: false),
-              onChangeEnd: (value) =>
-                  _changePlayElo(value.round(), persist: true),
-            ),
-            SizedBox(height: compact ? 4 : 12),
-            DropdownButtonFormField<TimePreset>(
-              key: ValueKey('time-preset-${_timePreset.name}'),
-              isExpanded: true,
-              initialValue: _timePreset,
-              decoration: InputDecoration(
-                labelText: l10n(context).timeControl,
-                border: const OutlineInputBorder(),
-              ),
-              items: TimePreset.values
-                  .map(
-                    (preset) => DropdownMenuItem(
-                      value: preset,
-                      child: Text(
-                        localizedTimePreset(context, preset),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                    Text(
+                      l10n(context).incrementSecondsValue(
+                        displayNumber(context, _customIncrement),
                       ),
                     ),
-                  )
-                  .toList(),
-              onChanged: _useChessnutGo
-                  ? null
-                  : (value) {
-                      if (value == null) return;
-                      setState(() {
-                        _timePreset = value;
-                        _preferredTimePreset = value;
-                      });
-                      unawaited(_persistTimeControl());
-                    },
-            ),
-            if (_timePreset == TimePreset.custom) ...[
-              SizedBox(height: compact ? 4 : 8),
-              Text(
-                l10n(context)
-                    .minutesValue(displayNumber(context, _customMinutes)),
+                    Slider(
+                      min: 0,
+                      max: 30,
+                      divisions: 30,
+                      value: _customIncrement.toDouble(),
+                      label: displayNumber(context, _customIncrement),
+                      onChanged: (value) => setState(() {
+                        _customIncrement = value.round();
+                        _preferredCustomIncrement = _customIncrement;
+                      }),
+                      onChangeEnd: (_) => unawaited(_persistTimeControl()),
+                    ),
+                  ],
+                ],
               ),
-              Slider(
-                min: 1,
-                max: 60,
-                divisions: 59,
-                value: _customMinutes.toDouble(),
-                label: displayNumber(context, _customMinutes),
-                onChanged: (value) => setState(() {
-                  _customMinutes = value.round();
-                  _preferredCustomMinutes = _customMinutes;
-                }),
-                onChangeEnd: (_) => unawaited(_persistTimeControl()),
-              ),
-              Text(
-                l10n(context).incrementSecondsValue(
-                  displayNumber(context, _customIncrement),
+              SizedBox(height: compact ? 4 : 10),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(56),
+                  backgroundColor: Theme.of(context).colorScheme.onSurface,
+                  foregroundColor: Theme.of(context).colorScheme.surface,
+                  shape: const StadiumBorder(),
                 ),
-              ),
-              Slider(
-                min: 0,
-                max: 30,
-                divisions: 30,
-                value: _customIncrement.toDouble(),
-                label: displayNumber(context, _customIncrement),
-                onChanged: (value) => setState(() {
-                  _customIncrement = value.round();
-                  _preferredCustomIncrement = _customIncrement;
-                }),
-                onChangeEnd: (_) => unawaited(_persistTimeControl()),
+                onPressed:
+                    !_storageBlocked &&
+                        !_startingGame &&
+                        (_initialized || widget.startingFen != null) &&
+                        (!_useChessnutGo || _chessnutStartPositionReady)
+                    ? _startGame
+                    : null,
+                icon: const Icon(Icons.play_arrow),
+                label: Text(l10n(context).startGame),
               ),
             ],
-            SizedBox(height: compact ? 0 : 6),
-            SizedBox(height: compact ? 4 : 10),
-            FilledButton.icon(
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(52),
-              ),
-              onPressed:
-                  !_storageBlocked &&
-                      !_startingGame &&
-                      (_initialized || widget.startingFen != null) &&
-                      (!_useChessnutGo || _chessnutStartPositionReady)
-                  ? _startGame
-                  : null,
-              icon: const Icon(Icons.play_arrow),
-              label: Text(l10n(context).startGame),
-            ),
-            if (includeShortcuts) ...[
-              const SizedBox(height: 16),
-              _homeShortcuts(),
-            ],
-          ],
+          ),
         ),
       ),
     );

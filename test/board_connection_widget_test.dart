@@ -9,6 +9,7 @@ import 'package:maia_chess/main.dart';
 import 'package:maia_chess/l10n/app_localizations.dart';
 
 import 'fixtures/immediate_maia_preferences.dart';
+import 'fixtures/home_board_setup.dart';
 
 class DiscoveryBoard implements DiscoverableBoardTransport {
   final controller = StreamController<ElectronicBoardEvent>.broadcast(
@@ -159,6 +160,7 @@ void main() {
   }
 
   Future<void> enable(WidgetTester tester) async {
+    await openHomeBoardSetup(tester);
     await tester.ensureVisible(
       find.byKey(const ValueKey('home-chessnut-toggle')),
     );
@@ -320,6 +322,7 @@ void main() {
       await tester.ensureVisible(
         find.widgetWithText(FilledButton, 'Start game'),
       );
+      await closeHomeBoardSetup(tester);
       await tester.tap(find.widgetWithText(FilledButton, 'Start game'));
       await tester.pumpAndSettle();
       board.controller.add(
@@ -553,6 +556,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(start(tester).onPressed, isNotNull);
       expect(board.starts, isEmpty);
+      await closeHomeBoardSetup(tester);
       await tester.tap(find.widgetWithText(FilledButton, 'Start game'));
       await tester.pumpAndSettle();
       expect(board.starts, ['black']);
@@ -705,6 +709,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        await openHomeBoardSetup(tester);
         final toggle = find.byKey(const ValueKey('home-chessnut-toggle'));
         await tester.ensureVisible(toggle);
         await tester.tap(toggle);
@@ -736,6 +741,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('board-confirm-setup')));
       await tester.pumpAndSettle();
+      await closeHomeBoardSetup(tester);
       await tester.tap(find.widgetWithText(FilledButton, 'Start game'));
       await tester.pumpAndSettle();
       board.acknowledgementGate = Completer<void>();
@@ -784,6 +790,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('board-confirm-setup')));
       await tester.pumpAndSettle();
+      await closeHomeBoardSetup(tester);
       await tester.tap(find.widgetWithText(FilledButton, 'Start game'));
       await tester.pumpAndSettle();
       expect(repository.pending.isCompleted, isTrue);
@@ -820,6 +827,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('board-confirm-setup')));
       await tester.pumpAndSettle();
       board.startGate = Completer<void>();
+      await closeHomeBoardSetup(tester);
       await tester.tap(find.widgetWithText(FilledButton, 'Start game'));
       await tester.pumpAndSettle();
       expect(board.starts, ['black']);

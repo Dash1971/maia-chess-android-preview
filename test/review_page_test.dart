@@ -740,7 +740,7 @@ void main() {
     await tester.pump();
     await tester.pumpWidget(const MaiaChessApp());
     await tester.pumpAndSettle();
-    expect(find.text('Play Maia rating: 2200'), findsOneWidget);
+    expect(find.text('Maia rating · 2200'), findsOneWidget);
   });
 
   testWidgets(

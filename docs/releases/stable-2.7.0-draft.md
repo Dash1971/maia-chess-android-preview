@@ -4,6 +4,7 @@ Carry these items into the Stable promotion PR and published release notes.
 This is a planning record, not a published release.
 
 - Offline board scanning with Open Board Scanner, on the [documented licensing basis](../decisions/2026-11-30-board-scanner-stable.md).
+- Redesigned Home with direct drill/scanner shortcuts and Bluetooth board setup.
 - Reset drill settings without losing games or resumable attempts; protect drill
   result actions from accidental taps.
 - Endgame practice with sixteen drills, technique tips, faster default clocks,

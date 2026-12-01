@@ -6,7 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
+
 import 'fixtures/immediate_maia_preferences.dart';
+import 'fixtures/home_board_setup.dart';
 
 Map<String, String> _after(chess.Chess game, String uci) {
   final next = chess.Chess.fromFEN(game.fen);
@@ -19,6 +21,7 @@ Map<String, String> _after(chess.Chess game, String uci) {
 }
 
 Future<void> _enableChessnut(WidgetTester tester) async {
+  await openHomeBoardSetup(tester);
   final toggle = find.byKey(const ValueKey('home-chessnut-toggle'));
   await tester.ensureVisible(toggle);
   await tester.tap(toggle);
@@ -194,6 +197,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     await _enableChessnut(tester);
+    await closeHomeBoardSetup(tester);
     final start = find.widgetWithText(FilledButton, 'Start game');
     await tester.ensureVisible(start);
     await tester.tap(start);
@@ -261,6 +265,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     await _enableChessnut(tester);
+    await closeHomeBoardSetup(tester);
     final start = find.widgetWithText(FilledButton, 'Start game');
     await tester.ensureVisible(start);
     await tester.tap(start);

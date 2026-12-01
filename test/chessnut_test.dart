@@ -7,7 +7,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import 'fixtures/immediate_maia_preferences.dart';
+import 'fixtures/home_board_setup.dart';
 
 const _startingPayload = <int>[
   0x58,
@@ -60,6 +62,7 @@ Future<void> _openSettings(WidgetTester tester) async {
 }
 
 Future<void> _enableChessnut(WidgetTester tester) async {
+  await openHomeBoardSetup(tester);
   final toggle = find.byKey(const ValueKey('home-chessnut-toggle'));
   await tester.ensureVisible(toggle);
   await tester.tap(toggle);
@@ -197,7 +200,9 @@ void main() {
     );
   });
 
-  testWidgets('repeated board errors retain diagnostic reasons', (tester) async {
+  testWidgets('repeated board errors retain diagnostic reasons', (
+    tester,
+  ) async {
     setImmediateMaiaPreferences({});
     final board = _FakeElectronicBoard();
     await tester.pumpWidget(
@@ -354,6 +359,7 @@ void main() {
     await tester.pump();
     expect(find.text('87% ⚡'), findsOneWidget);
 
+    await closeHomeBoardSetup(tester);
     final start = find.widgetWithText(FilledButton, 'Start game');
     await tester.ensureVisible(start);
     await tester.tap(start);
@@ -433,6 +439,7 @@ void main() {
 
     await _enableChessnut(tester);
     expect(find.byKey(const ValueKey('time-preset-unlimited')), findsOneWidget);
+    await closeHomeBoardSetup(tester);
     final start = find.widgetWithText(FilledButton, 'Start game');
     await tester.ensureVisible(start);
     await tester.tap(start);
@@ -443,6 +450,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
     await tester.pumpAndSettle();
+    await openHomeBoardSetup(tester);
     expect(
       tester
           .widget<SwitchListTile>(
@@ -475,6 +483,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     await _enableChessnut(tester);
+    await closeHomeBoardSetup(tester);
     final start = find.widgetWithText(FilledButton, 'Start game');
     await tester.ensureVisible(start);
     await tester.tap(start);
@@ -525,6 +534,7 @@ void main() {
       await tester.ensureVisible(
         find.widgetWithText(FilledButton, 'Start game'),
       );
+      await closeHomeBoardSetup(tester);
       await tester.tap(find.widgetWithText(FilledButton, 'Start game'));
       await tester.pump();
 
@@ -587,6 +597,7 @@ void main() {
 
     await _enableChessnut(tester);
     await tester.ensureVisible(find.widgetWithText(FilledButton, 'Start game'));
+    await closeHomeBoardSetup(tester);
     await tester.tap(find.widgetWithText(FilledButton, 'Start game'));
     await tester.pump();
     final illegal =
@@ -622,6 +633,7 @@ void main() {
     await tester.pumpAndSettle();
     await _enableChessnut(tester);
     await tester.ensureVisible(find.widgetWithText(FilledButton, 'Start game'));
+    await closeHomeBoardSetup(tester);
     await tester.tap(find.widgetWithText(FilledButton, 'Start game'));
     await tester.pump();
 
@@ -677,6 +689,7 @@ void main() {
       MaterialApp(home: GamePage(electronicBoardTransport: board)),
     );
     await tester.pumpAndSettle();
+    await openHomeBoardSetup(tester);
     final toggle = find.byKey(const ValueKey('home-chessnut-toggle'));
     await tester.ensureVisible(toggle);
     await tester.tap(toggle);

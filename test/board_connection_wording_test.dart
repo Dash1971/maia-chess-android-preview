@@ -8,6 +8,7 @@ import 'package:maia_chess/main.dart';
 
 import 'board_connection_widget_test.dart' show DiscoveryBoard;
 import 'fixtures/immediate_maia_preferences.dart';
+import 'fixtures/home_board_setup.dart';
 
 class FailingDiscoveryBoard extends DiscoveryBoard {
   Object? failure;
@@ -62,6 +63,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await openHomeBoardSetup(tester);
     final toggle = find.byKey(const ValueKey('home-chessnut-toggle'));
     await tester.ensureVisible(toggle);
     await tester.tap(toggle);
@@ -147,6 +149,7 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('board-confirm-setup')));
         await tester.pumpAndSettle();
         final strings = await AppLocalizations.delegate.load(locale);
+        await closeHomeBoardSetup(tester);
         await tester.tap(find.widgetWithText(FilledButton, strings.startGame));
         await tester.pumpAndSettle();
         final button = tester.widget<IconButton>(
