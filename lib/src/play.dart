@@ -6342,7 +6342,6 @@ class _GamePageState extends State<GamePage>
     final moves = (_game.getHistory().length + 1) ~/ 2;
     final action = await showDialog<String>(
       context: context,
-      barrierDismissible: false,
       builder: (context) => _DrillResultDialog(
         title: title,
         drillName: _drill!.config!.kind.label(s),

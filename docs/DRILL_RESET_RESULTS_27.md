@@ -29,8 +29,9 @@ and the number of player moves made from its starting position.
 For the first **1.5 seconds**, only the result and summary are visible. The action
 space is reserved so the dialog does not jump when the buttons appear. Hidden
 actions receive no touch, keyboard or screen-reader input. A finger pressed
-before they appear cannot release onto a newly available button. Stray taps
-outside the dialog do not dismiss it; Android Back can still dismiss it.
+before they appear cannot release onto a newly available button. Tapping outside
+the dialog or using Android Back dismisses it immediately, including during the
+pause, leaving the finished board visible without saving or starting another drill.
 
 When the pause ends:
 
@@ -57,7 +58,8 @@ Rendered from the Flutter widgets on this branch, without an Android build.
 
 Host regressions cover real reset confirmation/cancellation, retained games and
 recoverable moves/clocks, current defaults for every drill, rapid taps and a
-pointer spanning the 1.5-second boundary, both player colors, all result actions,
+pointer spanning the 1.5-second boundary, outside dismissal before and after the
+reveal without changing the final position, both player colors, all result actions,
 leaving during the pause, and all ten locales at 200% text on compact phones,
 landscape phones and tablets. Host renders show actual Flutter widgets; they do
 not substitute for later APK/device qualification.

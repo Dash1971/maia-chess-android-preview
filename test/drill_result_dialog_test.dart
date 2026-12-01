@@ -57,9 +57,6 @@ void main() {
               findsNothing,
             );
             await tester.tapAt(tester.getCenter(menu));
-            await tester.tapAt(
-              const Offset(1, 1),
-            ); // A stray tap outside the dialog.
             await tester.pump(const Duration(milliseconds: 200));
             expect(
               find.byKey(const ValueKey('game-conclusion-dialog')),
@@ -91,6 +88,44 @@ void main() {
         }
       },
     );
+    for (final afterReveal in [false, true]) {
+      testWidgets(
+        'outside tap reveals final board without acting; white=$white, revealed=$afterReveal',
+        (tester) async {
+          setImmediateMaiaPreferences({});
+          final f = DrillBoardFixture(white: white, rootFen: mateRoot);
+          await f.mount(tester, const Size(390, 844));
+          try {
+            await finish(tester, f);
+            final owner = f.controller.attemptId;
+            final fen = f.controller.fen;
+            final moves = List<String>.of(f.controller.moves);
+            if (afterReveal) {
+              await tester.pump(const Duration(milliseconds: 1500));
+            }
+            // Finish only the route animation, keeping early dismissal before
+            // the reveal timer. The barrier lies outside the result card.
+            await tester.pump(const Duration(milliseconds: 300));
+            await tester.tapAt(const Offset(1, 1));
+            await tester.pumpAndSettle();
+            expect(find.byType(AlertDialog), findsNothing);
+            expect(find.byType(GamePage), findsOneWidget);
+            expect(find.byKey(const ValueKey('game-board')), findsOneWidget);
+            expect(f.controller.attemptId, owner);
+            expect(f.controller.fen, fen);
+            expect(f.controller.moves, moves);
+            expect(f.controller.finished, true);
+            expect(f.store.archives, isEmpty);
+            // Dismissing early cancels the reveal; no late callback reopens it.
+            await tester.pump(const Duration(seconds: 2));
+            expect(find.byType(AlertDialog), findsNothing);
+            expect(tester.takeException(), isNull);
+          } finally {
+            await f.close(tester);
+          }
+        },
+      );
+    }
   }
 
   for (final choice in ['retry', 'new', 'analysis', 'save', 'menu']) {
