@@ -98,7 +98,9 @@ void main() {
             f.store.fail = !recovered;
             Future<void> leaveSetup() async {
               if (appBar) {
-                await tester.tap(find.byType(BackButton));
+                await tester.tap(
+                  find.byKey(const ValueKey('drill-setup-home')),
+                );
               } else {
                 await tester.binding.handlePopRoute();
               }
@@ -168,7 +170,7 @@ void main() {
         f.store.fail = true;
         await tester.tap(find.widgetWithText(FilledButton, s.resign));
         await tester.pumpAndSettle();
-        await tester.pump(const Duration(milliseconds: 600));
+        await tester.pump(const Duration(milliseconds: 1600));
         await tester.pumpAndSettle();
         await tester.tap(find.text(s.analysisBoard));
         await tester.pumpAndSettle();

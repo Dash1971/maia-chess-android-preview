@@ -107,6 +107,143 @@ void main() {
       )
       .onChanged!(kind);
 
+  testWidgets('menu explains the selected drill before its controls', (
+    tester,
+  ) async {
+    await mount(tester);
+    final s = AppLocalizations.of(
+      tester.element(find.byType(EndgameDrillsPage)),
+    )!;
+    final picker = find.byType(DropdownButtonFormField<EndgameKind>);
+    final technique = find.byKey(const ValueKey('drill-technique'));
+    expect(
+      tester.getRect(technique).top,
+      greaterThan(tester.getRect(picker).bottom),
+    );
+    final rating = find.text(s.drillRatingValue('1500'));
+    expect(rating, findsOneWidget);
+    expect(find.text(s.playMaiaRating), findsNothing);
+    expect(
+      tester.getRect(rating).top,
+      greaterThan(tester.getRect(technique).bottom),
+    );
+    selectKind(tester, EndgameKind.philidor);
+    await tester.pump();
+    expect(
+      find.descendant(of: technique, matching: find.text(s.drillDrawGoal)),
+      findsOneWidget,
+    );
+    expect(find.text(EndgameKind.philidor.technique(s)), findsOneWidget);
+    tester.widget<Slider>(find.byType(Slider)).onChanged!(2200);
+    await tester.pump();
+    expect(find.text(s.drillRatingValue('2200')), findsOneWidget);
+    final time = find.byType(DropdownButtonFormField<String>);
+    expect(find.text(s.drillClockSummary), findsOneWidget);
+    tester.widget<DropdownButtonFormField<String>>(time).onChanged!('0');
+    await tester.pump();
+    expect(find.text(s.drillClockSummary), findsNothing);
+    tester.widget<DropdownButtonFormField<String>>(time).onChanged!('custom');
+    await tester.pump();
+    expect(find.text(s.drillClockSummary), findsOneWidget);
+    final start = find.byKey(const ValueKey('start-drill'));
+    final before = tester.getRect(start);
+    await tester.drag(
+      find.byType(SingleChildScrollView).first,
+      const Offset(0, -400),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getRect(start), before);
+    expect(start.hitTestable(), findsOneWidget);
+    expect(before.height, greaterThanOrEqualTo(48));
+    await unmount(tester);
+  });
+
+  for (final include in [true, false]) {
+    testWidgets(
+      'Include pawns preserves legacy preference and saves its inverse: $include',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({
+          'endgameDrillSettingsV1': jsonEncode({
+            'kind': 'queen',
+            'noPawns': !include,
+          }),
+        });
+        await mount(tester);
+        final toggle = find.byKey(const ValueKey('drill-include-pawns'));
+        expect(tester.widget<SwitchListTile>(toggle).value, include);
+        tester.widget<SwitchListTile>(toggle).onChanged!(!include);
+        await tester.pump();
+        await start(tester);
+        expect(controller.config!.noPawns, include);
+        final prefs = await SharedPreferences.getInstance();
+        expect(
+          (jsonDecode(prefs.getString('endgameDrillSettingsV1')!)
+              as Map)['noPawns'],
+          include,
+        );
+        await unmount(tester);
+      },
+    );
+  }
+
+  for (final locale in AppLocalizations.supportedLocales) {
+    for (final size in [
+      const Size(320, 640),
+      const Size(844, 390),
+      const Size(1024, 768),
+      const Size(390, 260),
+    ]) {
+      testWidgets(
+        'setup actions and custom controls remain reachable: $locale $size, 200%',
+        (tester) async {
+          store.data = checkpoint(
+            const DrillConfig(kind: EndgameKind.queen),
+            queenRoot,
+          );
+          await mount(tester, locale: locale, size: size, scale: 2);
+          final s = AppLocalizations.of(
+            tester.element(find.byType(EndgameDrillsPage)),
+          )!;
+          selectKind(tester, EndgameKind.queenPieces);
+          await tester.pump();
+          expect(find.byType(SwitchListTile), findsNothing);
+          tester
+              .widget<DropdownButtonFormField<String>>(
+                find.byType(DropdownButtonFormField<String>),
+              )
+              .onChanged!('custom');
+          await tester.pump();
+          for (final field in find.byType(TextField).evaluate().toList()) {
+            final finder = find.byWidget(field.widget);
+            await tester.ensureVisible(finder);
+            await tester.pumpAndSettle();
+            expect(finder.hitTestable(), findsOneWidget);
+          }
+          final resume = find.widgetWithText(OutlinedButton, s.drillResume);
+          final start = find.byKey(const ValueKey('start-drill'));
+          for (final action in [resume, start]) {
+            await tester.ensureVisible(action);
+            await tester.pumpAndSettle();
+            expect(action.hitTestable(), findsOneWidget);
+            final rect = tester.getRect(action);
+            expect(rect.height, greaterThanOrEqualTo(48));
+            expect(rect.left, greaterThanOrEqualTo(0));
+            expect(rect.right, lessThanOrEqualTo(size.width));
+            expect(rect.bottom, lessThanOrEqualTo(size.height));
+          }
+          expect(tester.takeException(), isNull);
+          // Resume still restores the original attempt despite setup edits.
+          await tester.ensureVisible(resume);
+          await tester.tap(resume);
+          await tester.pumpAndSettle();
+          expect(controller.config!.kind, EndgameKind.queen);
+          expect(controller.start!.fen, queenRoot);
+          await unmount(tester);
+        },
+      );
+    }
+  }
+
   testWidgets(
     'setup puts both pawn collections before the checkmate and technique drills',
     (tester) async {
@@ -126,16 +263,16 @@ void main() {
         EndgameKind.queen,
       ]);
       expect(items.length, 16);
-      expect(find.byKey(const ValueKey('drill-no-pawns')), findsNothing);
+      expect(find.byKey(const ValueKey('drill-include-pawns')), findsNothing);
       selectKind(tester, EndgameKind.queen);
       await tester.pump();
       expect(
         tester
-            .widget<CheckboxListTile>(
-              find.byKey(const ValueKey('drill-no-pawns')),
+            .widget<SwitchListTile>(
+              find.byKey(const ValueKey('drill-include-pawns')),
             )
             .value,
-        false,
+        true,
       );
       expect(find.text('White'), findsNothing);
       expect(find.text('Black'), findsNothing);
@@ -150,13 +287,16 @@ void main() {
       await mount(tester);
       selectKind(tester, EndgameKind.queen);
       await tester.pump();
-      await tester.tap(find.byKey(const ValueKey('drill-no-pawns')));
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('drill-include-pawns')),
+      );
+      await tester.tap(find.byKey(const ValueKey('drill-include-pawns')));
       await tester.pump();
       for (final kind in EndgameKind.values) {
         selectKind(tester, kind);
         await tester.pump();
         expect(
-          find.byKey(const ValueKey('drill-no-pawns')),
+          find.byKey(const ValueKey('drill-include-pawns')),
           kind.optionalPawns ? findsOneWidget : findsNothing,
         );
       }
@@ -164,11 +304,11 @@ void main() {
       await tester.pump();
       expect(
         tester
-            .widget<CheckboxListTile>(
-              find.byKey(const ValueKey('drill-no-pawns')),
+            .widget<SwitchListTile>(
+              find.byKey(const ValueKey('drill-include-pawns')),
             )
             .value,
-        true,
+        false,
       );
       await unmount(tester);
     },
@@ -243,7 +383,7 @@ void main() {
           .onPressed,
       isNotNull,
     );
-    expect(find.byType(CheckboxListTile), findsNothing);
+    expect(find.byType(SwitchListTile), findsNothing);
     await start(tester);
     expect(controller.config!.seconds, 90);
     expect(controller.config!.increment, 2);
@@ -253,14 +393,20 @@ void main() {
     'timed setup explains the bonus and Unlimited keeps both clocks untimed',
     (tester) async {
       await mount(tester);
-      expect(find.text('Maia gets 30 extra seconds.'), findsOneWidget);
+      expect(
+        find.text('Clocks start on your first move · Maia gets 30 s extra'),
+        findsOneWidget,
+      );
       tester
           .widget<DropdownButtonFormField<String>>(
             find.byType(DropdownButtonFormField<String>),
           )
           .onChanged!('0');
       await tester.pump();
-      expect(find.text('Maia gets 30 extra seconds.'), findsNothing);
+      expect(
+        find.text('Clocks start on your first move · Maia gets 30 s extra'),
+        findsNothing,
+      );
       await start(tester);
       expect(controller.remainingMillis, 0);
       expect(controller.maiaRemainingMillis, 0);
@@ -340,7 +486,7 @@ void main() {
           if (systemBack) {
             await tester.binding.handlePopRoute();
           } else {
-            await tester.tap(find.byType(BackButton));
+            await tester.tap(find.byKey(const ValueKey('drill-setup-home')));
           }
           await tester.pumpAndSettle();
           expect(
@@ -492,7 +638,10 @@ void main() {
       await tester.pumpAndSettle();
       selectKind(tester, EndgameKind.queen);
       await tester.pump();
-      await tester.tap(find.byKey(const ValueKey('drill-no-pawns')));
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('drill-include-pawns')),
+      );
+      await tester.tap(find.byKey(const ValueKey('drill-include-pawns')));
       await tester.pump();
       tester
           .widget<DropdownButtonFormField<String>>(
@@ -618,7 +767,7 @@ void main() {
         expect(find.text(s.drillPawnWin), findsOneWidget);
         selectKind(tester, EndgameKind.queen);
         await tester.pump();
-        expect(find.text(s.drillNoPawns), findsOneWidget);
+        expect(find.text(s.drillIncludePawns), findsOneWidget);
         await start(tester);
         expect(find.text(s.drillMoveToStart), findsOneWidget);
         await tester.tap(find.byKey(const ValueKey('game-actions-menu')));

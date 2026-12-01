@@ -1784,7 +1784,7 @@
   },
   "analysisSettings": "Analysis settings",
   "samplingData": "Sampling data",
-  "resetSettingsDefaultsScope": "Resets all settings on this screen. Saved games and sampling data are kept.",
+  "resetSettingsDefaultsScope": "Resets these settings and endgame drill settings. Saved games, resumable drills and sampling data are kept.",
   "@analysisSettings": {
     "description": "Settings section for analysis ratings and full-game analysis quality. Uses Lichess preferencesAnalysisSettings."
   },
@@ -1792,7 +1792,7 @@
     "description": "Settings: stored Maia sampling captures, with saved count and export/delete actions."
   },
   "@resetSettingsDefaultsScope": {
-    "description": "Reset all preferences shown on Settings, including language, sounds and recording; preserve stored games and captures."
+    "description": "Reset preferences shown on Settings and all drill setup choices, including per-drill times. Preserve saved games, recoverable drill attempts and sampling data. Context-specific app behavior, not a direct Lichess equivalent."
   },
   "settingsResetError": "Some settings could not be reset. Please try again.",
   "@settingsResetError": {
@@ -1802,9 +1802,9 @@
   "@resetSettingsConfirmation": {
     "description": "Settings reset confirmation: question."
   },
-  "resetSettingsKeepData": "Your saved games and sampling data will be kept.",
+  "resetSettingsKeepData": "Saved games, resumable drills and sampling data are kept.",
   "@resetSettingsKeepData": {
-    "description": "Settings reset confirmation: preservation notice."
+    "description": "Reset confirmation: saved games, recoverable drill attempts and sampling data remain intact."
   },
   "resetSettingsAction": "Reset settings",
   "@resetSettingsAction": {
@@ -2259,9 +2259,9 @@
   "@drill": {
     "description": "Endgame drills: Drill. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
   },
-  "drillNoPawns": "No pawns",
-  "@drillNoPawns": {
-    "description": "Endgame drills: No pawns. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
+  "drillIncludePawns": "Include pawns",
+  "@drillIncludePawns": {
+    "description": "Drill setup switch for the seven original mating drills only. On includes pawns; off chooses the bare variant. The two with-pieces drills always include the player's pawns and never show this switch. Existing noPawns storage is preserved with inverted display polarity."
   },
   "drillQueen": "Queen vs. king",
   "@drillQueen": {
@@ -2327,9 +2327,14 @@
   "@drillWithPawns": {
     "description": "Endgame drills: With pawns. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic."
   },
-  "drillClockHelp": "Clocks start on your first move.",
-  "@drillClockHelp": {
-    "description": "Both drill clocks stay frozen until the first legal player move. Thereafter the side to move spends time; both sides receive the selected increment."
+  "drillRatingValue": "Maia rating · {rating}",
+  "@drillRatingValue": {
+    "description": "Single rating label above the drill slider. App-specific Maia rating, independent of Home after first use. The value is formatted for the current locale.",
+    "placeholders": {
+      "rating": {
+        "type": "String"
+      }
+    }
   },
   "drillStart": "Start drill",
   "@drillStart": {
@@ -2395,9 +2400,9 @@
   "@drillMoveToStart": {
     "description": "Shown with a frozen clock until the first legal move of a fresh drill. Retry and New position reset this state; pause/resume and takeback do not reset an already activated clock."
   },
-  "drillMaiaTimeBonus": "Maia gets 30 extra seconds.",
-  "@drillMaiaTimeBonus": {
-    "description": "Endgame drills setup: Maia starts with 30 seconds more than the selected player time, in timed drills only. Same increment for both. App-specific rule with no Lichess equivalent."
+  "drillClockSummary": "Clocks start on your first move · Maia gets 30 s extra",
+  "@drillClockSummary": {
+    "description": "Muted caption under drill Time control, shown only for timed drills. Both clocks start on the first legal player move. Maia starts with 30 more seconds; increment is the same for both sides. App-specific combined message with no direct Lichess equivalent."
   },
   "drillLeaveUnsaved": "The latest moves couldn't be saved. Leave anyway?",
   "@drillLeaveUnsaved": {
@@ -2411,9 +2416,9 @@
   "@drillTwoQueensPieces": {
     "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
   },
-  "drillReturnToMenu": "Return to menu",
+  "drillReturnToMenu": "Drill menu",
   "@drillReturnToMenu": {
-    "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
+    "description": "Quiet result action, labeled Drill menu, that returns to endgame setup. Existing action ID retained. No confirmation for leaving finished history."
   },
   "drillTechnique": "Goal & technique",
   "@drillTechnique": {
@@ -2498,5 +2503,14 @@
   "drillTechniquePhilidor": "Keep your defending rook on your third rank while the pawn stays back. When it advances, switch to checks from behind.",
   "@drillTechniquePhilidor": {
     "description": "Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line."
+  },
+  "drillMoveCount": "{count, plural, one{{count} move} other{{count} moves}}",
+  "@drillMoveCount": {
+    "description": "Player moves made during this drill, counted from its starting position. Both colors begin on the player turn; a pair of half-moves counts as one move, including a final player move. Used after the drill name in the result summary. No direct pinned Lichess equivalent.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

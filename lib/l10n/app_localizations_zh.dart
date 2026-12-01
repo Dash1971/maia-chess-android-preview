@@ -1254,7 +1254,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get samplingData => '选招数据';
 
   @override
-  String get resetSettingsDefaultsScope => '将此页面上的所有设置恢复为默认值。已保存的对局和选招数据会保留。';
+  String get resetSettingsDefaultsScope =>
+      '重置此处设置和残局练习设置。保留已保存的对局、可继续的练习及采样数据。';
 
   @override
   String get settingsResetError => '部分设置未能重置，请重试。';
@@ -1263,7 +1264,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get resetSettingsConfirmation => '将所有设置恢复为默认值？';
 
   @override
-  String get resetSettingsKeepData => '已保存的对局和选招数据会保留。';
+  String get resetSettingsKeepData => '保留已保存的对局、可继续的练习及采样数据。';
 
   @override
   String get resetSettingsAction => '重置设置';
@@ -1610,7 +1611,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get drill => '练习';
 
   @override
-  String get drillNoPawns => '无兵';
+  String get drillIncludePawns => '包含兵';
 
   @override
   String get drillQueen => '后对王';
@@ -1661,7 +1662,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get drillWithPawns => '有兵';
 
   @override
-  String get drillClockHelp => '走出第一步后，双方开始计时。';
+  String drillRatingValue(String rating) {
+    return 'Maia 等级分 · $rating';
+  }
 
   @override
   String get drillStart => '开始练习';
@@ -1712,7 +1715,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get drillMoveToStart => '走一步棋以开始';
 
   @override
-  String get drillMaiaTimeBonus => 'Maia 额外获得 30 秒。';
+  String get drillClockSummary => '走出第一步后，双方开始计时 · Maia 额外获得 30 秒';
 
   @override
   String get drillLeaveUnsaved => '最近的着法未能保存。仍要退出吗？';
@@ -1724,7 +1727,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get drillTwoQueensPieces => '双后＋其他棋子';
 
   @override
-  String get drillReturnToMenu => '返回菜单';
+  String get drillReturnToMenu => '练习菜单';
 
   @override
   String get drillTechnique => '目标与技巧';
@@ -1790,4 +1793,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get drillTechniquePhilidor => '对方兵未推进时，将守方车放在己方第三横线。兵推进后，改为从后方将军。';
+
+  @override
+  String drillMoveCount(int count) {
+    return '$count步';
+  }
 }

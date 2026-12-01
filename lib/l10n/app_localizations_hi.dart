@@ -1367,7 +1367,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get resetSettingsDefaultsScope =>
-      'इस स्क्रीन की सभी सेटिंग्स डिफ़ॉल्ट पर लौट जाती हैं। सहेजी गई बाज़ियाँ और चाल चयन का डेटा बने रहते हैं।';
+      'इन सेटिंग्स और एंडगेम अभ्यास की सेटिंग्स को रीसेट करता है। सहेजी गई बाज़ियाँ, फिर शुरू किए जा सकने वाले अभ्यास और सैंपलिंग डेटा सुरक्षित रहते हैं।';
 
   @override
   String get settingsResetError =>
@@ -1379,7 +1379,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get resetSettingsKeepData =>
-      'आपकी सहेजी गई बाज़ियाँ और चाल चयन का डेटा बने रहेंगे।';
+      'सहेजी गई बाज़ियाँ, फिर शुरू किए जा सकने वाले अभ्यास और सैंपलिंग डेटा सुरक्षित रहते हैं।';
 
   @override
   String get resetSettingsAction => 'सेटिंग्स रीसेट करें';
@@ -1759,7 +1759,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get drill => 'अभ्यास';
 
   @override
-  String get drillNoPawns => 'प्यादों के बिना';
+  String get drillIncludePawns => 'प्यादे शामिल करें';
 
   @override
   String get drillQueen => 'वज़ीर बनाम राजा';
@@ -1810,7 +1810,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get drillWithPawns => 'प्यादों के साथ';
 
   @override
-  String get drillClockHelp => 'आपकी पहली चाल से दोनों घड़ियाँ शुरू होती हैं।';
+  String drillRatingValue(String rating) {
+    return 'Maia की रेटिंग · $rating';
+  }
 
   @override
   String get drillStart => 'अभ्यास शुरू करें';
@@ -1864,7 +1866,8 @@ class AppLocalizationsHi extends AppLocalizations {
   String get drillMoveToStart => 'शुरू करने के लिए एक चाल खेलें।';
 
   @override
-  String get drillMaiaTimeBonus => 'Maia को 30 सेकंड अतिरिक्त मिलते हैं।';
+  String get drillClockSummary =>
+      'आपकी पहली चाल से दोनों घड़ियाँ शुरू होती हैं · Maia को 30 सेकंड अतिरिक्त मिलते हैं';
 
   @override
   String get drillLeaveUnsaved =>
@@ -1877,7 +1880,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get drillTwoQueensPieces => 'दो वज़ीरों के साथ अतिरिक्त मोहरे';
 
   @override
-  String get drillReturnToMenu => 'मेन्यू पर लौटें';
+  String get drillReturnToMenu => 'अभ्यास मेन्यू';
 
   @override
   String get drillTechnique => 'लक्ष्य और तकनीक';
@@ -1959,4 +1962,15 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get drillTechniquePhilidor =>
       'प्यादा पीछे रहने तक बचाव वाला हाथी अपनी तीसरी पंक्ति पर रखें। प्यादा बढ़े तो पीछे से शह देना शुरू करें।';
+
+  @override
+  String drillMoveCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count चालें',
+      one: '$count चाल',
+    );
+    return '$_temp0';
+  }
 }

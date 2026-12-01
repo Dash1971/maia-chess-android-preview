@@ -1436,6 +1436,10 @@ class _GamePageState extends State<GamePage>
       // Reset explicit preferences only: never clear games, captures or sessions.
       await _saveEnginePreferences();
       final preferences = await SharedPreferences.getInstance();
+      // Drill setup is independent of its recoverable session/checkpoint.
+      if (!await preferences.remove('endgameDrillSettingsV1')) {
+        throw StateError('Drill preference reset failed');
+      }
       if (!await preferences.setBool('chessnutBoardSounds', true)) {
         throw StateError('Board sound preference write failed');
       }
@@ -4870,6 +4874,25 @@ class _GamePageState extends State<GamePage>
               560.0,
             );
             final contentHeight = max(0.0, constraints.maxHeight - 16);
+            // Large translated drill hints can wrap. Reserve their extra lines
+            // rather than letting them push the fixed board/control column out.
+            var wrappedDrillHintHeight = 0.0;
+            if (_drill != null && contentWidth > 0) {
+              final hint = TextPainter(
+                text: TextSpan(
+                  text: _drillPromptText,
+                  style: DefaultTextStyle.of(context).style,
+                ),
+                textDirection: Directionality.of(context),
+                textScaler: MediaQuery.textScalerOf(context),
+                locale: Localizations.maybeLocaleOf(context),
+              )..layout(maxWidth: contentWidth);
+              final lines = hint.computeLineMetrics();
+              if (lines.length > 1) {
+                wrappedDrillHintHeight = hint.height - lines.first.height;
+              }
+              hint.dispose();
+            }
             // Keep the live board fixed while moves alone scroll horizontally.
             final availableBoardSize = min(
               contentWidth,
@@ -4877,6 +4900,7 @@ class _GamePageState extends State<GamePage>
                 0.0,
                 contentHeight -
                     (206 +
+                        wrappedDrillHintHeight +
                         2 * _playerRowHeight +
                         max(
                               0,
@@ -6315,43 +6339,14 @@ class _GamePageState extends State<GamePage>
         : _game.in_checkmate
         ? (success ? s.drillCheckmate : s.drillCheckmated)
         : (success ? s.youWin : s.maiaWins);
+    final moves = (_game.getHistory().length + 1) ~/ 2;
     final action = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        key: const ValueKey('game-conclusion-dialog'),
-        title: Text(title),
-        scrollable: true,
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(_drill!.config!.kind.label(s)),
-            const SizedBox(height: 20),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, 'new'),
-              child: Text(s.drillNewPosition),
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton(
-              onPressed: () => Navigator.pop(context, 'menu'),
-              child: Text(s.drillReturnToMenu),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, 'retry'),
-            child: Text(s.retry),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, 'analysis'),
-            child: Text(s.analysisBoard),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, 'save'),
-            child: Text(s.drillSaveGame),
-          ),
-        ],
+      builder: (context) => _DrillResultDialog(
+        title: title,
+        drillName: _drill!.config!.kind.label(s),
+        moves: moves,
+        success: success,
       ),
     );
     if (!mounted) return;

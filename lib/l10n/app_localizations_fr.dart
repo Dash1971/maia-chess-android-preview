@@ -1368,7 +1368,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get resetSettingsDefaultsScope =>
-      'Rétablit tous les réglages de cet écran. Les parties et les données de choix de coups enregistrées sont conservées.';
+      'Réinitialise ces paramètres et ceux des exercices de finales. Les parties sauvegardées, les exercices reprenables et les données d’échantillonnage sont conservés.';
 
   @override
   String get settingsResetError =>
@@ -1380,7 +1380,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get resetSettingsKeepData =>
-      'Vos parties et données de choix de coups enregistrées seront conservées.';
+      'Les parties sauvegardées, les exercices reprenables et les données d’échantillonnage sont conservés.';
 
   @override
   String get resetSettingsAction => 'Rétablir les réglages';
@@ -1769,7 +1769,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get drill => 'Exercice';
 
   @override
-  String get drillNoPawns => 'Sans pions';
+  String get drillIncludePawns => 'Inclure des pions';
 
   @override
   String get drillQueen => 'Dame contre roi';
@@ -1820,7 +1820,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get drillWithPawns => 'Avec pions';
 
   @override
-  String get drillClockHelp => 'Les pendules démarrent à votre premier coup.';
+  String drillRatingValue(String rating) {
+    return 'Classement de Maia · $rating';
+  }
 
   @override
   String get drillStart => 'Commencer l’exercice';
@@ -1874,8 +1876,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get drillMoveToStart => 'Jouez un coup pour commencer';
 
   @override
-  String get drillMaiaTimeBonus =>
-      'Maia dispose de 30 secondes supplémentaires.';
+  String get drillClockSummary =>
+      'Les pendules démarrent à votre premier coup · Maia a 30 s de plus';
 
   @override
   String get drillLeaveUnsaved =>
@@ -1888,7 +1890,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get drillTwoQueensPieces => 'Deux dames avec pièces';
 
   @override
-  String get drillReturnToMenu => 'Retour au menu';
+  String get drillReturnToMenu => 'Menu des exercices';
 
   @override
   String get drillTechnique => 'Objectif et technique';
@@ -1971,4 +1973,15 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get drillTechniquePhilidor =>
       'Gardez la tour défensive sur votre troisième rangée tant que le pion reste en retrait. Lorsqu’il avance, passez aux échecs par derrière.';
+
+  @override
+  String drillMoveCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count coups',
+      one: '$count coup',
+    );
+    return '$_temp0';
+  }
 }

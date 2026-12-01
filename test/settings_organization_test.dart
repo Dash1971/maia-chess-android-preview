@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -8,6 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/l10n/app_localizations.dart';
 import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'endgame_drill_controller_test.dart' show checkpoint, queenRoot;
 
 class _SettingsCapture extends SamplingCapture {
   bool blockReset = false;
@@ -30,6 +33,7 @@ Widget settingsApp({
   Locale locale = const Locale('en'),
   double scale = 1,
   AppLanguageController? language,
+  Widget? home,
 }) => MaterialApp(
   debugShowCheckedModeBanner: false,
   theme: ThemeData(
@@ -52,7 +56,7 @@ Widget settingsApp({
     child: child!,
   ),
   home: language == null
-      ? const GamePage()
+      ? home ?? const GamePage()
       : ListenableBuilder(
           listenable: language,
           builder: (context, _) => AppLanguageSettings(
@@ -117,6 +121,27 @@ void main() {
           coordinates: false,
           lastMove: false,
         ).encode(),
+        'endgameDrillSettingsV1': jsonEncode({
+          'kind': 'bishopKnight',
+          'noPawns': true,
+          'elo': 2400,
+          'times': {
+            'queen': {'preset': 'custom', 'seconds': 17, 'increment': 2},
+            'bishopKnight': {'preset': '120', 'seconds': 120, 'increment': 0},
+          },
+        }),
+        'endgameDrillSessionV1': jsonEncode(
+          checkpoint(
+            const DrillConfig(
+              kind: EndgameKind.queen,
+              seconds: 17,
+              increment: 2,
+            ),
+            queenRoot,
+            moves: ['d3d4', 'h8h7'],
+            remaining: 12000,
+          ),
+        ),
         'savedGame': 'saved-session-sentinel',
         'recentGames': 'saved-games-sentinel',
         maiaPlayEloPreferenceKey: 1800,
@@ -210,9 +235,24 @@ void main() {
       for (final entry in defaults.entries) {
         expect(prefs.get(entry.key), entry.value);
       }
-      for (final id in ['savedGame', 'recentGames', maiaPlayEloPreferenceKey]) {
+      for (final id in [
+        'savedGame',
+        'recentGames',
+        'endgameDrillSessionV1',
+        maiaPlayEloPreferenceKey,
+      ]) {
         expect(prefs.get(id), before[id]);
       }
+      expect(prefs.containsKey('endgameDrillSettingsV1'), isFalse);
+      final recovered = EndgameDrillController();
+      await recovered.restore();
+      expect(recovered.problem, isNull);
+      expect(recovered.moves, ['d3d4', 'h8h7']);
+      expect(recovered.config!.seconds, 17);
+      expect(recovered.config!.increment, 2);
+      expect(recovered.remainingMillis, 12000);
+      expect(recovered.paused, true);
+      recovered.dispose();
       expect(capture.records, 24);
       expect(capture.enabled, isFalse);
       expect(language.selectedCode, isNull);
@@ -243,6 +283,38 @@ void main() {
       for (final entry in defaults.entries) {
         expect(prefs.get(entry.key), entry.value);
       }
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(settingsApp(home: const EndgameDrillsPage()));
+      await tester.pumpAndSettle();
+      final kinds = find.byType(DropdownButtonFormField<EndgameKind>);
+      expect(
+        tester.widget<DropdownButtonFormField<EndgameKind>>(kinds).initialValue,
+        EndgameKind.pawnWin,
+      );
+      expect(tester.widget<Slider>(find.byType(Slider)).value, 1800);
+      for (final kind in EndgameKind.values) {
+        tester.widget<DropdownButtonFormField<EndgameKind>>(kinds).onChanged!(
+          kind,
+        );
+        await tester.pump();
+        expect(
+          tester
+              .widget<DropdownButtonFormField<String>>(
+                find.byType(DropdownButtonFormField<String>),
+              )
+              .initialValue,
+          '${kind.defaultSeconds}',
+        );
+      }
+      final s = AppLocalizations.of(
+        tester.element(find.byType(EndgameDrillsPage)),
+      )!;
+      expect(find.text(s.drillResume), findsOneWidget);
+      expect(
+        prefs.getString('endgameDrillSessionV1'),
+        before['endgameDrillSessionV1'],
+      );
       await tester.pumpWidget(const SizedBox());
       await tester.pumpAndSettle();
     },
@@ -297,6 +369,8 @@ void main() {
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
         final before = <String, Object>{
+          'endgameDrillSettingsV1': '{"kind":"rook","noPawns":true}',
+          'endgameDrillSessionV1': 'untouched-drill-checkpoint',
           'temperatureV2': 0.5,
           'humanTiming': true,
           samplingCapturePreference: true,

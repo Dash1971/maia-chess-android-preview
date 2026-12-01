@@ -1389,7 +1389,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get resetSettingsDefaultsScope =>
-      'Сбрасывает все настройки на этом экране. Сохранённые партии и данные о выборе ходов сохраняются.';
+      'Сбрасывает эти настройки и настройки эндшпильных упражнений. Сохранённые партии, незавершённые упражнения и данные сэмплирования сохраняются.';
 
   @override
   String get settingsResetError =>
@@ -1401,7 +1401,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get resetSettingsKeepData =>
-      'Ваши сохранённые партии и данные о выборе ходов сохранятся.';
+      'Сохранённые партии, незавершённые упражнения и данные сэмплирования сохраняются.';
 
   @override
   String get resetSettingsAction => 'Сбросить настройки';
@@ -1795,7 +1795,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get drill => 'Упражнение';
 
   @override
-  String get drillNoPawns => 'Без пешек';
+  String get drillIncludePawns => 'С пешками';
 
   @override
   String get drillQueen => 'Ферзь против короля';
@@ -1846,7 +1846,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get drillWithPawns => 'С пешками';
 
   @override
-  String get drillClockHelp => 'Часы запускаются после вашего первого хода.';
+  String drillRatingValue(String rating) {
+    return 'Рейтинг Maia · $rating';
+  }
 
   @override
   String get drillStart => 'Начать упражнение';
@@ -1900,7 +1902,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get drillMoveToStart => 'Сделайте ход, чтобы начать';
 
   @override
-  String get drillMaiaTimeBonus => 'У Maia на 30 секунд больше.';
+  String get drillClockSummary =>
+      'Часы запускаются после вашего первого хода · У Maia на 30 с больше';
 
   @override
   String get drillLeaveUnsaved =>
@@ -1913,7 +1916,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get drillTwoQueensPieces => 'Два ферзя с другими фигурами';
 
   @override
-  String get drillReturnToMenu => 'Вернуться в меню';
+  String get drillReturnToMenu => 'Меню упражнений';
 
   @override
   String get drillTechnique => 'Цель и техника';
@@ -1995,4 +1998,17 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get drillTechniquePhilidor =>
       'Держите защищающуюся ладью на своей третьей горизонтали, пока пешка не продвинулась. После её продвижения переходите к шахам сзади.';
+
+  @override
+  String drillMoveCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count хода',
+      many: '$count ходов',
+      few: '$count хода',
+      one: '$count ход',
+    );
+    return '$_temp0';
+  }
 }

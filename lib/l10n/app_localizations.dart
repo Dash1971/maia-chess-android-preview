@@ -2362,10 +2362,10 @@ abstract class AppLocalizations {
   /// **'Sampling data'**
   String get samplingData;
 
-  /// Reset all preferences shown on Settings, including language, sounds and recording; preserve stored games and captures.
+  /// Reset preferences shown on Settings and all drill setup choices, including per-drill times. Preserve saved games, recoverable drill attempts and sampling data. Context-specific app behavior, not a direct Lichess equivalent.
   ///
   /// In en, this message translates to:
-  /// **'Resets all settings on this screen. Saved games and sampling data are kept.'**
+  /// **'Resets these settings and endgame drill settings. Saved games, resumable drills and sampling data are kept.'**
   String get resetSettingsDefaultsScope;
 
   /// Settings reset persistence failure; retry is safe and saved games are unaffected.
@@ -2380,10 +2380,10 @@ abstract class AppLocalizations {
   /// **'Reset all settings to default?'**
   String get resetSettingsConfirmation;
 
-  /// Settings reset confirmation: preservation notice.
+  /// Reset confirmation: saved games, recoverable drill attempts and sampling data remain intact.
   ///
   /// In en, this message translates to:
-  /// **'Your saved games and sampling data will be kept.'**
+  /// **'Saved games, resumable drills and sampling data are kept.'**
   String get resetSettingsKeepData;
 
   /// Settings reset confirmation: explicit confirmation action.
@@ -3034,11 +3034,11 @@ abstract class AppLocalizations {
   /// **'Drill'**
   String get drill;
 
-  /// Endgame drills: No pawns. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
+  /// Drill setup switch for the seven original mating drills only. On includes pawns; off chooses the bare variant. The two with-pieces drills always include the player's pawns and never show this switch. Existing noPawns storage is preserved with inverted display polarity.
   ///
   /// In en, this message translates to:
-  /// **'No pawns'**
-  String get drillNoPawns;
+  /// **'Include pawns'**
+  String get drillIncludePawns;
 
   /// Endgame drills: Queen vs. king. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
   ///
@@ -3136,11 +3136,11 @@ abstract class AppLocalizations {
   /// **'With pawns'**
   String get drillWithPawns;
 
-  /// Both drill clocks stay frozen until the first legal player move. Thereafter the side to move spends time; both sides receive the selected increment.
+  /// Single rating label above the drill slider. App-specific Maia rating, independent of Home after first use. The value is formatted for the current locale.
   ///
   /// In en, this message translates to:
-  /// **'Clocks start on your first move.'**
-  String get drillClockHelp;
+  /// **'Maia rating · {rating}'**
+  String drillRatingValue(String rating);
 
   /// Endgame drills: Start drill. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
   ///
@@ -3238,11 +3238,11 @@ abstract class AppLocalizations {
   /// **'Move to start'**
   String get drillMoveToStart;
 
-  /// Endgame drills setup: Maia starts with 30 seconds more than the selected player time, in timed drills only. Same increment for both. App-specific rule with no Lichess equivalent.
+  /// Muted caption under drill Time control, shown only for timed drills. Both clocks start on the first legal player move. Maia starts with 30 more seconds; increment is the same for both sides. App-specific combined message with no direct Lichess equivalent.
   ///
   /// In en, this message translates to:
-  /// **'Maia gets 30 extra seconds.'**
-  String get drillMaiaTimeBonus;
+  /// **'Clocks start on your first move · Maia gets 30 s extra'**
+  String get drillClockSummary;
 
   /// Drill-only confirmation when leaving for Home or leaving drill setup after a checkpoint write failed. Cancel keeps the in-memory attempt; continuing can lose unsaved moves. No direct Lichess equivalent; existing translated navigation/action labels are reused.
   ///
@@ -3262,10 +3262,10 @@ abstract class AppLocalizations {
   /// **'Two queens with pieces'**
   String get drillTwoQueensPieces;
 
-  /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
+  /// Quiet result action, labeled Drill menu, that returns to endgame setup. Existing action ID retained. No confirmation for leaving finished history.
   ///
   /// In en, this message translates to:
-  /// **'Return to menu'**
+  /// **'Drill menu'**
   String get drillReturnToMenu;
 
   /// Endgame drill setup, practice guidance or result navigation. App-specific; no direct equivalent in the pinned Lichess catalog. All spare pieces and required pawns belong to the player in the two with-pieces drills. Technique summaries describe standard chess patterns, not a required solution line.
@@ -3393,6 +3393,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Keep your defending rook on your third rank while the pawn stays back. When it advances, switch to checks from behind.'**
   String get drillTechniquePhilidor;
+
+  /// Player moves made during this drill, counted from its starting position. Both colors begin on the player turn; a pair of half-moves counts as one move, including a final player move. Used after the drill name in the result summary. No direct pinned Lichess equivalent.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} move} other{{count} moves}}'**
+  String drillMoveCount(int count);
 }
 
 class _AppLocalizationsDelegate

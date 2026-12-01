@@ -1271,7 +1271,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get resetSettingsDefaultsScope =>
-      '이 화면의 모든 설정을 기본값으로 되돌립니다. 저장된 대국과 수 선택 데이터는 유지됩니다.';
+      '이 설정과 엔드게임 연습 설정을 초기화합니다. 저장된 대국, 이어 할 수 있는 연습과 샘플링 데이터는 유지됩니다.';
 
   @override
   String get settingsResetError => '일부 설정을 초기화하지 못했습니다. 다시 시도해 주세요.';
@@ -1280,7 +1280,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get resetSettingsConfirmation => '모든 설정을 기본값으로 되돌릴까요?';
 
   @override
-  String get resetSettingsKeepData => '저장된 대국과 수 선택 데이터는 유지됩니다.';
+  String get resetSettingsKeepData => '저장된 대국, 이어 할 수 있는 연습과 샘플링 데이터는 유지됩니다.';
 
   @override
   String get resetSettingsAction => '설정 초기화';
@@ -1636,7 +1636,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get drill => '연습';
 
   @override
-  String get drillNoPawns => '폰 없음';
+  String get drillIncludePawns => '폰 포함';
 
   @override
   String get drillQueen => '퀸 대 킹';
@@ -1687,7 +1687,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get drillWithPawns => '폰 포함';
 
   @override
-  String get drillClockHelp => '첫 수를 두면 양쪽 시계가 시작됩니다.';
+  String drillRatingValue(String rating) {
+    return 'Maia 레이팅 · $rating';
+  }
 
   @override
   String get drillStart => '연습 시작';
@@ -1738,7 +1740,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get drillMoveToStart => '기물을 움직이면 시작';
 
   @override
-  String get drillMaiaTimeBonus => 'Maia에게 30초가 추가됩니다.';
+  String get drillClockSummary => '첫 수를 두면 양쪽 시계가 시작됩니다 · Maia에게 30초가 추가됩니다';
 
   @override
   String get drillLeaveUnsaved => '최근 수를 저장하지 못했습니다. 그래도 나가시겠습니까?';
@@ -1750,7 +1752,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get drillTwoQueensPieces => '퀸 두 개 + 추가 기물';
 
   @override
-  String get drillReturnToMenu => '메뉴로 돌아가기';
+  String get drillReturnToMenu => '연습 메뉴';
 
   @override
   String get drillTechnique => '목표와 기법';
@@ -1831,4 +1833,9 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get drillTechniquePhilidor =>
       '폰이 전진하기 전에는 수비 룩을 내 쪽 세 번째 랭크에 두세요. 폰이 전진하면 뒤에서 체크하세요.';
+
+  @override
+  String drillMoveCount(int count) {
+    return '$count수';
+  }
 }
