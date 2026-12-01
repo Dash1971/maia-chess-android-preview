@@ -1,6 +1,7 @@
 # Drill settings reset and result controls
 
-Draft Preview follow-up to beta.3, December 1, 2026. Not yet published.
+Implemented for Preview 2.7.0-beta.4 qualification, December 1, 2026.
+The published release remains beta.3 until qualification and publication succeed.
 
 ## Reset defaults
 
