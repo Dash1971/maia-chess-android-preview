@@ -577,3 +577,13 @@ from the drill root, not the PGN's absolute move number, with native plural
 forms. These are app-specific messages with no direct pinned Lichess equivalent;
 existing result, piece and analysis terminology is retained. Translations remain
 provisional pending native-speaker review.
+
+### Drill setup regrouping — December 1, 2026
+
+Include pawns replaces the negative No pawns label in the seven optional mating
+drills. Switch-on includes pawns; the stored negative preference is unchanged.
+Both with-pieces drills retain mandatory own pawns and have no switch. The
+combined first-move/30-second clock caption and Maia rating line are app-specific
+messages with no direct pinned Lichess equivalent. All ten catalogs use the
+existing pawn, rating, move and clock terminology; translations remain
+provisional pending native review. Resume drill keeps its existing label.

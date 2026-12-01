@@ -1795,7 +1795,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get drill => 'Упражнение';
 
   @override
-  String get drillNoPawns => 'Без пешек';
+  String get drillIncludePawns => 'С пешками';
 
   @override
   String get drillQueen => 'Ферзь против короля';
@@ -1846,7 +1846,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get drillWithPawns => 'С пешками';
 
   @override
-  String get drillClockHelp => 'Часы запускаются после вашего первого хода.';
+  String drillRatingValue(String rating) {
+    return 'Рейтинг Maia · $rating';
+  }
 
   @override
   String get drillStart => 'Начать упражнение';
@@ -1900,7 +1902,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get drillMoveToStart => 'Сделайте ход, чтобы начать';
 
   @override
-  String get drillMaiaTimeBonus => 'У Maia на 30 секунд больше.';
+  String get drillClockSummary =>
+      'Часы запускаются после вашего первого хода · У Maia на 30 с больше';
 
   @override
   String get drillLeaveUnsaved =>

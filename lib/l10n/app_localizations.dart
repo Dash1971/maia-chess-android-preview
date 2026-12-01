@@ -3034,11 +3034,11 @@ abstract class AppLocalizations {
   /// **'Drill'**
   String get drill;
 
-  /// Endgame drills: No pawns. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
+  /// Drill setup switch for the seven original mating drills only. On includes pawns; off chooses the bare variant. The two with-pieces drills always include the player's pawns and never show this switch. Existing noPawns storage is preserved with inverted display polarity.
   ///
   /// In en, this message translates to:
-  /// **'No pawns'**
-  String get drillNoPawns;
+  /// **'Include pawns'**
+  String get drillIncludePawns;
 
   /// Endgame drills: Queen vs. king. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
   ///
@@ -3136,11 +3136,11 @@ abstract class AppLocalizations {
   /// **'With pawns'**
   String get drillWithPawns;
 
-  /// Both drill clocks stay frozen until the first legal player move. Thereafter the side to move spends time; both sides receive the selected increment.
+  /// Single rating label above the drill slider. App-specific Maia rating, independent of Home after first use. The value is formatted for the current locale.
   ///
   /// In en, this message translates to:
-  /// **'Clocks start on your first move.'**
-  String get drillClockHelp;
+  /// **'Maia rating · {rating}'**
+  String drillRatingValue(String rating);
 
   /// Endgame drills: Start drill. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
   ///
@@ -3238,11 +3238,11 @@ abstract class AppLocalizations {
   /// **'Move to start'**
   String get drillMoveToStart;
 
-  /// Endgame drills setup: Maia starts with 30 seconds more than the selected player time, in timed drills only. Same increment for both. App-specific rule with no Lichess equivalent.
+  /// Muted caption under drill Time control, shown only for timed drills. Both clocks start on the first legal player move. Maia starts with 30 more seconds; increment is the same for both sides. App-specific combined message with no direct Lichess equivalent.
   ///
   /// In en, this message translates to:
-  /// **'Maia gets 30 extra seconds.'**
-  String get drillMaiaTimeBonus;
+  /// **'Clocks start on your first move · Maia gets 30 s extra'**
+  String get drillClockSummary;
 
   /// Drill-only confirmation when leaving for Home or leaving drill setup after a checkpoint write failed. Cancel keeps the in-memory attempt; continuing can lose unsaved moves. No direct Lichess equivalent; existing translated navigation/action labels are reused.
   ///

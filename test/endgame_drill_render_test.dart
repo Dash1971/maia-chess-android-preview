@@ -135,6 +135,19 @@ void main() {
           .onChanged!(EndgameKind.queenPieces);
       await tester.pump();
       if (size.width < 500) {
+        tester
+            .widget<DropdownButtonFormField<EndgameKind>>(
+              find.byType(DropdownButtonFormField<EndgameKind>),
+            )
+            .onChanged!(EndgameKind.queen);
+        await tester.pump();
+        await save('phone-pawn-option');
+        tester
+            .widget<DropdownButtonFormField<EndgameKind>>(
+              find.byType(DropdownButtonFormField<EndgameKind>),
+            )
+            .onChanged!(EndgameKind.queenPieces);
+        await tester.pump();
         await save('phone-setup');
         await tester.tap(find.byKey(const ValueKey('drill-practice-tips')));
         await tester.pumpAndSettle();
@@ -149,6 +162,12 @@ void main() {
             )
             .onChanged!(EndgameKind.lucena);
         await tester.pump();
+        await save('$prefix-setup');
+        await tester.ensureVisible(
+          find.byType(DropdownButtonFormField<String>),
+        );
+        await tester.pumpAndSettle();
+        await save('$prefix-time-settings');
       }
       await tester.ensureVisible(find.byKey(const ValueKey('start-drill')));
       await tester.tap(find.byKey(const ValueKey('start-drill')));
@@ -167,6 +186,11 @@ void main() {
       await tester.pump();
       await save('$prefix-playing');
       if (size.width < 500) {
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        await save('phone-resume');
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Resume drill'));
+        await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
         await tester.pumpAndSettle();
         await save('phone-menu');

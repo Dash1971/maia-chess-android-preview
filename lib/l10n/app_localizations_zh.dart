@@ -1611,7 +1611,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get drill => '练习';
 
   @override
-  String get drillNoPawns => '无兵';
+  String get drillIncludePawns => '包含兵';
 
   @override
   String get drillQueen => '后对王';
@@ -1662,7 +1662,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get drillWithPawns => '有兵';
 
   @override
-  String get drillClockHelp => '走出第一步后，双方开始计时。';
+  String drillRatingValue(String rating) {
+    return 'Maia 等级分 · $rating';
+  }
 
   @override
   String get drillStart => '开始练习';
@@ -1713,7 +1715,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get drillMoveToStart => '走一步棋以开始';
 
   @override
-  String get drillMaiaTimeBonus => 'Maia 额外获得 30 秒。';
+  String get drillClockSummary => '走出第一步后，双方开始计时 · Maia 额外获得 30 秒';
 
   @override
   String get drillLeaveUnsaved => '最近的着法未能保存。仍要退出吗？';

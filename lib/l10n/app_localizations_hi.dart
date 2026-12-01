@@ -1759,7 +1759,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get drill => 'अभ्यास';
 
   @override
-  String get drillNoPawns => 'प्यादों के बिना';
+  String get drillIncludePawns => 'प्यादे शामिल करें';
 
   @override
   String get drillQueen => 'वज़ीर बनाम राजा';
@@ -1810,7 +1810,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get drillWithPawns => 'प्यादों के साथ';
 
   @override
-  String get drillClockHelp => 'आपकी पहली चाल से दोनों घड़ियाँ शुरू होती हैं।';
+  String drillRatingValue(String rating) {
+    return 'Maia की रेटिंग · $rating';
+  }
 
   @override
   String get drillStart => 'अभ्यास शुरू करें';
@@ -1864,7 +1866,8 @@ class AppLocalizationsHi extends AppLocalizations {
   String get drillMoveToStart => 'शुरू करने के लिए एक चाल खेलें।';
 
   @override
-  String get drillMaiaTimeBonus => 'Maia को 30 सेकंड अतिरिक्त मिलते हैं।';
+  String get drillClockSummary =>
+      'आपकी पहली चाल से दोनों घड़ियाँ शुरू होती हैं · Maia को 30 सेकंड अतिरिक्त मिलते हैं';
 
   @override
   String get drillLeaveUnsaved =>

@@ -16,6 +16,13 @@ Saved games, sampling data and the resumable drill checkpoint are preserved.
 Resume retains that attempt's position and original clocks; a fresh Start uses
 the reset defaults.
 
+The setup places goal and technique below the picker, uses one rating line and
+one timed-clock caption, and keeps Start drill below the scrollable controls.
+Resume drill retains its label and appears as an outlined action above Start.
+The seven optional pawn choices use an **Include pawns** switch (on by default),
+preserving saved choices. Both with-pieces drills still require own pawns and
+have no pawn option. Short screens can scroll the complete form.
+
 The revised result dialog shows the outcome immediately, then reveals its actions
 **1.5 seconds later** to avoid accidental time-scramble taps. Retry and New position
 are the main pair; Analysis, Save game and Drill menu form a quieter row. There

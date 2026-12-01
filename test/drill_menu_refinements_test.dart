@@ -275,7 +275,7 @@ void main() {
           kind,
         );
         await tester.pump();
-        expect(find.byType(CheckboxListTile), findsNothing);
+        expect(find.byType(SwitchListTile), findsNothing);
         expect(
           tester
               .widget<DropdownButtonFormField<String>>(
@@ -290,8 +290,8 @@ void main() {
       );
       await tester.pump();
       expect(
-        tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value,
-        true,
+        tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+        false,
       );
       expect(
         tester
@@ -339,7 +339,7 @@ void main() {
         final start = dc.Chess.fromSetup(dc.Setup.parseFen(c.start!.fen));
         final own = c.playerWhite ? start.board.white : start.board.black;
         expect(start.board.pawns.intersect(own).size, 2);
-        expect(find.byType(CheckboxListTile), findsNothing);
+        expect(find.byType(SwitchListTile), findsNothing);
         expect(c.maiaRemainingMillis, 40000);
         expect(c.remainingMillis, 10000);
         expect(c.waitingForFirstMove, true);
@@ -389,7 +389,7 @@ void main() {
               .onChanged!(kind);
           await tester.pump();
           expect(find.text(kind.technique(s)), findsOneWidget);
-          expect(find.text(s.drillTechnique), findsOneWidget);
+          expect(find.byKey(const ValueKey('drill-technique')), findsOneWidget);
           expect(tester.takeException(), isNull);
         }
         final selector = find.byType(DropdownButtonFormField<EndgameKind>);

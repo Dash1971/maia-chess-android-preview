@@ -1630,7 +1630,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get drill => '練習';
 
   @override
-  String get drillNoPawns => 'ポーンなし';
+  String get drillIncludePawns => 'ポーンを含める';
 
   @override
   String get drillQueen => 'クイーン対キング';
@@ -1681,7 +1681,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get drillWithPawns => 'ポーンあり';
 
   @override
-  String get drillClockHelp => '最初の一手で両方の時計が動き始めます。';
+  String drillRatingValue(String rating) {
+    return 'Maiaのレーティング · $rating';
+  }
 
   @override
   String get drillStart => '練習を開始';
@@ -1732,7 +1734,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get drillMoveToStart => '一手指すとスタート';
 
   @override
-  String get drillMaiaTimeBonus => 'Maiaの持ち時間は30秒長くなります。';
+  String get drillClockSummary => '最初の一手で両方の時計が動き始めます · Maiaの持ち時間は30秒長くなります';
 
   @override
   String get drillLeaveUnsaved => '直近の指し手を保存できませんでした。このまま終了しますか？';

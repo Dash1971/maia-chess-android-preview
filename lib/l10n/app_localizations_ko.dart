@@ -1636,7 +1636,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get drill => '연습';
 
   @override
-  String get drillNoPawns => '폰 없음';
+  String get drillIncludePawns => '폰 포함';
 
   @override
   String get drillQueen => '퀸 대 킹';
@@ -1687,7 +1687,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get drillWithPawns => '폰 포함';
 
   @override
-  String get drillClockHelp => '첫 수를 두면 양쪽 시계가 시작됩니다.';
+  String drillRatingValue(String rating) {
+    return 'Maia 레이팅 · $rating';
+  }
 
   @override
   String get drillStart => '연습 시작';
@@ -1738,7 +1740,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get drillMoveToStart => '기물을 움직이면 시작';
 
   @override
-  String get drillMaiaTimeBonus => 'Maia에게 30초가 추가됩니다.';
+  String get drillClockSummary => '첫 수를 두면 양쪽 시계가 시작됩니다 · Maia에게 30초가 추가됩니다';
 
   @override
   String get drillLeaveUnsaved => '최근 수를 저장하지 못했습니다. 그래도 나가시겠습니까?';

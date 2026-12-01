@@ -20,6 +20,27 @@ the Back arrow. It returns to Home using the existing checkpoint protection.
 Android Back still retraces one route. Both preserve an unfinished drill for
 Resume; an actual checkpoint write failure still uses the existing recovery path.
 
+## Drill setup layout
+
+The selected drill's goal and technique sit directly below its picker in a
+tonal box. A single **Maia rating · 1500** line accompanies the slider. Timed
+drills show one muted caption: **Clocks start on your first move · Maia gets
+30 s extra**. Unlimited omits that caption.
+
+**Include pawns** is a native switch for the seven original mating drills,
+on by default. It displays the inverse of the existing `noPawns` preference,
+so saved choices retain their meaning without a storage migration. Both
+with-pieces drills always contain the player's own two pawns and show no switch.
+Fixed pawn and technique positions are unchanged.
+
+**Start drill** stays at the bottom, with the existing **Resume drill** label in
+an outlined button immediately above it when an unfinished attempt exists.
+Controls scroll above the actions. Very short viewports, including a raised
+keyboard or large text, allow the whole form to scroll so every control remains
+reachable. Both actions have at least 48 dp height. Errors and storage retry
+appear at the top of the form. The existing native widgets and GamePage flows
+are retained; there are no changes to drill generation, clocks or board mechanics.
+
 ## Result controls
 
 The result appears immediately in the existing modal dialog style, with a small
@@ -53,6 +74,16 @@ Rendered from the Flutter widgets on this branch, without an Android build.
 | Drill menu | First 1.5 seconds | Actions visible |
 | --- | --- | --- |
 | ![Setup with Home](images/drill-reset-results/phone-setup.png) | ![Result before buttons appear](images/drill-reset-results/phone-result-pause.png) | ![Grouped result actions](images/drill-reset-results/phone-completed.png) |
+
+### Updated menu layouts
+
+| Optional pawns | With-pieces drill and Resume |
+| --- | --- |
+| ![Queen drill with Include pawns](images/drill-reset-results/phone-pawn-option.png) | ![Mandatory own pawns, Resume above Start](images/drill-reset-results/phone-resume.png) |
+
+Landscape controls scroll above Start: [initial view](images/drill-reset-results/landscape-setup.png) and [scrolled to time control](images/drill-reset-results/landscape-time-settings.png).
+
+![Tablet drill setup](images/drill-reset-results/tablet-setup.png)
 
 ## Verification scope
 

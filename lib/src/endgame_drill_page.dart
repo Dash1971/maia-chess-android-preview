@@ -303,176 +303,238 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              DropdownButtonFormField<EndgameKind>(
-                key: ValueKey(_kind),
-                initialValue: _kind,
-                isExpanded: true,
-                itemHeight: null,
-                selectedItemBuilder: (context) => [
-                  for (final kind in EndgameKind.values)
-                    Text(kind.label(s), softWrap: true),
-                ],
-                decoration: InputDecoration(
-                  labelText: s.drill,
-                  constraints: const BoxConstraints(minHeight: 64),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 18,
-                  ),
-                ),
-                items: [
-                  for (final kind in EndgameKind.values)
-                    DropdownMenuItem(
-                      value: kind,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(minHeight: 56),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          child: Align(
-                            alignment: AlignmentDirectional.centerStart,
-                            child: Text(kind.label(s), softWrap: true),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final form = Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (c.problem != null) _problem(),
+                  if (_setupError) Text(s.drillStorageError),
+                  DropdownButtonFormField<EndgameKind>(
+                    key: ValueKey(_kind),
+                    initialValue: _kind,
+                    isExpanded: true,
+                    itemHeight: null,
+                    selectedItemBuilder: (context) => [
+                      for (final kind in EndgameKind.values)
+                        Text(kind.label(s), softWrap: true),
+                    ],
+                    decoration: InputDecoration(
+                      labelText: s.drill,
+                      constraints: const BoxConstraints(minHeight: 64),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 18,
+                      ),
+                    ),
+                    items: [
+                      for (final kind in EndgameKind.values)
+                        DropdownMenuItem(
+                          value: kind,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 56),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              child: Align(
+                                alignment: AlignmentDirectional.centerStart,
+                                child: Text(kind.label(s), softWrap: true),
+                              ),
+                            ),
                           ),
                         ),
+                    ],
+                    onChanged: c.busy
+                        ? null
+                        : (value) {
+                            if (value != null) {
+                              setState(() {
+                                _rememberTime();
+                                _kind = value;
+                                _chooseTime();
+                              });
+                            }
+                          },
+                  ),
+                  const SizedBox(height: 20),
+                  Semantics(
+                    label: s.drillTechnique,
+                    child: Container(
+                      key: const ValueKey('drill-technique'),
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Icon(Icons.flag_outlined),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  _kind.goal(s),
+                                  style: Theme.of(context).textTheme.titleSmall,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Text(_kind.technique(s)),
+                        ],
                       ),
                     ),
-                ],
-                onChanged: c.busy
-                    ? null
-                    : (value) {
-                        if (value != null) {
-                          setState(() {
-                            _rememberTime();
-                            _kind = value;
-                            _chooseTime();
-                          });
-                        }
-                      },
-              ),
-              const SizedBox(height: 20),
-              Text(s.playMaiaRating),
-              Text('Maia $_elo'),
-              Slider(
-                value: _elo.toDouble(),
-                min: 600,
-                max: 2600,
-                divisions: 20,
-                label: 'Maia $_elo',
-                onChanged: c.busy
-                    ? null
-                    : (v) => setState(() => _elo = v.round()),
-              ),
-              if (_kind.optionalPawns)
-                CheckboxListTile(
-                  key: const ValueKey('drill-no-pawns'),
-                  contentPadding: EdgeInsets.zero,
-                  controlAffinity: ListTileControlAffinity.leading,
-                  value: _noPawns,
-                  title: Text(s.drillNoPawns),
-                  onChanged: c.busy
-                      ? null
-                      : (value) => setState(() => _noPawns = value!),
-                ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                key: ValueKey('time-$_kind-$_time'),
-                isExpanded: true,
-                initialValue: _time,
-                decoration: InputDecoration(labelText: s.timeControl),
-                items: [
-                  for (final value in _timePresets)
-                    DropdownMenuItem(
-                      value: value,
-                      child: Text(
-                        value == '0'
-                            ? s.unlimited
-                            : value == 'custom'
-                            ? s.custom
-                            : '${int.parse(value) ~/ 60}:${(int.parse(value) % 60).toString().padLeft(2, '0')}',
+                  ),
+                  const SizedBox(height: 20),
+                  Text(s.drillRatingValue(displayNumber(context, _elo))),
+                  Slider(
+                    value: _elo.toDouble(),
+                    min: 600,
+                    max: 2600,
+                    divisions: 20,
+                    label: 'Maia $_elo',
+                    onChanged: c.busy
+                        ? null
+                        : (v) => setState(() => _elo = v.round()),
+                  ),
+                  if (_kind.optionalPawns)
+                    SwitchListTile(
+                      key: const ValueKey('drill-include-pawns'),
+                      contentPadding: EdgeInsets.zero,
+                      value: !_noPawns,
+                      title: Text(s.drillIncludePawns),
+                      onChanged: c.busy
+                          ? null
+                          : (value) => setState(() => _noPawns = !value),
+                    ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    key: ValueKey('time-$_kind-$_time'),
+                    isExpanded: true,
+                    initialValue: _time,
+                    decoration: InputDecoration(labelText: s.timeControl),
+                    items: [
+                      for (final value in _timePresets)
+                        DropdownMenuItem(
+                          value: value,
+                          child: Text(
+                            value == '0'
+                                ? s.unlimited
+                                : value == 'custom'
+                                ? s.custom
+                                : '${int.parse(value) ~/ 60}:${(int.parse(value) % 60).toString().padLeft(2, '0')}',
+                          ),
+                        ),
+                    ],
+                    onChanged: c.busy
+                        ? null
+                        : (v) => setState(() => _time = v!),
+                  ),
+                  if (_time == 'custom') ...[
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: _seconds,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(labelText: s.seconds),
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _increment,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        labelText: '${s.increment} (${s.seconds})',
+                      ),
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    if (!_validTime)
+                      Text(
+                        s.drillTimeInvalid,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                  ],
+                  if (_time != '0') ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      s.drillClockSummary,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
+                  ],
                 ],
-                onChanged: c.busy ? null : (v) => setState(() => _time = v!),
               ),
-              if (_time == 'custom') ...[
-                const SizedBox(height: 16),
-                TextField(
-                  controller: _seconds,
-                  keyboardType: TextInputType.number,
-                  decoration: InputDecoration(labelText: s.seconds),
-                  onChanged: (_) => setState(() {}),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _increment,
-                  keyboardType: TextInputType.number,
-                  decoration: InputDecoration(
-                    labelText: '${s.increment} (${s.seconds})',
-                  ),
-                  onChanged: (_) => setState(() {}),
-                ),
-                if (!_validTime)
-                  Text(
-                    s.drillTimeInvalid,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
+            );
+            final actions = Padding(
+              key: const ValueKey('drill-setup-actions'),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (c.hasAttempt && !c.finished)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 48),
+                        ),
+                        onPressed: c.busy
+                            ? null
+                            : () async {
+                                if (mounted && c.problem == null) {
+                                  setState(() => _setup = false);
+                                }
+                              },
+                        child: Text(s.drillResume),
+                      ),
                     ),
+                  FilledButton(
+                    key: const ValueKey('start-drill'),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 48),
+                    ),
+                    onPressed: c.busy || !_validTime
+                        ? null
+                        : () => _new(fromSetup: true),
+                    child: _spinner
+                        ? const SizedBox.square(
+                            dimension: 24,
+                            child: CircularProgressIndicator(),
+                          )
+                        : Text(s.drillStart),
                   ),
+                  if (c.busy)
+                    TextButton(
+                      onPressed: c.cancelPreparation,
+                      child: Text(s.cancel),
+                    ),
+                ],
+              ),
+            );
+            // Keep actions at the bottom when there is room. A short landscape
+            // viewport or the keyboard can instead scroll the whole native form.
+            if (constraints.maxHeight <
+                160 + MediaQuery.textScalerOf(context).scale(80)) {
+              return SingleChildScrollView(
+                child: Column(children: [form, actions]),
+              );
+            }
+            return Column(
+              children: [
+                Expanded(child: SingleChildScrollView(child: form)),
+                actions,
               ],
-              const SizedBox(height: 20),
-              Text(s.drillClockHelp),
-              if (_time != '0') Text(s.drillMaiaTimeBonus),
-              const SizedBox(height: 24),
-              if (c.problem != null) _problem(),
-              if (_setupError) Text(s.drillStorageError),
-              if (c.hasAttempt && !c.finished)
-                TextButton(
-                  onPressed: c.busy
-                      ? null
-                      : () async {
-                          if (mounted && c.problem == null) {
-                            setState(() => _setup = false);
-                          }
-                        },
-                  child: Text(s.drillResume),
-                ),
-              FilledButton(
-                key: const ValueKey('start-drill'),
-                onPressed: c.busy || !_validTime
-                    ? null
-                    : () => _new(fromSetup: true),
-                child: _spinner
-                    ? const SizedBox.square(
-                        dimension: 24,
-                        child: CircularProgressIndicator(),
-                      )
-                    : Text(s.drillStart),
-              ),
-              if (c.busy)
-                TextButton(
-                  onPressed: c.cancelPreparation,
-                  child: Text(s.cancel),
-                ),
-              const SizedBox(height: 24),
-              Text(
-                s.drillTechnique,
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-              const SizedBox(height: 8),
-              Text(_kind.goal(s)),
-              const SizedBox(height: 8),
-              Text(
-                _kind.technique(s),
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );

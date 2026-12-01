@@ -1744,7 +1744,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get drill => 'Drill';
 
   @override
-  String get drillNoPawns => 'No pawns';
+  String get drillIncludePawns => 'Include pawns';
 
   @override
   String get drillQueen => 'Queen vs. king';
@@ -1795,7 +1795,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get drillWithPawns => 'With pawns';
 
   @override
-  String get drillClockHelp => 'Clocks start on your first move.';
+  String drillRatingValue(String rating) {
+    return 'Maia rating · $rating';
+  }
 
   @override
   String get drillStart => 'Start drill';
@@ -1849,7 +1851,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get drillMoveToStart => 'Move to start';
 
   @override
-  String get drillMaiaTimeBonus => 'Maia gets 30 extra seconds.';
+  String get drillClockSummary =>
+      'Clocks start on your first move · Maia gets 30 s extra';
 
   @override
   String get drillLeaveUnsaved =>
