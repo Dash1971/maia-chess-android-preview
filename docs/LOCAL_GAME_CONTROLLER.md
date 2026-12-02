@@ -55,6 +55,29 @@ resumes only the same previously running attempt in live play. An already
 paused failure, Settings/Review, backgrounding, exit and a replacement attempt
 cannot be resumed by the menu's completion.
 
+## Lifecycle and explicit drill Resume
+
+The pinned FocusDetector81–85 charges ordinary time through temporary inactive
+and hidden states; actual app-paused and full invisibility suspend the clock.
+The existing PageRoute observation supplies the app's opaque route transitions;
+no visibility package/framework is added. Feedback/input suppression remains
+separate: inactive/hidden suppress feedback and board input without granting
+free clock time. Normal passive menus remain nonopaque and keep clocks running. Physical-board
+games remain untimed and suspend their existing delivery/input lifetime on
+inactive independently of clock billing.
+
+D10's reviewed drill scope requires real background return to stay paused.
+One runtime controller latch blocks implicit foreground/menu/Review resume,
+including before the first move. The existing localized Resume drill label is
+reused as a small action in the current footer, in both existing layouts. An
+explicit tap preserves exact remaining pairs and activation; pre-first-move
+Resume returns to free inspection. Existing setup Resume starts a fresh route
+owner as an explicit action. Foreground Retry/New position clears the latch at
+command entry; a later background transition during asynchronous preparation
+sets it again and completion cannot erase it. Finished games show no Resume,
+and an existing inference failure retains Retry as its explicit recovery.
+There is no new persisted key/schema or additional game/clock owner.
+
 ## Decision evidence and saved data
 
 No direct owner approval was found for ordinary pre-first-move charging or live
@@ -94,9 +117,9 @@ separately from earlier private checkpoints. No APK/model/toolchain download is
 part of this controller task.
 
 The frozen5697 candidate added516 maintained production Dart lines relative to
-integration169eb43. The first review correction pass still has the same net516
+integration169eb43. The first review correction checkpoint bfb110d still had the same net516
 line increase: actual clock/undo deletions were offset by the required drill menu
-fix and ownership cleanup. All controller/clock lines count as app-maintained;
+fix and ownership cleanup. Later lifecycle corrections are measured separately. All controller/clock lines count as app-maintained;
 existing copied/adapted source, generated localization/Freezed and renderer code
 are reported separately. This is not a completed shrink claim. Further concrete
 removal must preserve the verified behavior and source ownership above.

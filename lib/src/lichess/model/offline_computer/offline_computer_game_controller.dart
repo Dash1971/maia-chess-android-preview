@@ -96,6 +96,7 @@ class GameController extends ChangeNotifier {
   bool _storageBlocked = false;
   bool _storageFailed = false;
   bool _reviewOpen = false;
+  bool _drillNeedsResume = false;
   bool _settingsOpen = false;
   Object? _claimRequest;
   bool _claimDialogOpen = false;
@@ -140,6 +141,7 @@ class GameController extends ChangeNotifier {
       drill?.config?.increment ??
       (timePreset == TimePreset.custom ? customIncrement : timePreset.increment);
   bool get clocksActivated => clock.activated;
+  bool get requiresDrillResume => _drillNeedsResume && _started && !finished;
   int? get maiaTimingSeconds => !clockEnabled
       ? null
       : drill == null

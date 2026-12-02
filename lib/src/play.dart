@@ -1982,6 +1982,9 @@ class _GamePageState extends State<GamePage>
               _controller.finished ||
               _controller.drawOfferEvaluating ||
               _controller._claimDialogOpen ||
+              !_feedbackForeground ||
+              !_feedbackRouteVisible ||
+              _controller.clock.paused ||
               !_isViewingLivePosition ||
               _controller._chessnutGameActive
           ? cg.PlayerSide.none
@@ -2852,7 +2855,7 @@ class _GamePageState extends State<GamePage>
                   else if (_controller._thinking)
                     Text(l10n(context).maiaIsThinking)
                   else if (_drill != null)
-                    Text(_drillPromptText, textAlign: TextAlign.center),
+                    _drillPrompt(),
                 ],
               );
               return Padding(
@@ -3042,7 +3045,7 @@ class _GamePageState extends State<GamePage>
                     textAlign: TextAlign.center,
                   )
                 else if (_drill != null)
-                  Text(_drillPromptText, textAlign: TextAlign.center),
+                  _drillPrompt(),
                 _liveGameControls(),
               ],
             );
@@ -4199,6 +4202,14 @@ class _GamePageState extends State<GamePage>
       ),
     );
   }
+
+  Widget _drillPrompt() => _controller.requiresDrillResume
+      ? TextButton(
+          key: const ValueKey('drill-resume-clock'),
+          onPressed: _controller.resumeDrill,
+          child: Text(l10n(context).drillResume),
+        )
+      : Text(_drillPromptText, textAlign: TextAlign.center);
 
   String get _drillPromptText => !_controller.clocksActivated
       ? l10n(context).drillMoveToStart

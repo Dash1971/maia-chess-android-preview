@@ -37,6 +37,7 @@ extension GameControllerCommands on GameController {
         _claimDialogOpen ||
         !isPlayerTurn ||
         !(presentation?.viewingLive() ?? true) ||
+        (presentation != null && !_feedbackForeground) ||
         (!fromChessnut && _chessnutGameActive) ||
         (fromChessnut && (!_chessnutGameActive || !_chessnutReady))) {
       return;
@@ -173,7 +174,9 @@ extension GameControllerCommands on GameController {
   }
 
   Future<bool> _playQueuedPremove() async {
-    if (_chessnutGameActive || !_premovesEnabled) {
+    if (_chessnutGameActive ||
+        !_premovesEnabled ||
+        (presentation != null && !_feedbackForeground)) {
       clearPremoves();
       return false;
     }
@@ -255,9 +258,11 @@ extension GameControllerCommands on GameController {
   void routeVisibilityChanged(bool visible) {
     if (!visible) {
       _cancelBoardInteractions();
+      pause();
+      if (!_reviewOpen) unawaited(saveGame());
       return;
     }
-    if (_resumeStartedGameWhenVisible && _gameCanRun) resume();
+    if (_gameCanRun) resume();
     _resumeBoardInput();
     final position = _chessnutPosition;
     if (_chessnutResetPending && position != null) {
@@ -276,9 +281,25 @@ extension GameControllerCommands on GameController {
       }
     } else {
       _cancelBoardInteractions();
-      pause();
-      if (!_reviewOpen) unawaited(saveGame());
+      presentation?.cancelFeedback();
+      clearPremoves();
+      if (state == AppLifecycleState.paused || _chessnutGameActive) {
+        if (drill != null && ((_started && !finished) || _startingGame)) {
+          _drillNeedsResume = true;
+        }
+        pause();
+        if (!_reviewOpen) unawaited(saveGame());
+      }
     }
+    presentation?.updateBoard();
+    _changed();
+  }
+
+  void resumeDrill() {
+    if (drill == null || (presentation != null && !_gameCanRun)) return;
+    _drillNeedsResume = false;
+    resume();
+    unawaited(saveGame());
   }
 
   void pause({bool preservePremoves = false}) {
@@ -306,6 +327,7 @@ extension GameControllerCommands on GameController {
                     !_gameCanRun))) ||
         _reviewOpen ||
         _settingsOpen ||
+        _drillNeedsResume ||
         _claimDialogOpen ||
         finished ||
         _maiaFailed ||
@@ -340,7 +362,7 @@ extension GameControllerCommands on GameController {
         (_pendingPhysicalMaiaMove != null || _chessnutTakebackRestoreActive)) {
       _startChessnutLedRefresh(immediate: true);
     }
-    _updateBoardUi(() {});
+    presentation?.updateBoard();
   }
 
   void clearPremoves() {
@@ -767,6 +789,7 @@ extension GameControllerCommands on GameController {
 
   void addPremove(dc.NormalMove move) {
     if (!_premovesEnabled ||
+        (presentation != null && !_feedbackForeground) ||
         _chessnutGameActive ||
         finished ||
         isPlayerTurn ||
@@ -818,6 +841,7 @@ extension GameControllerCommands on GameController {
   }
 
   void retryMaia() {
+    if (drill != null && _gameCanRun) _drillNeedsResume = false;
     _maiaFailed = false;
     resume();
   }

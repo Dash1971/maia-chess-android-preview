@@ -82,6 +82,7 @@ extension GameControllerDrills on GameController {
 
   Future<void> newDrillPosition({bool retry = false}) async {
     if (_startingGame || _storageBlocked) return;
+    if (_gameCanRun) _drillNeedsResume = false;
     _updateBoardUi(() => _startingGame = true);
     try {
       pause();

@@ -255,53 +255,54 @@ void main() {
     await f.close(tester);
   });
 
-  testWidgets('lifecycle resumes automatically and shares wake-lock behavior', (
-    tester,
-  ) async {
-    setImmediateMaiaPreferences({});
-    final wake = <bool>[];
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(maiaEngineChannel, (call) async {
-          if (call.method == 'setKeepScreenOn') {
-            wake.add((call.arguments as Map)['enabled'] as bool);
-          }
-          return null;
-        });
-    addTearDown(
-      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(maiaEngineChannel, null),
-    );
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    final f = DrillBoardFixture(white: true);
-    await f.mount(tester, const Size(390, 844));
-    await f.move(tester, 'd3d4');
-    await f.reply(tester, 'a7a6');
-    expect(wake.last, true);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    await tester.pumpAndSettle();
-    expect(f.controller.paused, true);
-    expect(wake.last, false);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    await tester.pumpAndSettle();
-    expect(wake.last, true);
-    f.watches.first.millis = 1200;
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(
-      tester
-          .widget<Text>(
-            find.descendant(
-              of: find.byKey(const ValueKey('white-clock')),
-              matching: find.byType(Text),
-            ),
-          )
-          .textSpan!
-          .toPlainText(),
-      '0:28',
-    );
-    expect(find.text('Resume drill'), findsNothing);
-    await f.close(tester);
-    expect(wake.last, false);
-  });
+  testWidgets(
+    'temporary inactivity keeps clock billing and shares wake-lock behavior',
+    (tester) async {
+      setImmediateMaiaPreferences({});
+      final wake = <bool>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(maiaEngineChannel, (call) async {
+            if (call.method == 'setKeepScreenOn') {
+              wake.add((call.arguments as Map)['enabled'] as bool);
+            }
+            return null;
+          });
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(maiaEngineChannel, null),
+      );
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      final f = DrillBoardFixture(white: true);
+      await f.mount(tester, const Size(390, 844));
+      await f.move(tester, 'd3d4');
+      await f.reply(tester, 'a7a6');
+      expect(wake.last, true);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pumpAndSettle();
+      expect(f.controller.paused, false);
+      expect(wake.last, false);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(wake.last, true);
+      f.watches.first.millis = 1200;
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(
+        tester
+            .widget<Text>(
+              find.descendant(
+                of: find.byKey(const ValueKey('white-clock')),
+                matching: find.byType(Text),
+              ),
+            )
+            .textSpan!
+            .toPlainText(),
+        '0:28',
+      );
+      expect(find.text('Resume drill'), findsNothing);
+      await f.close(tester);
+      expect(wake.last, false);
+    },
+  );
 
   testWidgets(
     'takeback refunds neither elapsed time nor increments or inspection',

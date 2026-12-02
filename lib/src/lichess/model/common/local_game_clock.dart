@@ -17,7 +17,7 @@ class ClockSnapshot {
 }
 
 /// Lichess's local elapsed-flush clock with a concrete Flutter listener bridge.
-/// Maia adds paired undo readings, drill inspection/first increment, and the
+/// Maia adds paired historical readings, drill inspection/first increment, and the
 /// optional fixed premove charge. Clock ticks never notify the game/board.
 class LocalGameClock extends ValueNotifier<ClockSnapshot> {
   LocalGameClock({Stopwatch Function()? clockFactory, required this.onFlag})
