@@ -935,8 +935,12 @@ extension _GameControllerBoard on GameController {
       return;
     }
     final choices = standardLegalMoves(position)
+        .where(
+          (move) =>
+              standardUci(position, move).startsWith(prefix) &&
+              _tree.canAddMoveAt(_tree.playedPath, move),
+        )
         .map((move) => standardUci(position, move))
-        .where((u) => u.startsWith(prefix))
         .toList();
     final epoch = _boardInteractionEpoch;
     if (choices.isEmpty) {
@@ -957,13 +961,6 @@ extension _GameControllerBoard on GameController {
         fen != position.fen ||
         epoch != _boardInteractionEpoch ||
         session != _boardConnectionSession) {
-      return;
-    }
-    // Reject an unrecordable human move before acknowledging motor input.
-    if (!_tree.canAddMoveAt(_tree.playedPath, dc.Move.parse(selected)!)) {
-      await transport.acknowledgeMove(false, session);
-      presentation?.invalidMoveFeedback();
-      presentation?.syncBoard();
       return;
     }
     final sourceGame = position;
