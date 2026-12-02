@@ -910,7 +910,7 @@ class _GamePageState extends State<GamePage>
       _syncGameBoard(animate: false, resetPremove: true);
       if (_clockEnabled && !_gameFinished) {
         _clockTimer = Timer.periodic(
-          const Duration(milliseconds: 200),
+          const Duration(milliseconds: 100),
           (_) => _tickClock(),
         );
       }
@@ -3536,7 +3536,7 @@ class _GamePageState extends State<GamePage>
       _syncGameBoard(animate: false, resetPremove: true);
       if (_clockEnabled && !_gameFinished) {
         _clockTimer = Timer.periodic(
-          const Duration(milliseconds: 200),
+          const Duration(milliseconds: 100),
           (_) => _tickClock(),
         );
       }
@@ -4659,7 +4659,7 @@ class _GamePageState extends State<GamePage>
     if (_clockEnabled) {
       _clockTimer?.cancel();
       _clockTimer = Timer.periodic(
-        const Duration(milliseconds: 200),
+        const Duration(milliseconds: 100),
         (_) => _tickClock(),
       );
     }

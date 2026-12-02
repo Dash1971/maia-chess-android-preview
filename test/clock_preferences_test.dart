@@ -141,6 +141,38 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('live clock displays each tenth without skipping readings', (
+    tester,
+  ) async {
+    final watch = TestClock(0);
+    await ActiveSessionStore.save({
+      'type': 'game',
+      'recentState': 'incomplete',
+      'pgn': '1. e4 e5 *',
+      'timePreset': 'blitz',
+      'whiteMillis': 1500,
+      'blackMillis': 180000,
+      'clockPaused': true,
+    });
+    await tester.pumpWidget(
+      MaterialApp(home: GamePage(clockFactory: () => watch)),
+    );
+    await tester.pumpAndSettle();
+    final display = find.descendant(
+      of: find.byKey(const ValueKey('white-clock')),
+      matching: find.byType(Clock),
+    );
+    for (final elapsed in [100, 200, 300]) {
+      watch.milliseconds = elapsed;
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(
+        tester.widget<Clock>(display).timeLeft.inMilliseconds,
+        1500 - elapsed,
+      );
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   for (final locale in [const Locale('ja'), const Locale('de')]) {
     for (final size in [const Size(320, 568), const Size(568, 320)]) {
       testWidgets(
