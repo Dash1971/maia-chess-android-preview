@@ -218,17 +218,15 @@ class _ReviewPageState extends State<ReviewPage>
   final Set<int> _secondMaiaLoading = {};
   late final cg.ChessboardController _boardController;
   int _boardNavigationRevision = 0;
-  late dc.Chess _boardPosition;
+  dc.Position get _boardPosition => _inVariation
+      ? _tree.root.nodeAt(_selectedPath).position
+      : dc.Chess.fromSetup(dc.Setup.parseFen(widget.positions[_ply]));
   late NativeTree _tree;
   List<ReviewLine> get _variations => _rootMainline == null
       ? [..._tree.lines.skip(1), ..._tree.mainline.children]
       : _tree.lines;
   ReviewLine? _openedVariation;
-  int? _variationBasePly;
   int _variationIndex = 0;
-  final List<String> _variationSan = [];
-  final List<String> _variationUci = [];
-  final List<String> _variationPositions = [];
   StockfishReview? _variationReview;
   MaiaPositionAnalysis? _variationMaiaAnalysis;
   MaiaPositionAnalysis? _secondVariationMaiaAnalysis;
@@ -396,10 +394,9 @@ class _ReviewPageState extends State<ReviewPage>
     });
   }
 
-  bool get _inVariation => _variationBasePly != null;
-  String get _currentFen => _inVariation
-      ? _variationPositions[_variationIndex]
-      : widget.positions[_ply];
+  bool get _inVariation => _openedVariation != null;
+  String get _currentFen =>
+      _inVariation ? _boardPosition.fen : widget.positions[_ply];
   StockfishReview? get _review =>
       _inVariation ? _variationReview : _reviews[_ply];
 
@@ -475,7 +472,6 @@ class _ReviewPageState extends State<ReviewPage>
         ? null
         : source.readPath(widget.initialPath!);
     _tree = source.copy();
-    _boardPosition = dc.Chess.fromSetup(dc.Setup.parseFen(widget.positions[0]));
     _boardController = cg.ChessboardController(game: _boardGameData());
     final initialFen = widget.initialCurrentFen;
     if (initialPath != null || initialFen != null) {
@@ -625,22 +621,30 @@ class _ReviewPageState extends State<ReviewPage>
     super.dispose();
   }
 
-  cg.GameData _boardGameData({bool interactive = true}) => cg.GameData(
-    fen: _boardPosition.fen,
-    playerSide: !interactive || _boardPosition.isGameOver
-        ? cg.PlayerSide.none
-        : cg.PlayerSide.both,
-    sideToMove: _boardPosition.turn,
-    validMoves: dc.makeLegalMoves(_boardPosition),
-    kingSquareInCheck: _boardPosition.isCheck
-        ? _boardPosition.board.kingOf(_boardPosition.turn)
-        : null,
-    lastMove: _selectedLastMove,
-  );
+  cg.GameData _boardGameData({bool interactive = true}) {
+    final position = _boardPosition;
+    return cg.GameData(
+      fen: position.fen,
+      playerSide: !interactive || position.isGameOver
+          ? cg.PlayerSide.none
+          : cg.PlayerSide.both,
+      sideToMove: position.turn,
+      validMoves: dc.makeLegalMoves(position),
+      kingSquareInCheck: position.isCheck
+          ? position.board.kingOf(position.turn)
+          : null,
+      lastMove: _selectedLastMove,
+    );
+  }
 
   dc.Move? get _selectedLastMove {
     final uci = _inVariation
-        ? (_variationIndex == 0 ? null : _variationUci[_variationIndex - 1])
+        ? (_variationIndex == 0
+              ? null
+              : standardUci(
+                  _tree.root.nodeAt(_selectedPath.penultimate).position,
+                  _tree.root.branchAt(_selectedPath)!.sanMove.move,
+                ))
         : (_ply == 0 ? null : widget.uciMoves[_ply - 1]);
     if (uci == null ||
         !RegExp(r'^[a-h][1-8][a-h][1-8][qrbn]?$').hasMatch(uci)) {
@@ -665,19 +669,12 @@ class _ReviewPageState extends State<ReviewPage>
       return;
     }
 
-    _variationBasePly = null;
     _openedVariation = null;
     _variationIndex = 0;
-    _variationSan.clear();
-    _variationUci.clear();
-    _variationPositions.clear();
     _variationReview = null;
     _variationMaiaAnalysis = null;
     _secondVariationMaiaAnalysis = null;
     _ply = ply.clamp(0, _maximumPly);
-    _boardPosition = dc.Chess.fromSetup(
-      dc.Setup.parseFen(widget.positions[_ply]),
-    );
     _syncBoardAfterNavigation();
     unawaited(_analyzePosition(_ply));
     unawaited(_analyzeConfiguredMaiaPosition(_ply));
@@ -859,23 +856,6 @@ class _ReviewPageState extends State<ReviewPage>
         });
     _pendingVariationReviews[fen] = operation;
     return operation;
-  }
-
-  List<ReviewLine>? _pathToVariation(ReviewLine target) {
-    List<ReviewLine>? visit(
-      List<ReviewLine> lines,
-      List<ReviewLine> ancestors,
-    ) {
-      for (final line in lines) {
-        final path = [...ancestors, line];
-        if (line == target) return path;
-        final nested = visit(line.children, path);
-        if (nested != null) return nested;
-      }
-      return null;
-    }
-
-    return visit(_variations, const []);
   }
 
   List<String> _variationHistory() => [
@@ -1217,27 +1197,11 @@ class _ReviewPageState extends State<ReviewPage>
     bool resetGesture = true,
   ]) {
     _cancelSelectedWork();
-    final replay = _replayLine(variation);
-    final positions = replay.positions;
-    final uciMoves = replay.uciMoves;
     setState(() {
       _openedVariation = variation;
-      _variationBasePly = variation.basePly;
       _variationIndex = (selectedIndex ?? variation.sanMoves.length).clamp(
         0,
         variation.sanMoves.length,
-      );
-      _variationSan
-        ..clear()
-        ..addAll(variation.sanMoves);
-      _variationUci
-        ..clear()
-        ..addAll(uciMoves);
-      _variationPositions
-        ..clear()
-        ..addAll(positions);
-      _boardPosition = dc.Chess.fromSetup(
-        dc.Setup.parseFen(positions[_variationIndex]),
       );
       _variationReview = null;
       _variationMaiaAnalysis = null;
@@ -1260,21 +1224,14 @@ class _ReviewPageState extends State<ReviewPage>
         value == fen ||
         (canonical != null && _canonicalFen(value) == canonical);
     bool visit(ReviewLine variation) {
-      dc.Position game = dc.Chess.fromSetup(
-        dc.Setup.parseFen(variation.baseFen),
-      );
-      if (matches(variation.baseFen)) {
-        _openVariation(variation, 0);
-        return true;
-      }
-      for (var index = 0; index < variation.sanMoves.length; index++) {
-        final move = game.parseSan(variation.sanMoves[index]);
-        if (move == null) break;
-        game = game.playUnchecked(move);
-        if (matches(game.fen)) {
-          _openVariation(variation, index + 1);
+      var index = 0;
+      for (final node
+          in _tree.root.nodesOn(variation.end).skip(variation.basePly)) {
+        if (matches(node.position.fen)) {
+          _openVariation(variation, index);
           return true;
         }
+        index++;
       }
       return variation.children.any(visit);
     }
@@ -1375,10 +1332,7 @@ class _ReviewPageState extends State<ReviewPage>
   void _restorePgnAnalysis() {
     try {
       final line = _computerAnalysisLine;
-      final saved = PgnAnalysisAnnotations.read(
-        _exportReviewPgn(),
-        uciMoves: line.uciMoves,
-      );
+      final saved = PgnAnalysisAnnotations.read(_tree, uciMoves: line.uciMoves);
       _graphScores = saved.scores;
       _graphClassifications = saved.classifications;
       _graphPositions = line.positions;
@@ -1450,38 +1404,15 @@ class _ReviewPageState extends State<ReviewPage>
   ) {
     try {
       final line = _computerAnalysisLine;
-      final annotated = PgnAnalysisAnnotations.write(
-        _exportReviewPgn(),
-        scores: scores,
-        positions: line.positions,
-        uciMoves: line.uciMoves,
-        classifications: marks,
+      setState(
+        () => PgnAnalysisAnnotations.write(
+          _tree,
+          scores: scores,
+          positions: line.positions,
+          uciMoves: line.uciMoves,
+          classifications: marks,
+        ),
       );
-      final parsed = pg.readPgnGame(annotated).game;
-      final notes = [
-        for (final node in parsed.moves.mainline().take(line.uciMoves.length))
-          <String, dynamic>{
-            if (node.comments != null) 'comments': node.comments,
-            if (node.startingComments != null)
-              'startingComments': node.startingComments,
-            if (node.nags != null) 'nags': node.nags,
-          },
-      ];
-      setState(() {
-        _tree.comments = parsed.comments.map(dc.PgnComment.fromPgn).toList();
-        final branches = _tree.root.branchesOn(_tree.playedPath).toList();
-        for (var i = 0; i < min(notes.length, branches.length); i++) {
-          branches[i].comments = (notes[i]['comments'] as List?)
-              ?.cast<String>()
-              .map(dc.PgnComment.fromPgn)
-              .toList();
-          branches[i].startingComments = (notes[i]['startingComments'] as List?)
-              ?.cast<String>()
-              .map(dc.PgnComment.fromPgn)
-              .toList();
-          branches[i].nags = (notes[i]['nags'] as List?)?.cast<int>();
-        }
-      });
       _notifySessionChanged();
     } catch (_) {
       unawaited(AppDiagnostics.recordEvent('analysis-pgn-save-failed'));
@@ -1782,7 +1713,7 @@ class _ReviewPageState extends State<ReviewPage>
     if (_openedVariation == _rootMainline) return _variationIndex;
     // A side variation does not have a one-to-one graph position. Keep the
     // cursor at the branch point on the analyzed root line.
-    return _variationBasePly ?? 0;
+    return _openedVariation?.basePly ?? 0;
   }
 
   ({String square, MoveClassification classification})?
@@ -2876,13 +2807,12 @@ class _ReviewPageState extends State<ReviewPage>
 
   void _returnToMainline({bool advance = false}) {
     if (!_inSideVariation) return;
-    final opened = _openedVariation;
-    final path = opened == null ? null : _pathToVariation(opened);
-    // A nested variation shares its immediate branch point only with its
-    // parent. Return to the first divergence from the actual main line.
-    final root = _rootMainline;
-    final branch = path?.where((line) => line != root).firstOrNull;
-    final ply = branch?.basePly ?? _variationBasePly!;
+    final end = _openedVariation!.end;
+    final mainline = _tree.playedPath;
+    var ply = 0;
+    while (ply < min(end.size, mainline.size) && end[ply] == mainline[ply]) {
+      ply++;
+    }
     // Right advances one main-line ply from the branch point, never from the
     // variation's current position or end. _showMainPly clamps at the game end.
     setState(() => _showMainPly(ply + (advance ? 1 : 0)));
@@ -2901,30 +2831,15 @@ class _ReviewPageState extends State<ReviewPage>
         // A branch's index zero is a position on its parent line. Select
         // that actual node so its move stays highlighted and Back/Next
         // continue along the parent instead of stopping on an invisible node.
-        final basePly = _variationBasePly!;
-        final opened = _openedVariation;
-        final path = opened == null ? null : _pathToVariation(opened);
-        if (path != null) {
-          for (var depth = path.length - 2; depth >= 0; depth--) {
-            final parent = path[depth];
-            final index = basePly - parent.basePly;
-            if (index > 0 || parent == root) {
-              _openVariation(parent, index);
-              return;
-            }
-          }
-        }
-        // Top-level alternatives in a Game Review attach directly to its
-        // original moves, rather than to another ReviewLine.
-        setState(() => _showMainPly(basePly));
+        _openNativePath(_openedVariation!.base);
         return;
       }
-      final next = (_variationIndex + delta).clamp(0, _variationSan.length);
+      final next = (_variationIndex + delta).clamp(
+        0,
+        _openedVariation!.branches.length,
+      );
       setState(() {
         _variationIndex = next;
-        _boardPosition = dc.Chess.fromSetup(
-          dc.Setup.parseFen(_variationPositions[next]),
-        );
         _variationReview = null;
         _variationMaiaAnalysis = null;
         _secondVariationMaiaAnalysis = null;
@@ -2973,7 +2888,7 @@ class _ReviewPageState extends State<ReviewPage>
   }
 
   bool get _atAnalysisEnd => _inVariation
-      ? _variationIndex == _variationSan.length
+      ? _variationIndex == _openedVariation!.branches.length
       : _ply == _maximumPly;
 
   String _exportReviewPgn() => _tree.export();
@@ -3513,9 +3428,13 @@ class _ReviewPageState extends State<ReviewPage>
     final mate = _review?.mate;
     final openingName = OpeningNames.identifyPositions([
       ...widget.positions.take(
-        (_inVariation ? (_variationBasePly ?? 0) : _ply) + 1,
+        (_inVariation ? (_openedVariation?.basePly ?? 0) : _ply) + 1,
       ),
-      if (_inVariation) ..._variationPositions.skip(1).take(_variationIndex),
+      if (_inVariation)
+        ..._tree.root
+            .nodesOn(_selectedPath)
+            .skip(_openedVariation!.basePly + 1)
+            .map((node) => node.position.fen),
     ]);
     final boardOrientation = _flipped
         ? (widget.playerIsWhite ? dc.Side.black : dc.Side.white)

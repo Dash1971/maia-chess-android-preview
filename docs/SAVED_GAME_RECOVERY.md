@@ -1,4 +1,19 @@
-# Preserved saved-game recovery — draft proposal
+# Saved-game recovery — adopted Recent policy
+
+On December 3, 2026, the owner chose the smaller Recent-based option and accepted
+less recovery protection. PR #337 now retains a selected logical ordinary game
+(including raw JSON-only tails, ID/date and clocks) through the existing Recent
+archive, then releases a known failed conversion checkpoint. Read-only PGN
+export validates the recorded PGN; it cannot export unavailable JSON-only moves.
+Failed Review edits, standalone Analysis and drill progress may be dropped.
+Future formats, unsupported castling setups and malformed source PGN are rejected
+without entering this recovery path. Successful D50 conversion remains unchanged.
+There is no opaque file/generation preservation, ZIP export or Settings action.
+Actual replacement counts and checks are reported in PR #337; canonical contract
+consolidation is in progress separately. The following rejected proposal is
+retained only as historical cost/evidence, not current behavior or pending policy.
+
+## Historical rejected full-file proposal
 
 Draft recovery proposal included in PR #337 for review, not a published release
 or recorded owner approval of the additional recovery UI/cost. The owner-approved

@@ -1,14 +1,12 @@
 part of '../main.dart';
 
 class SavedTreeConversionException implements Exception {
-  const SavedTreeConversionException(this.cause, {this.recoveryId});
+  const SavedTreeConversionException(this.cause, {this.recovered = false});
   final Object cause;
-  final String? recoveryId;
-  bool get recovered => recoveryId != null;
+  final bool recovered;
   @override
   String toString() =>
-      'Saved tree conversion failed (${cause.runtimeType}); original data preserved'
-      '${recoveryId == null ? '' : '; recovery=$recoveryId'}';
+      'Saved tree conversion failed (${cause.runtimeType}); checkpoint released=$recovered';
 }
 
 /// One upstream tree and the actual recorded path. A takeback can leave editable
@@ -315,19 +313,6 @@ class ReviewLine {
   late final List<String> sanMoves = branches
       .map((n) => n.sanMove.san)
       .toList();
-  List<Map<String, dynamic>> get annotations => branches
-      .map(
-        (n) => <String, dynamic>{
-          if (n.comments != null)
-            'comments': n.comments!.map((c) => c.makeComment()).toList(),
-          if (n.startingComments != null)
-            'startingComments': n.startingComments!
-                .map((c) => c.makeComment())
-                .toList(),
-          if (n.nags != null) 'nags': n.nags,
-        },
-      )
-      .toList();
   UciPath pathAt(int index) => end.truncate(base.size + index);
   List<ReviewLine> get children {
     final result = <ReviewLine>[];
@@ -357,9 +342,14 @@ class ReviewLine {
 
 /// Owner-approved A (#77/#317, December 2, 2026): consume old descriptors once,
 /// directly into native nodes. This is a reader, never an alternate tree model.
-NativeTree readSessionTree(Map data, String pgn) {
-  if (data['tree'] case final Map native) return NativeTree.fromJson(native);
-  final tree = NativeTree.fromPgn(pgn);
+NativeTree readSessionTree(Map data, String pgn) =>
+    _recoverLegacyTree(data, switch (data['tree']) {
+      final Map native => NativeTree.fromJson(native),
+      _ => NativeTree.fromPgn(pgn),
+    });
+
+NativeTree _recoverLegacyTree(Map data, NativeTree tree) {
+  if (data['tree'] is Map) return tree;
   final pgnNodes = <nt.Node>{};
   tree.root.updateAll(pgnNodes.add);
   final descriptors = data['variations'] as List? ?? const [];
@@ -507,7 +497,20 @@ Map<String, dynamic> convertLegacySessionTrees(Map<String, dynamic> data) {
     if (pgn is! String) {
       throw const FormatException('Saved tree has no source PGN.');
     }
-    final tree = readSessionTree(data, pgn);
+    // Source validation precedes the descriptor-only recovery boundary.
+    final tree = switch (data['tree']) {
+      final Map native => NativeTree.fromJson(native),
+      _ => NativeTree.fromPgn(pgn),
+    };
+    try {
+      _recoverLegacyTree(data, tree);
+    } on UnsupportedCastlingSetupException {
+      rethrow;
+    } on UnsupportedSessionFormatException {
+      rethrow;
+    } catch (error) {
+      throw SavedTreeConversionException(error);
+    }
     result =
         {
             ...result,
@@ -531,12 +534,4 @@ Map<String, dynamic> convertLegacySessionTrees(Map<String, dynamic> data) {
 
 Map<String, dynamic> safelyConvertLegacySessionTrees(
   Map<String, dynamic> data,
-) {
-  try {
-    return convertLegacySessionTrees(data);
-  } on UnsupportedSessionFormatException {
-    rethrow;
-  } catch (error) {
-    throw SavedTreeConversionException(error);
-  }
-}
+) => convertLegacySessionTrees(data);

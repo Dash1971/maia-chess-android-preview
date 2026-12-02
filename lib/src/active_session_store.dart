@@ -70,12 +70,16 @@ class ActiveSessionStore {
   static bool get _usingRepository =>
       Platform.isAndroid || _testRepository != null;
 
-  static Future<void> _validateLegacyCheckpoint() async {
-    final source = (await SharedPreferences.getInstance()).getString(_key);
+  static Future<void> _validateLegacyCheckpoint([
+    SharedPreferences? preferences,
+  ]) async {
+    final source = (preferences ?? await SharedPreferences.getInstance())
+        .getString(_key);
     if (source == null) return;
-    if (_usingRepository && await (await repository).hasCheckpoint()) return;
     try {
       validateSessionSchema(jsonDecode(source));
+    } on UnsupportedCastlingSetupException {
+      rethrow;
     } on FormatException {
       // Malformed legacy JSON is handled by the normal recovery path.
     }
@@ -131,15 +135,6 @@ class ActiveSessionStore {
   static Future<void> deleteMany(Iterable<String> ids) async =>
       (await repository).deleteMany(ids);
 
-  static Future<bool> hasRecoveryFiles() async {
-    if (!_usingRepository) return false;
-    final normal = await repository;
-    return await normal.hasRecoveryFiles() ||
-        await SessionRepository(
-          Directory('${normal.directory.parent.path}/endgame-drills'),
-        ).hasRecoveryFiles();
-  }
-
   static Future<String?> readPgnForExport(String id) async =>
       (await repository).readPgnForExport(id);
 
@@ -176,6 +171,8 @@ class ActiveSessionStore {
         }
       }
       return converted;
+    } on UnsupportedCastlingSetupException {
+      rethrow;
     } on UnsupportedSessionFormatException {
       rethrow;
     } on SavedTreeConversionException {
@@ -195,6 +192,7 @@ class ActiveSessionStore {
     SessionRepository store,
     SharedPreferences preferences,
   ) async {
+    await _validateLegacyCheckpoint(preferences);
     final saved = await store.load();
     validateSessionSchema(saved);
     if (await store.hasCheckpoint()) {
@@ -208,6 +206,8 @@ class ActiveSessionStore {
       decoded = Map<String, dynamic>.from(jsonDecode(legacy) as Map);
       validateSessionSchema(decoded);
       if (decoded['schema'] != 1 && decoded['schema'] != 2) return null;
+    } on UnsupportedCastlingSetupException {
+      rethrow;
     } on UnsupportedSessionFormatException {
       rethrow;
     } catch (error, stack) {
@@ -219,9 +219,8 @@ class ActiveSessionStore {
       await preferences.remove(_key);
       return converted;
     } on SavedTreeConversionException catch (error) {
-      final recovered = await store.preserveFailedLegacy(legacy, error);
-      await preferences.remove(_key);
-      throw recovered;
+      if (error.recovered) await preferences.remove(_key);
+      rethrow;
     }
   }
 

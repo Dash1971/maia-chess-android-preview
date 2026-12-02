@@ -103,7 +103,7 @@ void main() {
     'invalid-game',
   ]) {
     testWidgets(
-      'Home recovery preserves archive/checkpoint/settings: $source',
+      'Home recovery keeps games/settings and applies failed-checkpoint policy: $source',
       (tester) async {
         final directory = await tester.runAsync(
           () => Directory.systemTemp.createTemp('maia-crash-recovery-'),
@@ -144,7 +144,6 @@ void main() {
         };
         late String archiveBefore;
         late String checkpointBefore;
-        String? preservedCheckpoint;
         await tester.runAsync(() async {
           await ActiveSessionStore.save({'type': 'game', 'pgn': good.pgn});
           await ActiveSessionStore.startNew();
@@ -165,11 +164,10 @@ void main() {
                 ),
               ),
             );
-            preservedCheckpoint = Directory('${directory.path}/recovery')
-                .listSync(recursive: true)
-                .whereType<File>()
-                .singleWhere((file) => file.path.endsWith('/active.json'))
-                .path;
+            expect(
+              await store.load(),
+              isNull,
+            ); // Accepted loss of failed standalone Analysis.
           } else {
             checkpointBefore = jsonEncode(await store.load());
           }
@@ -200,10 +198,7 @@ void main() {
         }
         await tester.runAsync(() async {
           if (source == 'invalid-variation') {
-            expect(
-              await File(preservedCheckpoint!).readAsString(),
-              checkpointBefore,
-            );
+            expect(await SessionRepository(directory!).load(), isNull);
           } else {
             expect(
               jsonEncode(await SessionRepository(directory!).load()),
@@ -213,7 +208,7 @@ void main() {
           expect(
             jsonEncode(
               (await SessionRepository(
-                directory!,
+                directory,
               ).recent()).map((e) => [e.id, e.data]).toList(),
             ),
             archiveBefore,

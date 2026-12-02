@@ -14,11 +14,8 @@ class _RecoveredRepository extends SessionRepository {
   Future<Map<String, dynamic>?> load() async =>
       throw const SavedTreeConversionException(
         FormatException('Unconvertible fixture'),
-        recoveryId: 'verified-layout-fixture',
+        recovered: true,
       );
-
-  @override
-  Future<bool> hasRecoveryFiles() async => true;
 }
 
 void main() {
@@ -36,12 +33,10 @@ void main() {
           buildSignature: '',
         );
         ActiveSessionStore.setTestRepository(_RecoveredRepository());
-        var exports = 0;
         final messenger =
             TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
         messenger.setMockMethodCallHandler(maiaEngineChannel, (call) async {
-          if (call.method == 'saveRecoveryFiles') exports++;
-          return null; // Canceled document picker; originals remain untouched.
+          return null;
         });
         await tester.binding.setSurfaceSize(size);
         addTearDown(() async {
@@ -67,7 +62,7 @@ void main() {
         final strings = AppLocalizations.of(
           tester.element(find.byType(GamePage)),
         )!;
-        expect(find.text(strings.savedGameRecoveryPreserved), findsOneWidget);
+        expect(find.text(strings.savedPositionRecoveryLimited), findsOneWidget);
         for (final key in ['home-start-game', 'home-analysis-board']) {
           final action = find.byKey(ValueKey(key));
           await tester.ensureVisible(action);
@@ -75,11 +70,6 @@ void main() {
           expect(action.hitTestable(), findsOneWidget);
           expect(tester.widget<ButtonStyleButton>(action).onPressed, isNotNull);
         }
-        final export = find.text(strings.exportRecoveryFiles);
-        await tester.ensureVisible(export);
-        await tester.tap(export);
-        await tester.pumpAndSettle();
-        expect(exports, 1);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpAndSettle();

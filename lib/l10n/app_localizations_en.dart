@@ -2021,9 +2021,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get never => 'Never';
 
   @override
-  String get exportRecoveryFiles => 'Export recovery files';
-
-  @override
-  String get savedGameRecoveryPreserved =>
-      'A saved game could not be restored. Its original files are preserved. You can continue playing. Export recovery files from Settings if you need help recovering the game.';
+  String get savedPositionRecoveryLimited =>
+      'A saved position could not be restored. Any available game is in Recent games for PGN export. Analysis, editable variations or drill progress may be lost. You can continue playing.';
 }

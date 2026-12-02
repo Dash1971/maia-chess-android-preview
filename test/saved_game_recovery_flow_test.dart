@@ -41,10 +41,8 @@ void main() {
       ))!;
       final repository = SessionRepository(directory);
       ActiveSessionStore.setTestRepository(repository);
-      var exports = 0;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(maiaEngineChannel, (call) async {
-            if (call.method == 'saveRecoveryFiles') exports++;
             return null;
           });
       addTearDown(() async {
@@ -81,7 +79,7 @@ void main() {
       await waitFor(
         tester,
         () => find
-            .textContaining('Its original files are preserved.')
+            .textContaining('Any available game is in Recent games')
             .evaluate()
             .isNotEmpty,
       );
@@ -99,25 +97,19 @@ void main() {
             .onPressed,
         isNotNull,
       );
-      expect(exports, 0);
-      final recoveryFiles = Directory('${directory.path}/recovery')
-          .listSync(recursive: true)
-          .whereType<File>()
-          .toList();
-      final preserved = recoveryFiles.singleWhere(
-        (f) => f.path.endsWith('/active.json'),
-      );
-      expect(preserved.readAsStringSync(), original);
-      final originals = {
-        for (final file in recoveryFiles) file.path: file.readAsBytesSync(),
-      };
+      final archive = File('${directory.path}/games/original-42.json');
+      final archived = jsonDecode(archive.readAsStringSync()) as Map;
+      expect(archived['id'], 'original-42');
+      expect(archived['data'], (jsonDecode(original) as Map)['data']);
+      final archiveBefore = archive.readAsBytesSync();
       String? diagnostics;
       unawaited(AppDiagnostics.report().then((value) => diagnostics = value));
       await waitFor(tester, () => diagnostics != null);
       expect(diagnostics, isNot(contains(prose)));
-      await tester.tap(find.text('Export recovery files'));
-      await tester.pumpAndSettle();
-      expect(exports, 1);
+      expect(
+        await tester.runAsync(() => repository.readPgnForExport('original-42')),
+        (archived['data'] as Map)['pgn'],
+      );
       await tester.tap(find.byKey(const ValueKey('home-start-game')));
       await waitFor(
         tester,
@@ -157,19 +149,10 @@ void main() {
         AnalysisSession.fromPgn('1. e4 *').positions.last,
       );
       expect(
-        find.textContaining('Its original files are preserved.'),
+        find.textContaining('Any available game is in Recent games'),
         findsNothing,
       );
-      expect(
-        Directory('${directory.path}/recovery')
-            .listSync(recursive: true)
-            .whereType<File>()
-            .length,
-        recoveryFiles.length,
-      );
-      for (final entry in originals.entries) {
-        expect(File(entry.key).readAsBytesSync(), entry.value);
-      }
+      expect(archive.readAsBytesSync(), archiveBefore);
       await disposeGame(tester);
       var drained = false;
       unawaited(repository.hasCheckpoint().then((_) => drained = true));
@@ -228,11 +211,10 @@ void main() {
       find.byType(AnalysisBoardPage),
     );
     expect(analysis.initialSession.sanMoves, ['d4', 'd5']);
-    final originalFile = Directory('${directory.path}/recovery')
-        .listSync(recursive: true)
-        .whereType<File>()
-        .singleWhere((file) => file.path.endsWith('/active.json'));
-    expect(originalFile.readAsStringSync(), original);
+    final archived = jsonDecode(
+      File('${directory.path}/games/incoming-original.json').readAsStringSync(),
+    ) as Map;
+    expect(archived['data'], (jsonDecode(original) as Map)['data']);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
     var drained = false;
