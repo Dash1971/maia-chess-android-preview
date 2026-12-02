@@ -247,3 +247,26 @@ existing command has identical effects for those writes. They remain explicit
 bounded coupling for this extraction; new forwarding-only methods would hide
 it without consolidating the transactions. This review adds no lifecycle or
 preference behavior change for those paths.
+
+
+### Current review baseline and maintained totals
+
+Against frozen review base `2e8cd061cb4eff394b1532405f2443d4c0a73a8a`, the
+canonical physical source accounting includes app-production Kotlin as well as
+production Dart. Tests/tools/assets are excluded; comments and blank lines count.
+
+| Category | Review base | Corrected controller | Delta |
+| --- | ---: | ---: | ---: |
+| app_dart, including 970 local GameController lines | 32,815 | 33,185 | +370 |
+| app_kotlin | 2,909 | 2,909 | 0 |
+| copied_adapted_core | 966 | 978 | +12 |
+| maintained_upstream_clock_port | 0 | 177 | +177 |
+| generated_dart | 23,873 | 23,873 | 0 |
+| renderer | 7,367 | 7,367 | 0 |
+| Total runtime | 67,930 | 68,489 | +559 |
+
+The maintained app/core sum is 36,690 → 37,249 lines, an increase of 559 lines /
+20,130 bytes. The local controller stays app-owned at either its old or new path;
+relocation creates no reduction. The previous `09d6fd5` evidence and its historical
+classification remain retained separately. The three-line functional undo fix
+accounts for the increase from the previous 556-line maintained delta.
