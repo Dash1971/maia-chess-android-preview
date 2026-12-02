@@ -1,7 +1,7 @@
 part of '../main.dart';
 
 class AnalysisSession {
-  static const maxPgnBytes = 5 * 1024 * 1024;
+  static const maxPgnBytes = pg.maxPgnBytes;
 
   const AnalysisSession({
     required this.positions,
@@ -25,7 +25,7 @@ class AnalysisSession {
   factory AnalysisSession.fromJson(Map<String, dynamic> json) =>
       AnalysisSession.fromPgn(json['pgn'] as String);
 
-  factory AnalysisSession.fromTree(NativeTree tree) {
+  factory AnalysisSession.fromTree(NativeTree tree, {String? pgn}) {
     final nodes = tree.root.nodesOn(tree.playedPath).toList();
     final branches = tree.root.branchesOn(tree.playedPath).toList();
     return AnalysisSession(
@@ -35,7 +35,7 @@ class AnalysisSession {
         for (var i = 0; i < branches.length; i++)
           standardUci(nodes[i].position, branches[i].sanMove.move),
       ],
-      pgn: tree.export(),
+      pgn: pgn ?? tree.export(),
     );
   }
 
@@ -95,70 +95,6 @@ class AnalysisSession {
     }
   }
 
-  static void _validatePgnTokens(String source) {
-    var movetext = source.replaceFirst('\ufeff', '');
-    movetext = movetext.replaceAll(
-      RegExp(r'\[[A-Za-z0-9][A-Za-z0-9_+#=:-]*\s+"(?:[^"\\]|\\["\\])*"\]'),
-      ' ',
-    );
-    movetext = movetext.replaceAll(RegExp(r'^\s*%.*$', multiLine: true), ' ');
-
-    final uncommented = StringBuffer();
-    var inBraceComment = false;
-    var inLineComment = false;
-    for (final codeUnit in movetext.codeUnits) {
-      final character = String.fromCharCode(codeUnit);
-      if (inBraceComment) {
-        if (character == '}') inBraceComment = false;
-        continue;
-      }
-      if (inLineComment) {
-        if (character == '\n' || character == '\r') {
-          inLineComment = false;
-          uncommented.write(' ');
-        }
-        continue;
-      }
-      if (character == '{') {
-        inBraceComment = true;
-      } else if (character == ';') {
-        inLineComment = true;
-      } else if (character == '}') {
-        throw const FormatException('Malformed PGN comment.');
-      } else {
-        uncommented.write(character);
-      }
-    }
-    if (inBraceComment) {
-      throw const FormatException('Malformed PGN comment.');
-    }
-
-    movetext = uncommented.toString();
-    var variationDepth = 0;
-    for (final character in movetext.codeUnits) {
-      if (character == 0x28 && ++variationDepth > 64) {
-        throw const FormatException('PGN variations are too deeply nested.');
-      }
-      if (character == 0x29 && --variationDepth < 0) {
-        throw const FormatException('Malformed PGN variation.');
-      }
-    }
-    if (variationDepth != 0) {
-      throw const FormatException('Malformed PGN variation.');
-    }
-
-    movetext = movetext.replaceAll(RegExp(r'\d+\.(?:\.\.)?'), ' ');
-    movetext = movetext.replaceAll(
-      RegExp(
-        r'(?:[NBKRQ]?[a-h]?[1-8]?[-x]?[a-h][1-8](?:=?[nbrqkNBRQK])?|[pnbrqkPNBRQK]?@[a-h][1-8]|O-O-O|0-0-0|O-O|0-0)[+#]?|--|Z0|0000|@@@@|\$\d{1,4}|[?!]{1,2}|\(|\)|\*|1-0|0-1|1/2-1/2',
-      ),
-      ' ',
-    );
-    if (movetext.trim().isNotEmpty) {
-      throw const FormatException('The PGN contains invalid movetext.');
-    }
-  }
-
   factory AnalysisSession.fromFen(String fen) {
     final position = validateFen(fen);
     return AnalysisSession(
@@ -181,42 +117,10 @@ class AnalysisSession {
   factory AnalysisSession.start() => AnalysisSession.fromFen(dc.kInitialFEN);
 
   factory AnalysisSession.fromPgn(String source) {
-    if (source.length > maxPgnBytes ||
-        utf8.encode(source).length > maxPgnBytes) {
-      throw const FormatException('PGN is too large.');
-    }
-    _validatePgnTokens(source);
-    final parsed = dc.PgnGame.parsePgn(
-      source.trim(),
-      initHeaders: dc.PgnGame.emptyHeaders,
-    );
-    final baseFen = parsed.headers['FEN'] ?? dc.kInitialFEN;
-    validateFen(baseFen);
-    // Validate every branch, not just the displayed mainline.
-    final tree = NativeTree.fromPgn(source);
-    if (tree.root.children.isEmpty &&
-        parsed.headers.isEmpty &&
-        source.trim() != '*') {
-      throw const FormatException('The PGN contains no game.');
-    }
-    dc.Position replay = dc.Chess.fromSetup(dc.Setup.parseFen(baseFen));
-    final positions = <String>[replay.fen];
-    final uciMoves = <String>[];
-    final sanMoves = tree.root.mainline
-        .map((node) => node.sanMove.san)
-        .toList();
-    for (final san in sanMoves) {
-      final move = replay.parseSan(san);
-      if (move == null) throw FormatException('Illegal PGN move: $san');
-      uciMoves.add(standardUci(replay, move));
-      replay = replay.playUnchecked(move);
-      positions.add(replay.fen);
-    }
-    return AnalysisSession(
-      positions: List.unmodifiable(positions),
-      uciMoves: List.unmodifiable(uciMoves),
-      sanMoves: List.unmodifiable(sanMoves),
-      pgn: parsed.makePgn().trim(),
+    final game = pg.readPgnGame(source).game;
+    return AnalysisSession.fromTree(
+      NativeTree._fromParsedPgn(game),
+      pgn: game.makePgn().trim(),
     );
   }
 }

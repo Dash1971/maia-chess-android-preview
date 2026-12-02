@@ -64,23 +64,17 @@ class PgnAnalysisAnnotations {
     required List<String> uciMoves,
     List<ClassifiedMove>? classifications,
   }) {
-    final session = AnalysisSession.fromPgn(pgn);
+    final parsed = pg.readPgnGame(pgn).game;
+    final session = AnalysisSession.fromTree(NativeTree._fromParsedPgn(parsed));
     if (!listEquals(
           session.uciMoves.take(uciMoves.length).toList(),
           uciMoves,
         ) ||
         positions.length != uciMoves.length + 1 ||
-        !sameChessPosition(
-          session.positions.first,
-          positions.first,
-        ) ||
+        !sameChessPosition(session.positions.first, positions.first) ||
         scores.length != positions.length) {
       throw const FormatException('Analysis does not match the PGN line.');
     }
-    final parsed = dc.PgnGame.parsePgn(
-      pgn,
-      initHeaders: dc.PgnGame.emptyHeaders,
-    );
     final marks = {
       for (final mark in classifications ?? const <ClassifiedMove>[])
         mark.ply: _quality.entries
@@ -128,11 +122,8 @@ class PgnAnalysisAnnotations {
   }
 
   static SavedPgnAnalysis read(String pgn, {List<String>? uciMoves}) {
-    final session = AnalysisSession.fromPgn(pgn);
-    final parsed = dc.PgnGame.parsePgn(
-      pgn,
-      initHeaders: dc.PgnGame.emptyHeaders,
-    );
+    final parsed = pg.readPgnGame(pgn).game;
+    final session = AnalysisSession.fromTree(NativeTree._fromParsedPgn(parsed));
     final count = uciMoves?.length ?? session.uciMoves.length;
     if (uciMoves != null &&
         !listEquals(session.uciMoves.take(count).toList(), uciMoves)) {
@@ -182,10 +173,7 @@ class PgnAnalysisAnnotations {
   /// Strip evaluation comments and the six quality glyphs; keep prose, clocks,
   /// variations, headers and other positional NAGs. Storage is never changed.
   static String withoutAnalysis(String source) {
-    final parsed = dc.PgnGame.parsePgn(
-      source,
-      initHeaders: dc.PgnGame.emptyHeaders,
-    );
+    final parsed = pg.readPgnGame(source).game;
     final tree = parsed.moves.transform<dc.PgnNodeData, bool>(
       true,
       (_, data, _) => (
