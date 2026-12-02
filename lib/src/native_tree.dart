@@ -107,6 +107,7 @@ class NativeTree {
     final pending = <(nt.Node, nt.Node)>[(root, clone.root)];
     while (pending.isNotEmpty) {
       final (from, to) = pending.removeLast();
+      to.localClockCheckpoint = from.localClockCheckpoint;
       for (var i = 0; i < from.children.length; i++) {
         to.children[i].id = from.children[i].id;
         pending.add((from.children[i], to.children[i]));
