@@ -33,6 +33,9 @@ The existing board, fixed panes, move rows, Maia probability/score rows, split
 arrows, engine/classification gates, orientation and e-board policy stay in place.
 No whole upstream analysis screen or second game controller is added.
 
+Imported human root prose is never removed by generated-note prefixes. Export
+only avoids adding an exactly equal generated description.
+
 The tree retains a native recorded-played path separately from its structural
 first-child mainline. A takeback can leave editable first children beyond the
 actual played endpoint. Appending those children never claims they were played.
@@ -80,12 +83,17 @@ move comment; its structured text survives. The reader never parses the readable
 
 Conversion covers archived games, active games, standalone Analysis, Review and
 its separate `activeGame`, and the existing drill checkpoint/ordinary-game path.
-The repository serializes conversion and uses its existing atomic write/previous
-checkpoint primitives. It preserves envelope identity, dates/history, actual played moves,
+The repository converts only on actual active load, selected open or canonical
+save, using its existing serial/atomic write/previous-checkpoint primitives.
+Listing, hasCheckpoint, import fingerprints and future-format preflights never
+rewrite records. Explicit read-only PGN export derives recovered annotations in
+memory without changing the archive. History is frozen from the original source
+before PGN normalization, including unknown or ambiguous dates. It preserves envelope identity, dates/history, actual played moves,
 results and clocks. Successful conversion canonically reserializes ordinary-game
 PGN so recovered RAV notes also reach completed-game and Recent export; it never
 extends the actual played line. Conversion of nested payloads completes before any write.
-An invalid or ambiguous legacy record is reported and left untouched; no fallback
+An invalid or ambiguous legacy record stays visible in listing, is reported on
+selected load and is left untouched; no fallback
 silently deletes it. A write failure leaves the source available for retry.
 
 The canonical payload uses `schema: 2` and:
@@ -118,13 +126,13 @@ tracked third-party Dart is included. No source growth is hidden in generated co
 
 | Category | Parent | Native tree | Change |
 | --- | ---: | ---: | ---: |
-| App-owned runtime | 32,602 | 32,124 | -478 |
+| App-owned runtime | 32,602 | 32,157 | -445 |
 | Copied runtime, including existing chessground | 7,367 | 8,062 | +695 |
 | Generated runtime, including unchanged localization | 23,400 | 23,624 | +224 |
-| **Total runtime Dart** | **63,369** | **63,810** | **+441** |
-| Tests/integration | 47,167 | 48,524 | +1,357 |
+| **Total runtime Dart** | **63,369** | **63,843** | **+474** |
+| Tests/integration | 47,167 | 48,632 | +1,465 |
 | Dart tools/fixtures | 1,075 | 1,069 | -6 |
-| **All Dart** | **111,611** | **113,403** | **+1,792** |
+| **All Dart** | **111,611** | **113,544** | **+1,933** |
 
 The native slice is 695 copied lines and 224 officially generated lines, down
 from the rejected exploratory full slice of 1,453 copied plus 3,428 generated.

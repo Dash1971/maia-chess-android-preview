@@ -284,11 +284,22 @@ class SessionRepository {
     }
   }
 
-  Future<Map<String, dynamic>?> _read(File file) async {
+  Future<Map<String, dynamic>?> _read(File file, {bool convert = false}) async {
     final primary = await _readFile(file);
     final previous = await _readFile(File('${file.path}.previous'));
     await _readFile(File('${file.path}.pending'));
     final envelope = primary ?? previous;
+    return convert ? _convertSelected(file, envelope) : envelope;
+  }
+
+  Future<Map<String, dynamic>?> _convertSelected(
+    File file,
+    Map<String, dynamic>? envelope,
+  ) async {
+    final original =
+        envelope != null && GameHistory.gameData(envelope['data']) != null
+        ? _withHistory(envelope)
+        : envelope;
     if (envelope?['data'] case final Map data) {
       Map<String, dynamic> converted;
       try {
@@ -300,12 +311,12 @@ class SessionRepository {
         rethrow;
       }
       if (!mapEquals(converted, data)) {
-        final upgraded = {...envelope!, 'data': converted};
+        final upgraded = {...original!, 'data': converted};
         await _write(file, upgraded);
         return upgraded;
       }
     }
-    return envelope;
+    return original;
   }
 
   Future<void> _write(File file, Map<String, Object?> envelope) async {
@@ -563,7 +574,7 @@ class SessionRepository {
       _serial(() async => await _read(_active) != null);
 
   Future<Map<String, dynamic>?> load() => _serial(() async {
-    final envelope = await _read(_active);
+    final envelope = await _read(_active, convert: true);
     _rememberActive(envelope);
     return envelope?['data'] == null
         ? null
@@ -576,10 +587,27 @@ class SessionRepository {
     _ => value,
   };
 
-  Future<void> save(Map<String, Object?> data) {
+  Future<void> save(Map<String, Object?> data) => _save(data);
+
+  Future<Map<String, dynamic>> migrateLegacyCheckpoint(
+    Map<String, dynamic> original,
+  ) async {
+    final history = GameHistory.gameData(original) == null
+        ? null
+        : GameHistory.fromLegacy(original);
+    final converted = safelyConvertLegacySessionTrees(original);
+    await _save(converted, originalHistory: history);
+    return converted;
+  }
+
+  Future<void> _save(
+    Map<String, Object?> data, {
+    GameHistory? originalHistory,
+  }) {
     final snapshot = Map<String, Object?>.from(_detach(data) as Map);
     return _serial(() async {
-      final previous = await _current();
+      final previous = await _convertSelected(_active, await _current());
+      _rememberActive(previous);
       final now = DateTime.now();
       final id =
           _activeId ??
@@ -592,6 +620,7 @@ class SessionRepository {
           'id': id,
           'updatedAt': now.toUtc().toIso8601String(),
           'data': snapshot,
+          if (originalHistory != null) 'gameHistory': originalHistory.toJson(),
         }),
       );
     });
@@ -802,15 +831,17 @@ class SessionRepository {
   Future<Map<String, dynamic>?> open(String id) => _serial(() async {
     final archive = _archiveFile(id); // Validate the id before any writes.
     final active = await _read(_active);
-    final archived = await _read(archive);
-    final entry =
-        active?['id'] == id && _recentGameData(active?['data']) != null
-        ? active
-        : archived;
+    await _read(archive); // Preserve all-generation future-format preflight.
+    final selectedActive =
+        active?['id'] == id && _recentGameData(active?['data']) != null;
+    final entry = await _read(
+      selectedActive ? _active : archive,
+      convert: true,
+    );
     if (entry == null) return null;
     final data = _recentGameData(entry['data']);
     if (data == null) return null;
-    _rememberActive(active);
+    _rememberActive(selectedActive ? entry : active);
     await _archive();
     await _write(_active, _withHistory({...entry, 'data': data}));
     return Map<String, dynamic>.from(_detach(data) as Map);
@@ -825,7 +856,10 @@ class SessionRepository {
         ? active
         : await _read(archive);
     if (entry == null || entry['id'] != id) return null;
-    final data = _recentGameData(entry['data']);
+    final originalData = _recentGameData(entry['data']);
+    final data = originalData == null
+        ? null
+        : safelyConvertLegacySessionTrees(originalData);
     final session = data?['session'];
     final pgn = data?['pgn'] ?? (session is Map ? session['pgn'] : null);
     return pgn is String ? pgn : null;

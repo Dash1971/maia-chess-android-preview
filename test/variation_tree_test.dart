@@ -217,4 +217,19 @@ void main() {
       throwsFormatException,
     );
   });
+  test('human root prose sharing a generated-note prefix survives export copy and reopen', () {
+    const prose = 'Unplayed takeback lines explain the alternative';
+    final tree = NativeTree.fromPgn('{ $prose } 1. e4 *');
+    final copied = tree.copy();
+    final exported = copied.exportPlayed();
+    expect(exported, contains(prose));
+    expect(NativeTree.fromPgn(exported).comments.single.text, prose);
+    tree.root.addMoveAt(
+      tree.playedPath,
+      tree.root.nodeAt(tree.playedPath).position.parseSan('c5')!,
+    );
+    final withTail = tree.exportPlayed();
+    expect(withTail, contains(prose));
+    expect(withTail, contains('Unplayed takeback line after ply 1'));
+  });
 }

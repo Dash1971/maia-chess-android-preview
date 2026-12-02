@@ -205,8 +205,7 @@ class ActiveSessionStore {
       await AppDiagnostics.record('legacy-session-load', error, stack);
       return null;
     }
-    final converted = safelyConvertLegacySessionTrees(decoded);
-    await store.save(converted);
+    final converted = await store.migrateLegacyCheckpoint(decoded);
     await preferences.remove(_key);
     return converted;
   }

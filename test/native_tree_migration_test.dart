@@ -2,10 +2,12 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:maia_chess/main.dart';
 import 'package:maia_chess/src/lichess/model/common/node.dart' as nt;
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late Directory directory;
   late List<Map<String, dynamic>> cases;
   setUp(() async {
@@ -56,8 +58,20 @@ void main() {
           final original = envelope(oldGame(row));
           final file = await write(original, archive: archive);
           final repository = SessionRepository(directory);
+          final before = await file.readAsString();
+          if (archive) {
+            final listed = (await repository.recent()).single;
+            expect(listed.id, original['id']);
+            expect(listed.data.containsKey('variations'), isTrue);
+          } else {
+            expect(await repository.hasCheckpoint(), isTrue);
+          }
+          expect(
+            await file.readAsString(),
+            before,
+          ); // Listing/preflight never converts.
           final data = archive
-              ? (await repository.recent()).single.data
+              ? (await repository.open('original-42'))!
               : (await repository.load())!;
           final savedEnvelope = jsonDecode(await file.readAsString()) as Map;
           for (final key in ['id', 'updatedAt', 'gameHistory']) {
@@ -209,5 +223,84 @@ void main() {
     final converted = (await store.load())!;
     expect(converted.containsKey('variations'), isFalse);
     expect(NativeTree.fromJson(converted['tree'] as Map).playedPath.size, 1);
+  });
+  test('invalid archived legacy tail remains listed and byte-identical until selected load reports failure', () async {
+    final bad = {
+      ...oldGame(cases[1]),
+      'variations': [
+        {
+          ...cases[1]['legacyVariation'] as Map,
+          'sanMoves': ['Qh8'],
+        },
+      ],
+    };
+    final file = await write(envelope(bad), archive: true);
+    final before = await file.readAsString();
+    final store = SessionRepository(directory);
+    expect((await store.recent()).single.id, 'original-42');
+    expect(await file.readAsString(), before);
+    await expectLater(
+      store.open('original-42'),
+      throwsA(isA<SavedTreeConversionException>()),
+    );
+    expect(await file.readAsString(), before);
+    expect((await store.recent()).single.id, 'original-42');
+  });
+
+  for (final preferences in [false, true]) {
+    test(
+      'history is frozen before successful PGN reserialization (preferences=$preferences)',
+      () async {
+        final data = {
+          ...oldGame(cases[1]),
+          'pgn': '[Date "2000.01.01"]\n[Date "2001.02.03"]\n\n1. e4 *',
+        };
+        expect(GameHistory.fromLegacy(data).playedOn, isNull);
+        final store = SessionRepository(directory);
+        if (preferences) {
+          SharedPreferences.setMockInitialValues({
+            'activeSessionV1': jsonEncode(data),
+          });
+          await ActiveSessionStore.restoreOrMigrate(
+            store,
+            await SharedPreferences.getInstance(),
+          );
+        } else {
+          final value = envelope(data)..remove('gameHistory');
+          await write(value);
+          await store.load();
+        }
+        final current = jsonDecode(
+          await File('${directory.path}/active.json').readAsString(),
+        ) as Map;
+        expect(
+          (current['data'] as Map)['pgn'],
+          contains('[Date "2001.02.03"]'),
+        );
+        expect(GameHistory.fromJson(current['gameHistory']).playedOn, isNull);
+        expect(
+          (await store.recent(restoreBlocked: true)).single.history.playedOn,
+          isNull,
+        );
+      },
+    );
+  }
+
+  test('read-only export recovers legacy annotations without rewriting the archive', () async {
+    final file = await write(envelope(oldGame(cases[1])), archive: true);
+    final before = await file.readAsString();
+    final pgn = await SessionRepository(directory)
+        .readPgnForExport('original-42');
+    expect(pgn, contains('Keep editable tail note'));
+    expect(await file.readAsString(), before);
+    expect(await File('${file.path}.previous').exists(), isFalse);
+  });
+  test('collection duplicate fingerprints do not rewrite unrelated legacy archives', () async {
+    final file = await write(envelope(oldGame(cases[1])), archive: true);
+    final before = await file.readAsString();
+    await SessionRepository(directory)
+        .importCollection(await PgnCollection.parse('1. d4 d5 *'));
+    expect(await file.readAsString(), before);
+    expect(await File('${file.path}.previous').exists(), isFalse);
   });
 }

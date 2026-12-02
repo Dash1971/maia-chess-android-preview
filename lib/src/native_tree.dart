@@ -110,9 +110,6 @@ class NativeTree {
   String exportPlayed() {
     final tree = copy();
     tree.root.promoteAt(tree.playedPath, toMainline: true);
-    tree.comments = tree.comments
-        .where((c) => !(c.text?.startsWith('Unplayed takeback line') ?? false))
-        .toList();
     final end = tree.root.nodeAt(tree.playedPath);
     if (end.children.isNotEmpty) {
       final tail = nt.Root(position: end.position)
@@ -134,7 +131,10 @@ class NativeTree {
       final label = playedPath.isEmpty
           ? 'Unplayed takeback line'
           : 'Unplayed takeback line after ply ${playedPath.size}';
-      tree.comments = [...tree.comments, dc.PgnComment(text: '$label: $text')];
+      final generated = '$label: $text';
+      if (!tree.comments.any((comment) => comment.makeComment() == generated)) {
+        tree.comments.add(dc.PgnComment(text: generated));
+      }
       end.children.clear();
     }
     return tree.export();
