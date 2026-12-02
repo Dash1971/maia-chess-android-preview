@@ -3,6 +3,7 @@
 <a id="claims-and-endings"></a>
 <a id="saved-positions-and-model-probabilities"></a>
 <a id="verification-scope"></a>
+<a id="standard-only-castling-boundary"></a>
 
 See [native rules, claims and model boundaries](ARCHITECTURE.md#rules-and-model-boundaries) and the [owner decisions](LICHESS_DIFFERENCES.md).
 
