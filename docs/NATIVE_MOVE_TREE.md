@@ -187,13 +187,13 @@ changes for the same source pair unchanged from the earlier counting method.
 
 | Category | Parent | Reviewed native tree | Change |
 | --- | ---: | ---: | ---: |
-| App-owned runtime Dart | 32,666 | 32,624 | -42 |
+| App-owned runtime Dart | 32,666 | 32,639 | -27 |
 | Copied/adapted Dart, including existing chessground | 7,390 | 8,137 | +747 |
 | Generated runtime Dart | 23,400 | 23,706 | +306 |
-| **Total runtime Dart** | **63,456** | **64,455** | **+999** |
-| App-owned runtime Kotlin | 2,868 | 2,907 | +39 |
-| **Total runtime Dart + Kotlin** | **66,324** | **67,362** | **+1,038** |
-| Dart tests/integration/driver | 47,780 | 50,526 | +2,746 |
+| **Total runtime Dart** | **63,456** | **64,482** | **+1,026** |
+| App-owned runtime Kotlin | 2,868 | 2,909 | +41 |
+| **Total runtime Dart + Kotlin** | **66,324** | **67,391** | **+1,067** |
+| Dart tests/integration/driver | 47,780 | 50,851 | +3,071 |
 | Dart tools/fixtures | 1,075 | 1,069 | -6 |
 
 This is **not a net total-source reduction**. The native slice remains 747
@@ -211,12 +211,12 @@ The scoped one-time converter exceeded its initial 80–140-line estimate; it
 still retains no second tree or runtime legacy model. Exact live/ordinal path
 mapping and move admission are current-feature boundaries, separate from it.
 
-The [draft active-recovery proposal](SAVED_GAME_RECOVERY.md) adds 198 maintained
+The [draft active-recovery proposal](SAVED_GAME_RECOVERY.md) adds 215 maintained
 runtime lines and 82 generated lines against `f21eef4`, separately measured
 from the existing converter and from current-feature fixes. Its exclusive current maintained
-conversion/recovery blocks are reader 173 + exception 11 + other recovery 195
-= 379 lines. The 198 added recovery lines already include the exception's
-three-line growth; the other 195 cover writer/bridge/export/UI. Generic existing
+conversion/recovery blocks are reader 173 + exception 11 + other recovery 212
+= 396 lines. The 215 added recovery lines already include the exception's
+three-line growth; the other 212 cover writer/bridge/export/UI. Generic existing
 repository/schema infrastructure is included in the overall totals above.
 This cost is part of the owner review in #77, not a claim that the entire
 recovery proposal was already approved.
@@ -258,3 +258,7 @@ This is a Preview application migration. Stable needs the coherent rules/tree/
 handoff feature promotion and its own channel checks; copying only the generator
 configuration would introduce unused infrastructure. Shared build/cleanup wrappers
 are unchanged. This work authorizes no Stable publication or APK build.
+
+The two-root recovery correction adds 17 app-maintained runtime lines (15 Dart,
+two Kotlin) and no generated source to the recovery totals above; it only
+exposes already-preserved drill data through the existing warning/picker/ZIP.
