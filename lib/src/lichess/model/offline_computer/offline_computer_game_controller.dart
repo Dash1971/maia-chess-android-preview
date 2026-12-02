@@ -372,6 +372,7 @@ class GameController extends ChangeNotifier {
     }
     final generation = _generation;
     CapturedDecision? capture;
+    var treeLimit = false;
     final thinkingTimer = _clockFactory()..start();
     _thinking = true;
     _maiaFailed = false;
@@ -438,6 +439,10 @@ class GameController extends ChangeNotifier {
       }
       if (_disposed || generation != _generation || finished) return null;
       final maiaUci = standardUci(position, move);
+      if (!_tree.canAddMoveAt(_tree.playedPath, move)) {
+        treeLimit = true;
+        throw const FormatException('Game tree node limit reached.');
+      }
       if (!_applyMove(move)) {
         capture?.finish('clock-expired');
         return null;
@@ -447,14 +452,21 @@ class GameController extends ChangeNotifier {
       return maiaUci;
     } catch (error, stackTrace) {
       capture?.finish(
-        error is TimeoutException ? 'timeout' : 'error',
-        error: error.runtimeType.toString(),
+        treeLimit
+            ? 'tree-limit'
+            : error is TimeoutException
+            ? 'timeout'
+            : 'error',
+        error: treeLimit ? 'tree-limit' : error.runtimeType.toString(),
       );
       if (_disposed || generation != _generation) return null;
-      unawaited(AppDiagnostics.record('maia-game', error, stackTrace));
+      unawaited(
+        AppDiagnostics.record(treeLimit ? 'maia-game-tree-limit' : 'maia-game', error, stackTrace),
+      );
+      pause();
+      if (finished) return null;
       _maiaFailed = true;
       _status = _PlayMessage.maiaErrorPleaseRetry;
-      pause();
       _changed();
       if (presentation != null) unawaited(saveGame());
       return null;
@@ -844,7 +856,9 @@ class GameController extends ChangeNotifier {
 
   /// Clock handoff must succeed before the native tree gains a played move.
   bool _applyMove(dc.Move move, {bool penalizedPremove = false}) {
-    if (finished || !position.isLegal(move)) return false;
+    if (finished || !position.isLegal(move) || !_tree.canAddMoveAt(_tree.playedPath, move)) {
+      return false;
+    }
     if (!clock.switchSide(
       newSideToMove: position.turn.opposite,
       addIncrement: drill != null || clock.activated,
@@ -852,7 +866,7 @@ class GameController extends ChangeNotifier {
     )) {
       return false;
     }
-    final (path, _) = _tree.root.addMoveAt(_tree.playedPath, move);
+    final (path, _) = _tree.addMoveAt(_tree.playedPath, move);
     _tree.playedPath = path!;
     _tree.root.promoteAt(path, toMainline: true);
     _recordClock();

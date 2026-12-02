@@ -56,7 +56,23 @@ extension GameControllerCommands on GameController {
     }
 
     var generation = _generation;
-    if (!makeMove(chosen)) return;
+    if (!makeMove(chosen)) {
+      if (fromChessnut) {
+        _physicalMoveInProgress = false;
+        final observed = _chessnutPosition;
+        if (observed != null) {
+          await _setChessnutLeds(
+            ChessnutProtocol.mismatchSquares(
+              observed,
+              ChessnutProtocol.pieceMapFromFen(position.fen),
+            ),
+          );
+        }
+      }
+      if (!finished) presentation?.invalidMoveFeedback();
+      presentation?.syncBoard();
+      return;
+    }
     // The physical input is committed before the asynchronous check alert.
     if (fromChessnut) _physicalMoveInProgress = false;
     final naturalResult = finished ? _resultText : null;
@@ -196,6 +212,8 @@ extension GameControllerCommands on GameController {
       return false;
     }
     if (!_applyMove(chosen, penalizedPremove: _premovePenalty)) {
+      clearPremoves();
+      if (!finished) presentation?.invalidMoveFeedback();
       return false;
     }
     presentation?.acceptedMoveFeedback();

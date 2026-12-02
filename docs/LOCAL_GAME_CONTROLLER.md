@@ -55,6 +55,16 @@ resumes only the same previously running attempt in live play. An already
 paused failure, Settings/Review, backgrounding, exit and a replacement attempt
 cannot be resumed by the menu's completion.
 
+NativeTree's actual 20,000-node admission check runs before clock handoff and
+path mutation. Existing annotated children remain playable at capacity. A new
+human move is rejected with existing invalid-action feedback and board
+restoration; a motor input receives a negative acknowledgment before any motor
+command. A rejected Maia proposal records a sanitized `tree-limit` capture/error
+and uses the existing recoverable Retry state, with no stuck inference spinner.
+Native elapsed time still runs during inference: a flag discovered while
+pausing the rejected turn takes precedence over Retry. No clock increment,
+move handoff, result or played position is fabricated by node rejection.
+
 ## Lifecycle and explicit drill Resume
 
 The pinned FocusDetector81–85 charges ordinary time through temporary inactive

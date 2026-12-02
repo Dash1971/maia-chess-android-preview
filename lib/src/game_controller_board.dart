@@ -959,6 +959,13 @@ extension _GameControllerBoard on GameController {
         session != _boardConnectionSession) {
       return;
     }
+    // Reject an unrecordable human move before acknowledging motor input.
+    if (!_tree.canAddMoveAt(_tree.playedPath, dc.Move.parse(selected)!)) {
+      await transport.acknowledgeMove(false, session);
+      presentation?.invalidMoveFeedback();
+      presentation?.syncBoard();
+      return;
+    }
     final sourceGame = position;
     _physicalMoveInProgress = true;
     try {

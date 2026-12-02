@@ -10,6 +10,7 @@ import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fixtures/immediate_maia_preferences.dart';
+import 'fixtures/full_native_tree.dart';
 import 'fixtures/home_board_setup.dart';
 
 const _startingPayload = <int>[
@@ -740,6 +741,77 @@ void main() {
       await board.close();
     },
   );
+
+  testWidgets('full tree rejects physical input and releases the transaction', (
+    tester,
+  ) async {
+    setImmediateMaiaPreferences({});
+    final tree = NativeTree.fromPgn('*');
+    fillNativeTree(tree);
+    final existing = tree.root.children.first.sanMove.move;
+    final fresh = standardLegalMoves(tree.root.position)
+        .firstWhere((m) => m != existing);
+    await ActiveSessionStore.save({
+      'type': 'game',
+      'pgn': tree.exportPlayed(),
+      'tree': tree.toJson(),
+      'playerIsWhite': true,
+      'timePreset': 'unlimited',
+      'clockPaused': false,
+      'electronicBoard': 'chessnut-go',
+    });
+    final board = _FakeElectronicBoard();
+    final policy = Completer<Float32List>();
+    var requests = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GamePage(
+          electronicBoardTransport: board,
+          maiaEvaluator: (_, _) {
+            requests++;
+            return policy.future;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final expected = ChessnutProtocol.pieceMapFromFen(dc.kInitialFEN);
+    board.ready(expected);
+    await tester.pumpAndSettle();
+    final rejected = dc.Chess.initial.play(fresh);
+    board.position(ChessnutProtocol.pieceMapFromFen(rejected.fen));
+    await tester.pumpAndSettle();
+    expect(requests, 0);
+    expect((await ActiveSessionStore.load())!['pgn'], tree.exportPlayed());
+    expect(
+      board.ledCommands.last.toSet(),
+      ChessnutProtocol.mismatchSquares(
+        ChessnutProtocol.pieceMapFromFen(rejected.fen),
+        expected,
+      ).toSet(),
+    );
+    // Restore the physical setup, then follow an existing context. This proves
+    // rejection did not strand the physical input gate or alter the app board.
+    board.position(expected);
+    await tester.pumpAndSettle();
+    board.position(
+      ChessnutProtocol.pieceMapFromFen(dc.Chess.initial.play(existing).fen),
+    );
+    await tester.pumpAndSettle();
+    expect(requests, 1);
+    expect((await ActiveSessionStore.load())!['uciMoves'], [
+      standardUci(dc.Chess.initial, existing),
+    ]);
+    expect(
+      (await ActiveSessionStore.load())!['pendingPhysicalMaiaMove'],
+      isNull,
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    await board.close();
+    policy.complete(Float32List(4352));
+    await tester.pump();
+  });
 
   testWidgets(
     'pausing during a human check alert releases committed board input',
