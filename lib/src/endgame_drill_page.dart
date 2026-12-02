@@ -273,7 +273,7 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
       DrillProblem.engine => s.maiaErrorPleaseRetry,
       DrillProblem.storage =>
         c.recoveredCheckpoint
-            ? s.savedGameRecoveryPreserved
+            ? s.savedPositionRecoveryLimited
             : c.unsupportedCheckpoint
             ? s.savedGameVersionUnsupported
             : s.drillStorageError,

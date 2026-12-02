@@ -559,12 +559,5 @@
   "threefoldRepetition": "三次重复局面",
   "fiftyMovesWithoutProgress": "五十步规则",
   "pgnGameCount": "{count, plural, other{{count} 场对局}}",
-  "exportRecoveryFiles": "导出恢复文件",
-  "@exportRecoveryFiles": {
-    "description": "Explicit export of preserved original saved-game files for recovery; not PGN import or automatic sharing."
-  },
-  "savedGameRecoveryPreserved": "无法恢复已保存的棋局。原始文件已保留，您可以继续下棋。如果需要帮助恢复棋局，请从设置中导出恢复文件。",
-  "@savedGameRecoveryPreserved": {
-    "description": "Known saved-tree conversion failed, original bytes verified and preserved, active slot released. User can continue and explicitly export originals from Settings for support."
-  }
+  "savedPositionRecoveryLimited": "无法恢复已保存的局面。可保留的棋局可在“最近的棋局”中导出为 PGN。分析、可编辑的变着或练习进度可能已丢失。你可以继续下棋。"
 }

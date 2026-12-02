@@ -559,12 +559,5 @@
   "threefoldRepetition": "Троекратное повторение позиции",
   "fiftyMovesWithoutProgress": "Пятьдесят ходов без прогресса",
   "pgnGameCount": "{count, plural, =1{{count} игра} few{{count} игры} many{{count} игр} other{{count} игр}}",
-  "exportRecoveryFiles": "Экспортировать файлы восстановления",
-  "@exportRecoveryFiles": {
-    "description": "Explicit export of preserved original saved-game files for recovery; not PGN import or automatic sharing."
-  },
-  "savedGameRecoveryPreserved": "Не удалось восстановить сохранённую партию. Исходные файлы сохранены. Можно продолжать играть. Если нужна помощь с восстановлением партии, экспортируйте файлы восстановления в настройках.",
-  "@savedGameRecoveryPreserved": {
-    "description": "Known saved-tree conversion failed, original bytes verified and preserved, active slot released. User can continue and explicitly export originals from Settings for support."
-  }
+  "savedPositionRecoveryLimited": "Не удалось восстановить сохранённую позицию. Доступные партии можно экспортировать в PGN из недавних партий. Анализ, редактируемые варианты или прогресс упражнений могут быть потеряны. Можно продолжать играть."
 }

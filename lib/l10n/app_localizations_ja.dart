@@ -1880,9 +1880,6 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get exportRecoveryFiles => '復旧用ファイルをエクスポート';
-
-  @override
-  String get savedGameRecoveryPreserved =>
-      '保存した対局を復元できませんでした。元のファイルは保持されています。引き続きプレイできます。対局の復旧についてサポートが必要な場合は、設定から復旧用ファイルをエクスポートしてください。';
+  String get savedPositionRecoveryLimited =>
+      '保存した局面を復元できませんでした。保持できた対局は「最近の対局」からPGNでエクスポートできます。解析、編集可能な変化、ドリルの進行状況が失われている場合があります。引き続きプレイできます。';
 }
