@@ -26,6 +26,10 @@ class NativeTree {
       source,
       initHeaders: dc.PgnGame.emptyHeaders,
     );
+    return NativeTree._fromParsedPgn(game);
+  }
+
+  factory NativeTree._fromParsedPgn(dc.PgnGame<dc.PgnNodeData> game) {
     if (dc.Rule.fromPgn(game.headers['Variant']) != dc.Rule.chess) {
       throw const FormatException(
         'Only standard chess positions are supported.',
