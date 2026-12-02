@@ -38,28 +38,31 @@ Additional runtime source against the previous #337 head `f21eef4`:
 | Opaque preservation/load/preference-recovery block | 91 |
 | Sanitized exception and old-preference bridge | 9 |
 | Export access/readiness and Android ZIP path | 75 |
-| Recovered-state warning/initialization | 11 |
-| **New maintained runtime** | **186** |
+| Recovered-state warning/initialization | 23 |
+| **New maintained runtime** | **198** |
 | **Generated localization** | **82** |
-| **Total additional recovery runtime** | **268** |
+| **Total additional recovery runtime** | **280** |
 
-The 186 maintained lines comprise 147 Dart and 39 Kotlin lines. This is separate
+The 198 maintained lines comprise 159 Dart and 39 Kotlin lines. This is separate
 from the existing one-time converter (157 lines at `f21eef4`, plus its original
 eight-line exception). The converter now occupies 173 lines after 16 exact legacy-note cleanup lines.
 Current-feature ordinal paths/promotion/admission are counted separately; none are hidden as copied or
 generated code. The initial export-only 70-line estimate was not the all-in cost.
 
 Exclusive current maintained blocks are **reader 173 + exception 11 + other
-recovery 183 = 367 lines**, with 82 generated localization lines separately.
-The 186 incremental recovery total includes the exception's three-line growth;
-its remaining 183 lines are the writer/preference bridge/export/UI. Existing
+recovery 195 = 379 lines**, with 82 generated localization lines separately.
+The 198 incremental recovery total includes the exception's three-line growth;
+its remaining 195 lines are the writer/preference bridge/export/UI. Existing
 generic repository/schema infrastructure remains in the overall source totals.
 No automatic expiry, original deletion or perpetual second tree is introduced.
 
 Focused real-file/widget tests cover preserved bytes/identity, idempotent
 recovery, interrupted copying, all-generation future-format guards, failed
 archive selection, fresh start/save/reopen, warning behavior, queued PGN delivery
-and explicit/canceled export. Native ZIP tests cover invalid UTF-8 bytes,
+and explicit/canceled export. The warning alone is capped at 25% of usable
+viewport height and scrolls independently, retaining its live-region semantics.
+All ten locales at 200% text scale pass portrait 320×640 and landscape 640×320
+checks for overflow, enabled/reachable Start and Analysis, and canceled export. Native ZIP tests cover invalid UTF-8 bytes,
 repeat export, partial batches, unchanged originals and outside-link rejection.
 Prior export-only `e64e73a` completed existing full CI 46948118269 successfully;
 that result does not qualify the later writer/manifest/UI source. Exact final
