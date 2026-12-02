@@ -151,24 +151,15 @@ class GamePage extends StatefulWidget {
 class _GamePageState extends State<GamePage>
     with WidgetsBindingObserver, RouteAware {
   EndgameDrillController? get _drill => widget.drill;
-  String? _drillAttemptId;
   bool? _drillExitAfterPreparation;
-  bool get _clocksActivated => _drill?.clockActivated ?? true;
-  int? get _maiaTimingSeconds => !_clockEnabled
-      ? null
-      : _drill == null
-      ? _baseMinutes * 60
-      : _drill!.maiaInitialMillis ~/ 1000;
   late final GameController _controller;
   UciPath? _reviewSourcePath;
   PlayerSide _sideChoice = PlayerSide.white;
-  int _elo = defaultMaiaPlayElo;
   int _analysisElo = defaultMaiaAnalysisElo;
   bool _secondMaiaEnabled = false;
   int _secondMaiaElo = defaultSecondMaiaElo;
   GameAnalysisQuality _gameAnalysisQuality = GameAnalysisQuality.fast;
   late final cg.ChessboardController _gameBoardController;
-  bool _humanTiming = defaultHumanMoveTiming;
   ClockTenths _clockTenths = ClockTenths.lessThan10s;
   bool _useMoveHistory = false;
   bool _reviewUseMoveHistory = false;
@@ -184,18 +175,15 @@ class _GamePageState extends State<GamePage>
       _premovesEnabled &&
       !_premoves.isEmpty &&
       !_chessnutGameActive &&
-      !_gameFinished &&
+      !_controller.finished &&
       !_claimDialogOpen &&
       _isViewingLivePosition &&
-      !_isPlayerTurn;
+      !_controller.isPlayerTurn;
 
   bool _maxOpeningVariety = defaultMaxOpeningVariety;
   double _temperature = defaultMaiaTemperature;
   double _topP = defaultMaiaTopP;
-  TimePreset _timePreset = TimePreset.unlimited;
   TimePreset _preferredTimePreset = TimePreset.unlimited;
-  int _customMinutes = 10;
-  int _customIncrement = 0;
   int _preferredCustomMinutes = 10;
   int _preferredCustomIncrement = 0;
   bool _includePgnAnalysis = true;
@@ -219,11 +207,6 @@ class _GamePageState extends State<GamePage>
   bool _claimDialogOpen = false;
   bool _claimPromptSuppressed = false;
   DialogRoute<bool>? _claimRoute;
-  bool _drawOfferEvaluating = false;
-  Object? _drawOfferRequest;
-  String? _lastDrawOfferFen;
-  bool _savedAsIncomplete = false;
-  bool _importedPgn = false;
   int? _viewedPly;
   final ScrollController _liveMovesController = ScrollController();
   final Map<int, GlobalKey> _liveMoveKeys = {};
@@ -275,17 +258,9 @@ class _GamePageState extends State<GamePage>
   int _chessnutLedRefreshGeneration = 0;
   int? _chessnutLedRefreshInFlightGeneration;
 
-  bool get _playerIsWhite => _controller._playerColor == dc.Side.white;
-  bool get _isPlayerTurn =>
-      _controller.position.turn == _controller._playerColor;
-  bool get _gameFinished => _controller.finished;
-  String? get _gameResult => _controller.result;
   int get _displayPly => _viewedPly ?? max(0, _controller.ply);
   bool get _isViewingLivePosition =>
       _viewedPly == null || _displayPly == _controller.ply;
-  bool get _clockEnabled => _drill == null
-      ? _timePreset != TimePreset.unlimited
-      : _drill!.config!.seconds != 0;
   bool get _chessnutReady =>
       _chessnutState == ElectronicBoardConnectionState.ready;
   bool get _chessnutStartPositionReady {
@@ -303,7 +278,9 @@ class _GamePageState extends State<GamePage>
   }
 
   dc.Side get _boardOrientation {
-    final playerSide = _playerIsWhite ? dc.Side.white : dc.Side.black;
+    final playerSide = _controller.playerIsWhite
+        ? dc.Side.white
+        : dc.Side.black;
     if (!_boardFlipped) return playerSide;
     return playerSide == dc.Side.white ? dc.Side.black : dc.Side.white;
   }
@@ -313,7 +290,9 @@ class _GamePageState extends State<GamePage>
   dc.Side get _topBoardColor =>
       _bottomBoardColor == dc.Side.white ? dc.Side.black : dc.Side.white;
   bool get _canTakeBack {
-    if (_gameFinished || _drawOfferEvaluating || _controller.ply == 0) {
+    if (_controller.finished ||
+        _controller.drawOfferEvaluating ||
+        _controller.ply == 0) {
       return false;
     }
     if (_chessnutGameActive) {
@@ -321,16 +300,16 @@ class _GamePageState extends State<GamePage>
           !_physicalMoveInProgress &&
           !_chessnutTakebackRestoreActive;
     }
-    return !_isPlayerTurn || _controller.ply >= 2;
+    return !_controller.isPlayerTurn || _controller.ply >= 2;
   }
 
   bool get _canOfferDraw =>
       _drill == null &&
       _controller._started &&
-      !_gameFinished &&
+      !_controller.finished &&
       !_controller._thinking &&
-      !_drawOfferEvaluating &&
-      _isPlayerTurn &&
+      !_controller.drawOfferEvaluating &&
+      _controller.isPlayerTurn &&
       _isViewingLivePosition &&
       (!_chessnutGameActive ||
           (_chessnutReady &&
@@ -338,21 +317,16 @@ class _GamePageState extends State<GamePage>
               !_chessnutTakebackRestoreActive &&
               _pendingPhysicalMaiaMove == null)) &&
       isMaiaDrawOfferEndgame(_controller.position.fen) &&
-      _lastDrawOfferFen != _controller.position.fen;
-
-  int get _baseMinutes =>
-      _timePreset == TimePreset.custom ? _customMinutes : _timePreset.minutes;
-  int get _incrementSeconds =>
-      _drill?.config?.increment ??
-      (_timePreset == TimePreset.custom
-          ? _customIncrement
-          : _timePreset.increment);
+      _controller.lastDrawOfferFen != _controller.position.fen;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _controller = GameController(clockFactory: widget.clockFactory);
+    _controller = GameController(
+      clockFactory: widget.clockFactory,
+      drill: widget.drill,
+    );
     _controller.addListener(_onGameChanged);
     _boardLease =
         widget.startingBoardLease ??
@@ -367,7 +341,7 @@ class _GamePageState extends State<GamePage>
     _gameBoardController.premoveNotifier.addListener(_onPremoveChanged);
     if (widget.startingSide != null) _sideChoice = widget.startingSide!;
     if (widget.startingElo != null) {
-      _elo = normalizeMaiaRating(widget.startingElo!);
+      _controller.elo = normalizeMaiaRating(widget.startingElo!);
     }
     if (widget.startingFen == null && _drill == null) {
       maiaEngineChannel.setMethodCallHandler((call) async {
@@ -628,7 +602,7 @@ class _GamePageState extends State<GamePage>
                             await ActiveSessionStore.clear();
                             return true;
                           },
-                    returnToGame: _controller._started && !_gameFinished,
+                    returnToGame: _controller._started && !_controller.finished,
                   ),
                 ),
               )
@@ -750,34 +724,34 @@ class _GamePageState extends State<GamePage>
         _controller._playerColor = saved['playerIsWhite'] as bool? ?? true
             ? dc.Side.white
             : dc.Side.black;
-        _elo = saved['elo'] as int? ?? 1500;
-        _timePreset = preset;
-        _customMinutes = saved['customMinutes'] as int? ?? 10;
-        _customIncrement = saved['customIncrement'] as int? ?? 0;
-        _lastDrawOfferFen = saved['lastDrawOfferFen'] as String?;
-        _drawOfferEvaluating = false;
+        _controller.elo = saved['elo'] as int? ?? 1500;
+        _controller.timePreset = preset;
+        _controller.customMinutes = saved['customMinutes'] as int? ?? 10;
+        _controller.customIncrement = saved['customIncrement'] as int? ?? 0;
+        _controller.lastDrawOfferFen = saved['lastDrawOfferFen'] as String?;
+        _controller.drawOfferEvaluating = false;
         _controller.loadGame(
           tree: parsedTree,
           clockHistory: saved['clockHistory'],
           playerSide: _controller._playerColor,
           whiteMillis: whiteMillis,
           blackMillis: blackMillis,
-          incrementMillis: _incrementSeconds * 1000,
-          timed: _clockEnabled,
+          incrementMillis: _controller.incrementSeconds * 1000,
+          timed: _controller.clockEnabled,
           paused:
               paused ||
               saved['maiaFailed'] == true ||
               saved['chessnutResetPending'] == true,
-          activated: _clocksActivated,
+          activated: _controller.clocksActivated,
           savedStatus: saved['statusCode'] ?? saved['status'],
           recordedResult: recordedResult,
           forcedResult: restoredForcedResult,
           maiaFailed: saved['maiaFailed'] == true,
         );
         _boardFlipped = saved['flipped'] as bool? ?? false;
-        _importedPgn = saved['importedPgn'] == true;
-        _savedAsIncomplete =
-            !_gameFinished &&
+        _controller.importedPgn = saved['importedPgn'] == true;
+        _controller.savedAsIncomplete =
+            !_controller.finished &&
             (saved['recentState'] == 'incomplete' ||
                 (saved['recentState'] == null &&
                     saved['forcedResult'] == null &&
@@ -791,7 +765,7 @@ class _GamePageState extends State<GamePage>
             RegExp(r'^[a-h][27][a-h][18][qrbn]$')
                 .hasMatch(saved['pendingPhysicalMaiaMove'] as String);
         _chessnutGameActive =
-            isBoardSave && (!_gameFinished || unfinishedMotorPromotion);
+            isBoardSave && (!_controller.finished || unfinishedMotorPromotion);
         _boardKind = savedBoard == 'squareOff'
             ? BoardKind.squareOff
             : BoardKind.chessnut;
@@ -800,7 +774,7 @@ class _GamePageState extends State<GamePage>
             : null;
         _resetBoardProtocol();
         _useChessnutGo = _chessnutGameActive;
-        if (_chessnutGameActive) _timePreset = TimePreset.unlimited;
+        if (_chessnutGameActive) _controller.timePreset = TimePreset.unlimited;
         _pendingPhysicalMaiaMove = _chessnutGameActive
             ? saved['pendingPhysicalMaiaMove'] as String?
             : null;
@@ -832,12 +806,12 @@ class _GamePageState extends State<GamePage>
           if (mounted) unawaited(_promptDrawClaim(requestEngineOnResume: true));
         });
       } else if (!_controller.clock.paused &&
-          !_gameFinished &&
-          !_isPlayerTurn &&
+          !_controller.finished &&
+          !_controller.isPlayerTurn &&
           !_chessnutGameActive) {
         unawaited(_playMaiaMove());
       }
-      if (_gameFinished &&
+      if (_controller.finished &&
           (!_chessnutGameActive || _pendingPhysicalMaiaMove == null)) {
         if (storedResult != repairedNaturalResult && !_reviewOpen) {
           await _saveGameState();
@@ -860,7 +834,9 @@ class _GamePageState extends State<GamePage>
 
   void _pauseGame({bool preservePremoves = false}) {
     _cancelGameFeedback();
-    if (!_controller._started || _controller.clock.paused || _gameFinished) {
+    if (!_controller._started ||
+        _controller.clock.paused ||
+        _controller.finished) {
       return;
     }
     _controller.pause();
@@ -882,7 +858,7 @@ class _GamePageState extends State<GamePage>
             ModalRoute.of(context)?.isCurrent == false) ||
         _reviewOpen ||
         _claimDialogOpen ||
-        _gameFinished ||
+        _controller.finished ||
         _controller._maiaFailed ||
         !_controller.clock.paused) {
       return;
@@ -895,7 +871,7 @@ class _GamePageState extends State<GamePage>
     }
     final resumedNewGame = _resumeStartedGameWhenVisible;
     _resumeStartedGameWhenVisible = false;
-    _controller.resume(activated: _clocksActivated);
+    _controller.resume(activated: _controller.clocksActivated);
     if (resumedNewGame) {
       unawaited(
         _saveGameState().catchError((Object error, StackTrace stackTrace) {
@@ -903,7 +879,9 @@ class _GamePageState extends State<GamePage>
         }),
       );
     }
-    if (requestEngineMove && !_isPlayerTurn && !_gameFinished) {
+    if (requestEngineMove &&
+        !_controller.isPlayerTurn &&
+        !_controller.finished) {
       unawaited(_playMaiaMove());
     }
     if (_chessnutGameActive &&
@@ -915,7 +893,7 @@ class _GamePageState extends State<GamePage>
 
   bool get _drawClaimAvailable =>
       _controller._started &&
-      !_gameFinished &&
+      !_controller.finished &&
       canClaimDraw(_controller.position, _controller.positions);
 
   // A decline lasts while this claim remains eligible. The menu always offers
@@ -1014,58 +992,27 @@ class _GamePageState extends State<GamePage>
         (_startingGame && !allowDuringStart)) {
       return;
     }
-    _updateSamplingGame();
-    if (_drill != null) {
-      await _persistDrillGame();
-    } else {
-      await ActiveSessionStore.save(_gameSnapshot());
+    if (!await _controller.saveGame(
+          flipped: _boardFlipped,
+          board: _boardSnapshot,
+        ) &&
+        mounted) {
+      _pauseGame();
+      _handleStorageFailure(
+        const FileSystemException('Drill checkpoint unavailable'),
+        StackTrace.current,
+      );
     }
   }
 
-  Map<String, Object?> _gameSnapshot({String? recentState}) => {
-    'schema': 2,
-    'type': 'game',
-    'recentState':
-        recentState ??
-        (_gameFinished
-            ? 'completed'
-            : _savedAsIncomplete
-            ? 'incomplete'
-            : 'active'),
-    'pgn': _exportPgn(),
-    if (_importedPgn) ...{
-      'importedPgn': true,
-      'importedWhite': _controller.tree.headers['White'],
-      'importedBlack': _controller.tree.headers['Black'],
-    },
-    'positions': _controller.positionFens.toList(),
-    'uciMoves': _controller.uciMoves.toList(),
-    'tree': _synchronizeGameTree().toJson(),
-    'playerIsWhite': _playerIsWhite,
-    'elo': _elo,
-    'samplingGameId': _controller.samplingGameId,
-    'samplingStartedAt': _controller.samplingStartedAt
-        ?.toUtc()
-        .toIso8601String(),
-    'maiaUseMoveHistory': _controller.useMoveHistory,
-    'maiaSampling': _controller.sampling.toJson(),
-    'historyPrefix': _controller.historyPrefix,
-    'timePreset': _timePreset.name,
-    'customMinutes': _customMinutes,
-    'customIncrement': _customIncrement,
-    'whiteMillis': _liveMillis(dc.Side.white),
-    'blackMillis': _liveMillis(dc.Side.black),
-    'clockHistory': _controller.savedClockHistory,
-    // UTC keeps elapsed-clock recovery stable if Android's timezone changes
-    // while the process is stopped. Legacy local timestamps still parse.
-    'savedAt': DateTime.now().toUtc().toIso8601String(),
-    'forcedResult': _controller.forcedResult,
-    if (_lastDrawOfferFen != null) 'lastDrawOfferFen': _lastDrawOfferFen,
-    'status': _controller._status.legacy,
-    'statusCode': _controller._status.name,
-    'clockPaused': _controller.clock.paused,
-    'maiaFailed': _controller._maiaFailed,
-    'flipped': _boardFlipped,
+  Map<String, Object?> _gameSnapshot({String? recentState}) =>
+      _controller.snapshot(
+        recentState: recentState,
+        flipped: _boardFlipped,
+        board: _boardSnapshot,
+      );
+
+  Map<String, Object?> get _boardSnapshot => {
     if (_chessnutGameActive)
       'electronicBoard': _boardKind == BoardKind.chessnut
           ? 'chessnut-go'
@@ -1290,7 +1237,7 @@ class _GamePageState extends State<GamePage>
     if (!mounted) return;
     setState(() {
       if (widget.startingElo == null && !_playEloChangedSinceLoad) {
-        _elo = savedPlayElo;
+        _controller.elo = savedPlayElo;
       }
       if (widget.startingSide == null) {
         _sideChoice = savedSide;
@@ -1298,13 +1245,14 @@ class _GamePageState extends State<GamePage>
       _preferredTimePreset = savedTimePreset;
       _preferredCustomMinutes = savedCustomMinutes;
       _preferredCustomIncrement = savedCustomIncrement;
-      _timePreset = _useChessnutGo
+      _controller.timePreset = _useChessnutGo
           ? TimePreset.unlimited
           : (widget.startingTimePreset ?? _preferredTimePreset);
-      _customMinutes = widget.startingCustomMinutes ?? _preferredCustomMinutes;
-      _customIncrement =
+      _controller.customMinutes =
+          widget.startingCustomMinutes ?? _preferredCustomMinutes;
+      _controller.customIncrement =
           widget.startingCustomIncrement ?? _preferredCustomIncrement;
-      _humanTiming = humanTiming;
+      _controller.humanTiming = humanTiming;
       _clockTenths = clockTenths;
       _useMoveHistory = useMoveHistory;
       _premovesEnabled = premovesEnabled;
@@ -1327,7 +1275,7 @@ class _GamePageState extends State<GamePage>
   void _changePlayElo(int elo, {required bool persist}) {
     final normalized = normalizeMaiaRating(elo);
     _playEloChangedSinceLoad = true;
-    setState(() => _elo = normalized);
+    setState(() => _controller.elo = normalized);
     if (persist) {
       unawaited(_persistPlayElo(normalized));
     }
@@ -1364,7 +1312,7 @@ class _GamePageState extends State<GamePage>
   Future<void> _saveEnginePreferences() async {
     final preferences = await SharedPreferences.getInstance();
     await Future.wait([
-      preferences.setBool('humanTiming', _humanTiming),
+      preferences.setBool('humanTiming', _controller.humanTiming),
       preferences.setString('clockTenths', _clockTenths.name),
       preferences.setBool('premovesEnabled', _premovesEnabled),
       preferences.setBool('premovePenalty', _premovePenalty),
@@ -1453,7 +1401,7 @@ class _GamePageState extends State<GamePage>
     _cancelGameFeedback();
     setState(() {
       _resettingSettings = true;
-      _humanTiming = defaultHumanMoveTiming;
+      _controller.humanTiming = defaultHumanMoveTiming;
       _clockTenths = ClockTenths.lessThan10s;
       _useMoveHistory = false;
       _premovesEnabled = true;
@@ -1826,7 +1774,9 @@ class _GamePageState extends State<GamePage>
   Future<void> _openImportedSession(AnalysisSession session) async {
     if (_storageBlocked || _startingGame) return;
     final wasRunning =
-        _controller._started && !_controller.clock.paused && !_gameFinished;
+        _controller._started &&
+        !_controller.clock.paused &&
+        !_controller.finished;
     _pauseGame();
     try {
       await _saveGameState();
@@ -2269,10 +2219,12 @@ class _GamePageState extends State<GamePage>
     if (_controller._started) return;
     _updateBoardUi(() {
       _useChessnutGo = enabled;
-      _timePreset = enabled ? TimePreset.unlimited : _preferredTimePreset;
+      _controller.timePreset = enabled
+          ? TimePreset.unlimited
+          : _preferredTimePreset;
       if (!enabled) {
-        _customMinutes = _preferredCustomMinutes;
-        _customIncrement = _preferredCustomIncrement;
+        _controller.customMinutes = _preferredCustomMinutes;
+        _controller.customIncrement = _preferredCustomIncrement;
       }
     });
     if (enabled) {
@@ -2415,14 +2367,14 @@ class _GamePageState extends State<GamePage>
       _lastChessnutIllegalPosition = null;
       _viewedPly = null;
       _controller._thinking = false;
-      if (_drawOfferEvaluating) _lastDrawOfferFen = null;
-      _drawOfferEvaluating = false;
-      _drawOfferRequest = null;
-      _controller._status = _gameFinished
+      if (_controller.drawOfferEvaluating) _controller.lastDrawOfferFen = null;
+      _controller.drawOfferEvaluating = false;
+      _controller.drawOfferRequest = null;
+      _controller._status = _controller.finished
           ? _resultText()
           : _controller._maiaFailed
           ? _PlayMessage.maiaErrorPleaseRetry
-          : _isPlayerTurn
+          : _controller.isPlayerTurn
           ? _PlayMessage.yourMove
           : _PlayMessage.maiaIsThinking;
     });
@@ -2435,13 +2387,13 @@ class _GamePageState extends State<GamePage>
       _resumeGame();
     }
     unawaited(_saveGameState());
-    if (_gameFinished) {
+    if (_controller.finished) {
       _scheduleGameConclusion(playFeedback: false);
     } else if (_drawClaimAvailable && !_claimPromptSuppressed) {
       await _promptDrawClaim(requestEngineOnResume: true);
     } else if (!_controller.clock.paused &&
         !_controller._maiaFailed &&
-        !_isPlayerTurn) {
+        !_controller.isPlayerTurn) {
       unawaited(_playMaiaMove());
     }
   }
@@ -2660,7 +2612,10 @@ class _GamePageState extends State<GamePage>
     if (_chessnutResetPending) {
       // Physical rearrangement is setup, never a sequence of chess moves.
       // Keep the new session paused through disconnects and route/lifecycle changes.
-      if (_startingGame || _gameFinished || _storageFailed || _storageBlocked) {
+      if (_startingGame ||
+          _controller.finished ||
+          _storageFailed ||
+          _storageBlocked) {
         return;
       }
       final matches = ChessnutProtocol.positionsMatch(observed, expected);
@@ -2682,7 +2637,7 @@ class _GamePageState extends State<GamePage>
       _stopChessnutLedRefresh();
       setState(() {
         _chessnutResetPending = false;
-        _controller._status = _isPlayerTurn
+        _controller._status = _controller.isPlayerTurn
             ? _PlayMessage.yourMoveChessnut
             : _PlayMessage.maiaIsThinking;
       });
@@ -2702,12 +2657,12 @@ class _GamePageState extends State<GamePage>
         _stopChessnutLedRefresh();
         setState(() {
           _chessnutTakebackRestoreActive = false;
-          _controller._status = _isPlayerTurn
+          _controller._status = _controller.isPlayerTurn
               ? _PlayMessage.takebackCompleteYourMove
               : _PlayMessage.takebackCompleteThinking;
         });
         unawaited(_saveGameState());
-        if (!_isPlayerTurn && !_controller._thinking) {
+        if (!_controller.isPlayerTurn && !_controller._thinking) {
           unawaited(_playMaiaMove());
         }
       } else {
@@ -2733,11 +2688,11 @@ class _GamePageState extends State<GamePage>
       final confirmedMaiaMove = _pendingPhysicalMaiaMove != null;
       setState(() {
         _pendingPhysicalMaiaMove = null;
-        if (_gameFinished) {
+        if (_controller.finished) {
           _controller._status = _controller.position.isGameOver
               ? _controller._finishNaturalGame() ?? _resultText()
               : _resultText();
-        } else if (_isPlayerTurn) {
+        } else if (_controller.isPlayerTurn) {
           _controller._status = _PlayMessage.yourMoveChessnut;
         } else if (!_controller._thinking) {
           _controller._status = _PlayMessage.maiaIsThinking;
@@ -2745,10 +2700,12 @@ class _GamePageState extends State<GamePage>
       });
       if (confirmedMaiaMove) {
         unawaited(_saveGameState());
-        if (_gameFinished) _scheduleGameConclusion();
+        if (_controller.finished) _scheduleGameConclusion();
       }
-      if (!_gameFinished && await _promptDrawClaim() == true) return;
-      if (!_gameFinished && !_isPlayerTurn && !_controller._thinking) {
+      if (!_controller.finished && await _promptDrawClaim() == true) return;
+      if (!_controller.finished &&
+          !_controller.isPlayerTurn &&
+          !_controller._thinking) {
         unawaited(_playMaiaMove());
       }
       return;
@@ -2764,9 +2721,9 @@ class _GamePageState extends State<GamePage>
       }
       return;
     }
-    if (!_isPlayerTurn ||
+    if (!_controller.isPlayerTurn ||
         _controller._thinking ||
-        _drawOfferEvaluating ||
+        _controller.drawOfferEvaluating ||
         _physicalMoveInProgress) {
       return;
     }
@@ -3154,18 +3111,18 @@ class _GamePageState extends State<GamePage>
       fen: _showPremovePlan
           ? _premoves.project(
               fen,
-              _playerIsWhite ? dc.Side.white : dc.Side.black,
+              _controller.playerIsWhite ? dc.Side.white : dc.Side.black,
             )
           : fen,
       playerSide:
           !_controller._started ||
-              _gameFinished ||
-              _drawOfferEvaluating ||
+              _controller.finished ||
+              _controller.drawOfferEvaluating ||
               _claimDialogOpen ||
               !_isViewingLivePosition ||
               _chessnutGameActive
           ? cg.PlayerSide.none
-          : _playerIsWhite
+          : _controller.playerIsWhite
           ? cg.PlayerSide.white
           : cg.PlayerSide.black,
       sideToMove: position.turn,
@@ -3178,7 +3135,7 @@ class _GamePageState extends State<GamePage>
   }
 
   void _syncGameBoard({bool animate = true, bool resetPremove = false}) {
-    if (resetPremove || _gameFinished) _clearPremoves();
+    if (resetPremove || _controller.finished) _clearPremoves();
     _gameBoardController.updatePosition(
       _gameBoardData(),
       animate: animate,
@@ -3259,7 +3216,7 @@ class _GamePageState extends State<GamePage>
     final foreground =
         (lifecycleState ?? WidgetsBinding.instance.lifecycleState) ==
         AppLifecycleState.resumed;
-    final enabled = foreground && _controller._started && !_gameFinished;
+    final enabled = foreground && _controller._started && !_controller.finished;
     if (_screenWakeLockEnabled == enabled) return;
     _screenWakeLockEnabled = enabled;
     unawaited(
@@ -3304,13 +3261,15 @@ class _GamePageState extends State<GamePage>
     // Defense in depth: the toggle normally sets Unlimited and disables the
     // selector, but preference loading or a future navigation path must never
     // allow a Chessnut game to inherit a timed preset.
-    if (_useChessnutGo && _timePreset != TimePreset.unlimited) {
-      setState(() => _timePreset = TimePreset.unlimited);
+    if (_useChessnutGo && _controller.timePreset != TimePreset.unlimited) {
+      setState(() => _controller.timePreset = TimePreset.unlimited);
     }
     setState(() => _startingGame = true);
     final gameStartedAt = DateTime.now();
     final wasRunning =
-        _controller._started && !_controller.clock.paused && !_gameFinished;
+        _controller._started &&
+        !_controller.clock.paused &&
+        !_controller.finished;
     _pauseGame();
     final generation = _controller._generation;
     try {
@@ -3326,7 +3285,7 @@ class _GamePageState extends State<GamePage>
       // Preserve the archived opponent rating; only the new game uses current bounds.
       _controller.samplingGameId = SamplingCapture.newId();
       _controller.samplingStartedAt = gameStartedAt.toUtc();
-      _elo = normalizeMaiaRating(_elo);
+      _controller.elo = normalizeMaiaRating(_controller.elo);
       _cancelDrawClaim();
       _controller._generation++;
       _controller.inferenceScope.invalidate();
@@ -3370,10 +3329,10 @@ class _GamePageState extends State<GamePage>
             : const [];
         if (!resetChessnutBoard) _boardFlipped = false;
         _resultDialogShown = false;
-        _drawOfferEvaluating = false;
-        _lastDrawOfferFen = null;
-        _savedAsIncomplete = false;
-        _importedPgn = false;
+        _controller.drawOfferEvaluating = false;
+        _controller.lastDrawOfferFen = null;
+        _controller.savedAsIncomplete = false;
+        _controller.importedPgn = false;
         _viewedPly = null;
         _chessnutGameActive = _useChessnutGo;
         _pendingPhysicalMaiaMove = null;
@@ -3388,18 +3347,22 @@ class _GamePageState extends State<GamePage>
         _controller.startNewGame(
           initialPosition: initial,
           playerSide: _controller._playerColor,
-          whiteMillis: _baseMinutes * 60000,
-          blackMillis: _baseMinutes * 60000,
-          incrementMillis: _incrementSeconds * 1000,
-          timed: _clockEnabled,
-          activated: _clocksActivated,
+          whiteMillis: _controller.baseMinutes * 60000,
+          blackMillis: _controller.baseMinutes * 60000,
+          incrementMillis: _controller.incrementSeconds * 1000,
+          timed: _controller.clockEnabled,
+          activated: _controller.clocksActivated,
           headers: {
             'Event': 'Mobile Maia Game',
             'Site': 'Mobile Maia',
             'Date': dateTag,
             'Round': '-',
-            'White': _playerIsWhite ? 'Player' : 'Maia-3 79M ($_elo)',
-            'Black': _playerIsWhite ? 'Maia-3 79M ($_elo)' : 'Player',
+            'White': _controller.playerIsWhite
+                ? 'Player'
+                : 'Maia-3 79M ($_controller.elo)',
+            'Black': _controller.playerIsWhite
+                ? 'Maia-3 79M ($_controller.elo)'
+                : 'Player',
             'Result': '*',
             if (initial.fen != dc.kInitialFEN) ...{
               'SetUp': '1',
@@ -3407,13 +3370,13 @@ class _GamePageState extends State<GamePage>
             },
           },
         );
-        _controller._status = _gameFinished
+        _controller._status = _controller.finished
             ? _controller._resultText
             : _chessnutResetPending
             ? _PlayMessage.restoreLitSquares
-            : _chessnutGameActive && _isPlayerTurn
+            : _chessnutGameActive && _controller.isPlayerTurn
             ? _PlayMessage.yourMoveChessnut
-            : _isPlayerTurn
+            : _controller.isPlayerTurn
             ? _PlayMessage.yourMove
             : _PlayMessage.gameInProgress;
       });
@@ -3434,7 +3397,7 @@ class _GamePageState extends State<GamePage>
       if (mounted) setState(() => _startingGame = false);
     }
     if (mounted && !_storageFailed) {
-      if (_gameFinished) {
+      if (_controller.finished) {
         _scheduleGameConclusion(playFeedback: false);
         return;
       }
@@ -3447,8 +3410,6 @@ class _GamePageState extends State<GamePage>
       if (_gameCanRun) _resumeGame();
     }
   }
-
-  int _liveMillis(dc.Side color) => _controller.clock.liveMillis(color);
 
   void _clearPremoves() {
     _premoves.clear();
@@ -3463,8 +3424,8 @@ class _GamePageState extends State<GamePage>
     if (move is! dc.NormalMove) return;
     if (_premovesEnabled &&
         !_chessnutGameActive &&
-        !_gameFinished &&
-        !_isPlayerTurn &&
+        !_controller.finished &&
+        !_controller.isPlayerTurn &&
         _isViewingLivePosition) {
       if (_premoves.length == PremoveSequence.maximumLength) {
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
@@ -3473,7 +3434,7 @@ class _GamePageState extends State<GamePage>
       }
       _premoves.add(
         _controller.position.fen,
-        _playerIsWhite ? dc.Side.white : dc.Side.black,
+        _controller.playerIsWhite ? dc.Side.white : dc.Side.black,
         move,
       );
     }
@@ -3499,11 +3460,11 @@ class _GamePageState extends State<GamePage>
 
   Future<void> _onGameBoardMove(dc.Move move, {bool? viaDragAndDrop}) async {
     if (!_controller._started ||
-        _gameFinished ||
+        _controller.finished ||
         _controller._thinking ||
-        _drawOfferEvaluating ||
+        _controller.drawOfferEvaluating ||
         _claimDialogOpen ||
-        !_isPlayerTurn ||
+        !_controller.isPlayerTurn ||
         !_isViewingLivePosition ||
         _chessnutGameActive) {
       return;
@@ -3513,11 +3474,11 @@ class _GamePageState extends State<GamePage>
 
   Future<void> _commitHumanMove(String uci, {bool fromChessnut = false}) async {
     if (!_controller._started ||
-        _gameFinished ||
+        _controller.finished ||
         _controller._thinking ||
-        _drawOfferEvaluating ||
+        _controller.drawOfferEvaluating ||
         _claimDialogOpen ||
-        !_isPlayerTurn ||
+        !_controller.isPlayerTurn ||
         !_isViewingLivePosition ||
         (fromChessnut && (!_chessnutGameActive || !_chessnutReady))) {
       return;
@@ -3537,7 +3498,7 @@ class _GamePageState extends State<GamePage>
 
     var generation = _controller._generation;
     if (!_controller.makeMove(chosen)) return;
-    final naturalResult = _gameFinished ? _controller._resultText : null;
+    final naturalResult = _controller.finished ? _controller._resultText : null;
     _emitAcceptedMoveFeedback();
     await _soundChessnutCheckAlert();
     if (!mounted || generation != _controller._generation) return;
@@ -3550,7 +3511,7 @@ class _GamePageState extends State<GamePage>
     });
     _syncGameBoard();
     unawaited(_saveGameState());
-    if (!_gameFinished) {
+    if (!_controller.finished) {
       // The physical human move has already been observed and committed.
       if (fromChessnut) _physicalMoveInProgress = false;
       final claim = await _promptDrawClaim();
@@ -3558,7 +3519,7 @@ class _GamePageState extends State<GamePage>
       if (claim == false) generation = _controller._generation;
       if (!mounted || generation != _controller._generation) return;
     }
-    if (_gameFinished) {
+    if (_controller.finished) {
       if (_chessnutGameActive) unawaited(_setChessnutLeds(const []));
       _scheduleGameConclusion();
     } else {
@@ -3577,7 +3538,9 @@ class _GamePageState extends State<GamePage>
     _changingPremove = true;
     _gameBoardController.premove = null;
     _changingPremove = false;
-    if (move is! dc.NormalMove || !_isPlayerTurn || _gameFinished) {
+    if (move is! dc.NormalMove ||
+        !_controller.isPlayerTurn ||
+        _controller.finished) {
       _clearPremoves();
       return false;
     }
@@ -3600,34 +3563,10 @@ class _GamePageState extends State<GamePage>
     return true;
   }
 
-  Map<String, Object?> _samplingGameSummary() {
-    final seconds = _drill?.config?.seconds ?? _baseMinutes * 60;
-    final minutes = seconds % 60 == 0 ? seconds ~/ 60 : seconds / 60;
-    return {
-      'playerIsWhite': _playerIsWhite,
-      'elo': _elo,
-      'result': _gameResult ?? '*',
-      'opening': OpeningNames.identifyPositions(
-        _controller.positionFens.toList(growable: false),
-      ),
-      'timeControl': _clockEnabled ? '$minutes+$_incrementSeconds' : '-',
-      if (_drill != null)
-        'maiaInitialSeconds': _drill!.maiaInitialMillis ~/ 1000,
-      'startedAt': _controller.samplingStartedAt?.toUtc().toIso8601String(),
-    };
-  }
-
-  void _updateSamplingGame() {
-    final capture = SamplingCapture.instance;
-    if (capture.enabled || capture.hasStorage) {
-      capture.updateGame(_controller.samplingGameId, _samplingGameSummary());
-    }
-  }
-
   Future<void> _playMaiaMove() async {
-    if (_gameFinished ||
+    if (_controller.finished ||
         _chessnutResetPending ||
-        _isPlayerTurn ||
+        _controller.isPlayerTurn ||
         _controller.clock.paused ||
         _reviewOpen ||
         _controller._thinking) {
@@ -3641,11 +3580,7 @@ class _GamePageState extends State<GamePage>
     }
     var generation = _controller._generation;
     final maiaUci = await _controller.playEngineMove(
-      elo: _elo,
-      humanTiming: _humanTiming,
       timingRandom: _timingRandom,
-      baseSeconds: _maiaTimingSeconds,
-      gameSummary: _samplingGameSummary(),
       responseDelay: _drill?.responseDelay ?? Future<void>.delayed,
       evaluator: widget.maiaEvaluator,
     );
@@ -3654,13 +3589,13 @@ class _GamePageState extends State<GamePage>
       if (_controller.maiaFailed) unawaited(_saveGameState());
       return;
     }
-    final naturalResult = _gameFinished ? _controller._resultText : null;
+    final naturalResult = _controller.finished ? _controller._resultText : null;
     _emitAcceptedMoveFeedback();
     // A multi-premove board already shows the queued destination. Resolve
     // the next premove before publishing a position, or Chessground animates
     // those pieces back to the real position and out to the plan again.
     final deferBoardUpdate =
-        _multiplePremoves && !_chessnutGameActive && !_gameFinished;
+        _multiplePremoves && !_chessnutGameActive && !_controller.finished;
     if (!deferBoardUpdate) _syncGameBoard();
     if (_chessnutGameActive) {
       // Persist guidance with the committed move even if the app pauses
@@ -3692,7 +3627,7 @@ class _GamePageState extends State<GamePage>
     if (claim == true) return;
     if (claim == false) generation = _controller._generation;
     final premovePlayed = await _playQueuedPremove();
-    if (premovePlayed && !_gameFinished) {
+    if (premovePlayed && !_controller.finished) {
       final ownMoveClaim = await _promptDrawClaim();
       if (ownMoveClaim == true) return;
       if (ownMoveClaim == false) generation = _controller._generation;
@@ -3704,14 +3639,14 @@ class _GamePageState extends State<GamePage>
     setState(() {
       _controller._thinking = false;
       _controller._status =
-          (_gameFinished ? _resultText() : naturalResult) ??
+          (_controller.finished ? _resultText() : naturalResult) ??
           (premovePlayed ? _PlayMessage.gameInProgress : _PlayMessage.yourMove);
     });
     unawaited(_saveGameState());
-    if (_gameFinished) _scheduleGameConclusion();
+    if (_controller.finished) _scheduleGameConclusion();
     if (shouldRequestMaiaReply(
       premovePlayed: premovePlayed,
-      gameOver: _gameFinished,
+      gameOver: _controller.finished,
     )) {
       unawaited(_playMaiaMove());
     }
@@ -3742,10 +3677,10 @@ class _GamePageState extends State<GamePage>
 
     final fen = _controller.position.fen;
     final generation = _controller._generation;
-    final request = _drawOfferRequest = Object();
+    final request = _controller.drawOfferRequest = Object();
     setState(() {
-      _drawOfferEvaluating = true;
-      _lastDrawOfferFen = fen;
+      _controller.drawOfferEvaluating = true;
+      _controller.lastDrawOfferFen = fen;
       _controller._status = _PlayMessage.consideringDraw;
     });
     unawaited(_saveGameState());
@@ -3758,14 +3693,14 @@ class _GamePageState extends State<GamePage>
               scope: _controller.inferenceScope,
               background: true,
             );
-      if (!mounted || !identical(request, _drawOfferRequest)) return;
+      if (!mounted || !identical(request, _controller.drawOfferRequest)) return;
       if (generation != _controller._generation ||
           fen != _controller.position.fen ||
-          _gameFinished) {
+          _controller.finished) {
         setState(() {
-          _drawOfferEvaluating = false;
-          if (fen == _controller.position.fen && !_gameFinished) {
-            _lastDrawOfferFen = null;
+          _controller.drawOfferEvaluating = false;
+          if (fen == _controller.position.fen && !_controller.finished) {
+            _controller.lastDrawOfferFen = null;
           }
         });
         unawaited(_saveGameState());
@@ -3773,13 +3708,13 @@ class _GamePageState extends State<GamePage>
       }
       final accepted = shouldMaiaAcceptDraw(
         fen: fen,
-        maiaIsWhite: !_playerIsWhite,
+        maiaIsWhite: !_controller.playerIsWhite,
         whiteEvaluation: review.evaluation,
         whiteMate: review.mate,
       );
       if (!accepted) {
         setState(() {
-          _drawOfferEvaluating = false;
+          _controller.drawOfferEvaluating = false;
           _controller._status = _PlayMessage.maiaDeclinedDraw;
         });
         unawaited(_saveGameState());
@@ -3790,14 +3725,14 @@ class _GamePageState extends State<GamePage>
       }
 
       _controller.clock.checkFlag();
-      if (_gameFinished) return;
+      if (_controller.finished) return;
       _pauseGame();
       _controller._generation++;
       _controller.inferenceScope.invalidate();
       _controller.clock.stop();
       _stopChessnutLedRefresh();
       setState(() {
-        _drawOfferEvaluating = false;
+        _controller.drawOfferEvaluating = false;
         _controller.agreeDraw();
       });
       _syncGameBoard(animate: false, resetPremove: true);
@@ -3805,14 +3740,14 @@ class _GamePageState extends State<GamePage>
       unawaited(_saveGameState());
       _scheduleGameConclusion();
     } catch (error, stackTrace) {
-      if (!mounted || !identical(request, _drawOfferRequest)) return;
+      if (!mounted || !identical(request, _controller.drawOfferRequest)) return;
       if (generation != _controller._generation ||
           fen != _controller.position.fen ||
-          _gameFinished) {
+          _controller.finished) {
         setState(() {
-          _drawOfferEvaluating = false;
-          if (fen == _controller.position.fen && !_gameFinished) {
-            _lastDrawOfferFen = null;
+          _controller.drawOfferEvaluating = false;
+          if (fen == _controller.position.fen && !_controller.finished) {
+            _controller.lastDrawOfferFen = null;
           }
         });
         unawaited(_saveGameState());
@@ -3822,8 +3757,8 @@ class _GamePageState extends State<GamePage>
         AppDiagnostics.record('draw-offer-evaluation', error, stackTrace),
       );
       setState(() {
-        _drawOfferEvaluating = false;
-        _lastDrawOfferFen = null;
+        _controller.drawOfferEvaluating = false;
+        _controller.lastDrawOfferFen = null;
         _controller._status = _PlayMessage.couldNotEvaluateDraw;
       });
       unawaited(_saveGameState());
@@ -3836,9 +3771,9 @@ class _GamePageState extends State<GamePage>
   Future<void> _resign() async {
     if (_startingGame) return;
     if (!_controller._started ||
-        _gameFinished ||
+        _controller.finished ||
         _controller._thinking ||
-        _drawOfferEvaluating) {
+        _controller.drawOfferEvaluating) {
       return;
     }
     final generation = _controller._generation;
@@ -3862,11 +3797,11 @@ class _GamePageState extends State<GamePage>
     if (confirmed != true ||
         !mounted ||
         generation != _controller._generation ||
-        _gameFinished) {
+        _controller.finished) {
       return;
     }
     _controller.clock.checkFlag();
-    if (_gameFinished) return;
+    if (_controller.finished) return;
     _pauseGame();
     _stopChessnutLedRefresh();
     _chessnutResetPending = false;
@@ -3892,8 +3827,8 @@ class _GamePageState extends State<GamePage>
       _cancelBoardInteractions();
       _boardSetupConfirmed = false;
       _pauseGame();
-      _savedAsIncomplete = !_gameFinished;
-      _updateSamplingGame();
+      _controller.savedAsIncomplete = !_controller.finished;
+      _controller.updateSamplingGame();
       final snapshot = _gameSnapshot();
       await ActiveSessionStore.save(snapshot);
       await ActiveSessionStore.clear();
@@ -3907,18 +3842,18 @@ class _GamePageState extends State<GamePage>
         _controller._started = false;
         _settingsOpen = false;
         _controller._thinking = false;
-        _drawOfferEvaluating = false;
-        _lastDrawOfferFen = null;
+        _controller.drawOfferEvaluating = false;
+        _controller.lastDrawOfferFen = null;
         _chessnutGameActive = false;
         _pendingPhysicalMaiaMove = null;
         _chessnutTakebackRestoreActive = false;
         _chessnutResetPending = false;
         _lastChessnutIllegalPosition = null;
-        _timePreset = _useChessnutGo
+        _controller.timePreset = _useChessnutGo
             ? TimePreset.unlimited
             : _preferredTimePreset;
-        _customMinutes = _preferredCustomMinutes;
-        _customIncrement = _preferredCustomIncrement;
+        _controller.customMinutes = _preferredCustomMinutes;
+        _controller.customIncrement = _preferredCustomIncrement;
         _controller._status = _PlayMessage.chooseSettings;
       });
       _recentGamesPosition = null;
@@ -3962,7 +3897,7 @@ class _GamePageState extends State<GamePage>
     if (_startingGame || _leavingGame) return;
     _leavingGame = true;
     try {
-      if (!_gameFinished) {
+      if (!_controller.finished) {
         final confirmed = await _confirmEraseCurrentGame();
         if (!confirmed || !mounted) return;
       }
@@ -4060,7 +3995,7 @@ class _GamePageState extends State<GamePage>
               return ValueListenableBuilder<int>(
                 valueListenable: _resetDialogRevision,
                 builder: (context, _, _) {
-                  final completed = _gameFinished;
+                  final completed = _controller.finished;
                   return AlertDialog(
                     scrollable: true,
                     title: Text(
@@ -4122,28 +4057,28 @@ class _GamePageState extends State<GamePage>
       _disarmBoardReset();
     }
     if (!confirmed || !mounted || generation != _controller._generation) {
-      if (mounted && _gameFinished) {
+      if (mounted && _controller.finished) {
         _scheduleGameConclusion(playFeedback: false);
       }
       return;
     }
-    final wasRunning = !_controller.clock.paused && !_gameFinished;
+    final wasRunning = !_controller.clock.paused && !_controller.finished;
     _pauseGame();
     // Supersede old inference before storage yields; a completion must never
     // race the discard and mutate the snapshot being reset.
     _controller._generation++;
     _controller.inferenceScope.invalidate();
     _clearPremoves();
-    _drawOfferRequest = null;
+    _controller.drawOfferRequest = null;
     _stopChessnutLedRefresh();
     setState(() {
       _startingGame = true;
       _controller._thinking = false;
-      _drawOfferEvaluating = false;
+      _controller.drawOfferEvaluating = false;
     });
     try {
       // A game can finish while the confirmation is open. Never erase a result.
-      if (_gameFinished) {
+      if (_controller.finished) {
         await _saveGameState(allowDuringStart: true);
         // The in-place Chessnut start below archives this completed checkpoint
         // while creating the new identity. Avoid archiving/clearing it twice.
@@ -4179,25 +4114,25 @@ class _GamePageState extends State<GamePage>
       _stopChessnutLedRefresh();
       setState(() {
         _controller.clearGame();
-        _savedAsIncomplete = false;
-        _importedPgn = false;
+        _controller.savedAsIncomplete = false;
+        _controller.importedPgn = false;
         _resultDialogShown = false;
         _viewedPly = null;
         _controller._started = false;
         _recentGamesPosition = null;
         _controller._thinking = false;
-        _drawOfferEvaluating = false;
-        _lastDrawOfferFen = null;
+        _controller.drawOfferEvaluating = false;
+        _controller.lastDrawOfferFen = null;
         _chessnutGameActive = false;
         _pendingPhysicalMaiaMove = null;
         _chessnutTakebackRestoreActive = false;
         _chessnutResetPending = false;
         _lastChessnutIllegalPosition = null;
-        _timePreset = _useChessnutGo
+        _controller.timePreset = _useChessnutGo
             ? TimePreset.unlimited
             : _preferredTimePreset;
-        _customMinutes = _preferredCustomMinutes;
-        _customIncrement = _preferredCustomIncrement;
+        _controller.customMinutes = _preferredCustomMinutes;
+        _controller.customIncrement = _preferredCustomIncrement;
         _controller._status = _PlayMessage.chooseSettings;
       });
       _syncGameBoard(animate: false, resetPremove: true);
@@ -4229,7 +4164,7 @@ class _GamePageState extends State<GamePage>
     if (chessnutTakeback) _stopChessnutLedRefresh();
     final plies = chessnutTakeback
         ? (_controller._thinking ? 1 : min(2, _controller.ply))
-        : !_isPlayerTurn
+        : !_controller.isPlayerTurn
         ? 1
         : min(2, _controller.ply);
     _controller.takeback(plies);
@@ -4258,11 +4193,11 @@ class _GamePageState extends State<GamePage>
       if (mismatch.isEmpty) {
         setState(() {
           _chessnutTakebackRestoreActive = false;
-          _controller._status = _isPlayerTurn
+          _controller._status = _controller.isPlayerTurn
               ? _PlayMessage.takebackCompleteYourMove
               : _PlayMessage.takebackCompleteThinking;
         });
-        if (!_isPlayerTurn && !_controller._thinking) {
+        if (!_controller.isPlayerTurn && !_controller._thinking) {
           unawaited(_playMaiaMove());
         }
       } else {
@@ -4276,8 +4211,8 @@ class _GamePageState extends State<GamePage>
     await Clipboard.setData(
       ClipboardData(
         text: _includePgnAnalysis
-            ? _exportPgn()
-            : await PgnFiles._withoutAnalysis(_exportPgn()),
+            ? _controller.exportPgn()
+            : await PgnFiles._withoutAnalysis(_controller.exportPgn()),
       ),
     );
     if (mounted) {
@@ -4295,7 +4230,7 @@ class _GamePageState extends State<GamePage>
   }
 
   Future<void> _showGameMenu() async {
-    if (_drawOfferEvaluating) return;
+    if (_controller.drawOfferEvaluating) return;
     final action = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
@@ -4330,15 +4265,15 @@ class _GamePageState extends State<GamePage>
                 ),
               ListTile(
                 enabled:
-                    !_gameFinished &&
+                    !_controller.finished &&
                     !_controller._thinking &&
-                    !_drawOfferEvaluating,
+                    !_controller.drawOfferEvaluating,
                 leading: const Icon(Icons.flag_outlined),
                 title: Text(l10n(context).resign),
                 onTap:
-                    !_gameFinished &&
+                    !_controller.finished &&
                         !_controller._thinking &&
-                        !_drawOfferEvaluating
+                        !_controller.drawOfferEvaluating
                     ? () => Navigator.pop(context, 'resign')
                     : null,
               ),
@@ -4367,7 +4302,7 @@ class _GamePageState extends State<GamePage>
                 title: Text(
                   _drill != null
                       ? l10n(context).drillNewPosition
-                      : _gameFinished
+                      : _controller.finished
                       ? l10n(context).newGame
                       : l10n(context).resetGame,
                 ),
@@ -4408,7 +4343,7 @@ class _GamePageState extends State<GamePage>
       _resetDialogRevision.value++;
       return;
     }
-    if (!_gameFinished || _resultDialogShown) return;
+    if (!_controller.finished || _resultDialogShown) return;
     _resultDialogShown = true;
     if (playFeedback && !_chessnutGameActive) {
       final generation = _controller._generation;
@@ -4416,14 +4351,14 @@ class _GamePageState extends State<GamePage>
       _gameEndFeedbackTimer = Timer(const Duration(milliseconds: 500), () {
         if (!mounted ||
             generation != _controller._generation ||
-            !_gameFinished) {
+            !_controller.finished) {
           return;
         }
         _emitGameFeedback(GameFeedbackEvent.gameEnd);
       });
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _gameFinished) unawaited(_showGameConclusion());
+      if (mounted && _controller.finished) unawaited(_showGameConclusion());
     });
   }
 
@@ -4433,7 +4368,9 @@ class _GamePageState extends State<GamePage>
       return;
     }
     final result =
-        _gameResult ?? _controller.tree.headers['Result']?.toString() ?? '*';
+        _controller.result ??
+        _controller.tree.headers['Result']?.toString() ??
+        '*';
     final action = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
@@ -4473,7 +4410,7 @@ class _GamePageState extends State<GamePage>
   Future<void> _analyzeGame() async {
     if (_startingGame || _storageBlocked) return;
     _pauseGame();
-    _updateSamplingGame();
+    _controller.updateSamplingGame();
     _reviewOpen = true;
     final moves = List<String>.of(_controller.sanMoves.toList(growable: false));
     final plyCount = min(_controller.ply, moves.length);
@@ -4485,15 +4422,15 @@ class _GamePageState extends State<GamePage>
         _controller.uciMoves.toList(growable: false).take(plyCount),
       ),
       sanMoves: List.unmodifiable(moves.take(plyCount)),
-      pgn: _exportPgn(),
+      pgn: _controller.exportPgn(),
     );
-    final initialTree = _synchronizeGameTree().copy();
+    final initialTree = _controller.annotatedTree().copy();
     _reviewSourcePath = initialTree.playedPath;
     _reviewUseMoveHistory = _controller.useMoveHistory;
     _reviewHistoryPrefix = _controller.historyPrefix;
     await _saveReviewState(
       session,
-      _playerIsWhite,
+      _controller.playerIsWhite,
       session.positions.last,
       false,
       initialTree,
@@ -4510,7 +4447,7 @@ class _GamePageState extends State<GamePage>
           historyPrefix: _reviewHistoryPrefix,
           uciMoves: session.uciMoves,
           sanMoves: session.sanMoves,
-          playerIsWhite: _playerIsWhite,
+          playerIsWhite: _controller.playerIsWhite,
           pgn: session.pgn,
           initialTree: initialTree,
           editableMainline: false,
@@ -4520,11 +4457,11 @@ class _GamePageState extends State<GamePage>
           initialCurrentFen: session.positions.last,
           initialPath: initialTree.playedPath,
           title: l10n(context).analysisBoard,
-          returnToGame: !_gameFinished,
+          returnToGame: !_controller.finished,
           onSessionChanged: (fen, flipped, tree, pgn, path) =>
               _handleReviewSessionChanged(
                 session,
-                _playerIsWhite,
+                _controller.playerIsWhite,
                 fen,
                 flipped,
                 tree,
@@ -4538,18 +4475,6 @@ class _GamePageState extends State<GamePage>
     _reviewOpen = false;
     _resumeGame();
     unawaited(_saveGameState());
-  }
-
-  NativeTree _synchronizeGameTree() => _controller.annotateClocks(
-    baseSeconds: !_clockEnabled
-        ? null
-        : _drill?.config?.seconds ?? _baseMinutes * 60,
-    incrementSeconds: _incrementSeconds,
-  );
-
-  String _exportPgn() {
-    if (_drill != null) _setDrillPgnHeaders();
-    return _synchronizeGameTree().exportPlayed();
   }
 
   @override
@@ -4632,7 +4557,7 @@ class _GamePageState extends State<GamePage>
             icon: const Icon(Icons.refresh),
             tooltip: _drill != null
                 ? l10n(context).drillNewPosition
-                : _gameFinished
+                : _controller.finished
                 ? l10n(context).newGame
                 : l10n(context).resetGame,
           ),
@@ -4647,7 +4572,7 @@ class _GamePageState extends State<GamePage>
                 if (context.mounted) {
                   await PgnFiles.export(
                     context,
-                    _exportPgn(),
+                    _controller.exportPgn(),
                     includeAnalysis: _includePgnAnalysis,
                   );
                 }
@@ -4656,7 +4581,7 @@ class _GamePageState extends State<GamePage>
                 if (context.mounted) {
                   await PgnFiles.export(
                     context,
-                    _exportPgn(),
+                    _controller.exportPgn(),
                     share: true,
                     includeAnalysis: _includePgnAnalysis,
                   );
@@ -5133,15 +5058,21 @@ class _GamePageState extends State<GamePage>
                   SizedBox(height: compact ? 0 : 16),
                   Text(
                     l10n(context).drillRatingValue(
-                      displayNumber(context, normalizeMaiaRating(_elo)),
+                      displayNumber(
+                        context,
+                        normalizeMaiaRating(_controller.elo),
+                      ),
                     ),
                   ),
                   Slider(
                     min: maiaMinimumRating.toDouble(),
                     max: maiaMaximumRating.toDouble(),
                     divisions: maiaRatingDivisions,
-                    value: normalizeMaiaRating(_elo).toDouble(),
-                    label: displayNumber(context, normalizeMaiaRating(_elo)),
+                    value: normalizeMaiaRating(_controller.elo).toDouble(),
+                    label: displayNumber(
+                      context,
+                      normalizeMaiaRating(_controller.elo),
+                    ),
                     onChanged: (value) =>
                         _changePlayElo(value.round(), persist: false),
                     onChangeEnd: (value) =>
@@ -5149,9 +5080,9 @@ class _GamePageState extends State<GamePage>
                   ),
                   SizedBox(height: compact ? 4 : 12),
                   DropdownButtonFormField<TimePreset>(
-                    key: ValueKey('time-preset-${_timePreset.name}'),
+                    key: ValueKey('time-preset-${_controller.timePreset.name}'),
                     isExpanded: true,
-                    initialValue: _timePreset,
+                    initialValue: _controller.timePreset,
                     decoration: InputDecoration(
                       labelText: l10n(context).timeControl,
                       border: const OutlineInputBorder(),
@@ -5173,44 +5104,48 @@ class _GamePageState extends State<GamePage>
                         : (value) {
                             if (value == null) return;
                             setState(() {
-                              _timePreset = value;
+                              _controller.timePreset = value;
                               _preferredTimePreset = value;
                             });
                             unawaited(_persistTimeControl());
                           },
                   ),
-                  if (_timePreset == TimePreset.custom) ...[
+                  if (_controller.timePreset == TimePreset.custom) ...[
                     SizedBox(height: compact ? 4 : 8),
                     Text(
-                      l10n(context)
-                          .minutesValue(displayNumber(context, _customMinutes)),
+                      l10n(context).minutesValue(
+                        displayNumber(context, _controller.customMinutes),
+                      ),
                     ),
                     Slider(
                       min: 1,
                       max: 60,
                       divisions: 59,
-                      value: _customMinutes.toDouble(),
-                      label: displayNumber(context, _customMinutes),
+                      value: _controller.customMinutes.toDouble(),
+                      label: displayNumber(context, _controller.customMinutes),
                       onChanged: (value) => setState(() {
-                        _customMinutes = value.round();
-                        _preferredCustomMinutes = _customMinutes;
+                        _controller.customMinutes = value.round();
+                        _preferredCustomMinutes = _controller.customMinutes;
                       }),
                       onChangeEnd: (_) => unawaited(_persistTimeControl()),
                     ),
                     Text(
                       l10n(context).incrementSecondsValue(
-                        displayNumber(context, _customIncrement),
+                        displayNumber(context, _controller.customIncrement),
                       ),
                     ),
                     Slider(
                       min: 0,
                       max: 30,
                       divisions: 30,
-                      value: _customIncrement.toDouble(),
-                      label: displayNumber(context, _customIncrement),
+                      value: _controller.customIncrement.toDouble(),
+                      label: displayNumber(
+                        context,
+                        _controller.customIncrement,
+                      ),
                       onChanged: (value) => setState(() {
-                        _customIncrement = value.round();
-                        _preferredCustomIncrement = _customIncrement;
+                        _controller.customIncrement = value.round();
+                        _preferredCustomIncrement = _controller.customIncrement;
                       }),
                       onChangeEnd: (_) => unawaited(_persistTimeControl()),
                     ),
@@ -5488,11 +5423,11 @@ class _GamePageState extends State<GamePage>
           ),
           SwitchListTile(
             key: const ValueKey('human-timing-setting'),
-            value: _humanTiming,
+            value: _controller.humanTiming,
             title: Text(l10n(context).humanMoveTiming),
             subtitle: Text(l10n(context).variableNaturalPausesBeforeMaiaMoves),
             onChanged: (value) {
-              setState(() => _humanTiming = value);
+              setState(() => _controller.humanTiming = value);
               unawaited(_saveEnginePreferences());
             },
           ),
@@ -5819,7 +5754,8 @@ class _GamePageState extends State<GamePage>
 
   String _playerLabel(dc.Side color) => color == _controller._playerColor
       ? l10n(context).you
-      : l10n(context).maiaOpponentRating(displayNumber(context, _elo));
+      : l10n(context)
+            .maiaOpponentRating(displayNumber(context, _controller.elo));
 
   Widget _liveMoveStrip() {
     final moves = _controller.sanMoves.toList(growable: false);
@@ -5944,14 +5880,18 @@ class _GamePageState extends State<GamePage>
     headerActions: [
       IconButton(
         key: const ValueKey('game-actions-menu'),
-        onPressed: _drawOfferEvaluating || _startingGame ? null : _showGameMenu,
+        onPressed: _controller.drawOfferEvaluating || _startingGame
+            ? null
+            : _showGameMenu,
         icon: const Icon(Icons.menu),
         tooltip: l10n(context).gameMenu,
       ),
       IconButton(
         key: const ValueKey('quick-resign-button'),
         onPressed:
-            !_gameFinished && !_controller._thinking && !_drawOfferEvaluating
+            !_controller.finished &&
+                !_controller._thinking &&
+                !_controller.drawOfferEvaluating
             ? _resign
             : null,
         icon: const Icon(CupertinoIcons.flag),
@@ -5961,8 +5901,9 @@ class _GamePageState extends State<GamePage>
   );
 
   double get _playerRowHeight => max(
-    _clockEnabled ? 44.0 : 24.0,
-    MediaQuery.textScalerOf(context).scale(_clockEnabled ? 20 : 14) + 16,
+    _controller.clockEnabled ? 44.0 : 24.0,
+    MediaQuery.textScalerOf(context).scale(_controller.clockEnabled ? 20 : 14) +
+        16,
   );
 
   Widget _playerInfoRow(dc.Side color, String label) => SizedBox(
@@ -5995,7 +5936,7 @@ class _GamePageState extends State<GamePage>
               ],
             ),
           ),
-          if (_clockEnabled)
+          if (_controller.clockEnabled)
             ConstrainedBox(
               constraints: BoxConstraints(
                 maxWidth: max(48, constraints.maxWidth - 88),
@@ -6011,13 +5952,13 @@ class _GamePageState extends State<GamePage>
     return ValueListenableBuilder<ClockSnapshot>(
       valueListenable: _controller.clock,
       builder: (context, clock, _) {
-        final historical = _gameFinished && !_isViewingLivePosition;
+        final historical = _controller.finished && !_isViewingLivePosition;
         final snapshot = historical ? _controller.clockAt(_displayPly) : clock;
         final milliseconds = color == dc.Side.white
             ? snapshot?.whiteMillis
             : snapshot?.blackMillis;
         final baseSeconds = _drill == null
-            ? _baseMinutes * 60
+            ? _controller.baseMinutes * 60
             : color == _controller._playerColor
             ? _drill!.config!.seconds
             : _drill!.maiaInitialMillis ~/ 1000;
@@ -6119,13 +6060,13 @@ class _GamePageState extends State<GamePage>
     );
   }
 
-  String get _drillPromptText => !_clocksActivated
+  String get _drillPromptText => !_controller.clocksActivated
       ? l10n(context).drillMoveToStart
       : _drill!.config!.kind.goal(l10n(context));
 
   Future<void> _restoreDrillGame() async {
     final drill = _drill!;
-    _drillAttemptId = drill.attemptId;
+    _controller.drillAttemptId = drill.attemptId;
     final saved = drill.gameRecord;
     saved.putIfAbsent('maiaUseMoveHistory', () => _useMoveHistory);
     saved.putIfAbsent(
@@ -6163,17 +6104,20 @@ class _GamePageState extends State<GamePage>
 
   Map<String, dynamic> _drillGameRecord() => {
     ..._gameSnapshot(),
-    'result': _gameResult,
+    'result': _controller.result,
     'termination': _controller.tree.headers['Termination'],
   };
 
   Future<void> _persistDrillGame() async {
     final drill = _drill!;
-    final owner = _drillAttemptId;
+    final owner = _controller.drillAttemptId;
     if (!_controller._started || owner == null || owner != drill.attemptId) {
       return;
     }
-    final saved = await drill.persistGame(_drillGameRecord(), owner);
+    final saved = await _controller.saveGame(
+      flipped: _boardFlipped,
+      board: _boardSnapshot,
+    );
     if (saved && mounted && owner == drill.attemptId) {
       if (_storageFailed && drill.problem == null) {
         setState(() => _storageFailed = false);
@@ -6281,29 +6225,10 @@ class _GamePageState extends State<GamePage>
     }
   }
 
-  void _setDrillPgnHeaders() {
-    final drill = _drill!, cfg = _drill!.config!;
-    final maia = drill.maiaInitialMillis ~/ 1000;
-    final white = _playerIsWhite ? cfg.seconds : maia;
-    final black = _playerIsWhite ? maia : cfg.seconds;
-    _controller.tree.headers.addAll({
-      'TimeControl': !_clockEnabled
-          ? '-'
-          : white == black
-          ? '$white+${cfg.increment}'
-          : '?',
-      'WhiteTimeControl': !_clockEnabled ? '-' : '$white+${cfg.increment}',
-      'BlackTimeControl': !_clockEnabled ? '-' : '$black+${cfg.increment}',
-      'XMobileMaiaDrill': cfg.kind.name,
-      'XMobileMaiaDrillVariant': cfg.variant,
-      'XMobileMaiaDrillMaiaTimeSeconds': '$maia',
-    });
-  }
-
   Future<void> _showDrillConclusion() async {
-    final result = _gameResult;
+    final result = _controller.result;
     final success =
-        result == (_playerIsWhite ? '1-0' : '0-1') ||
+        result == (_controller.playerIsWhite ? '1-0' : '0-1') ||
         (_drill!.config!.kind.defending && result == '1/2-1/2');
     final s = l10n(context);
     final title = result == '1/2-1/2'

@@ -10,10 +10,34 @@ enum _GameEnding { natural, claimed, agreed, resigned, timeout, recorded }
 /// model, physical delivery and repository boundaries belong to this same
 /// lifetime; the page renders it and presents choices.
 class GameController extends ChangeNotifier {
-  GameController({Stopwatch Function()? clockFactory})
+  GameController({Stopwatch Function()? clockFactory, this.drill})
     : _clockFactory = clockFactory ?? Stopwatch.new {
     clock = LocalGameClock(clockFactory: clockFactory, onFlag: _onFlag);
   }
+
+  final EndgameDrillController? drill;
+  int elo = defaultMaiaPlayElo;
+  bool humanTiming = defaultHumanMoveTiming;
+  TimePreset timePreset = TimePreset.unlimited;
+  int customMinutes = 10, customIncrement = 0;
+  bool drawOfferEvaluating = false;
+  Object? drawOfferRequest;
+  String? lastDrawOfferFen;
+  bool savedAsIncomplete = false, importedPgn = false;
+  String? drillAttemptId;
+  bool get clockEnabled =>
+      drill == null ? timePreset != TimePreset.unlimited : drill!.config!.seconds != 0;
+  int get baseMinutes => timePreset == TimePreset.custom ? customMinutes : timePreset.minutes;
+  int get incrementSeconds =>
+      drill?.config?.increment ??
+      (timePreset == TimePreset.custom ? customIncrement : timePreset.increment);
+  bool get clocksActivated => drill?.clockActivated ?? true;
+  int? get maiaTimingSeconds => !clockEnabled
+      ? null
+      : drill == null
+      ? baseMinutes * 60
+      : drill!.maiaInitialMillis ~/ 1000;
+  bool get playerIsWhite => _playerColor == dc.Side.white;
 
   final Stopwatch Function() _clockFactory;
   late final LocalGameClock clock;
@@ -246,11 +270,7 @@ class GameController extends ChangeNotifier {
   }
 
   Future<String?> playEngineMove({
-    required int elo,
-    required bool humanTiming,
     required Random timingRandom,
-    required int? baseSeconds,
-    required Map<String, Object?> gameSummary,
     required Future<void> Function(Duration) responseDelay,
     Future<Float32List> Function(List<String>, int)? evaluator,
   }) async {
@@ -268,7 +288,7 @@ class GameController extends ChangeNotifier {
       final tokens = MaiaEncoding.historicalTokens(modelPositions, useMoveHistory: useMoveHistory);
       capture = SamplingCapture.instance.begin(
         gameId: samplingGameId,
-        game: SamplingCapture.instance.enabled ? gameSummary : null,
+        game: SamplingCapture.instance.enabled ? samplingGameSummary() : null,
         generation: generation,
         ply: ply,
         fen: position.fen,
@@ -315,7 +335,7 @@ class GameController extends ChangeNotifier {
       if (humanTiming) {
         final target = sampleHumanMoveTime(
           timingRandom,
-          baseSeconds: baseSeconds,
+          baseSeconds: maiaTimingSeconds,
           incrementSeconds: clock.incrementMillis ~/ 1000,
         );
         final remaining = target - thinkingTimer.elapsed;
@@ -348,6 +368,122 @@ class GameController extends ChangeNotifier {
     } finally {
       capture?.finish('cancelled-or-stale');
     }
+  }
+
+  Map<String, Object?> snapshot({
+    String? recentState,
+    required bool flipped,
+    Map<String, Object?> board = const {},
+  }) => {
+    'schema': 2,
+    'type': 'game',
+    'recentState':
+        recentState ??
+        (finished
+            ? 'completed'
+            : savedAsIncomplete
+            ? 'incomplete'
+            : 'active'),
+    'pgn': exportPgn(),
+    if (importedPgn) ...{
+      'importedPgn': true,
+      'importedWhite': tree.headers['White'],
+      'importedBlack': tree.headers['Black'],
+    },
+    'positions': positionFens.toList(),
+    'uciMoves': uciMoves.toList(),
+    'tree': annotatedTree().toJson(),
+    'playerIsWhite': playerIsWhite,
+    'elo': elo,
+    'samplingGameId': samplingGameId,
+    'samplingStartedAt': samplingStartedAt?.toUtc().toIso8601String(),
+    'maiaUseMoveHistory': useMoveHistory,
+    'maiaSampling': sampling.toJson(),
+    'historyPrefix': historyPrefix,
+    'timePreset': timePreset.name,
+    'customMinutes': customMinutes,
+    'customIncrement': customIncrement,
+    'whiteMillis': clock.liveMillis(dc.Side.white),
+    'blackMillis': clock.liveMillis(dc.Side.black),
+    'clockHistory': savedClockHistory,
+    // UTC keeps elapsed-clock recovery stable if Android's timezone changes
+    // while the process is stopped. Legacy local timestamps still parse.
+    'savedAt': DateTime.now().toUtc().toIso8601String(),
+    'forcedResult': forcedResult,
+    if (lastDrawOfferFen != null) 'lastDrawOfferFen': lastDrawOfferFen,
+    'status': _status.legacy,
+    'statusCode': _status.name,
+    'clockPaused': clock.paused,
+    'maiaFailed': _maiaFailed,
+    'flipped': flipped,
+    ...board,
+  };
+
+  Future<bool> saveGame({required bool flipped, Map<String, Object?> board = const {}}) async {
+    if (!_started) return true;
+    updateSamplingGame();
+    final saved = snapshot(flipped: flipped, board: board);
+    if (drill == null) {
+      await ActiveSessionStore.save(saved);
+      return true;
+    }
+    final owner = drillAttemptId;
+    if (owner == null || owner != drill!.attemptId) return true;
+    return drill!.persistGame({
+      ...saved,
+      'result': result,
+      'termination': tree.headers['Termination'],
+    }, owner);
+  }
+
+  void updateSamplingGame() {
+    final capture = SamplingCapture.instance;
+    if (capture.enabled || capture.hasStorage) {
+      capture.updateGame(samplingGameId, samplingGameSummary());
+    }
+  }
+
+  Map<String, Object?> samplingGameSummary() {
+    final seconds = drill?.config?.seconds ?? baseMinutes * 60;
+    final minutes = seconds % 60 == 0 ? seconds ~/ 60 : seconds / 60;
+    return {
+      'playerIsWhite': playerIsWhite,
+      'elo': elo,
+      'result': result ?? '*',
+      'opening': OpeningNames.identifyPositions(positionFens.toList()),
+      'timeControl': clockEnabled ? '$minutes+$incrementSeconds' : '-',
+      if (drill != null) 'maiaInitialSeconds': drill!.maiaInitialMillis ~/ 1000,
+      'startedAt': samplingStartedAt?.toUtc().toIso8601String(),
+    };
+  }
+
+  NativeTree annotatedTree() => annotateClocks(
+    baseSeconds: !clockEnabled ? null : drill?.config?.seconds ?? baseMinutes * 60,
+    incrementSeconds: incrementSeconds,
+  );
+
+  String exportPgn() {
+    if (drill != null) _setDrillPgnHeaders();
+    return annotatedTree().exportPlayed();
+  }
+
+  void _setDrillPgnHeaders() {
+    final cfg = drill!.config!;
+    final maia = drill!.maiaInitialMillis ~/ 1000;
+    final white = playerIsWhite ? cfg.seconds : maia;
+    final black = playerIsWhite ? maia : cfg.seconds;
+    tree.headers.addAll({
+      'TimeControl': !clockEnabled
+          ? '-'
+          : white == black
+          ? '$white+${cfg.increment}'
+          : '?',
+      'WhiteTimeControl': !clockEnabled ? '-' : '$white+${cfg.increment}',
+      'BlackTimeControl': !clockEnabled ? '-' : '$black+${cfg.increment}',
+      'XMobileMaiaDrill': cfg.kind.name,
+      'XMobileMaiaDrillVariant': cfg.variant,
+      'XMobileMaiaDrillMaiaTimeSeconds': '$maia',
+    });
   }
 
   void clearGame() {

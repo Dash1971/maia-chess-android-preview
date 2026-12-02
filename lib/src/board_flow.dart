@@ -11,7 +11,7 @@ extension _ElectronicBoardFlow on _GamePageState {
       'pending': ?_pendingPhysicalMaiaMove,
       if (_controller.ply > 0)
         'beforeFen': _controller.positionAt(_controller.ply - 1).fen,
-      'pgn': _exportPgn(),
+      'pgn': _controller.exportPgn(),
       'state': _chessnutState.name,
     });
   }
@@ -341,7 +341,7 @@ extension _ElectronicBoardFlow on _GamePageState {
         !_controller._started ||
         !_chessnutGameActive ||
         !_chessnutReady ||
-        !_isPlayerTurn ||
+        !_controller.isPlayerTurn ||
         _controller._thinking ||
         _startingGame ||
         _physicalMoveInProgress ||
@@ -424,7 +424,7 @@ extension _ElectronicBoardFlow on _GamePageState {
     try {
       _traceGrandKingdom('game-start');
       await _discovery!.startBoardGame(
-        _playerIsWhite ? 'white' : 'black',
+        _controller.playerIsWhite ? 'white' : 'black',
         session,
       );
       if (!mounted ||
@@ -646,13 +646,13 @@ extension _ElectronicBoardFlow on _GamePageState {
         _motorMoveDelivered = null;
         _chessnutPosition = position;
         _viewedPly = null;
-        _controller._status = _gameFinished
+        _controller._status = _controller.finished
             ? _resultText()
             : _PlayMessage.yourMoveChessnut;
       });
       _syncGameBoard(animate: false, resetPremove: true);
       await _saveGameState();
-      if (mounted && _gameFinished) _scheduleGameConclusion();
+      if (mounted && _controller.finished) _scheduleGameConclusion();
       return;
     }
     _updateBoardUi(() => _chessnutPosition = position);
