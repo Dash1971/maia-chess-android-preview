@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:chessground/chessground.dart' as cg;
 import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,8 +19,11 @@ Future<void> mount(
   String pgn, {
   bool standalone = false,
   double scale = 1,
+  NativeTree? initialTree,
 }) async {
-  final session = AnalysisSession.fromPgn(pgn);
+  final session = initialTree == null
+      ? AnalysisSession.fromPgn(pgn)
+      : AnalysisSession.fromTree(initialTree);
   final pending = Completer<StockfishReview>();
   await tester.pumpWidget(
     MaterialApp(
@@ -32,11 +36,13 @@ Future<void> mount(
           ? AnalysisBoardPage(
               maiaElo: defaultMaiaPlayElo,
               initialSession: session,
+              initialTree: initialTree,
               evaluator: (_) => pending.future,
               maiaEvaluator: (_, _) async => null,
             )
           : ReviewPage(
               positions: session.positions,
+              initialTree: initialTree,
               uciMoves: session.uciMoves,
               sanMoves: session.sanMoves,
               pgn: pgn,
@@ -199,6 +205,72 @@ void main() {
     expect(chunks.join(), prose);
     expect(chunks.every((text) => text.characters.length <= 1024), isTrue);
     expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('unplayed takeback tail keeps its explanation and navigation', (
+    tester,
+  ) async {
+    const pgn = '1. e4 e5 \$14 {Unplayed explanation} *';
+    final tree = NativeTree.fromPgn(pgn);
+    tree.playedPath = tree.playedPath.truncate(1);
+    await mount(tester, pgn, standalone: true, initialTree: tree);
+    expect(find.text('Unplayed explanation'), findsOneWidget);
+    await tester.ensureVisible(find.text('e5⩲'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('e5⩲'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).controller.fen,
+      'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2',
+    );
+    await tester.longPress(find.byKey(const ValueKey('previous-move-button')));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).controller.fen,
+      'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1',
+    );
+    expect(tree.playedPath.size, 1);
+    expect(
+      NativeTree.fromJson((await ActiveSessionStore.load())!['tree'] as Map)
+          .playedPath.size,
+      1,
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('empty played line has a root anchor without an introduction', (
+    tester,
+  ) async {
+    final note = List.filled(100, 'An editable continuation.').join(' ');
+    final pgn = '1. e4 {$note} e5 *';
+    final tree = NativeTree.fromPgn(pgn);
+    tree.playedPath = tree.playedPath.truncate(0);
+    expect(tree.comments, isEmpty);
+    await mount(tester, pgn, standalone: true, initialTree: tree);
+    await tester.ensureVisible(find.text('e5'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('e5'));
+    await tester.pumpAndSettle();
+    final viewport = find.descendant(
+      of: find.byKey(const ValueKey('analysis-move-list')),
+      matching: find.byType(SingleChildScrollView),
+    );
+    final scroll = tester.widget<SingleChildScrollView>(viewport).controller!;
+    expect(scroll.offset, greaterThan(0));
+    await tester.longPress(find.byKey(const ValueKey('previous-move-button')));
+    await tester.pumpAndSettle();
+    expect(scroll.offset, scroll.position.minScrollExtent);
+    expect(
+      tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).controller.fen,
+      dc.kInitialFEN,
+    );
+    expect(tree.playedPath.isEmpty, isTrue);
+    expect(
+      NativeTree.fromJson((await ActiveSessionStore.load())!['tree'] as Map)
+          .playedPath.isEmpty,
+      isTrue,
+    );
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

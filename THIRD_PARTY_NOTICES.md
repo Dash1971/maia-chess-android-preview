@@ -169,8 +169,6 @@ Lichess source. No upstream controller implementation is imported here.
 The mutable move tree, compact paths and required move value type are also
 adapted upstream copies. The complete [GPL-3.0 license](lib/src/lichess/LICENSE)
 is bundled and registered in About.
-Review's first-Stockfish-move row interaction follows the pinned Lichess
-engine-lines handoff; this is local Maia integration, not a copied widget.
 Mobile Maia as a combined application remains AGPL-3.0-only under section 13.
 
 ## dartchess

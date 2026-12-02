@@ -12,7 +12,7 @@ parser retain 2 MiB. Manual editor/FEN/analysis/continuation remain available.
 ## Qualification
 
 - [Exact-source CI](https://github.com/Dash1971/maia-chess-android-preview/actions/runs/43664766377): 1,380 passed, 4 expected skips; Android passed.
-- Independent Linux unsigned APK matches GitHub byte for byte. Production Preview signer continuity, identity/model/artwork/licence checks and byte-identical signature reconstruction passed.
+- Independent Linux unsigned APK matches GitHub byte for byte. Production Preview signer continuity, identity/model/artwork/license checks and byte-identical signature reconstruction passed.
 - Full ARM64 API36 real79M suite: 16 tests plus score/continuation native tests. Expanded oracles: 3,000 positions and 512 variation trees/four round trips.
 - 109 focused Preview, 27 promotion, four Stable/unflavored exclusions plus one expected skip each; 12 workspace-helper tests in each repository. Shared helpers remain identical; no applicable tooling port. Translation editorial review was not repeated.
 - Actual production-signed beta.2 upgrade preserves UID, games/captures/preferences including timing off. Real79M sampling and three game/archive/restart fixtures passed.
