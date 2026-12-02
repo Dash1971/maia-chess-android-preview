@@ -234,11 +234,12 @@ void main() {
       await until(
         tester,
         () =>
+            find.byType(ReviewPage).evaluate().length == 1 &&
             tester
-                .widget<ReviewPage>(find.byType(ReviewPage))
-                .sanMoves
-                .length ==
-            2,
+                    .widget<ReviewPage>(find.byType(ReviewPage))
+                    .sanMoves
+                    .length ==
+                2,
       );
       final page = tester.widget<ReviewPage>(find.byType(ReviewPage));
       expect(page.sanMoves, ['d4', 'd5']);
@@ -281,8 +282,21 @@ void main() {
               body: Builder(
                 builder: (context) => TextButton(
                   onPressed: () async {
-                    final session = await PgnFiles.open(context);
-                    expect(session!.sanMoves, ['d4', 'd5']);
+                    await PgnFiles.open(
+                      context,
+                      onAnalyze: (session) async {
+                        expect(session.sanMoves, ['d4', 'd5']);
+                        await Navigator.of(context).push<void>(
+                          MaterialPageRoute(
+                            builder: (_) => Scaffold(
+                              appBar: AppBar(
+                                title: const Text('Selected analysis'),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    );
                   },
                   child: const Text('Open'),
                 ),
@@ -297,6 +311,9 @@ void main() {
         );
         await tester.tap(find.byKey(const ValueKey('pgn-game-1')));
         await until(tester, () => find.byType(PgnGamesPage).evaluate().isEmpty);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.byType(PgnGamesPage), findsOneWidget);
         expect(await tester.runAsync(store.recent), isEmpty);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());

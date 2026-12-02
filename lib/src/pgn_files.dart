@@ -55,7 +55,11 @@ class PgnFiles {
     BuildContext context,
     String text, {
     PgnDestination destination = PgnDestination.automatic,
+    Future<void> Function(AnalysisSession session)? onAnalyze,
   }) async {
+    if (destination == PgnDestination.analysis && onAnalyze == null) {
+      throw ArgumentError('Analysis imports require an analysis handoff.');
+    }
     if (!context.mounted) return null;
     final progress = ValueNotifier<double>(0);
     final visible = ValueNotifier<bool>(false);
@@ -71,7 +75,9 @@ class PgnFiles {
     final reveal = Timer(const Duration(milliseconds: 300), route.reveal);
     PgnImportResult? result;
     try {
-      final parser = _testParser ?? PgnCollection.parse;
+      final parser = destination == PgnDestination.analysis
+          ? PgnCollection.listForAnalysis
+          : _testParser ?? PgnCollection.parse;
       final collection = await parser(
         text,
         onProgress: (update) => progress.value = update.fraction / 2,
@@ -80,23 +86,28 @@ class PgnFiles {
       if (destination == PgnDestination.analysis ||
           (destination == PgnDestination.automatic &&
               collection.games.length == 1)) {
-        var selected = 0;
         if (collection.games.length > 1) {
           reveal.cancel();
           if (navigator.mounted && route.isActive) navigator.removeRoute(route);
           if (!context.mounted) return null;
-          final choice = await Navigator.of(context).push<int>(
+          await Navigator.of(context).push<void>(
             MaterialPageRoute(
-              builder: (_) => PgnGamesPage(collection: collection),
+              builder: (_) =>
+                  PgnGamesPage(collection: collection, onAnalyze: onAnalyze!),
             ),
           );
-          if (choice == null || !context.mounted) return null;
-          selected = choice;
+          return null;
         }
         final session = await AnalysisSession.fromPgnAsync(
-          collection.games[selected],
+          collection.games.single,
         );
         progress.value = 1;
+        if (onAnalyze != null) {
+          reveal.cancel();
+          if (navigator.mounted && route.isActive) navigator.removeRoute(route);
+          if (context.mounted) await onAnalyze(session);
+          return null;
+        }
         return session;
       }
       if (!context.mounted) return null;
@@ -132,18 +143,29 @@ class PgnFiles {
   static Future<AnalysisSession?> open(
     BuildContext context, {
     PgnDestination destination = PgnDestination.analysis,
+    Future<void> Function(AnalysisSession session)? onAnalyze,
   }) async {
     final text = await maiaEngineChannel.invokeMethod<String>('openPgnFile');
     return text == null || !context.mounted
         ? null
-        : importText(context, text, destination: destination);
+        : importText(
+            context,
+            text,
+            destination: destination,
+            onAnalyze: onAnalyze,
+          );
   }
 }
 
 /// Select a game for analysis without adding the collection to saved games.
 class PgnGamesPage extends StatefulWidget {
-  const PgnGamesPage({required this.collection, super.key});
+  const PgnGamesPage({
+    required this.collection,
+    required this.onAnalyze,
+    super.key,
+  });
   final PgnCollection collection;
+  final Future<void> Function(AnalysisSession session) onAnalyze;
 
   @override
   State<PgnGamesPage> createState() => _PgnGamesPageState();
@@ -151,22 +173,55 @@ class PgnGamesPage extends StatefulWidget {
 
 class _PgnGamesPageState extends State<PgnGamesPage> {
   String _query = '';
+  bool _opening = false;
+
+  String _player(Map<String, String> headers, String color) => [
+    if (headers['${color}Title'] case final String title
+        when title.isNotEmpty && title != '-')
+      title,
+    headers[color] ?? '?',
+    if (int.tryParse(headers['${color}Elo'] ?? '') case final int rating)
+      '($rating)',
+  ].join(' ');
 
   String _players(Map<String, String> headers) =>
-      '${headers['White'] ?? l10n(context).white} — '
-      '${headers['Black'] ?? l10n(context).black}';
+      '${_player(headers, 'White')} vs ${_player(headers, 'Black')} '
+      '${headers['Result'] ?? ''}';
 
-  String _details(Map<String, String> headers) =>
-      [
-            headers['Event'],
-            headers['Site'],
-            headers['Date'],
-            headers['Round'],
-            headers['Result'],
-          ]
-          .whereType<String>()
-          .where((value) => value.isNotEmpty && value != '?')
-          .join(' · ');
+  String _details(Map<String, String> headers) {
+    bool known(String? value) =>
+        value != null && value.isNotEmpty && value != '?';
+    final event = headers['Event'];
+    final round = headers['Round'];
+    return [
+      if (known(event)) known(round) ? '$event ($round)' : event,
+      if (known(headers['Site'])) headers['Site'],
+      if (known(headers['Date'])) headers['Date'],
+    ].join(' • ');
+  }
+
+  Future<void> _openGame(int index) async {
+    if (_opening) return;
+    setState(() => _opening = true);
+    try {
+      // Keep this route (and its search/scroll) underneath each analysis.
+      // Only the selected game's moves and variations are validated.
+      await PgnFiles.importText(
+        context,
+        widget.collection.games[index],
+        destination: PgnDestination.analysis,
+        onAnalyze: widget.onAnalyze,
+      );
+    } catch (error, stack) {
+      unawaited(AppDiagnostics.record('pgn-analysis-selection', error, stack));
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n(context).pgnLoadFailed)));
+      }
+    } finally {
+      if (mounted) setState(() => _opening = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -213,7 +268,7 @@ class _PgnGamesPageState extends State<PgnGamesPage> {
                     leading: Text(displayNumber(context, index + 1)),
                     title: Text(_players(headers)),
                     subtitle: details.isEmpty ? null : Text(details),
-                    onTap: () => Navigator.of(context).pop(index),
+                    onTap: _opening ? null : () => _openGame(index),
                   );
                 },
               ),
@@ -297,7 +352,8 @@ class PgnExportGameTooLarge implements Exception {
   const PgnExportGameTooLarge();
 }
 
-/// Validated PGNs only: comments and variations cannot create game boundaries.
+/// Bounded PGN framing shared by archive validation and lazy analysis listing.
+/// Comments and variations cannot create game boundaries.
 class PgnCollection {
   PgnCollection._(this.games, this.headers);
   final List<String> games;
@@ -306,13 +362,21 @@ class PgnCollection {
   static Future<PgnCollection> parse(
     String source, {
     void Function(PgnImportProgress)? onProgress,
-  }) => _parseAsync(source, onProgress);
+  }) => _parseAsync(source, onProgress, validateMoves: true);
+
+  /// Read headers without replaying any game's moves. Each selected game is
+  /// strictly validated before opening; archive import still validates them all.
+  static Future<PgnCollection> listForAnalysis(
+    String source, {
+    void Function(PgnImportProgress)? onProgress,
+  }) => _parseAsync(source, onProgress, validateMoves: false);
 
   static Future<PgnCollection> _parseAsync(
     String source,
-    void Function(PgnImportProgress)? onProgress,
-  ) async {
-    if (onProgress == null) return _runParser(source, null);
+    void Function(PgnImportProgress)? onProgress, {
+    required bool validateMoves,
+  }) async {
+    if (onProgress == null) return _runParser(source, null, validateMoves);
     final port = ReceivePort();
     final finished = Completer<void>();
     final subscription = port.listen((message) {
@@ -322,7 +386,7 @@ class PgnCollection {
     });
     try {
       onProgress(PgnImportProgress(0, source.length));
-      final parsed = await _runParser(source, port.sendPort);
+      final parsed = await _runParser(source, port.sendPort, validateMoves);
       // Drain the worker's ordered progress stream before handing off phases.
       await finished.future;
       onProgress(const PgnImportProgress(1, 1));
@@ -334,10 +398,17 @@ class PgnCollection {
   }
 
   // Keep this closure separate from callbacks/ports in the coordinating isolate.
-  static Future<PgnCollection> _runParser(String source, SendPort? progress) =>
-      Isolate.run(() => _parse(source, progress));
+  static Future<PgnCollection> _runParser(
+    String source,
+    SendPort? progress,
+    bool validateMoves,
+  ) => Isolate.run(() => _parse(source, progress, validateMoves));
 
-  static PgnCollection _parse(String source, SendPort? progress) {
+  static PgnCollection _parse(
+    String source,
+    SendPort? progress,
+    bool validateMoves,
+  ) {
     if (source.length > AnalysisSession.maxPgnBytes ||
         utf8.encode(source).length > AnalysisSession.maxPgnBytes) {
       throw const FormatException('PGN exceeds 5 MB.');
@@ -360,17 +431,21 @@ class PgnCollection {
     void add(int end) {
       final raw = text.substring(start, end).trim();
       if (raw.isEmpty) return;
-      final normalized = RecentGamesPgn._singleGame(raw).trim();
+      final normalized = validateMoves
+          ? RecentGamesPgn._singleGame(raw).trim()
+          : raw;
       games.add(raw);
       headers.add(
         Map.unmodifiable(
-          dc.PgnGame.parsePgn(
-            normalized,
-            initHeaders: dc.PgnGame.emptyHeaders,
-          ).headers,
+          dc.PgnGame.parseMultiGameLazy(
+                normalized,
+                initHeaders: dc.PgnGame.emptyHeaders,
+              ).firstOrNull?.headers ??
+              const <String, String>{},
         ),
       );
-      // Advance only after the entire game, including variations, validates.
+      // Archive progress advances only after strict validation. Analysis only
+      // frames the bounded text and reads dartchess's lazy headers here.
       report(end, force: games.length == 1);
     }
 
@@ -406,7 +481,10 @@ class PgnCollection {
       if (c == '[') {
         final match = tag.matchAsPrefix(text, i);
         if (depth != 0 || match == null) {
-          throw const FormatException('Malformed PGN header.');
+          if (validateMoves) {
+            throw const FormatException('Malformed PGN header.');
+          }
+          continue;
         }
         i = match.end - 1;
         continue;

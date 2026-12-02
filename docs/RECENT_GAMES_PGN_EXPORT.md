@@ -27,20 +27,36 @@ valid game opening. The 5 MiB limit still applies to the entire document.
 
 ### Draft analysis game chooser
 
-The current draft of **Open PGN file** and pasted **Load PGN** validates the
-bounded collection, then offers a list when it contains multiple games. Tap a
-game to analyze it; collections with more than five games also offer search by
-player and available headers. Back cancels without changing the current tree,
-position, orientation or checkpoint. A single game opens directly.
+The current draft of **Open PGN file** and pasted **Load PGN** reads headers
+without replaying the games, then offers a list for multi-game files. Rows show
+player names, available titles/ratings and the result, above Event (Round), Site
+and Date. Collections with more than five games offer search. Selecting a game
+validates only that game's moves and variations, then opens a new Analysis
+screen above the list. Back returns to the same search and scroll position so
+another game can be selected; a bad game shows an error without blocking others.
+A single game opens directly above the original Analysis.
 
 Selection preserves that game's headers, comments, clock/evaluation annotations
-and variations. It does not import the collection into Recent games. Full-file
-validation rejects malformed later games before showing the chooser, rather
-than opening an unvalidated partial collection. The existing 5 MiB limit and
-explicit Recent games import/duplicate rules still apply. This follows
-[Lichess's game-selection flow](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/view/analysis/pgn_games_list_screen.dart),
-using Mobile Maia's existing offline validator and native document picker.
-The chooser is draft source behavior and is not in published beta.6 or Stable 2.6.
+and variations. It does not import the collection into Recent games. Closing the
+list restores the original tree, position, orientation and checkpoint. Home
+clears the stack and checkpoint without reopening a dismissed screen. Recovery
+stores the active analysis; the route stack/search/editor drafts are memory-only.
+The 5 MiB document limit and strict selected-game validation remain in place.
+
+This follows Lichess's [lazy import][lazy-import] and [list → Analysis → Back][game-list]
+flow, using dartchess's header-only parser within the existing shared collection
+framing. That framing preserves headerless games and tag-like text inside
+comments/variations; it no longer replays unselected games. Consolidating the
+remaining strict parsing/scanning is tracked separately in [#320][parser-issue].
+Recent games deliberately retains complete validation before its atomic import.
+The chooser is draft source behavior in [#314][chooser-pr], not published beta.6
+or Stable 2.6. The [2.7 parity tracker][parity-tracker] records remaining work.
+
+[lazy-import]: https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/view/more/import_pgn_screen.dart
+[game-list]: https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/view/analysis/pgn_games_list_screen.dart
+[parser-issue]: https://github.com/Dash1971/maia-chess-android-preview/issues/320
+[chooser-pr]: https://github.com/Dash1971/maia-chess-android-preview/pull/314
+[parity-tracker]: https://github.com/Dash1971/maia-chess-android-preview/issues/324
 
 Android **Open with** and sharing a PGN attachment to Mobile Maia retain their
 existing routing: one game opens for analysis; a collection imports into Recent

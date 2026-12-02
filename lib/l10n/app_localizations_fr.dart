@@ -1719,10 +1719,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get recentImportGames => 'Importer le PGN';
 
   @override
-  String get pgnFirstGameOnly =>
-      'Seule la première partie a été ouverte. Pour importer toutes les parties, utilisez Parties récentes → Importer le PGN.';
-
-  @override
   String get includeAnalysisAnnotations => 'Inclure l’analyse';
 
   @override

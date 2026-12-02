@@ -285,6 +285,14 @@ void main() {
             final page = tester.widget<ReviewPage>(find.byType(ReviewPage));
             expect(page.positions, expected.positions);
             expect(page.pgn, expected.pgn);
+            await tester.binding.handlePopRoute();
+            await tester.pumpAndSettle();
+            expect(find.byType(PgnGamesPage), findsOneWidget);
+            expect(await readCheckpoint(tester), checkpoint);
+            await tester.binding.handlePopRoute();
+            await tester.pumpAndSettle();
+            expect(tester.state(find.byType(ReviewPage)), same(originalState));
+            expect(await readCheckpoint(tester), checkpoint);
           }
           expect(
             (await tester.runAsync(() => SessionRepository(dir).recent()))!

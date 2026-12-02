@@ -753,17 +753,7 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
     }
   }
 
-  Future<void> _loadPgnFile() async {
-    try {
-      final session = await PgnFiles.open(context);
-      if (session != null && mounted) {
-        await ActiveSessionStore.startNew();
-        if (mounted) _replace(session);
-      }
-    } catch (error) {
-      if (mounted) _showError(error);
-    }
-  }
+  Future<void> _loadPgnFile() => _importPgn();
 
   Future<void> _loadPgn() async {
     final value = await _textDialog(
@@ -771,18 +761,53 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
       l10n(context).pastePgn,
     );
     if (!mounted || value == null || value.trim().isEmpty) return;
+    await _importPgn(text: value);
+  }
+
+  Future<void> _importPgn({String? text}) async {
+    _checkpointSuspended = true;
     try {
-      final session = await PgnFiles.importText(
-        context,
-        value,
-        destination: PgnDestination.analysis,
-      );
-      if (!mounted || session == null) return;
-      await ActiveSessionStore.startNew();
-      if (mounted) _replace(session);
+      if (text == null) {
+        await PgnFiles.open(context, onAnalyze: _openChildAnalysis);
+      } else {
+        await PgnFiles.importText(
+          context,
+          text,
+          destination: PgnDestination.analysis,
+          onAnalyze: _openChildAnalysis,
+        );
+      }
     } catch (error) {
-      _showError(error);
+      if (mounted) _showError(error);
+    } finally {
+      _checkpointSuspended = false;
+      await _restoreCheckpoint();
     }
+  }
+
+  Future<void> _openChildAnalysis(
+    AnalysisSession session, {
+    bool flipped = false,
+  }) async {
+    if (!mounted || ModalRoute.of(context)?.isActive != true) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => AnalysisBoardPage(
+          initialSession: session,
+          initialFlipped: flipped,
+          returnToPrevious: true,
+          maiaElo: widget.maiaElo,
+          secondMaiaElo: widget.secondMaiaElo,
+          useMoveHistory: widget.useMoveHistory,
+          gameAnalysisQuality: widget.gameAnalysisQuality,
+          evaluator: widget.evaluator,
+          maiaEvaluator: widget.maiaEvaluator,
+          maiaPolicyEvaluator: widget.maiaPolicyEvaluator,
+          electronicBoardTransport: widget.electronicBoardTransport,
+        ),
+      ),
+    );
+    await _restoreCheckpoint();
   }
 
   Future<void> _editBoard(String fen, bool flipped) async {
@@ -794,26 +819,10 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
             initialFen: fen,
             initialFlipped: flipped,
             onContinue: (edited) => _playFrom(edited, [edited]),
-            onAnalyze: (position) async {
-              await Navigator.of(context).push<void>(
-                MaterialPageRoute(
-                  builder: (_) => AnalysisBoardPage(
-                    initialSession: AnalysisSession.fromFen(position.fen),
-                    initialFlipped: position.flipped,
-                    returnToPrevious: true,
-                    maiaElo: widget.maiaElo,
-                    secondMaiaElo: widget.secondMaiaElo,
-                    useMoveHistory: widget.useMoveHistory,
-                    gameAnalysisQuality: widget.gameAnalysisQuality,
-                    evaluator: widget.evaluator,
-                    maiaEvaluator: widget.maiaEvaluator,
-                    maiaPolicyEvaluator: widget.maiaPolicyEvaluator,
-                    electronicBoardTransport: widget.electronicBoardTransport,
-                  ),
-                ),
-              );
-              await _restoreCheckpoint();
-            },
+            onAnalyze: (position) => _openChildAnalysis(
+              AnalysisSession.fromFen(position.fen),
+              flipped: position.flipped,
+            ),
           ),
         ),
       );

@@ -1723,10 +1723,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get recentImportGames => 'PGN importieren';
 
   @override
-  String get pgnFirstGameOnly =>
-      'Nur die erste Partie wurde geöffnet. Um alle Partien zu importieren, wähle Neueste Partien → PGN importieren.';
-
-  @override
   String get includeAnalysisAnnotations => 'Analyse einschließen';
 
   @override

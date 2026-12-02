@@ -1747,10 +1747,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get recentImportGames => 'Импорт PGN';
 
   @override
-  String get pgnFirstGameOnly =>
-      'Открыта только первая партия. Чтобы импортировать все партии, выберите Недавние игры → Импорт PGN.';
-
-  @override
   String get includeAnalysisAnnotations => 'Включить анализ';
 
   @override
