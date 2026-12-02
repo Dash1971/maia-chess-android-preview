@@ -308,7 +308,8 @@ class _GamePageState extends State<GamePage>
   bool get _isPlayerTurn => _game.turn == _playerColor;
   bool get _gameFinished => _naturalGameOver || _forcedResult != null;
   String? get _gameResult =>
-      _forcedResult ?? naturalGameResult(_game, positions: _positionHistory);
+      _forcedResult ??
+      naturalGameResult(_game, positions: positionsFromFens(_positionHistory));
   int get _displayPly => _viewedPly ?? max(0, _positionHistory.length - 1);
   bool get _isViewingLivePosition =>
       _viewedPly == null || _displayPly == _positionHistory.length - 1;
@@ -708,7 +709,10 @@ class _GamePageState extends State<GamePage>
           ? storedResult
           : null;
       final repairedNaturalResult = recordedResult == null
-          ? naturalGameResult(restored, positions: restoredSession.positions)
+          ? naturalGameResult(
+              restored,
+              positions: positionsFromFens(restoredSession.positions),
+            )
           : null;
       if (repairedNaturalResult != null) {
         headers['Result'] = repairedNaturalResult;
@@ -1009,7 +1013,9 @@ class _GamePageState extends State<GamePage>
   }
 
   bool get _drawClaimAvailable =>
-      _started && !_gameFinished && canClaimDraw(_game, _positionHistory);
+      _started &&
+      !_gameFinished &&
+      canClaimDraw(_game, positionsFromFens(_positionHistory));
 
   // A decline lasts while this claim remains eligible. The menu always offers
   // the current-position claim; there is no Maia claim or intended-move UI.
@@ -3262,7 +3268,11 @@ class _GamePageState extends State<GamePage>
 
   void _syncGameBoard({bool animate = true, bool resetPremove = false}) {
     _naturalGameOver =
-        naturalGameResult(_game, positions: _positionHistory) != null;
+        naturalGameResult(
+          _game,
+          positions: positionsFromFens(_positionHistory),
+        ) !=
+        null;
     if (resetPremove || _gameFinished) _clearPremoves();
     _liveSanMoves = List<String>.of(_sanMoves);
     _gameBoardController.updatePosition(
@@ -3707,7 +3717,7 @@ class _GamePageState extends State<GamePage>
     _sanMoves.add(san);
     _game = position;
     _positionHistory.add(position.fen);
-    if (!canClaimDraw(position, _positionHistory)) {
+    if (!canClaimDraw(position, positionsFromFens(_positionHistory))) {
       _claimPromptSuppressed = false;
     }
   }
@@ -4013,7 +4023,10 @@ class _GamePageState extends State<GamePage>
 
   _PlayMessage _resultText() {
     final naturalResult = _forcedResult == null
-        ? naturalGameResult(_game, positions: _positionHistory)
+        ? naturalGameResult(
+            _game,
+            positions: positionsFromFens(_positionHistory),
+          )
         : null;
     if (naturalResult != null) {
       if (_game.isCheckmate) {
@@ -4039,7 +4052,10 @@ class _GamePageState extends State<GamePage>
   }
 
   _PlayMessage? _finishNaturalGame() {
-    final result = naturalGameResult(_game, positions: _positionHistory);
+    final result = naturalGameResult(
+      _game,
+      positions: positionsFromFens(_positionHistory),
+    );
     _naturalGameOver = result != null;
     if (result == null) return null;
     _clockTimer?.cancel();
