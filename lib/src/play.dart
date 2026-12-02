@@ -1841,6 +1841,7 @@ class _GamePageState extends State<GamePage>
     String? initialFen,
     bool initialFlipped = false,
     bool returnToPrevious = false,
+    BuildContext? originContext,
   }) async {
     if (_storageBlocked || _startingGame) return false;
     try {
@@ -1850,6 +1851,10 @@ class _GamePageState extends State<GamePage>
       return false;
     }
     if (!mounted) return false;
+    final origin = originContext ?? context;
+    if (!origin.mounted || ModalRoute.of(origin)?.isCurrent == false) {
+      return false;
+    }
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (context) => AnalysisBoardPage(
@@ -1875,7 +1880,7 @@ class _GamePageState extends State<GamePage>
     var analyzed = false;
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (_) => BoardEditorPage(
+        builder: (editorContext) => BoardEditorPage(
           initialFen: chess.Chess.DEFAULT_POSITION,
           scanOnOpen: true,
           onAnalyze: (position) async {
@@ -1883,6 +1888,7 @@ class _GamePageState extends State<GamePage>
               initialFen: position.fen,
               initialFlipped: position.flipped,
               returnToPrevious: true,
+              originContext: editorContext,
             );
             analyzed |= opened;
           },
