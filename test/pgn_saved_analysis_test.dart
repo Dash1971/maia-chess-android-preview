@@ -403,7 +403,7 @@ void main() {
         var committed = false;
         final annotatedTree = NativeTree.fromPgn(output);
         final operation = page
-            .onSessionChanged!(annotatedTree, annotatedTree.playedPath, false)
+            .onSessionChanged(annotatedTree, annotatedTree.playedPath, false)
             .then((_) => committed = true);
         await pumpUntil(tester, () => committed);
         await operation;

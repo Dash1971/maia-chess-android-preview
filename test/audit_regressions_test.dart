@@ -77,7 +77,6 @@ void main() {
   testWidgets('audit: first-move takeback does not replace the actual game', (
     tester,
   ) async {
-    final session = AnalysisSession.fromPgn('[Result "*"]\n\n1. d4 d5 *');
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(

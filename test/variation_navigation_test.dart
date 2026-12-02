@@ -75,6 +75,7 @@ Future<void> _open(
             )
           : ReviewPage(
               source: NativeTree.fromPgn(session.pgn),
+              editableMainline: false,
               playerIsWhite: true,
               initialCurrentFen: fen,
               onSessionChanged: (_, _, _) async {},

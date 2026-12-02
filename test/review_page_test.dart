@@ -1939,24 +1939,13 @@ void main() {
   testWidgets('holding analysis arrows jumps to the game endpoints', (
     tester,
   ) async {
-    dc.Position game = dc.Chess.initial;
-    final positions = <String>[game.fen];
-    for (final san in const ['e4', 'e5', 'Nf3']) {
-      expect(game.isLegal(game.parseSan(san)!), isTrue);
-      game = game.play(game.parseSan(san)!);
-      positions.add(game.fen);
-    }
-    final root = LegacyVariation(
-      basePly: 0,
-      baseFen: positions.first,
-      sanMoves: const ['e4', 'e5', 'Nf3'],
-    );
+    final source = NativeTree.fromPgn('1. e4 e5 2. Nf3 *');
+    final positions = AnalysisSession.fromTree(source).positions;
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          source: NativeTree.fromPgn('1. e4 e5 2. Nf3 *'),
+          source: source,
           playerIsWhite: true,
-
           initialCurrentFen: positions[1],
           onHome: () => true,
           onSessionChanged: (_, _, _) async {},
@@ -2925,12 +2914,13 @@ void main() {
     final session = AnalysisSession.fromPgn(
       '[Event "Analysis"]\n[Result "*"]\n\n1. e4 e5 2. Nf3 *',
     );
-    final afterE4 = session.positions[1];
     List<LegacyVariation> saved = const [];
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          source: NativeTree.fromPgn('[Event "Analysis"]\n[Result "*"]\n\n1. e4 e5 (1... c5 2. Nf3) 2. Nf3 *'),
+          source: NativeTree.fromPgn(
+            '[Event "Analysis"]\n[Result "*"]\n\n1. e4 e5 (1... c5 2. Nf3) 2. Nf3 *',
+          ),
           playerIsWhite: true,
           onHome: () => true,
           evaluator: (_) async => const StockfishReview(0, 'a2a3'),
@@ -3002,6 +2992,7 @@ void main() {
           playerIsWhite: true,
           onSessionChanged: (_, _, _) async {},
           onHome: () => true,
+          maiaEvaluator: (_, _) async => 'd2d4',
           evaluator: (fen) {
             if (fen == start) {
               startEvaluations++;
@@ -3013,6 +3004,16 @@ void main() {
       ),
     );
     await tester.pump();
+    // Maia's selected-position result must not wait for the pending SF future.
+    await tester.pump();
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('maia-engine-line')),
+        matching: find.text('d4'),
+      ),
+      findsOneWidget,
+    );
+
     await tester.tap(find.byTooltip('Computer analysis'));
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('run-computer-analysis')));

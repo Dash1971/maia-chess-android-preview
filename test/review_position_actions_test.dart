@@ -1,5 +1,4 @@
 import 'fixtures/pump_io.dart';
-import 'support/legacy_tree_fixture.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -130,7 +129,9 @@ void main() {
       mode == 'fresh-live' ? _pgn.replaceAll('1/2-1/2', '*') : _pgn,
     );
     final active = <String, Object?>{
+      'schema': 2,
       'type': 'game',
+      'tree': NativeTree.fromPgn(session.pgn).toJson(),
       'pgn': session.pgn,
       'playerIsWhite': false,
       'timePreset': TimePreset.unlimited.name,
