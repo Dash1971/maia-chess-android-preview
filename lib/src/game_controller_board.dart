@@ -24,7 +24,7 @@ extension _GameControllerBoard on GameController {
     _queuedChessnutPosition = null;
     _generation++;
     inferenceScope.invalidate();
-    presentation?.pauseGame();
+    pause();
     if (_disposed) return;
     _updateBoardUi(() {
       _chessnutState = ElectronicBoardConnectionState.disconnected;
@@ -405,7 +405,7 @@ extension _GameControllerBoard on GameController {
             : _PlayMessage.maiaIsThinking;
       });
       _resumeStartedGameWhenVisible = true;
-      presentation?.resumeGame();
+      resume();
       return;
     }
     if (_chessnutTakebackRestoreActive) {
@@ -426,7 +426,7 @@ extension _GameControllerBoard on GameController {
         });
         unawaited(saveGame(flipped: _boardFlipped));
         if (!isPlayerTurn && !_thinking) {
-          unawaited(presentation?.playMaia() ?? Future<void>.value());
+          unawaited(playMaiaMove());
         }
       } else {
         _updateBoardUi(() => _status = _PlayMessage.restoreLitSquares);
@@ -467,7 +467,7 @@ extension _GameControllerBoard on GameController {
       }
       if (!finished && await presentation?.promptClaim() == true) return;
       if (!finished && !isPlayerTurn && !_thinking) {
-        unawaited(presentation?.playMaia() ?? Future<void>.value());
+        unawaited(playMaiaMove());
       }
       return;
     }
@@ -496,7 +496,7 @@ extension _GameControllerBoard on GameController {
       try {
         await _setChessnutLeds(const []);
         if (!isCurrent()) return;
-        await presentation!.commitHuman(uci, fromChessnut: true);
+        await commitHumanMove(uci, fromChessnut: true);
       } finally {
         if (generation == _generation) {
           _physicalMoveInProgress = false;
@@ -730,7 +730,7 @@ extension _GameControllerBoard on GameController {
       return;
     }
     if (confirmed == 'app') {
-      await presentation?.playInApp();
+      await playInApp();
       return;
     }
     if (confirmed != 'confirm' ||
@@ -979,7 +979,7 @@ extension _GameControllerBoard on GameController {
         return;
       }
       _pendingPhysicalMaiaMove = null;
-      await presentation!.commitHuman(selected, fromChessnut: true);
+      await commitHumanMove(selected, fromChessnut: true);
       _traceGrandKingdom('human-committed', uci: selected);
       _chessnutPosition = ChessnutProtocol.pieceMapFromFen(position.fen);
     } catch (e, s) {

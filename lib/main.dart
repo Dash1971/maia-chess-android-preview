@@ -82,6 +82,7 @@ part 'src/board_connection_session.dart';
 part 'src/board_reset.dart';
 part 'src/board_flow.dart';
 part 'src/game_controller_board.dart';
+part 'src/game_controller_commands.dart';
 part 'src/game_presentation.dart';
 part 'src/history_navigation.dart';
 part 'src/sound_effect.dart';

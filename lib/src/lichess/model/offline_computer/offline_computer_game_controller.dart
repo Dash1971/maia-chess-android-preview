@@ -13,10 +13,13 @@ class GameController extends ChangeNotifier {
   GameController({
     Stopwatch Function()? clockFactory,
     this.drill,
+    Random? humanTimingRandom,
+    this.maiaEvaluator,
     BoardConnectionLease? startingBoardLease,
     ElectronicBoardTransport? transport,
     this.returnToPrevious = false,
   }) : _clockFactory = clockFactory ?? Stopwatch.new,
+       _timingRandom = humanTimingRandom ?? Random(),
        _hasStartingBoardLease = startingBoardLease != null {
     _boardLease =
         startingBoardLease ??
@@ -96,6 +99,8 @@ class GameController extends ChangeNotifier {
   bool _multiplePremoves = false;
   final PremoveSequence _premoves = PremoveSequence();
 
+  final Random _timingRandom;
+  final Future<Float32List> Function(List<String>, int)? maiaEvaluator;
   final EndgameDrillController? drill;
   int elo = defaultMaiaPlayElo;
   bool humanTiming = defaultHumanMoveTiming;
@@ -296,19 +301,6 @@ class GameController extends ChangeNotifier {
     _changed();
   }
 
-  void pause() {
-    if (!_started || clock.paused || finished) return;
-    clock.pause();
-    _invalidate();
-    _changed();
-  }
-
-  void resume({required bool activated}) {
-    if (!_started || finished || _maiaFailed || !clock.paused) return;
-    clock.resume(position.turn, activated: activated);
-    _changed();
-  }
-
   /// Truncate only the played endpoint. Native children retain editable notes.
   void takeback(int plies) {
     if (!_started || finished || plies <= 0 || plies > ply) return;
@@ -442,9 +434,9 @@ class GameController extends ChangeNotifier {
       unawaited(AppDiagnostics.record('maia-game', error, stackTrace));
       _maiaFailed = true;
       _status = _PlayMessage.maiaErrorPleaseRetry;
-      clock.pause();
-      _invalidate();
+      pause();
       _changed();
+      if (presentation != null) unawaited(saveGame(flipped: _boardFlipped));
       return null;
     } finally {
       capture?.finish('cancelled-or-stale');
@@ -736,6 +728,11 @@ class GameController extends ChangeNotifier {
         ? _PlayMessage.whiteOutOfTime
         : _PlayMessage.blackOutOfTime;
     _changed();
+    if (presentation != null) {
+      presentation!.syncBoard(animate: false, resetPremove: true);
+      unawaited(saveGame(flipped: _boardFlipped));
+      presentation!.conclusion();
+    }
   }
 
   @override

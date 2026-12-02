@@ -3,6 +3,14 @@ part of '../main.dart';
 /// Concrete route/dialog/render callbacks. Game state stays in GameController.
 typedef GamePresentation = ({
   bool Function() canRun,
+  bool Function() viewingLive,
+  dc.NormalMove? Function() takePremove,
+  VoidCallback clearPremove,
+  VoidCallback acceptedMoveFeedback,
+  VoidCallback invalidMoveFeedback,
+  VoidCallback cancelFeedback,
+  VoidCallback updateBoard,
+  void Function(Object, StackTrace) storageFailure,
   bool Function() foreground,
   bool Function() routeVisible,
   bool Function() boardDialogOpen,
@@ -11,13 +19,8 @@ typedef GamePresentation = ({
   Future<String?> Function(String, String?) confirmMotor,
   VoidCallback cancelBoardDialog,
   VoidCallback disarmReset,
-  void Function({bool preservePremoves}) pauseGame,
-  void Function({bool requestEngineMove}) resumeGame,
   void Function({bool animate, bool resetPremove}) syncBoard,
   Future<bool?> Function({bool force, bool requestEngineOnResume}) promptClaim,
-  Future<void> Function(String, {bool fromChessnut}) commitHuman,
-  Future<void> Function() playMaia,
-  Future<void> Function() playInApp,
   void Function({bool playFeedback}) conclusion,
   void Function(String) newGameFromBoard,
 });
