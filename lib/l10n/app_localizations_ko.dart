@@ -1838,4 +1838,32 @@ class AppLocalizationsKo extends AppLocalizations {
   String drillMoveCount(int count) {
     return '$count수';
   }
+
+  @override
+  String get scanPreparingPhoto => '사진 준비 중…';
+
+  @override
+  String get scanLoadingScanner => '스캐너 불러오는 중…';
+
+  @override
+  String get scanFindingBoard => '체스판 찾는 중…';
+
+  @override
+  String get scanPreparingBoard => '체스판 준비 중…';
+
+  @override
+  String get scanReadingPieces => '기물 읽는 중…';
+
+  @override
+  String scanStageProgress(int current, int total) {
+    return '$total단계 중 $current단계';
+  }
+
+  @override
+  String scanElapsed(int seconds) {
+    return '경과 시간: $seconds초';
+  }
+
+  @override
+  String get scanStillProcessing => '기기에서 계속 처리하고 있습니다…';
 }

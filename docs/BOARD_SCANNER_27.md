@@ -19,13 +19,92 @@ and [photo-source flow](https://github.com/lichess-org/mobile/blob/378270dcf71b6
 The Home shortcut is an additional entry into the Lichess-style editor flow.
 Android supplies the camera and document picker.
 
-The input supplies piece placement only. A successful reading resets the draft
-to White to move, no castling rights or en-passant square, and counters 0/1.
-These details remain editable. Scanning changes only the editor's draft;
+The input supplies piece placement only. Published beta.5 resets the draft to
+White to move, no castling rights or en-passant square, and counters 0/1. The
+follow-up below preserves the editor settings to match Lichess. These details
+remain editable. Scanning changes only the editor's draft;
 existing game/analysis storage is untouched until the normal editor action.
 Cancellation, failed recognition and malformed results preserve the previous
 draft. Invalid chess positions remain editable and use the existing validation
 before analysis or play.
+
+## Progress and local diagnostics — draft follow-up
+
+Implemented in source on top of [Home follow-up #304](https://github.com/Dash1971/maia-chess-android-preview/pull/304), not published in beta.5.
+
+Recognition shows **Preparing photo**, **Loading scanner**, **Finding board**,
+**Preparing board**, and **Reading pieces** at actual native pipeline boundaries.
+The bar counts completed stages; it does not estimate the fraction of time left.
+Native status is sampled at most once every 250 ms, with one request in flight.
+Fast stages can finish between samples; their timings still appear in the final
+summary. Elapsed recognition time and a message after 15 seconds reassure users
+while a long stage runs. All labels and the bar's accessibility value are
+localized. The preview shrinks in landscape, and the dialog scrolls for large text.
+Missing or late status responses cannot fail recognition or update a completed
+scan. There is no additional confirmation screen.
+
+Compact diagnostics remain on the device in the existing log (14 days, 40
+entries, 8,000 characters per entry, 128,000 total), shared only through the
+existing explicit Copy diagnostics action. A scan records a start marker,
+observed stage transitions, and one terminal summary with total/per-stage
+milliseconds, success/failure, and fixed error/failure categories. Native
+failure categories distinguish memory, native linkage, input and other failures.
+Successful image preparation also supplies preview-preparation milliseconds;
+time spent choosing/taking the photo is excluded. Source/picker failures record
+only a fixed error code. Timings cover preparation, model verification/session
+creation, board finding, perspective preparation, piece reading and final cleanup;
+they are elapsed durations, not CPU/peak-memory measurements.
+
+Only allowlisted stage names, numeric durations and fixed outcomes/codes enter
+the scanner log. No photo/preview bytes, image tokens, file paths/URIs, EXIF,
+recognized pieces/FEN, confidence/corner data, raw exception text or stacks are
+recorded. No image is retained for diagnostics and nothing is uploaded. A killed
+process may leave only its start/last observed stage; it cannot write a terminal
+summary after termination. Automatic detailed Dev tracing is unchanged.
+
+The same follow-up matches Lichess's placement-only scan handoff: it preserves
+side to move, selected castling rights, en-passant target and move counters.
+A fresh Home/editor starts with White to move and default castling selections;
+FEN export includes a selected right only when the corresponding king and rook
+occupy their starting squares. Previously disabled rights stay disabled. A photo
+cannot establish whether those pieces moved earlier, so users should check the
+settings before analysis/play. Invalid/incomplete readings remain editable.
+
+Reference checked December 2, 2026: Lichess Mobile
+[`e9edf90b`](https://github.com/lichess-org/mobile/blob/e9edf90b4b8fc6d29398ffc02cc5a3ca55900b8c/lib/src/view/board_editor/board_editor_screen.dart#L60-L67)
+passes the scan placement to
+[`loadFen`](https://github.com/lichess-org/mobile/blob/e9edf90b4b8fc6d29398ffc02cc5a3ca55900b8c/lib/src/model/board_editor/board_editor_controller.dart#L93-L113),
+which preserves existing editor metadata for placement-only input and filters
+exported castling rights by piece positions. This replaces Mobile Maia's beta.5
+reset policy; the historical qualification records below retain their original scope.
+
+### Follow-up validation — December 2, 2026
+
+167 focused Flutter host tests passed, including every progress stage in all ten
+languages at 200% text on compact phone, landscape and tablet layouts with
+accessibility enabled. They cover castling/metadata preservation, failure/retry,
+late disposal, bounded polling and diagnostic allowlists, plus editor/Home and
+localization regressions. Static analysis, formatting, localization/terminology
+contracts (555 messages per catalog) and 14 asset/catalog Python tests pass.
+
+65 JVM checks passed on Linux using the existing JDK/Kotlin cache: 17 timing and
+failure-boundary checks, 18 image-adapter checks with explicit Android/inference
+substitutes, and 30 production-core checks using ONNX Runtime 1.24.3 and the
+three pinned generated fixtures. Placements, orientations and the existing
+corner tolerances are unchanged; the actual core reports stages in order.
+
+One opt-in Flutter render test captured and visually checked the actual dialog
+at three sizes with a synthetic preview and injected elapsed time. These are
+host renders, not Android screenshots or a measured 47-second scan:
+
+[Phone](images/scanner-progress/progress-390-844.png) ·
+[Landscape](images/scanner-progress/progress-844-390.png) ·
+[Tablet](images/scanner-progress/progress-1024-768.png)
+
+No APK build, installed Android qualification or physical-phone latency/peak-memory
+measurement was performed for this draft. The underlying image-processing work
+is unchanged; the cause of the reported Pixel delay is still unconfirmed.
+Stable main has no scanner, so no Stable companion or shared-tooling port applies.
 
 ## Model and scope
 

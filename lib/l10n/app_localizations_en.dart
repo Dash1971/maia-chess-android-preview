@@ -1958,4 +1958,32 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get scanPreparingPhoto => 'Preparing photo…';
+
+  @override
+  String get scanLoadingScanner => 'Loading scanner…';
+
+  @override
+  String get scanFindingBoard => 'Finding board…';
+
+  @override
+  String get scanPreparingBoard => 'Preparing board…';
+
+  @override
+  String get scanReadingPieces => 'Reading pieces…';
+
+  @override
+  String scanStageProgress(int current, int total) {
+    return 'Stage $current of $total';
+  }
+
+  @override
+  String scanElapsed(int seconds) {
+    return 'Elapsed: $seconds s';
+  }
+
+  @override
+  String get scanStillProcessing => 'Still processing on your device…';
 }

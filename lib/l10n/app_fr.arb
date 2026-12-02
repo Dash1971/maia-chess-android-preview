@@ -546,5 +546,13 @@
   "drillTechniqueBishopKnight": "Utilisez le parcours en W du cavalier et coordonnez les trois pièces pour conduire le roi vers un coin de la couleur du fou.",
   "drillTechniqueLucena": "Construisez un pont avec la tour pour abriter le roi des échecs. Dégagez le roi devant le pion et utilisez la tour pour couvrir la promotion.",
   "drillTechniquePhilidor": "Gardez la tour défensive sur votre troisième rangée tant que le pion reste en retrait. Lorsqu’il avance, passez aux échecs par derrière.",
-  "drillMoveCount": "{count, plural, one{{count} coup} other{{count} coups}}"
+  "drillMoveCount": "{count, plural, one{{count} coup} other{{count} coups}}",
+  "scanPreparingPhoto": "Préparation de la photo…",
+  "scanLoadingScanner": "Chargement du scanner…",
+  "scanFindingBoard": "Recherche de l’échiquier…",
+  "scanPreparingBoard": "Préparation de l’échiquier…",
+  "scanReadingPieces": "Lecture des pièces…",
+  "scanStageProgress": "Étape {current} sur {total}",
+  "scanElapsed": "Temps écoulé : {seconds} s",
+  "scanStillProcessing": "Le traitement se poursuit sur votre appareil…"
 }

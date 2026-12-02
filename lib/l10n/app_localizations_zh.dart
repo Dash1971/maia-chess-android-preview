@@ -1798,4 +1798,32 @@ class AppLocalizationsZh extends AppLocalizations {
   String drillMoveCount(int count) {
     return '$count步';
   }
+
+  @override
+  String get scanPreparingPhoto => '正在准备照片…';
+
+  @override
+  String get scanLoadingScanner => '正在加载扫描器…';
+
+  @override
+  String get scanFindingBoard => '正在查找棋盘…';
+
+  @override
+  String get scanPreparingBoard => '正在准备棋盘…';
+
+  @override
+  String get scanReadingPieces => '正在识别棋子…';
+
+  @override
+  String scanStageProgress(int current, int total) {
+    return '第 $current 步，共 $total 步';
+  }
+
+  @override
+  String scanElapsed(int seconds) {
+    return '已用时：$seconds 秒';
+  }
+
+  @override
+  String get scanStillProcessing => '仍在您的设备上处理…';
 }

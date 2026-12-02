@@ -546,5 +546,13 @@
   "drillTechniqueBishopKnight": "घोड़े के W आकार के रास्ते और तीनों मोहरों के तालमेल से राजा को अपने ऊँट के रंग वाले कोने में धकेलें।",
   "drillTechniqueLucena": "शह से राजा को बचाने के लिए हाथी का पुल बनाएँ। प्यादे के सामने से राजा हटाएँ और हाथी की आड़ में पदोन्नति करें।",
   "drillTechniquePhilidor": "प्यादा पीछे रहने तक बचाव वाला हाथी अपनी तीसरी पंक्ति पर रखें। प्यादा बढ़े तो पीछे से शह देना शुरू करें।",
-  "drillMoveCount": "{count, plural, one{{count} चाल} other{{count} चालें}}"
+  "drillMoveCount": "{count, plural, one{{count} चाल} other{{count} चालें}}",
+  "scanPreparingPhoto": "फ़ोटो तैयार की जा रही है…",
+  "scanLoadingScanner": "स्कैनर लोड हो रहा है…",
+  "scanFindingBoard": "बिसात खोजी जा रही है…",
+  "scanPreparingBoard": "बिसात तैयार की जा रही है…",
+  "scanReadingPieces": "मोहरों को पहचाना जा रहा है…",
+  "scanStageProgress": "चरण {current}/{total}",
+  "scanElapsed": "बीता समय: {seconds} सेकंड",
+  "scanStillProcessing": "आपके डिवाइस पर प्रक्रिया जारी है…"
 }

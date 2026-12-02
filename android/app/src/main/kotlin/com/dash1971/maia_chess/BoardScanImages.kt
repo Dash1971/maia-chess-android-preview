@@ -38,6 +38,7 @@ class BoardScanImages(private val activity: Activity, restoredCapture: String?) 
         ?.takeIf { it.parentFile == directory && it.name.matches(Regex("[a-f0-9-]+\\.jpg")) }
     @Volatile private var current: File? = null
     @Volatile private var reading = false
+    @Volatile private var progress: BoardScanWork.Progress? = null
 
     init { directory.listFiles()?.filter { it != cameraFile }?.forEach { it.delete() } }
     fun saveState(): String? = cameraFile?.name
@@ -80,6 +81,7 @@ class BoardScanImages(private val activity: Activity, restoredCapture: String?) 
         preparing = true
         io.execute {
             var target: File? = null
+            val started = System.nanoTime()
             BoardScanWork.run(work = {
                 val file = if (request == CAMERA) requireNotNull(capture) else {
                     val file = File(directory, "${UUID.randomUUID()}.jpg")
@@ -117,7 +119,8 @@ class BoardScanImages(private val activity: Activity, restoredCapture: String?) 
                     else {
                         val (file, preview) = requireNotNull(prepared)
                         if (closed) { file.delete(); reply.success(null) }
-                        else { current = file; reply.success(mapOf("token" to file.name, "preview" to preview)) }
+                        else { current = file; reply.success(mapOf("token" to file.name, "preview" to preview,
+                            "preparationMs" to (System.nanoTime() - started) / 1_000_000)) }
                     }
                 }
             })
@@ -131,6 +134,8 @@ class BoardScanImages(private val activity: Activity, restoredCapture: String?) 
             reply.error("scan_stale", "Image is no longer available", null); return
         }
         reading = true
+        val status = BoardScanWork.Progress()
+        progress = status
         io.execute {
             BoardScanWork.run(work = {
                 val image = decode(file)
@@ -139,24 +144,29 @@ class BoardScanImages(private val activity: Activity, restoredCapture: String?) 
                     image.getPixels(pixels, 0, image.width, 0, 0, image.width, image.height)
                     BoardScanCore.Image(image.width, image.height, pixels)
                 } finally { image.recycle() }
+                status.enter("loading_scanner")
                 val result = BoardScanCore.scan(rgb,
                     model("boardfinder-v1-int8.onnx", 1428260, FINDER_SHA),
-                    model("boardnet-v7-int8.onnx", 2030975, READER_SHA))
+                    model("boardnet-v7-int8.onnx", 2030975, READER_SHA), status::enter)
                 result.placement
             }, release = {
                 try { file.delete() }
-                finally { if (current == file) current = null; reading = false }
+                finally { status.finish(); if (current == file) current = null; reading = false; progress = null }
             }, complete = { placement, failure ->
                 // Finalize ownership before replying: immediate retry must not see
                 // the previous job as busy or delete the next job's file.
                 activity.runOnUiThread {
-                    if (closed) reply.error("scan_stale", "Scanner closed", null)
-                    else if (failure != null) reply.error(BoardScanWork.errorCode(failure), "Could not read board", null)
-                    else reply.success(mapOf("placement" to placement))
+                    val diagnostics = status.snapshot(failure)
+                    if (closed) reply.error("scan_stale", "Scanner closed", diagnostics)
+                    else if (failure != null) reply.error(BoardScanWork.errorCode(failure), "Could not read board", diagnostics)
+                    else reply.success(mapOf("placement" to placement, "diagnostics" to diagnostics))
                 }
             })
         }
     }
+    fun progress(token: String?): Map<String, Any>? =
+        if (!closed && reading && token != null && token == current?.name) progress?.snapshot() else null
+
     fun discard(token: String?) {
         val file = current ?: return
         if (token != file.name || reading) return

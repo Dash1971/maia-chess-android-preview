@@ -3399,6 +3399,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, one{{count} move} other{{count} moves}}'**
   String drillMoveCount(int count);
+
+  /// Board scanner: actual native image/recognition stage, not a simulated timer.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing photo…'**
+  String get scanPreparingPhoto;
+
+  /// Board scanner: actual native image/recognition stage, not a simulated timer.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading scanner…'**
+  String get scanLoadingScanner;
+
+  /// Board scanner: actual native image/recognition stage, not a simulated timer.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding board…'**
+  String get scanFindingBoard;
+
+  /// Board scanner: actual native image/recognition stage, not a simulated timer.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing board…'**
+  String get scanPreparingBoard;
+
+  /// Board scanner: actual native image/recognition stage, not a simulated timer.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading pieces…'**
+  String get scanReadingPieces;
+
+  /// Board scanner: current processing stage out of total stages; counts stages, not estimated time or percent.
+  ///
+  /// In en, this message translates to:
+  /// **'Stage {current} of {total}'**
+  String scanStageProgress(int current, int total);
+
+  /// Board scanner: elapsed local recognition time in seconds, not an estimate of time remaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Elapsed: {seconds} s'**
+  String scanElapsed(int seconds);
+
+  /// Board scanner: reassurance after 15 seconds; recognition runs locally.
+  ///
+  /// In en, this message translates to:
+  /// **'Still processing on your device…'**
+  String get scanStillProcessing;
 }
 
 class _AppLocalizationsDelegate

@@ -265,6 +265,7 @@ class MainActivity : FlutterActivity() {
                 when (call.method) {
                     "pickBoardScanImage" -> boardScanImages.pick(call.argument<Boolean>("camera") == true, result)
                     "recognizeBoardScanImage" -> boardScanImages.recognize(call.argument<String>("token"), result)
+                    "boardScanProgress" -> result.success(boardScanImages.progress(call.argument<String>("token")))
                     "discardBoardScanImage" -> { boardScanImages.discard(call.argument<String>("token")); result.success(null) }
                     "samplingMetadata" -> result.success(mapOf(
                         "appVersion" to BuildConfig.VERSION_NAME,

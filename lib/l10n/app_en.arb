@@ -2512,5 +2512,50 @@
         "type": "int"
       }
     }
+  },
+  "scanPreparingPhoto": "Preparing photo…",
+  "@scanPreparingPhoto": {
+    "description": "Board scanner: actual native image/recognition stage, not a simulated timer."
+  },
+  "scanLoadingScanner": "Loading scanner…",
+  "@scanLoadingScanner": {
+    "description": "Board scanner: actual native image/recognition stage, not a simulated timer."
+  },
+  "scanFindingBoard": "Finding board…",
+  "@scanFindingBoard": {
+    "description": "Board scanner: actual native image/recognition stage, not a simulated timer."
+  },
+  "scanPreparingBoard": "Preparing board…",
+  "@scanPreparingBoard": {
+    "description": "Board scanner: actual native image/recognition stage, not a simulated timer."
+  },
+  "scanReadingPieces": "Reading pieces…",
+  "@scanReadingPieces": {
+    "description": "Board scanner: actual native image/recognition stage, not a simulated timer."
+  },
+  "scanStageProgress": "Stage {current} of {total}",
+  "@scanStageProgress": {
+    "description": "Board scanner: current processing stage out of total stages; counts stages, not estimated time or percent.",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "scanElapsed": "Elapsed: {seconds} s",
+  "@scanElapsed": {
+    "description": "Board scanner: elapsed local recognition time in seconds, not an estimate of time remaining.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "scanStillProcessing": "Still processing on your device…",
+  "@scanStillProcessing": {
+    "description": "Board scanner: reassurance after 15 seconds; recognition runs locally."
   }
 }

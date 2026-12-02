@@ -1973,4 +1973,32 @@ class AppLocalizationsHi extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get scanPreparingPhoto => 'फ़ोटो तैयार की जा रही है…';
+
+  @override
+  String get scanLoadingScanner => 'स्कैनर लोड हो रहा है…';
+
+  @override
+  String get scanFindingBoard => 'बिसात खोजी जा रही है…';
+
+  @override
+  String get scanPreparingBoard => 'बिसात तैयार की जा रही है…';
+
+  @override
+  String get scanReadingPieces => 'मोहरों को पहचाना जा रहा है…';
+
+  @override
+  String scanStageProgress(int current, int total) {
+    return 'चरण $current/$total';
+  }
+
+  @override
+  String scanElapsed(int seconds) {
+    return 'बीता समय: $seconds सेकंड';
+  }
+
+  @override
+  String get scanStillProcessing => 'आपके डिवाइस पर प्रक्रिया जारी है…';
 }

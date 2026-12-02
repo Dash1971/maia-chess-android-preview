@@ -546,5 +546,13 @@
   "drillTechniqueBishopKnight": "Use o trajeto em W do cavalo e coordene as três peças para levar o rei a um canto da cor do seu bispo.",
   "drillTechniqueLucena": "Construa uma ponte com a torre para proteger o rei dos xeques. Tire o rei da frente do peão e use a torre como abrigo para promover.",
   "drillTechniquePhilidor": "Mantenha a torre defensora na sua terceira fileira enquanto o peão não avança. Quando avançar, passe a dar xeques por trás.",
-  "drillMoveCount": "{count, plural, one{{count} lance} other{{count} lances}}"
+  "drillMoveCount": "{count, plural, one{{count} lance} other{{count} lances}}",
+  "scanPreparingPhoto": "Preparando foto…",
+  "scanLoadingScanner": "Carregando scanner…",
+  "scanFindingBoard": "Localizando tabuleiro…",
+  "scanPreparingBoard": "Preparando tabuleiro…",
+  "scanReadingPieces": "Lendo peças…",
+  "scanStageProgress": "Etapa {current} de {total}",
+  "scanElapsed": "Tempo decorrido: {seconds} s",
+  "scanStillProcessing": "O processamento continua no seu dispositivo…"
 }

@@ -251,6 +251,9 @@ class _BoardEditorPageState extends State<BoardEditorPage> {
     BoardScanImage? image;
     DialogRoute<void>? progress;
     NavigatorState? navigator;
+    final status = ValueNotifier(
+      const BoardScanProgress(BoardScanStage.preparingPhoto, 0),
+    );
     try {
       image = await widget.scanner.pick(camera: camera);
       if (!mounted) return;
@@ -272,26 +275,75 @@ class _BoardEditorPageState extends State<BoardEditorPage> {
               children: [
                 Image.memory(
                   selected.preview,
-                  height: 160,
+                  height: MediaQuery.sizeOf(context).height < 500 ? 72 : 160,
                   fit: BoxFit.contain,
                 ),
                 const SizedBox(height: 16),
-                const CircularProgressIndicator(),
-                const SizedBox(height: 12),
                 Text(l10n(context).scanReadingBoard),
+                const SizedBox(height: 12),
+                ValueListenableBuilder<BoardScanProgress>(
+                  valueListenable: status,
+                  builder: (context, value, _) {
+                    final strings = l10n(context);
+                    final step = strings.scanStageProgress(
+                      value.stage.index + 1,
+                      BoardScanStage.values.length,
+                    );
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Semantics(
+                          label: value.stage.label(strings),
+                          value: step,
+                          child: ExcludeSemantics(
+                            child: LinearProgressIndicator(
+                              value:
+                                  value.stage.index /
+                                  BoardScanStage.values.length,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            value.stage.label(strings),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                        Text(step, textAlign: TextAlign.center),
+                        Text(
+                          strings.scanElapsed(value.elapsedMs ~/ 1000),
+                          textAlign: TextAlign.center,
+                        ),
+                        if (value.elapsedMs >= 15000) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            strings.scanStillProcessing,
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ],
+                    );
+                  },
+                ),
               ],
             ),
           ),
         ),
       );
       unawaited(navigator.push<void>(progress));
-      final placement = await widget.scanner.recognize(image);
+      final placement = await widget.scanner.recognize(
+        image,
+        onProgress: (value) {
+          if (mounted && progress?.isActive == true) status.value = value;
+        },
+      );
       if (!mounted) return;
-      // A photo conveys piece placement only. Never carry unrelated FEN rights,
-      // counters or side-to-move over from the previous position.
-      final next = BoardEditorDraft('$placement w - - 0 1');
+      // Like Lichess loadFen(placement), a scan changes pieces only. Preserve
+      // editor settings; the FEN getter filters castling by king/rook squares.
       _change(() {
-        _draft.load(next.fen);
+        _draft.load(placement);
         _flipped = false;
       });
     } catch (error) {
@@ -313,6 +365,7 @@ class _BoardEditorPageState extends State<BoardEditorPage> {
         navigator!.removeRoute(progress!);
       }
       if (image != null) await widget.scanner.discard(image);
+      status.dispose();
       if (mounted) setState(() => _scanning = false);
     }
   }

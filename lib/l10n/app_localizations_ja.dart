@@ -1832,4 +1832,32 @@ class AppLocalizationsJa extends AppLocalizations {
   String drillMoveCount(int count) {
     return '$count手';
   }
+
+  @override
+  String get scanPreparingPhoto => '写真を準備中…';
+
+  @override
+  String get scanLoadingScanner => 'スキャナーを読み込み中…';
+
+  @override
+  String get scanFindingBoard => '盤面を検出中…';
+
+  @override
+  String get scanPreparingBoard => '盤面を準備中…';
+
+  @override
+  String get scanReadingPieces => '駒を読み取り中…';
+
+  @override
+  String scanStageProgress(int current, int total) {
+    return 'ステップ $current/$total';
+  }
+
+  @override
+  String scanElapsed(int seconds) {
+    return '経過時間: $seconds秒';
+  }
+
+  @override
+  String get scanStillProcessing => '端末で処理を続けています…';
 }

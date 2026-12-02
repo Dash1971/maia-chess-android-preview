@@ -546,5 +546,13 @@
   "drillTechniqueBishopKnight": "Usa el recorrido en W del caballo y coordina las tres piezas para llevar al rey a una esquina del color de tu alfil.",
   "drillTechniqueLucena": "Construye un puente con la torre para proteger al rey de los jaques. Aparta el rey del peón y usa la torre como refugio para coronar.",
   "drillTechniquePhilidor": "Mantén la torre defensora en tu tercera fila mientras el peón no avance. Cuando avance, cambia a jaques por detrás.",
-  "drillMoveCount": "{count, plural, one{{count} jugada} other{{count} jugadas}}"
+  "drillMoveCount": "{count, plural, one{{count} jugada} other{{count} jugadas}}",
+  "scanPreparingPhoto": "Preparando foto…",
+  "scanLoadingScanner": "Cargando escáner…",
+  "scanFindingBoard": "Buscando tablero…",
+  "scanPreparingBoard": "Preparando tablero…",
+  "scanReadingPieces": "Leyendo piezas…",
+  "scanStageProgress": "Paso {current} de {total}",
+  "scanElapsed": "Tiempo transcurrido: {seconds} s",
+  "scanStillProcessing": "El procesamiento continúa en tu dispositivo…"
 }

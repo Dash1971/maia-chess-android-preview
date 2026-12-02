@@ -546,5 +546,13 @@
   "drillTechniqueBishopKnight": "运用马的W形路线，协调王、象、马，把对方王逼向与象同色的角落。",
   "drillTechniqueLucena": "用车搭桥，掩护王躲避将军。王离开兵的前方，用车作掩护完成升变。",
   "drillTechniquePhilidor": "对方兵未推进时，将守方车放在己方第三横线。兵推进后，改为从后方将军。",
-  "drillMoveCount": "{count}步"
+  "drillMoveCount": "{count}步",
+  "scanPreparingPhoto": "正在准备照片…",
+  "scanLoadingScanner": "正在加载扫描器…",
+  "scanFindingBoard": "正在查找棋盘…",
+  "scanPreparingBoard": "正在准备棋盘…",
+  "scanReadingPieces": "正在识别棋子…",
+  "scanStageProgress": "第 {current} 步，共 {total} 步",
+  "scanElapsed": "已用时：{seconds} 秒",
+  "scanStillProcessing": "仍在您的设备上处理…"
 }

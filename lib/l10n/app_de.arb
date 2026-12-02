@@ -546,5 +546,13 @@
   "drillTechniqueBishopKnight": "Nutze den W-Weg des Springers und das Zusammenspiel aller drei Figuren, um den König in eine Ecke der Läuferfarbe zu treiben.",
   "drillTechniqueLucena": "Baue eine Turmbrücke als Schutz vor Schachs. Führe den König vor dem Bauern heraus und nutze den Turm als Deckung zur Umwandlung.",
   "drillTechniquePhilidor": "Halte den verteidigenden Turm auf deiner dritten Reihe, solange der Bauer zurückbleibt. Geht er vor, gib Schach von hinten.",
-  "drillMoveCount": "{count, plural, one{{count} Zug} other{{count} Züge}}"
+  "drillMoveCount": "{count, plural, one{{count} Zug} other{{count} Züge}}",
+  "scanPreparingPhoto": "Foto wird vorbereitet…",
+  "scanLoadingScanner": "Scanner wird geladen…",
+  "scanFindingBoard": "Brett wird gesucht…",
+  "scanPreparingBoard": "Brett wird vorbereitet…",
+  "scanReadingPieces": "Figuren werden erkannt…",
+  "scanStageProgress": "Schritt {current} von {total}",
+  "scanElapsed": "Vergangene Zeit: {seconds} s",
+  "scanStillProcessing": "Die Verarbeitung auf deinem Gerät läuft weiter…"
 }
