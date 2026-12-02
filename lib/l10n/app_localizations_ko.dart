@@ -1884,4 +1884,11 @@ class AppLocalizationsKo extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get exportRecoveryFiles => '복구 파일 내보내기';
+
+  @override
+  String get savedGameRecoveryPreserved =>
+      '저장된 대국을 복원할 수 없습니다. 원본 파일은 보존되어 있으며 계속 플레이할 수 있습니다. 대국 복구에 도움이 필요하면 설정에서 복구 파일을 내보내세요.';
 }

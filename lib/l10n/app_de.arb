@@ -558,5 +558,13 @@
   "claimADraw": "Remis beanspruchen",
   "threefoldRepetition": "Dreifache Stellungswiederholung",
   "fiftyMovesWithoutProgress": "50 Züge ohne Spielfortschritt",
-  "pgnGameCount": "{count, plural, =1{{count} Partie} other{{count} Partien}}"
+  "pgnGameCount": "{count, plural, =1{{count} Partie} other{{count} Partien}}",
+  "exportRecoveryFiles": "Wiederherstellungsdateien exportieren",
+  "@exportRecoveryFiles": {
+    "description": "Explicit export of preserved original saved-game files for recovery; not PGN import or automatic sharing."
+  },
+  "savedGameRecoveryPreserved": "Eine gespeicherte Partie konnte nicht wiederhergestellt werden. Die Originaldateien bleiben erhalten. Du kannst weiterspielen. Exportiere die Wiederherstellungsdateien in den Einstellungen, wenn du Hilfe beim Wiederherstellen der Partie benötigst.",
+  "@savedGameRecoveryPreserved": {
+    "description": "Known saved-tree conversion failed, original bytes verified and preserved, active slot released. User can continue and explicitly export originals from Settings for support."
+  }
 }

@@ -1,4 +1,5 @@
 import 'support/legacy_tree_fixture.dart';
+
 import 'dart:typed_data';
 
 import 'package:dartchess/dartchess.dart' as dc;
@@ -700,7 +701,10 @@ void main() {
           AnalysisSession.fromPgn(saved['pgn'] as String).uciMoves,
           isEmpty,
         );
-        expect(NativeTree.fromJson(saved['tree'] as Map).root.children, isNotEmpty);
+        expect(
+          NativeTree.fromJson(saved['tree'] as Map).root.children,
+          isNotEmpty,
+        );
         // This checkpoint must restore the actual starting position, not the unplayed line.
         await disposeGame(tester);
         await tester.pumpWidget(
@@ -924,10 +928,10 @@ void main() {
       boardOf(tester).onMove!(dc.NormalMove.fromUci('f1c4'));
       await tester.pumpAndSettle();
       final continued = (await ActiveSessionStore.load())!['pgn'] as String;
-      // Untyped historical prose remains author data; only typed native nodes
-      // determine the played endpoint and editable continuation.
-      expect(continued, contains('Unplayed takeback line after ply 2'));
-      expect(RegExp('Keep knight note').allMatches(continued), hasLength(2));
+      // The native root owns author prose. Played-PGN summaries are generated
+      // export descriptions and must not be imported back as author comments.
+      expect(continued, isNot(contains('Unplayed takeback line after ply 2')));
+      expect(RegExp('Keep knight note').allMatches(continued), hasLength(1));
       expect(TreeFixture.parseTree(continued).single.children.single.sanMoves, [
         'Nf3',
         'Nc6',

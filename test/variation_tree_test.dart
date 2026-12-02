@@ -275,7 +275,7 @@ void main() {
         throwsFormatException,
       );
       expect(
-        () => NativeTree.fromJson({'version': 2}),
+        () => NativeTree.fromJson({'version': 3}),
         throwsA(isA<UnsupportedSessionFormatException>()),
       );
       final tree = NativeTree.fromPgn('1. e4 *');
