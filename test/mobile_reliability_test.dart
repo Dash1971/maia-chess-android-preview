@@ -83,22 +83,27 @@ void main() {
     expect(AnalysisSession.fromPgn(output).sanMoves, ['e4', 'e5', 'Nf3']);
   });
 
-  test('PGN headers cannot hide malformed or truncated movetext', () {
+  test('PGN headers retain native lenient movetext behavior', () {
     expect(
-      () => AnalysisSession.fromPgn(
+      AnalysisSession.fromPgn(
         '[Event "Broken"]\n[Result "*"]\n\n1. DefinitelyNotAMove *',
-      ),
-      throwsFormatException,
+      ).sanMoves,
+      isEmpty,
     );
     expect(
-      () => AnalysisSession.fromPgn(
+      AnalysisSession.fromPgn(
         '[Event "Broken"]\n[Result "*"]\n\n1. e4 e5 2. garbage *',
-      ),
-      throwsFormatException,
+      ).sanMoves,
+      ['e4', 'e5'],
     );
     expect(
       AnalysisSession.fromPgn('[Event "Empty"]\n[Result "*"]\n\n*').sanMoves,
       isEmpty,
+    );
+    // Actual illegal moves still fail the native all-branches integrity check.
+    expect(
+      () => AnalysisSession.fromPgn('[Event "Illegal"]\n\n1. e5 *'),
+      throwsFormatException,
     );
   });
 

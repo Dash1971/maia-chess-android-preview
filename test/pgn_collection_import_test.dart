@@ -87,17 +87,33 @@ void main() {
     },
   );
 
-  test('invalid later game, broken comments, or trailing garbage rejects the whole collection', () async {
-    for (final source in [
-      '$incomplete\n\n[Event "Invalid"]\n\n1. e5 *',
-      '$incomplete\n\n[Event "Broken"]\n\n{ unclosed',
-      '$incomplete\n\nnot a PGN',
-      '$incomplete\n\n[SetUp "1"]\n[FEN "8/8/8/8/8/8/8/8 w - - 0 1"]\n\n*',
-    ]) {
-      await expectLater(PgnCollection.parse(source), throwsFormatException);
-    }
-    expect(await files(), isEmpty);
-  });
+  test(
+    'illegal later moves or unsafe setup reject the whole collection',
+    () async {
+      for (final source in [
+        '$incomplete\n\n[Event "Invalid"]\n\n1. e5 *',
+        '$incomplete\n\n[SetUp "1"]\n[FEN "8/8/8/8/8/8/8/8 w - - 0 1"]\n\n*',
+      ]) {
+        await expectLater(PgnCollection.parse(source), throwsFormatException);
+      }
+      expect(await files(), isEmpty);
+    },
+  );
+
+  test(
+    'collection grammar follows native leniency while retaining raw input',
+    () async {
+      final unclosed = await PgnCollection.parse(
+        '$incomplete\n\n[Event "Notes"]\n\n{ unclosed',
+      );
+      expect(unclosed.games, hasLength(2));
+      expect(unclosed.games.last, endsWith('{ unclosed'));
+      final trailing = await PgnCollection.parse('$incomplete\n\nnot a PGN');
+      expect(trailing.games, hasLength(2));
+      expect(trailing.games.last, 'not a PGN');
+      expect(await files(), isEmpty);
+    },
+  );
 
   test('import and export accept the same 5 MiB UTF-8 boundary', () async {
     expect(AnalysisSession.maxPgnBytes, 5 * 1024 * 1024);

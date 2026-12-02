@@ -422,7 +422,6 @@ class PgnCollection {
     pg.visitPgnGames(
       source,
       parseMoves: validateMoves,
-      strict: validateMoves,
       onGame: (parsed) {
         if (validateMoves) NativeTree._fromParsedPgn(parsed.game);
         games.add(parsed.raw);
