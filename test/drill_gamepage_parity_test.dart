@@ -28,6 +28,19 @@ Future<void> action(WidgetTester tester, String label) async {
 }
 
 void main() {
+  testWidgets('both drill clocks stay inactive during first-move inspection', (
+    tester,
+  ) async {
+    setImmediateMaiaPreferences({});
+    final f = DrillBoardFixture(white: true);
+    await f.mount(tester, const Size(390, 844));
+    final clocks = tester.widgetList<Clock>(find.byType(Clock)).toList();
+    expect(clocks, hasLength(2));
+    expect(clocks.every((clock) => !clock.active), isTrue);
+    expect(f.controller.clockActivated, isFalse);
+    await f.close(tester);
+  });
+
   for (final (seconds, increment, targetMillis) in [
     (0, 0, 1649),
     (15, 0, 824),

@@ -5,6 +5,8 @@ import 'package:maia_chess/l10n/app_localizations.dart';
 import 'package:maia_chess/src/lichess/widgets/clock.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fixtures/launch_game.dart' show TestClock;
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -97,6 +99,47 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('inactive app makes the live subsecond clock inactive', (
+    tester,
+  ) async {
+    await ActiveSessionStore.save({
+      'type': 'game',
+      'recentState': 'incomplete',
+      'pgn': '1. e4 e5 *',
+      'timePreset': 'blitz',
+      'whiteMillis': 950,
+      'blackMillis': 180000,
+      'clockPaused': true,
+    });
+    await tester.pumpWidget(
+      MaterialApp(home: GamePage(clockFactory: () => TestClock(0))),
+    );
+    await tester.pumpAndSettle();
+    addTearDown(() {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    });
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    final finder = find.descendant(
+      of: find.byKey(const ValueKey('white-clock')),
+      matching: find.byType(Clock),
+    );
+    expect(tester.widget<Clock>(finder).active, isFalse);
+    expect(
+      tester
+          .widget<Text>(
+            find.descendant(of: finder, matching: find.byType(Text)),
+          )
+          .textSpan!
+          .toPlainText(),
+      '0:00.95',
+    );
+    expect((await ActiveSessionStore.load())!['whiteMillis'], 950);
+    await tester.pumpWidget(const SizedBox.shrink());
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+  });
 
   for (final locale in [const Locale('ja'), const Locale('de')]) {
     for (final size in [const Size(320, 568), const Size(568, 320)]) {

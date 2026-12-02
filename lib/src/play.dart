@@ -928,6 +928,8 @@ class _GamePageState extends State<GamePage>
     if (!preservePremoves) _clearPremoves();
     _gameBoardController.updatePosition(_gameBoardData(), animate: false);
     _publishClock();
+    // A pause can keep the same milliseconds while changing clock presentation.
+    if (mounted) setState(() {});
   }
 
   void _resumeGame({bool requestEngineMove = true}) {
@@ -6372,7 +6374,11 @@ class _GamePageState extends State<GamePage>
                 )
               : Clock(
                   timeLeft: Duration(milliseconds: max(0, milliseconds)),
-                  active: _game.turn == color && !_gameFinished,
+                  active:
+                      _game.turn == color &&
+                      !_gameFinished &&
+                      !_clockPaused &&
+                      _clocksActivated,
                   emergencyThreshold: clockEmergencyThreshold(baseSeconds),
                   clockTenths: _clockTenths,
                   fontSize: 20,
