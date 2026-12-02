@@ -561,7 +561,7 @@ class _ReviewPageState extends State<ReviewPage>
         _showMainPly(0);
         final initialPath = widget.initialPath == null
             ? null
-            : _tree.readPath(widget.initialPath!.value);
+            : _tree.readPath(widget.initialPath!);
         if (initialPath != null) {
           _openNativePath(initialPath);
         } else if (widget.initialCurrentFen case final fen?) {
