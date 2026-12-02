@@ -27,6 +27,7 @@ Start with the [app README](../README.md), [Stable user guide](https://github.co
 
 - [2.7 Lichess parity findings and release acceptance](https://github.com/Dash1971/maia-chess-android-preview/issues/324)
 - [Lichess baseline and retained owner decisions](LICHESS_DIFFERENCES.md)
+- [Shared native PGN parser, flow comparison and source accounting](PGN_PARSER_PORT.md)
 - [Home layout — published in Preview 2.7 beta.5](HOME_LAYOUT_27.md)
 
 - [Endgame drills in Preview 2.7](ENDGAME_DRILLS_27.md)

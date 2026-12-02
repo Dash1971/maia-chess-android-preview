@@ -248,11 +248,7 @@ class EndgameDrillController extends ChangeNotifier {
         }
       }
       final resultTag =
-          dc.PgnGame.parsePgn(
-            record['pgn'] as String,
-            initHeaders: dc.PgnGame.emptyHeaders,
-          ).headers['Result'] ??
-          '*';
+          pg.readPgnGame(record['pgn'] as String).game.headers['Result'] ?? '*';
       const results = ['1-0', '0-1', '1/2-1/2'];
       final forced = record['forcedResult'];
       if ((!results.contains(resultTag) && resultTag != '*') ||

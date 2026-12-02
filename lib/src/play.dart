@@ -687,10 +687,7 @@ class _GamePageState extends State<GamePage>
       final restored = AnalysisSession.validateFen(
         restoredSession.positions.last,
       );
-      final parsedPgn = dc.PgnGame.parsePgn(
-        savedPgn,
-        initHeaders: dc.PgnGame.emptyHeaders,
-      );
+      final parsedPgn = pg.readPgnGame(savedPgn).game;
       final headers = parsedPgn.headers;
       final parsedTree = readSessionTree(saved, savedPgn);
       final storedResult = headers['Result'];
@@ -1214,10 +1211,7 @@ class _GamePageState extends State<GamePage>
     UciPath? currentPath,
   ]) {
     if (pgn != null) {
-      _pgnComments = dc.PgnGame.parsePgn(
-        pgn,
-        initHeaders: dc.PgnGame.emptyHeaders,
-      ).comments;
+      _pgnComments = pg.readPgnGame(pgn).game.comments;
     }
     if (_started) {
       final source = _gameTree ?? _synchronizeGameTree();

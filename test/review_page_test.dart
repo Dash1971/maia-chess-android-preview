@@ -2147,7 +2147,7 @@ void main() {
           uciMoves: const [],
           sanMoves: const [],
           playerIsWhite: true,
-          pgn: '',
+          pgn: '*',
           onHome: () => true,
           evaluator: (_) async => const StockfishReview(0, '0000'),
         ),
@@ -3177,7 +3177,7 @@ void main() {
           // 98 while the grouped SAN list only had indices 0..60.
           sanMoves: List.filled(61, 'e4'),
           playerIsWhite: true,
-          pgn: '',
+          pgn: '*',
           onHome: () => true,
           evaluator: (_) async => const StockfishReview(0, 'e2e4'),
         ),

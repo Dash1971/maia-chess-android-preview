@@ -1369,10 +1369,7 @@ class _ReviewPageState extends State<ReviewPage>
         uciMoves: line.uciMoves,
         classifications: marks,
       );
-      final parsed = dc.PgnGame.parsePgn(
-        annotated,
-        initHeaders: dc.PgnGame.emptyHeaders,
-      );
+      final parsed = pg.readPgnGame(annotated).game;
       final notes = [
         for (final node in parsed.moves.mainline().take(line.uciMoves.length))
           <String, dynamic>{

@@ -17,15 +17,10 @@ class NativeTree {
   List<dc.PgnComment> comments;
   UciPath playedPath;
 
-  factory NativeTree.fromPgn(String source) {
-    if (utf8.encode(source).length > AnalysisSession.maxPgnBytes) {
-      throw const FormatException('PGN is too large.');
-    }
-    AnalysisSession._validatePgnTokens(source);
-    final game = dc.PgnGame.parsePgn(
-      source,
-      initHeaders: dc.PgnGame.emptyHeaders,
-    );
+  factory NativeTree.fromPgn(String source) =>
+      NativeTree._fromParsedPgn(pg.readPgnGame(source).game);
+
+  factory NativeTree._fromParsedPgn(dc.PgnGame<dc.PgnNodeData> game) {
     if (dc.Rule.fromPgn(game.headers['Variant']) != dc.Rule.chess) {
       throw const FormatException(
         'Only standard chess positions are supported.',
