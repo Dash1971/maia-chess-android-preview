@@ -67,7 +67,7 @@ class PgnDocuments(private val activity: Activity, private val received: () -> U
                 val value: Any? = if (request == OPEN) read(uri) else {
                     activity.contentResolver.openOutputStream(uri, "wt")?.use { stream ->
                         if (request == RECOVERY) {
-                            RecoveryArchive.write(File(activity.filesDir, "sessions/recovery"), stream)
+                            RecoveryArchive.write(activity.filesDir, stream)
                         } else {
                             stream.write((text ?: "").toByteArray(Charsets.UTF_8))
                             stream.flush()

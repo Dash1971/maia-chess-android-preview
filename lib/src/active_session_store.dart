@@ -131,8 +131,14 @@ class ActiveSessionStore {
   static Future<void> deleteMany(Iterable<String> ids) async =>
       (await repository).deleteMany(ids);
 
-  static Future<bool> hasRecoveryFiles() async =>
-      _usingRepository && await (await repository).hasRecoveryFiles();
+  static Future<bool> hasRecoveryFiles() async {
+    if (!_usingRepository) return false;
+    final normal = await repository;
+    return await normal.hasRecoveryFiles() ||
+        await SessionRepository(
+          Directory('${normal.directory.parent.path}/endgame-drills'),
+        ).hasRecoveryFiles();
+  }
 
   static Future<String?> readPgnForExport(String id) async =>
       (await repository).readPgnForExport(id);

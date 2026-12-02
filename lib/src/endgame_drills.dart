@@ -136,6 +136,7 @@ class EndgameDrillController extends ChangeNotifier {
   final Future<void> Function(Duration) responseDelay;
   final MaiaInferenceScope _scope = MaiaInferenceScope();
   bool busy = false, _disposed = false, unsupportedCheckpoint = false;
+  bool recoveredCheckpoint = false;
   Object? _preparation;
   bool _preparing = false, _restoreFailed = false;
   bool _checkpointDirty = false, _archiveRequested = false;
@@ -187,6 +188,8 @@ class EndgameDrillController extends ChangeNotifier {
   ) async {
     problem = value;
     unsupportedCheckpoint = error is UnsupportedSessionFormatException;
+    recoveredCheckpoint =
+        error is SavedTreeConversionException && error.recovered;
     _changed();
     unawaited(AppDiagnostics.record('endgame-${value.name}', error, stack));
   }
@@ -204,6 +207,7 @@ class EndgameDrillController extends ChangeNotifier {
       if (saved == null) {
         problem = null;
         unsupportedCheckpoint = false;
+        recoveredCheckpoint = false;
         _changed();
         return;
       }
@@ -308,6 +312,7 @@ class EndgameDrillController extends ChangeNotifier {
       _gameRecord = restoredRecord;
       problem = null;
       unsupportedCheckpoint = false;
+      recoveredCheckpoint = false;
       _restoreFailed = false;
       _checkpointDirty = false;
       _archiveRequested = false;
@@ -464,6 +469,7 @@ class EndgameDrillController extends ChangeNotifier {
         _checkpointDirty = false;
         if (!_archiveRequested) problem = null;
         unsupportedCheckpoint = false;
+        recoveredCheckpoint = false;
         _restoreFailed = false;
         _changed();
       }
@@ -581,6 +587,7 @@ class EndgameDrillController extends ChangeNotifier {
       _gameRecord = record;
       problem = null;
       unsupportedCheckpoint = false;
+      recoveredCheckpoint = false;
       _restoreFailed = false;
       _checkpointDirty = false;
       _archiveRequested = false;
