@@ -68,7 +68,7 @@ part 'src/dev_diagnostics.dart';
 part 'src/session_types.dart';
 part 'src/native_tree.dart';
 part 'src/game_clocks.dart';
-part 'src/lichess/model/offline_computer/offline_computer_game_controller.dart';
+part 'src/game_controller.dart';
 part 'src/endgame_drills.dart';
 part 'src/endgame_drill_page.dart';
 part 'src/human_timing.dart';

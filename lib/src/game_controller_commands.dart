@@ -630,8 +630,10 @@ extension GameControllerCommands on GameController {
         : !isPlayerTurn
         ? 1
         : min(2, ply);
+    final failedBeforeTakeback = _maiaFailed;
+    final previousPly = ply;
     takeback(plies);
-    if (finished) return;
+    if (finished || ply == previousPly) return;
     final generation = _generation;
     _updateBoardUi(() {
       _pendingPhysicalMaiaMove = null;
@@ -665,6 +667,7 @@ extension GameControllerCommands on GameController {
         _startChessnutLedRefresh();
       }
     }
+    if (failedBeforeTakeback && !_maiaFailed) resume();
     unawaited(saveGame());
   }
 

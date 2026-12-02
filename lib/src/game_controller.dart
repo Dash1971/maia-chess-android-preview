@@ -1,10 +1,10 @@
-// Ported from Lichess Mobile d675ab834b246d1fffdb8b4e7ee770738929533d.
-// GPL-3.0; source and adaptation inventory: ../../UPSTREAM.md.
-part of '../../../../main.dart';
+// Local Maia game owner; behavior comparison: ../../docs/LOCAL_GAME_CONTROLLER.md.
+// dart format width=100
+part of '../main.dart';
 
 /// One native tree, clock and command lifetime for normal games and drills.
 ///
-/// Retains upstream's start/load/move/ending/takeback command ownership. Maia's
+/// Local start/load/move/ending/takeback command ownership. Maia's
 /// model, physical delivery and repository boundaries belong to this same
 /// lifetime; the page renders it and presents choices.
 class GameController extends ChangeNotifier {

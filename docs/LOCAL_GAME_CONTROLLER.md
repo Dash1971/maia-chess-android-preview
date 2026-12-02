@@ -1,14 +1,18 @@
 # One local game controller
 
-Private controller migration for issue322. This document describes implemented
+Local controller extraction for issue322. This document describes implemented
 source; it does not claim publication, final CI qualification or a code reduction.
 
 The comparison uses Lichess Mobile
 `d675ab834b246d1fffdb8b4e7ee770738929533d`. Exact upstream paths, hashes,
 dependencies and notices are in [the inventory](../lib/src/lichess/UPSTREAM.md).
-The controller/clock ports remain app-maintained. The command/board/reset/drill
-extensions outside that directory are local Maia code belonging to the same
-controller instance, not additional controllers or upstream copies.
+`lib/src/game_controller.dart` and its command/board/reset/drill parts are local
+Maia ChangeNotifier code, not a copied or ported Lichess controller. The upstream
+[offline controller](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/model/offline_computer/offline_computer_game_controller.dart)
+(SHA-256 `3119b3267491912b1a02a58b2f6e3c58dfe34804c7dc4e8e1ce0085c55aecfe5`)
+is retained as behavior-reference evidence. LocalGameClock is the actual
+app-maintained port; it preserves the upstream kernel described below. All these
+files remain in the maintained totals, regardless of directory or category.
 
 ## State and lifetime
 
@@ -41,7 +45,7 @@ stay in the page.
 | LocalGameClock51–68 flushes Duration elapsed and resets the same stopwatch on 100 ms ticks; switchSide86–111 flushes before increment/handoff; pause118–124 flushes before stopping | Retain that actual accounting kernel with ClockSnapshot/ValueNotifier instead of Riverpod/Freezed. Fractional remainders survive flushes. Flags discovered during pause are adjudicated. Tick notifications reach clock widgets, not game/board listeners. |
 | onMove114–116 adds increment only when the clock was already active | D10 drills retain free first-human inspection plus the explicitly configured first increment and Maia's asymmetric allowance. Existing drill activation survives pause/recovery/root undo. |
 | Upstream has no premoves in this screen | D04 retains the optional fixed100 ms charge, applied before flag adjudication; prior tick charges since the turn/resume baseline are replaced using one runtime Duration accumulator. Already flagged clocks cannot revive. Penalty-off uses ordinary elapsed time. |
-| takeback724–750 retains current live time and switches active side without increment | Live takeback refunds neither elapsed time nor increments. Pause is preserved when the clock is inactive. Active in-session root undo remains active; a later ordinary zero-move resume follows the upstream root guard. Historical local pairs remain available for Review/PGN, not live refunds. |
+| takeback724–750 retains current live time and switches active side without increment | Live takeback refunds neither elapsed time nor increments. Intentional pause is preserved when the clock is inactive. A successful public takeback that clears a Maia failure invokes guarded resume; manual drill Resume, route/lifecycle, Settings/Review and ending guards still apply. Active in-session root undo remains active; a later ordinary zero-move resume follows the upstream root guard. Historical local pairs remain available for Review/PGN, not live refunds. |
 | applyMove311–325 commits the clock before storing a step | Commit must succeed before native playedPath changes. An expired takeback is rejected before truncating the position, and the outer public command preserves the timeout status. Natural endings freeze the post-increment pair without charging the next side. |
 | Upstream board-only repetition equality and unconditional timeout loss | D47 retains full native identity, current-position claims, mandatory fivefold/150 halfmoves, mate precedence and side-specific timeout material; D21 offers remain. No copied repetition bug. |
 | Upstream engine/storage/online service graph | Existing bundled Maia model, rating/history/sampling/pacing/capture, SessionRepository and board leases are the concrete boundaries. Cloud/auth/practice/hints/opponent selection and upstream storage/provider framework are omitted. |
@@ -178,7 +182,7 @@ foundation, with no generated/renderer delta from the controller. This remains
 an intermediate comparison until the final foundation is frozen.
 
 
-### Frozen foundation comparison
+### Historical `09d6fd5` foundation comparison
 
 Against review foundation `f56b4b6ec898882fc9dbb84cdc5cf1499c8f1c59`,
 tracked production Dart under `lib/` and `third_party/chessground/lib/` changes as
@@ -187,7 +191,7 @@ follows. Counts are physical lines; tests/tools/assets/caches are excluded.
 | Ownership | Foundation | Controller | Delta |
 | --- | ---: | ---: | ---: |
 | App-owned (excluding the two named ports) | 32,800 | 32,197 | -603 |
-| App-maintained controller/clock ports | 0 | 1,147 | +1,147 |
+| Previously grouped controller/clock files (both maintained) | 0 | 1,147 | +1,147 |
 | Existing copied/adapted runtime, including local node adjunct | 966 | 978 | +12 |
 | Generated localization/Freezed | 23,873 | 23,873 | 0 |
 | Renderer | 7,367 | 7,367 | 0 |
@@ -209,3 +213,37 @@ setups and clearing unsupported rights remains pending, including its saved-data
 impact. This controller does not introduce Chess960 support or a compatibility
 reader. That ancestor/release limitation is separate from the controller's
 source checks, and this draft does not authorize a release.
+
+
+### Review correction: local provenance and failed-turn recovery
+
+The `09d6fd5` source incorrectly described GameController as a port. [Review7358585496](https://github.com/Dash1971/maia-chess-android-preview/pull/341#issuecomment-7358585496)
+corrected that claim: only LocalGameClock retains an upstream implementation
+kernel. The local controller moved out of the Lichess namespace without hiding
+its lines or rewriting historical exact-source evidence. Current raw inventories
+classify that file as local and the clock as maintained port code.
+
+Taking back after a real Maia failure now captures that failure before undo and
+runs the existing guarded resume only after the played endpoint was shortened
+and the failure cleared. A rejected undo or timeout cannot resume play. Ordinary
+intentional pauses remain paused; backgrounded drills retain their explicit
+Resume latch. Fresh, restored and tree-limit failures are covered through real
+board input after the public Takeback action.
+
+
+### Bounded page/controller coupling
+
+The local controller and Page remain parts of the same Dart library. Rendering
+reads and form preferences are not replaced with getter/setter wrappers. Live
+Review transitions already use beginReview/endReview. Restored Review must hold
+its guard before paused loading; abort cannot call endReview because that also
+resumes and saves, while beginReview copies a live tree and updates capture.
+The ordinary exit guard spans the Page-owned confirmation and recursive source
+route callback; goHome performs repository work only after that confirmation.
+The child's pop-time autosave barrier must precede restoration of the source.
+Home Settings and premove controls are existing Page-owned forms, and the
+ordinary storage warning is reset before a retry of UI initialization. No
+existing command has identical effects for those writes. They remain explicit
+bounded coupling for this extraction; new forwarding-only methods would hide
+it without consolidating the transactions. This review adds no lifecycle or
+preference behavior change for those paths.

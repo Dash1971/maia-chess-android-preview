@@ -132,7 +132,9 @@ component authors and license links.
 
 `lib/src/lichess/widgets/clock.dart` adapts the stateless clock display and
 themed style, plus small source slices for screen size, tenths and the offline
-low-time rule. The exact inputs and changes are recorded in
+low-time rule. `lib/src/lichess/model/common/local_game_clock.dart` ports the
+single-watch Duration flush/reset clock kernel with documented Maia adaptations.
+The exact inputs and changes are recorded in
 [`lib/src/lichess/UPSTREAM.md`](lib/src/lichess/UPSTREAM.md).
 Mobile Maia remains AGPL-3.0-only as permitted by section 13 of AGPL-3.0.
 
@@ -165,7 +167,9 @@ promotion helper excerpt from upstream lines 59–81, with an import/notice wrap
 [The source inventory](lib/src/lichess/UPSTREAM.md) records the full-file and
 excerpt hashes. Maia's model/SAN boundary in `lib/src/standard_chess.dart` and
 its draw policy in `lib/src/offline_rules.dart` are app-owned code, not copied
-Lichess source. No upstream controller implementation is imported here.
+Lichess source. The ChangeNotifier in `lib/src/game_controller.dart` and its command parts are
+local Maia code; the upstream controller is a behavior reference only. No upstream
+controller implementation is imported here.
 The mutable move tree, compact paths and required move value type are also
 adapted upstream copies. The complete [GPL-3.0 license](lib/src/lichess/LICENSE)
 is bundled and registered in About.
