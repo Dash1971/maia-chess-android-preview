@@ -7,8 +7,8 @@ Start with the [app README](../README.md), [Stable user guide](https://github.co
 
 - [Contributing](../CONTRIBUTING.md)
 - [Private security reporting](../SECURITY.md)
-- [Architecture map](ARCHITECTURE.md)
-- [Shared local game controller and complete clock flows](LOCAL_GAME_CONTROLLER.md)
+- [Architecture, game ownership, clocks and handoffs](ARCHITECTURE.md)
+- [Pinned upstream sources, adaptations and licenses](../lib/src/lichess/UPSTREAM.md)
 - [Localization review](L10N_REVIEW.md) and [native chess-player review](NATIVE_REVIEW.md)
 - [All-language translation scrub — 2 December 2026](TRANSLATION_SCRUB_2026_12_02.md)
 - [Model provenance](../MODEL_PROVENANCE.md)
@@ -28,7 +28,7 @@ Start with the [app README](../README.md), [Stable user guide](https://github.co
 
 - [2.7 Lichess parity findings and release acceptance](https://github.com/Dash1971/maia-chess-android-preview/issues/324)
 - [Lichess baseline and retained owner decisions](LICHESS_DIFFERENCES.md)
-- [Shared native PGN parser, flow comparison and source accounting](PGN_PARSER_PORT.md)
+- [Public PGN entry and resource boundaries](ARCHITECTURE.md#pgn-entry-and-resource-boundaries)
 - [Home layout — published in Preview 2.7 beta.5](HOME_LAYOUT_27.md)
 
 - [Endgame drills in Preview 2.7](ENDGAME_DRILLS_27.md)
@@ -50,9 +50,9 @@ Start with the [app README](../README.md), [Stable user guide](https://github.co
 - [Maia move-history input](MAIA_MOVE_HISTORY.md)
 - [Optional Maia score](MAIA_SCORE.md)
 - [Saved analysis in PGN](PGN_ANALYSIS.md)
-- [Readable imported PGN annotations — draft](PGN_ANNOTATION_DISPLAY.md)
-- [Review editor and continuation handoffs — draft](REVIEW_POSITION_HANDOFFS.md)
-- [Lichess clock display and tenths setting — draft](CLOCKS_LICHESS_PARITY.md)
+- [Readable imported PGN annotations — draft](ARCHITECTURE.md#imported-annotations-and-engine-actions)
+- [Review editor and continuation handoffs — draft](ARCHITECTURE.md#native-tree-and-analysis-handoffs)
+- [Lichess clock display and tenths setting — draft](ARCHITECTURE.md#clock-accounting-and-display)
 - [Open Brilly Finder integration for 2.7](OPEN_BRILLY_FINDER_27.md)
 - [PGN import and export](RECENT_GAMES_PGN_EXPORT.md)
 - [Opt-in Maia sampling data](SAMPLING_DATA.md)
@@ -64,5 +64,5 @@ Start with the [app README](../README.md), [Stable user guide](https://github.co
 - [Release records](releases/README.md)
 - [Historical audits, verification, decisions and proposals](history/README.md)
 
-- [Saved-game recovery](SAVED_GAME_RECOVERY.md): adopted Recent-based recovery, accepted checkpoint loss and historical rejected full-file proposal.
-- [Native move tree migration](NATIVE_MOVE_TREE.md): pinned tree/path core, played-boundary semantics, approved one-time saved-tail conversion and schema guards.
+Convergence source records live in the inventory and owner register above; old
+contract-document paths preserve links to their canonical sections and snapshots.
