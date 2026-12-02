@@ -180,4 +180,41 @@ void main() {
       expect(tree.root.nodeAtOrNull(UciPath.empty), same(tree.root));
     },
   );
+  test('unplayed top-level parents resolve uniquely and reject transposed ambiguity', () {
+    final first = LegacyVariation(
+      basePly: 0,
+      baseFen: session.positions.first,
+      sanMoves: const ['Nf3', 'Nf6', 'Nc3', 'Nc6'],
+    );
+    final other = LegacyVariation(
+      basePly: 0,
+      baseFen: session.positions.first,
+      sanMoves: const ['Nc3', 'Nc6', 'Nf3', 'Nf6'],
+    );
+    final fen = AnalysisSession.fromPgn('1. Nf3 Nf6 2. Nc3 Nc6 *')
+        .positions
+        .last;
+    final orphan = LegacyVariation(
+      basePly: 4,
+      baseFen: fen,
+      sanMoves: const ['e4'],
+    );
+    final recovered = readSessionTree({
+      'variations': [first.toJson(), orphan.toJson()],
+    }, '*');
+    expect(recovered.root.mainline.last.sanMove.san, 'e4');
+    expect(recovered.playedPath.size, 0);
+    expect(
+      () => readSessionTree({
+        'variations': [first.toJson(), other.toJson(), orphan.toJson()],
+      }, '*'),
+      throwsFormatException,
+    );
+  });
+  test('application import does not enable another chess rules variant', () {
+    expect(
+      () => AnalysisSession.fromPgn('[Variant "Crazyhouse"]\n\n1. e4 *'),
+      throwsFormatException,
+    );
+  });
 }

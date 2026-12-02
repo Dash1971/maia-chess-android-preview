@@ -26,6 +26,11 @@ class NativeTree {
       source,
       initHeaders: dc.PgnGame.emptyHeaders,
     );
+    if (dc.Rule.fromPgn(game.headers['Variant']) != dc.Rule.chess) {
+      throw const FormatException(
+        'Only standard chess positions are supported.',
+      );
+    }
     AnalysisSession.validateFen(game.headers['FEN'] ?? dc.kInitialFEN);
     var count = 0, visited = 0;
     final pending = <dc.PgnNode<dc.PgnNodeData>>[game.moves];
@@ -229,8 +234,8 @@ NativeTree readSessionTree(Map data, String pgn) {
     final ply = descriptor['basePly'] as int;
     final fen = descriptor['baseFen'] as String;
     AnalysisSession.validateFen(fen);
-    // Descriptor offsets are relative to the game root. Resolve only along
-    // the recorded/parent line; never guess between transposed sibling nodes.
+    // Resolve on the recorded/parent line. A top-level descriptor beyond its
+    // endpoint needs one unique recovered parent; transpositions never guess.
     var base = context.truncate(ply);
     if (depth == 0 && ply > context.size) {
       final matches = <UciPath>[];

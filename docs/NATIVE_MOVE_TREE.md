@@ -81,8 +81,10 @@ move comment; its structured text survives. The reader never parses the readable
 Conversion covers archived games, active games, standalone Analysis, Review and
 its separate `activeGame`, and the existing drill checkpoint/ordinary-game path.
 The repository serializes conversion and uses its existing atomic write/previous
-checkpoint primitives. It preserves envelope identity, dates/history, actual PGN,
-results and clocks. Conversion of nested payloads completes before any write.
+checkpoint primitives. It preserves envelope identity, dates/history, actual played moves,
+results and clocks. Successful conversion canonically reserializes ordinary-game
+PGN so recovered RAV notes also reach completed-game and Recent export; it never
+extends the actual played line. Conversion of nested payloads completes before any write.
 An invalid or ambiguous legacy record is reported and left untouched; no fallback
 silently deletes it. A write failure leaves the source available for retry.
 
@@ -107,6 +109,37 @@ Old apps cannot read native records; downgrades are not promised. Portable PGN
 export remains available. Legacy selected FEN restoration keeps the existing
 first-match behavior when repeated positions have no saved unique identity.
 
+## Measured source size
+
+Physical Dart lines against the coherent #334/#332 parent `5f11f13`, including
+comments and blank lines. Existing pattern-ported chess/adjudication helpers count
+as app-owned; the adapted copied tree/path/move sources count as copied. All
+tracked third-party Dart is included. No source growth is hidden in generated code.
+
+| Category | Parent | Native tree | Change |
+| --- | ---: | ---: | ---: |
+| App-owned runtime | 32,602 | 32,124 | -478 |
+| Copied runtime, including existing chessground | 7,367 | 8,062 | +695 |
+| Generated runtime, including unchanged localization | 23,400 | 23,624 | +224 |
+| **Total runtime Dart** | **63,369** | **63,810** | **+441** |
+| Tests/integration | 47,167 | 48,524 | +1,357 |
+| Dart tools/fixtures | 1,075 | 1,069 | -6 |
+| **All Dart** | **111,611** | **113,403** | **+1,792** |
+
+The native slice is 695 copied lines and 224 officially generated lines, down
+from the rejected exploratory full slice of 1,453 copied plus 3,428 generated.
+This replaces maintained custom logic but is **not a net total-source reduction**
+yet. No future PGN/controller deletion is counted before it exists. The one-time
+reader and conversion orchestration occupy 131 physical lines plus an eight-line
+conversion exception; schema/write integration is additional and included in the
+app-owned total. Tests keep raw old-data descriptors only as migration fixtures;
+production has no old line model or compatibility facade.
+
+The new generator configuration is seven YAML lines. Dependency lock metadata,
+synthetic JSON fixtures, documentation and the bundled GPL text are retained as
+configuration/data/notices, not omitted executable source. Native application code
+and shared Python/build/cleanup helpers are unchanged.
+
 ## Verification and maintenance
 
 Tests cover copied mutable-tree operations, duplicate branches, castling path
@@ -119,8 +152,9 @@ Existing Review, source/child handoff, takeback, PGN, drill and storage tests re
 required. Host tests are not APK, physical-board or installed-device migration
 qualification.
 
-Final measured app-owned, copied, generated and test source counts and exact host
-results belong in this PR's evidence; none may be omitted as "free" generated code.
+Exact host results and source hashes belong in this PR's evidence. Native PGN
+uses its own clock formatting (for example `.800` becomes `.8`); round-trip tests
+assert exact millisecond values, including zero and hour boundaries.
 The reader's actual maintained size and later retirement are reviewed under #77,
 with affected records and failure handling considered before removing it.
 
