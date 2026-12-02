@@ -58,6 +58,18 @@ void main() {
             ? '0 partidas adicionadas às partidas recentes.'
             : 'हाल के खेलों में 0 खेल जोड़े गए।',
       );
+      expect(
+        strings.pgnCollectionImported(1),
+        code == 'pt'
+            ? '1 partida adicionada às partidas recentes.'
+            : 'हाल के खेलों में 1 खेल जोड़ा गया।',
+      );
+      expect(
+        strings.pgnCollectionImported(2),
+        code == 'pt'
+            ? '2 partidas adicionadas às partidas recentes.'
+            : 'हाल के खेलों में 2 खेल जोड़े गए।',
+      );
     });
   }
 
