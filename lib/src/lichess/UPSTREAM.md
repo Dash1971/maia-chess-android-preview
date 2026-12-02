@@ -1,13 +1,12 @@
 # Lichess offline-core provenance
 
 Plan: [Preview #327][plan]. Baseline: Lichess Mobile
-[`d675ab834b246d1fffdb8b4e7ee770738929533d`][baseline]. This is the planned
-import pin, not a claim that Maia already runs this upstream code.
+[`d675ab834b246d1fffdb8b4e7ee770738929533d`][baseline]. The inventory records
+only code actually imported; other planned ports are not claimed complete.
 
 ## Production inventory
 
-**Empty: no production files have been copied or ported into this directory.**
-This groundwork changes no runtime code or dependencies. Existing Maia code
+The stateless clock display is the first imported widget. Existing Maia code
 outside this directory is not retroactively classified as an upstream copy.
 
 As files land, keep upstream paths/names under `lib/src/lichess/` (for example,
@@ -17,6 +16,42 @@ introduces or updates it:
 
 | Local path | Kind | Upstream path / full commit / SHA-256 | Local changes, rationale and decision IDs | Dependencies / generated parts | Notices |
 | --- | --- | --- | --- | --- | --- |
+| `widgets/clock.dart` | adapted | [widgets/clock.dart](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/widgets/clock.dart), full pin above; SHA-256 `f6e99d9880240aae635da18eedf7c4f9aa5baa8f7930af3e41bc2346328711ca` | `Clock`/`ClockStyle` only; adaptations below. Replaces GamePage's hard-coded clock tile/formatter while preserving the established player rows (D48). | Flutter Material; no generated source, timer or package dependency added. | Lichess contributors, GPL-3.0; [LICENSE](LICENSE), app third-party notice. |
+
+### Clock source boundary and adaptations
+
+All inputs below are from the same full baseline commit. The complete upstream
+clock file (including the unused countdown builder) was also inspected at
+`f480b38928103f3ba6d5679e34cf544093e42963`: byte-identical to the baseline.
+The local file keeps the display algorithm and themed style structure; its
+formatting follows this repository's formatter. It does not import a second
+countdown/lifecycle implementation.
+
+- Replace `material_ui`/app imports with Flutter Material and map upstream's
+  semantic emergency red to Maia's theme `ColorScheme.error`. No theme framework
+  or account settings controller is imported.
+- Keep the existing player-row padding, 20-point bold main digits via two small
+  style parameters. The widget retains upstream's scale-down, tabular digits,
+  one-line display and maximum text scale 1.94. Overall row composition stays.
+- Inline the upstream short-screen calculation and its two constants, and the
+  display-only `ClockTenths` enum without online-account serialization.
+- Guard paused hundredths with `showTenths`: upstream otherwise displays an
+  extra hundredths digit even under the explicit Never setting. A regression
+  verifies that Never actually hides fractional seconds.
+- Expose the offline screen's 12.5% initial-time rule as a pure helper. Each drill
+  side uses its own approved initial allowance, including Maia's extra 30s.
+  Existing clock ticking, elapsed-time accounting, history and restoration stay
+  owned by the shared GamePage logic.
+
+| Supporting source slice | Full upstream file SHA-256 |
+| --- | --- |
+| `lib/src/constants.dart`: text-scale/bottom-bar/short-screen constants | `bf39386b4d054d3a407edfe17b990ee18a072c259c7f878084b40363cc29d04e` |
+| `lib/src/utils/screen.dart`: `isShortVerticalScreen` calculation | `d813ef04e56fb70b1b6ab57b257c5a0d2c3654265c7ff5feffd0e2024fb78562` |
+| `lib/src/model/account/account_pref_types.dart`: ClockTenths names/default | `d4bba1dfcb06413a734a9591d23aefe80da94cc81ebf376446103ceca3369036` |
+
+The low-time call site is pinned at
+[`offline_computer_game_screen.dart` lines 576–586](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/view/offline_computer/offline_computer_game_screen.dart#L576-L586).
+New equivalent labels come from the recorded terminology catalog pin, by key.
 
 Use **verbatim** for unchanged source bytes, **adapted** for a copied file with
 small marked Maia changes, or **ported** for an implementation following the

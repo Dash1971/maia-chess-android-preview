@@ -81,6 +81,7 @@ flutter:
   assets:
     - LICENSE
     - THIRD_PARTY_NOTICES.md
+    - lib/src/lichess/LICENSE
     - third_party/chessground/notices/
     - path: assets/models/maia3-5m.onnx
       flavors:

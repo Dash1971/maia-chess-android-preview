@@ -123,6 +123,19 @@ uses its Font Awesome chess-piece glyphs for the Lichess-style material
 difference display. The upstream generated icon declaration records the
 component authors and licence links.
 
+## Lichess clock display
+
+- Project: <https://github.com/lichess-org/mobile>
+- Pinned source commit: `d675ab834b246d1fffdb8b4e7ee770738929533d`
+- Copyright: Lichess Mobile contributors
+- Licence: GNU General Public License v3.0, retained in `lib/src/lichess/LICENSE`
+
+`lib/src/lichess/widgets/clock.dart` adapts the stateless clock display and
+themed style, plus small source slices for screen size, tenths and the offline
+low-time rule. The exact inputs and changes are recorded in
+[`lib/src/lichess/UPSTREAM.md`](lib/src/lichess/UPSTREAM.md).
+Mobile Maia remains AGPL-3.0-only as permitted by section 13 of AGPL-3.0.
+
 ## Lichess game sounds
 
 - Project: <https://github.com/lichess-org/mobile>
