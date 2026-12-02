@@ -47,8 +47,11 @@ D01 and actual save/restore/handoff tests cover the Maia boundary separately.
 See [the migration contract](../../../docs/NATIVE_MOVE_TREE.md).
 
 Use **verbatim** for unchanged source bytes, **adapted** for a copied file with
-small marked Maia changes, or **ported** for an implementation following the
-upstream structure where its dependencies prevent a direct copy. Link the exact
+small marked Maia changes, or **ported** only when the implementation follows
+the upstream file’s actual structure and helpers and its dependencies prevent a
+direct copy. Identify wholly Maia-authored implementations as **local**, keep
+them outside the copied-code inventory, and reference their behavioral comparison
+separately; an upstream hash must not imply that unrelated local code was copied. Link the exact
 upstream source and reviewable local diff; list every departure and its reason.
 Keep the upstream copyright/license notices and record any relocated notice.
 Identify direct dependencies and any generated parts, their source inputs and
