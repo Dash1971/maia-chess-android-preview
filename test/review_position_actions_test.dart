@@ -167,6 +167,8 @@ void main() {
         await tester.tap(find.widgetWithText(TextButton, 'Analysis Board'));
       }
       await settle(tester);
+      await tester.ensureVisible(find.byKey(const ValueKey('mainline-move-0')));
+      await settle(tester);
       await tester.tap(find.byKey(const ValueKey('mainline-move-0')));
       await settle(tester);
     }
@@ -261,11 +263,17 @@ void main() {
         await mount();
         await tester.tap(find.widgetWithText(TextButton, 'Analysis Board'));
         await settle(tester);
+        await tester.ensureVisible(variationStart().first);
+        await settle(tester);
+        expect(variationStart().first.hitTestable(), findsOneWidget);
         await tester.longPress(variationStart().first);
         await settle(tester);
         await tester.tap(find.text('Make main line'));
         await settle(tester);
         if (deleteSource) {
+          await tester.ensureVisible(variationStart().first);
+          await settle(tester);
+          expect(variationStart().first.hitTestable(), findsOneWidget);
           await tester.longPress(variationStart().first);
           await settle(tester);
           await tester.tap(find.text('Delete from here'));
