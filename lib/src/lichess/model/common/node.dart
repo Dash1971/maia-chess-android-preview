@@ -4,6 +4,7 @@
 import 'package:collection/collection.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
+import 'package:maia_chess/src/lichess/model/common/chess.dart' show kingTakesRookCastles;
 import 'package:maia_chess/src/lichess/model/common/san_move.dart';
 import 'package:maia_chess/src/lichess/model/common/uci.dart';
 import 'package:logging/logging.dart';
@@ -406,7 +407,9 @@ class Branch({
         if (lichessAnalysisComments == null) {
           lichessAnalysisComments = [c];
         } else {
-          final existing = lichessAnalysisComments?.firstWhereOrNull((e) => e.makeComment() == c.makeComment()); // Maia: preserve metadata-only comments.
+          final existing = lichessAnalysisComments?.firstWhereOrNull(
+            (e) => e.makeComment() == c.makeComment(),
+          ); // Maia: preserve metadata-only comments.
           if (existing == null) {
             lichessAnalysisComments?.add(c);
           }
@@ -416,7 +419,9 @@ class Branch({
         if (startingComments == null) {
           startingComments = [c];
         } else {
-          final existing = startingComments?.firstWhereOrNull((e) => e.makeComment() == c.makeComment()); // Maia: preserve metadata-only comments.
+          final existing = startingComments?.firstWhereOrNull(
+            (e) => e.makeComment() == c.makeComment(),
+          ); // Maia: preserve metadata-only comments.
           if (existing == null) {
             startingComments?.add(c);
           }
@@ -426,7 +431,9 @@ class Branch({
         if (comments == null) {
           comments = [c];
         } else {
-          final existing = comments?.firstWhereOrNull((e) => e.makeComment() == c.makeComment()); // Maia: preserve metadata-only comments.
+          final existing = comments?.firstWhereOrNull(
+            (e) => e.makeComment() == c.makeComment(),
+          ); // Maia: preserve metadata-only comments.
           if (existing == null) {
             comments?.add(c);
           }

@@ -5,7 +5,7 @@ import 'dart:math';
 import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/src/endgame_positions.dart';
-import 'package:maia_chess/src/lichess/model/common/chess.dart';
+import 'package:maia_chess/src/standard_chess.dart';
 
 void main() {
   final certificate =

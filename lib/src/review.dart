@@ -112,7 +112,6 @@ class ReviewPage extends StatefulWidget {
     this.secondMaiaElo,
     this.useMoveHistory = false,
     this.historyPrefix = const [],
-    this.onPlayFromHistory,
     this.electronicBoardTransport,
     required this.onHome,
     this.returnToGame = false,
@@ -148,8 +147,6 @@ class ReviewPage extends StatefulWidget {
   final int? secondMaiaElo;
   final bool useMoveHistory;
   final List<String> historyPrefix;
-  final Future<void> Function(String fen, List<String> positions)?
-  onPlayFromHistory;
   final ElectronicBoardTransport? electronicBoardTransport;
   // False means the owner canceled leaving; preserve this route.
   final FutureOr<bool> Function() onHome;
@@ -222,7 +219,7 @@ class _ReviewPageState extends State<ReviewPage>
   late final cg.ChessboardController _boardController;
   int _boardNavigationRevision = 0;
   late dc.Chess _boardPosition;
-  late final NativeTree _tree;
+  late NativeTree _tree;
   List<ReviewLine> get _variations => _rootMainline == null
       ? [..._tree.lines.skip(1), ..._tree.mainline.children]
       : _tree.lines;
@@ -360,9 +357,14 @@ class _ReviewPageState extends State<ReviewPage>
 
   void _refineSelected(String fen) {
     if (widget.evaluator != null) return;
+    final source = _stockfishContext;
     _refinementTimer?.cancel();
     _refinementTimer = Timer(const Duration(milliseconds: 500), () async {
-      if (!mounted || !_foreground || !_engineEnabled || _currentFen != fen) {
+      if (!mounted ||
+          !_foreground ||
+          !_engineEnabled ||
+          _currentFen != fen ||
+          source != _stockfishContext) {
         return;
       }
       try {
@@ -371,7 +373,11 @@ class _ReviewPageState extends State<ReviewPage>
           scope: _stockfishScope,
           background: true,
         );
-        if (!mounted || !_foreground || !_engineEnabled || _currentFen != fen) {
+        if (!mounted ||
+            !_foreground ||
+            !_engineEnabled ||
+            _currentFen != fen ||
+            source != _stockfishContext) {
           return;
         }
         setState(() {
@@ -396,6 +402,15 @@ class _ReviewPageState extends State<ReviewPage>
       : widget.positions[_ply];
   StockfishReview? get _review =>
       _inVariation ? _variationReview : _reviews[_ply];
+
+  // A result belongs to this source and evaluator, not merely a ply number.
+  ({NativeTree tree, Object? evaluator, Object? analyzer})
+  get _stockfishContext => (
+    tree: _tree,
+    evaluator: widget.evaluator,
+    analyzer: widget.stockfishAnalyzer,
+  );
+
   UciPath get _selectedPath =>
       _openedVariation?.pathAt(_variationIndex) ??
       _tree.playedPath.truncate(_ply);
@@ -464,8 +479,9 @@ class _ReviewPageState extends State<ReviewPage>
     _boardController = cg.ChessboardController(game: _boardGameData());
     final initialFen = widget.initialCurrentFen;
     if (initialPath != null || initialFen != null) {
+      final tree = _tree;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
+        if (!mounted || !identical(tree, _tree)) return;
         if (initialPath != null) {
           _openNativePath(initialPath);
         } else {
@@ -481,16 +497,25 @@ class _ReviewPageState extends State<ReviewPage>
   @override
   void didUpdateWidget(covariant ReviewPage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.gameAnalysisQuality != widget.gameAnalysisQuality ||
+    final sourceChanged =
+        oldWidget.pgn != widget.pgn ||
+        oldWidget.initialTree != widget.initialTree ||
+        oldWidget.initialPath != widget.initialPath ||
         !listEquals(oldWidget.positions, widget.positions) ||
-        !listEquals(oldWidget.uciMoves, widget.uciMoves)) {
+        !listEquals(oldWidget.uciMoves, widget.uciMoves);
+    final evaluatorChanged =
+        oldWidget.evaluator != widget.evaluator ||
+        oldWidget.stockfishAnalyzer != widget.stockfishAnalyzer;
+    if (sourceChanged ||
+        evaluatorChanged ||
+        oldWidget.gameAnalysisQuality != widget.gameAnalysisQuality) {
       _invalidateGraphAnalysisState();
     }
-    if (oldWidget.maiaInferenceEvaluator != widget.maiaInferenceEvaluator ||
+    if (sourceChanged ||
+        oldWidget.maiaInferenceEvaluator != widget.maiaInferenceEvaluator ||
         oldWidget.useMoveHistory != widget.useMoveHistory ||
         oldWidget.maiaElo != widget.maiaElo ||
         oldWidget.secondMaiaElo != widget.secondMaiaElo ||
-        !listEquals(oldWidget.positions, widget.positions) ||
         !listEquals(oldWidget.historyPrefix, widget.historyPrefix)) {
       _maiaContextGeneration++;
       _maiaInferenceScope.invalidate();
@@ -505,10 +530,48 @@ class _ReviewPageState extends State<ReviewPage>
       _pendingSecondVariationMaia.clear();
       _variationMaiaAnalysis = null;
       _secondVariationMaiaAnalysis = null;
-      if (_inVariation) {
+      if (!sourceChanged) {
+        if (_inVariation) {
+          unawaited(_analyzeVariation());
+        } else {
+          unawaited(_analyzeConfiguredMaiaPosition(_ply));
+        }
+      }
+    }
+    if (sourceChanged || evaluatorChanged) {
+      if (oldWidget.stockfishAnalyzer != widget.stockfishAnalyzer) {
+        final previous =
+            oldWidget.stockfishAnalyzer ?? StockfishAnalyzer.instance;
+        previous.cancel(_stockfishScope);
+        previous.cancel(_batchScope);
+      }
+      _cancelSelectedWork();
+      _reviews.clear();
+      _loading.clear();
+      _pendingAnalyses.clear();
+      _variationReviewCache.clear();
+      _pendingVariationReviews.clear();
+      _variationReview = null;
+      _analysisError = null;
+      if (sourceChanged) {
+        _tree = widget.initialTree?.copy() ?? NativeTree.fromPgn(widget.pgn);
+        _collapsedVariationKeys.clear();
+        _sessionNotificationScheduled = false;
+        _flipped = widget.initialFlipped;
+        _showMainPly(0);
+        final initialPath = widget.initialPath == null
+            ? null
+            : _tree.readPath(widget.initialPath!.value);
+        if (initialPath != null) {
+          _openNativePath(initialPath);
+        } else if (widget.initialCurrentFen case final fen?) {
+          _restoreCurrentFen(fen);
+        }
+        _restorePgnAnalysis();
+      } else if (_inVariation) {
         unawaited(_analyzeVariation());
       } else {
-        unawaited(_analyzeConfiguredMaiaPosition(_ply));
+        unawaited(_analyzePosition(_ply));
       }
     }
   }
@@ -521,11 +584,13 @@ class _ReviewPageState extends State<ReviewPage>
       return;
     }
     _sessionNotificationScheduled = true;
+    final tree = _tree;
     // Persist the potentially large review tree only after Flutter has painted
     // the move. Game Review also derives export annotations here, so doing the
     // work synchronously made a played variation feel heavier than the same
     // move on a short Analysis Board session.
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!identical(tree, _tree)) return;
       _sessionNotificationScheduled = false;
       if (!mounted || _positionActionOpen) return;
       unawaited(
@@ -774,10 +839,13 @@ class _ReviewPageState extends State<ReviewPage>
     final pending = _pendingVariationReviews[fen];
     if (pending != null) return pending;
     final evaluate = _evaluateSelected;
+    final source = _stockfishContext;
     late Future<StockfishReview> operation;
     operation = evaluate(fen)
         .then((review) {
-          _variationReviewCache[fen] = review;
+          if (mounted && source == _stockfishContext) {
+            _variationReviewCache[fen] = review;
+          }
           return review;
         })
         .whenComplete(() {
@@ -961,6 +1029,7 @@ class _ReviewPageState extends State<ReviewPage>
 
   Future<void> _analyzeVariation() async {
     if (!_engineEnabled || !_foreground) return;
+    final source = _stockfishContext;
     final fen = _currentFen;
     final history = _variationHistory();
     final historyKey = _variationHistoryKey(history);
@@ -984,20 +1053,20 @@ class _ReviewPageState extends State<ReviewPage>
     });
     try {
       final review = cachedReview ?? await _stockfishForVariation(fen);
-      if (!mounted || fen != _currentFen) return;
+      if (!mounted || source != _stockfishContext || fen != _currentFen) return;
       setState(() => _variationReview = review);
       _refineSelected(fen);
     } on AnalysisCancelled {
       return;
     } catch (error, stackTrace) {
-      if (mounted && fen == _currentFen) {
+      if (mounted && source == _stockfishContext && fen == _currentFen) {
         setState(() => _variationError = _ReviewAnalysisStatus.failed);
       }
       unawaited(
         AppDiagnostics.record('stockfish-variation', error, stackTrace),
       );
     } finally {
-      if (mounted && fen == _currentFen) {
+      if (mounted && source == _stockfishContext && fen == _currentFen) {
         setState(() => _variationLoading = false);
       }
     }
@@ -1226,14 +1295,20 @@ class _ReviewPageState extends State<ReviewPage>
   }
 
   Future<void> _runAnalysis(int ply) async {
+    final source = _stockfishContext;
+    final fen = widget.positions[ply];
+    bool current() =>
+        mounted &&
+        source == _stockfishContext &&
+        widget.positions.elementAtOrNull(ply) == fen;
     setState(() {
       _loading.add(ply);
       _analysisError = null;
     });
     try {
       final evaluate = _evaluateSelected;
-      final review = await evaluate(widget.positions[ply]);
-      if (mounted) {
+      final review = await evaluate(fen);
+      if (current()) {
         setState(() => _reviews[ply] = review);
         if (_currentFen == widget.positions[ply]) {
           _refineSelected(widget.positions[ply]);
@@ -1243,11 +1318,11 @@ class _ReviewPageState extends State<ReviewPage>
       // Selected position changed.
     } catch (error, stackTrace) {
       unawaited(AppDiagnostics.record('stockfish-analysis', error, stackTrace));
-      if (mounted) {
+      if (current() && _currentFen == fen) {
         setState(() => _analysisError = _ReviewAnalysisStatus.failed);
       }
     } finally {
-      if (mounted) setState(() => _loading.remove(ply));
+      if (current()) setState(() => _loading.remove(ply));
     }
   }
 
@@ -1372,10 +1447,7 @@ class _ReviewPageState extends State<ReviewPage>
         uciMoves: line.uciMoves,
         classifications: marks,
       );
-      final parsed = dc.PgnGame.parsePgn(
-        annotated,
-        initHeaders: dc.PgnGame.emptyHeaders,
-      );
+      final parsed = pg.readPgnGame(annotated).game;
       final notes = [
         for (final node in parsed.moves.mainline().take(line.uciMoves.length))
           <String, dynamic>{
@@ -1950,6 +2022,39 @@ class _ReviewPageState extends State<ReviewPage>
     );
   }
 
+  // First-PV-move interaction follows pinned Lichess engine_lines.dart.
+  // Keep the row geometry and the ordinary board/variation move boundary.
+  VoidCallback? _stockfishLineTap(StockfishLine line) {
+    final uci = line.moves.firstOrNull;
+    if (uci == null ||
+        !RegExp(r'^[a-h][1-8][a-h][1-8][qrbn]?$').hasMatch(uci)) {
+      return null;
+    }
+    final move = dc.Move.parse(uci);
+    if (!_engineEnabled || move == null || !_boardPosition.isLegal(move)) {
+      return null;
+    }
+    final source = _stockfishContext;
+    final path = _selectedPath;
+    final fen = _currentFen;
+    final revision = _boardNavigationRevision;
+    return () {
+      if (!mounted ||
+          !_foreground ||
+          !_engineEnabled ||
+          _positionActionOpen ||
+          source != _stockfishContext ||
+          path != _selectedPath ||
+          fen != _currentFen ||
+          revision != _boardNavigationRevision ||
+          !_boardPosition.isLegal(move)) {
+        return;
+      }
+      setState(_syncBoardAfterNavigation);
+      _onAnalysisMove(move);
+    };
+  }
+
   Widget _engineLinesPanel() {
     final review = _review;
     final maiaAnalysis = _selectedMaiaAnalysis;
@@ -1982,23 +2087,27 @@ class _ReviewPageState extends State<ReviewPage>
       required Color color,
       required String text,
       Key? key,
+      VoidCallback? onTap,
     }) => SizedBox(
       key: key,
       height: max(26, MediaQuery.textScalerOf(context).scale(16) * 1.375),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          _engineLabel(label, color),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              text,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: _engineLineTextStyle,
+      child: InkWell(
+        onTap: onTap,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            _engineLabel(label, color),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                text,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: _engineLineTextStyle,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
     Widget maiaRow({
@@ -2043,6 +2152,9 @@ class _ReviewPageState extends State<ReviewPage>
           for (var index = 0; index < 2; index++)
             engineRow(
               key: ValueKey('stockfish-line-${index + 1}'),
+              onTap: error == null && index < stockfishLines.length
+                  ? _stockfishLineTap(stockfishLines[index])
+                  : null,
               label: index < stockfishLines.length
                   ? _formatLineEvaluation(stockfishLines[index])
                   : 'SF${index + 1}',
@@ -2339,8 +2451,14 @@ class _ReviewPageState extends State<ReviewPage>
     Key? key,
     bool variation = false,
     MoveClassification? classification,
+    nt.Branch? node,
   }) {
     final colors = Theme.of(context).colorScheme;
+    final nags = node?.nags ?? const <int>[];
+    final annotations = moveAnnotationChar(nags);
+    final fallback = nags.any((nag) => nag >= 1 && nag <= 6)
+        ? ''
+        : classification?.symbol ?? '';
     return KeyedSubtree(
       key: selected ? _selectedMoveContextKey : null,
       child: Semantics(
@@ -2360,7 +2478,7 @@ class _ReviewPageState extends State<ReviewPage>
                 vertical: variation ? 3 : 7,
               ),
               child: Text(
-                '$san${classification?.symbol ?? ''}',
+                '$san$annotations$fallback',
                 style: TextStyle(
                   fontSize: variation ? 14 : 16,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
@@ -2377,6 +2495,48 @@ class _ReviewPageState extends State<ReviewPage>
       ),
     );
   }
+
+  String _commentText(Iterable<dc.PgnComment>? comments) =>
+      (comments ?? const <dc.PgnComment>[])
+          .map((comment) => comment.text?.trim() ?? '')
+          .where((text) => text.isNotEmpty)
+          .join('\n');
+
+  // Separate paragraphs bound text shaping for near-limit PGN comments. Keep
+  // every grapheme readable without changing stored/exported text.
+  Iterable<String> _commentChunks(String text) sync* {
+    if (text.length <= 2048) {
+      yield text;
+      return;
+    }
+    var buffer = StringBuffer();
+    var count = 0;
+    for (final character in text.characters) {
+      buffer.write(character);
+      if (++count == 1024) {
+        yield buffer.toString();
+        buffer = StringBuffer();
+        count = 0;
+      }
+    }
+    if (count != 0) yield buffer.toString();
+  }
+
+  Widget _notationComment(String text, {Key? key}) => Padding(
+    key: key,
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+    child: DefaultTextStyle.merge(
+      style: TextStyle(
+        fontSize: 14,
+        height: 1.5,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [for (final chunk in _commentChunks(text)) Text(chunk)],
+      ),
+    ),
+  );
 
   String? get _selectedMoveToken {
     if (_inVariation) {
@@ -2423,7 +2583,9 @@ class _ReviewPageState extends State<ReviewPage>
       final current = position.pixels;
       const margin = 4.0;
       var target = current;
-      if (selectedTop < margin) {
+      if (token == null) {
+        target = position.minScrollExtent;
+      } else if (selectedTop < margin) {
         target += selectedTop - margin;
       } else if (selectedBottom > visibleHeight - margin) {
         target += selectedBottom - (visibleHeight - margin);
@@ -2449,68 +2611,84 @@ class _ReviewPageState extends State<ReviewPage>
         relative;
   }
 
-  Widget _variationLine(ReviewLine variation, [int depth = 0]) => Container(
-    width: double.infinity,
-    margin: EdgeInsets.only(left: 34 + depth * 14.0),
-    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-    color: Theme.of(context).colorScheme.surfaceContainerLow,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Wrap(
-          spacing: 1,
-          runSpacing: 0,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(
-              '(',
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-            for (var index = 0; index < variation.sanMoves.length; index++) ...[
-              if (_absolutePly(variation.basePly + index).isEven)
-                Text(
-                  '${(_absolutePly(variation.basePly + index) ~/ 2) + 1}.',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                )
-              else if (index == 0)
-                Text(
-                  '${(_absolutePly(variation.basePly + index) ~/ 2) + 1}...',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+  Widget _variationLine(ReviewLine variation, [int depth = 0]) {
+    final branches = variation.branches;
+    return Container(
+      width: double.infinity,
+      margin: EdgeInsets.only(left: 34 + depth * 14.0),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 1,
+            runSpacing: 0,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                '(',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
-              _notationMove(
-                key: ValueKey('variation-${variation.hashCode}-$index'),
-                san: variation.sanMoves[index],
-                variation: true,
-                selected:
-                    _openedVariation == variation &&
-                    _variationIndex == index + 1,
-                onTap: () => _openVariation(variation, index + 1),
-                onLongPress: () =>
-                    _showMoveActions(variation, index + 1, variation: true),
+              ),
+              for (var index = 0; index < branches.length; index++) ...[
+                if (_commentText(branches[index].startingComments)
+                    case final text when text.isNotEmpty)
+                  SizedBox(
+                    width: double.infinity,
+                    child: _notationComment(text),
+                  ),
+                if (_absolutePly(variation.basePly + index).isEven)
+                  Text(
+                    '${(_absolutePly(variation.basePly + index) ~/ 2) + 1}.',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  )
+                else if (index == 0)
+                  Text(
+                    '${(_absolutePly(variation.basePly + index) ~/ 2) + 1}...',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                _notationMove(
+                  key: ValueKey('variation-${variation.hashCode}-$index'),
+                  san: branches[index].sanMove.san,
+                  node: branches[index],
+                  variation: true,
+                  selected:
+                      _openedVariation == variation &&
+                      _variationIndex == index + 1,
+                  onTap: () => _openVariation(variation, index + 1),
+                  onLongPress: () =>
+                      _showMoveActions(variation, index + 1, variation: true),
+                ),
+                if (_commentText(branches[index].comments) case final text
+                    when text.isNotEmpty)
+                  SizedBox(
+                    width: double.infinity,
+                    child: _notationComment(text),
+                  ),
+              ],
+              Text(
+                ')',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             ],
-            Text(
-              ')',
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
-        if (!_collapsedVariationKeys.contains(_variationKey(variation)))
-          for (final child in variation.children)
-            _variationLine(child, depth + 1),
-      ],
-    ),
-  );
+          ),
+          if (!_collapsedVariationKeys.contains(_variationKey(variation)))
+            for (final child in variation.children)
+              _variationLine(child, depth + 1),
+        ],
+      ),
+    );
+  }
 
   Widget _movesNotation({bool scrollable = true}) {
     final rootMainline = _rootMainline;
@@ -2525,58 +2703,90 @@ class _ReviewPageState extends State<ReviewPage>
     final mainlineLength = rootMainline == null
         ? min(_maximumPly, mainlineMoves.length)
         : mainlineMoves.length;
+    final branches = (rootMainline ?? _tree.mainline).branches;
+    nt.Branch? nodeAt(int index) =>
+        index >= 0 && index < branches.length ? branches[index] : null;
+    void comments(Iterable<dc.PgnComment>? source) {
+      final text = _commentText(source);
+      if (text.isNotEmpty) rows.add(_notationComment(text));
+    }
+
+    void variations(int basePly) {
+      for (final variation in <ReviewLine>[
+        ...variationsByBase[basePly] ?? const [],
+        if (rootMainline != null)
+          ...rootMainline.children.where((child) => child.basePly == basePly),
+      ]) {
+        rows.add(_variationLine(variation));
+        renderedVariations.add(variation);
+      }
+    }
+
+    Widget row(int number, int? white, int? black) => Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 34,
+          child: Text(
+            '$number.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+        for (final index in [white, black])
+          Expanded(
+            child: index == null
+                ? const SizedBox.shrink()
+                : _mainlineNotationMove(
+                    rootMainline: rootMainline,
+                    moves: mainlineMoves,
+                    index: index,
+                    node: nodeAt(index),
+                  ),
+          ),
+      ],
+    );
+    final rootComment = _commentText(_tree.comments);
+    if (rootComment.isNotEmpty) {
+      rows.add(_notationComment(rootComment, key: _firstMoveContextKey));
+    }
     for (
       var whiteIndex = _absolutePly(0).isOdd ? -1 : 0;
       whiteIndex < mainlineLength;
       whiteIndex += 2
     ) {
-      rows.add(
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            SizedBox(
-              width: 34,
-              child: Text(
-                '${(_absolutePly(whiteIndex) ~/ 2) + 1}.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-            ),
-            Expanded(
-              child: whiteIndex < 0
-                  ? const SizedBox.shrink()
-                  : _mainlineNotationMove(
-                      rootMainline: rootMainline,
-                      moves: mainlineMoves,
-                      index: whiteIndex,
-                    ),
-            ),
-            Expanded(
-              child: whiteIndex + 1 < mainlineLength
-                  ? _mainlineNotationMove(
-                      rootMainline: rootMainline,
-                      moves: mainlineMoves,
-                      index: whiteIndex + 1,
-                    )
-                  : const SizedBox.shrink(),
-            ),
-          ],
-        ),
-      );
-      for (final basePly in [whiteIndex, whiteIndex + 1]) {
-        final attachedVariations = <ReviewLine>[
-          ...variationsByBase[basePly] ?? const [],
-          if (rootMainline != null)
-            ...rootMainline.children.where((child) => child.basePly == basePly),
-        ];
-        for (final variation in attachedVariations) {
-          rows.add(_variationLine(variation));
-          renderedVariations.add(variation);
+      final number = (_absolutePly(whiteIndex) ~/ 2) + 1;
+      final blackIndex = whiteIndex + 1 < mainlineLength
+          ? whiteIndex + 1
+          : null;
+      final white = nodeAt(whiteIndex);
+      final black = blackIndex == null ? null : nodeAt(blackIndex);
+      if (whiteIndex < 0) {
+        comments(black?.startingComments);
+        rows.add(row(number, null, blackIndex));
+        comments(black?.comments);
+        variations(0);
+        continue;
+      }
+      comments(white?.startingComments);
+      final split =
+          _commentText(white?.comments).isNotEmpty ||
+          _commentText(black?.startingComments).isNotEmpty;
+      rows.add(row(number, whiteIndex, split ? null : blackIndex));
+      if (split) {
+        comments(white?.comments);
+        variations(whiteIndex);
+        if (blackIndex != null) {
+          comments(black?.startingComments);
+          rows.add(row(number, null, blackIndex));
         }
       }
+      comments(black?.comments);
+      if (!split) variations(whiteIndex);
+      if (blackIndex != null) variations(blackIndex);
     }
     // A review may begin from a terminal or deliberately truncated main line.
     // Keep analysis branches visible even when there is no corresponding row.
@@ -2633,10 +2843,12 @@ class _ReviewPageState extends State<ReviewPage>
     required ReviewLine? rootMainline,
     required List<String> moves,
     required int index,
+    nt.Branch? node,
   }) {
     final move = _notationMove(
       key: ValueKey('mainline-move-$index'),
       san: moves[index],
+      node: node,
       classification: _classificationAt(index + 1),
       selected: rootMainline != null
           ? _openedVariation == rootMainline && _variationIndex == index + 1
@@ -2648,7 +2860,7 @@ class _ReviewPageState extends State<ReviewPage>
           ? () => _showMoveActions(rootMainline, index + 1, variation: false)
           : null,
     );
-    return index == 0
+    return index == 0 && _commentText(_tree.comments).isEmpty
         ? KeyedSubtree(key: _firstMoveContextKey, child: move)
         : move;
   }
@@ -2819,15 +3031,12 @@ class _ReviewPageState extends State<ReviewPage>
     }
   }
 
-  Future<void> _withPositionAction(
-    Future<void> Function() action, {
-    bool startNew = true,
-  }) async {
+  Future<void> _withPositionAction(Future<void> Function() action) async {
     if (_positionActionOpen) return;
     _positionActionOpen = true;
     setState(_syncBoardAfterNavigation);
     try {
-      await _withChildCheckpoint(context, action, startNew: startNew);
+      await _withChildCheckpoint(context, action, startNew: false);
     } finally {
       _positionActionOpen = false;
       _restorePositionCheckpoint = null;
@@ -2863,26 +3072,23 @@ class _ReviewPageState extends State<ReviewPage>
         onContinue: (fen) => _withChildCheckpoint(
           editorContext,
           () => _continuePosition(fen, [fen]),
+          startNew: false,
         ),
         onAnalyze: (position) => _withChildCheckpoint(
           editorContext,
-          () => Navigator.of(context).push<void>(
-            MaterialPageRoute(
-              builder: (_) => AnalysisBoardPage(
-                initialSession: AnalysisSession.fromFen(position.fen),
-                initialFlipped: position.flipped,
-                returnToPrevious: true,
-                onHome: _positionHome,
-                maiaElo: widget.maiaElo,
-                secondMaiaElo: widget.secondMaiaElo,
-                useMoveHistory: widget.useMoveHistory,
-                gameAnalysisQuality: widget.gameAnalysisQuality,
-                evaluator: widget.evaluator,
-                maiaEvaluator: widget.maiaEvaluator,
-                maiaPolicyEvaluator: widget.maiaPolicyEvaluator,
-                electronicBoardTransport: widget.electronicBoardTransport,
-              ),
-            ),
+          () => _pushChildAnalysis(
+            context,
+            AnalysisSession.fromFen(position.fen),
+            flipped: position.flipped,
+            onHome: _positionHome,
+            maiaElo: widget.maiaElo,
+            secondMaiaElo: widget.secondMaiaElo,
+            useMoveHistory: widget.useMoveHistory,
+            gameAnalysisQuality: widget.gameAnalysisQuality,
+            evaluator: widget.evaluator,
+            maiaEvaluator: widget.maiaEvaluator,
+            maiaPolicyEvaluator: widget.maiaPolicyEvaluator,
+            electronicBoardTransport: widget.electronicBoardTransport,
           ),
         ),
       ),
@@ -2992,16 +3198,19 @@ class _ReviewPageState extends State<ReviewPage>
       case 'clear':
         await widget.onClearMoves?.call();
       case 'edit':
-        await _withPositionAction(_editBoard, startNew: false);
+        await _withPositionAction(_editBoard);
       case 'continue':
-        await (widget.onPlayFromHistory ??
-            (fen, positions) =>
-                _withPositionAction(() => _continuePosition(fen, positions)))(
-          _currentFen,
-          List.unmodifiable(
-            _inVariation
-                ? _variationHistory()
-                : [...widget.historyPrefix, ...widget.positions.take(_ply + 1)],
+        await _withPositionAction(
+          () => _continuePosition(
+            _currentFen,
+            List.unmodifiable(
+              _inVariation
+                  ? _variationHistory()
+                  : [
+                      ...widget.historyPrefix,
+                      ...widget.positions.take(_ply + 1),
+                    ],
+            ),
           ),
         );
     }

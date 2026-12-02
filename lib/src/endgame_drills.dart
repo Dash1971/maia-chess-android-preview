@@ -248,11 +248,7 @@ class EndgameDrillController extends ChangeNotifier {
         }
       }
       final resultTag =
-          dc.PgnGame.parsePgn(
-            record['pgn'] as String,
-            initHeaders: dc.PgnGame.emptyHeaders,
-          ).headers['Result'] ??
-          '*';
+          pg.readPgnGame(record['pgn'] as String).game.headers['Result'] ?? '*';
       const results = ['1-0', '0-1', '1/2-1/2'];
       final forced = record['forcedResult'];
       if ((!results.contains(resultTag) && resultTag != '*') ||
@@ -332,10 +328,25 @@ class EndgameDrillController extends ChangeNotifier {
   ) {
     dc.Position game = dc.Chess.fromSetup(dc.Setup.parseFen(root));
     final moves = (saved['moves'] as List).cast<String>();
-    final roots = <String>[game.fen];
+    final played = <dc.Position>[game];
+    // The version-1 writer ended these games automatically. Preserve that
+    // recorded behavior only while reading that format; live games use D47.
+    // chess 0.8.1 used raw FEN EP identity, even when capture was unavailable.
+    String? legacyResult() {
+      final intrinsic = naturalGameResult(game);
+      if (intrinsic != null) return intrinsic;
+      if (game.halfmoves >= 100) return '1/2-1/2';
+      final key = game.zobristHash(mode: dc.EnPassantMode.always);
+      final occurrences = played
+          .where((p) => p.zobristHash(mode: dc.EnPassantMode.always) == key)
+          .take(3)
+          .length;
+      return occurrences >= 3 ? '1/2-1/2' : null;
+    }
+
     final sanMoves = <String>[];
     for (final uci in moves) {
-      if (game.isGameOver) {
+      if (legacyResult() != null) {
         throw const FormatException('Move after terminal position');
       }
       final move = dc.Move.parse(uci);
@@ -345,11 +356,13 @@ class EndgameDrillController extends ChangeNotifier {
       final next = game.makeSan(move);
       game = next.$1;
       sanMoves.add(next.$2);
-      roots.add(game.fen);
+      played.add(game);
     }
     final forced = saved['timedOut'] == true
         ? saved['timeoutResult'] as String? ?? timeoutGameResult(game)
         : null;
+    final result = legacyResult() ?? forced;
+    final roots = played.map((p) => p.fen).toList();
     final date = DateTime.parse(saved['startedAt'] as String);
     final headers = <String, String>{
       'Event': 'Mobile Maia Endgame Drill',
@@ -357,7 +370,7 @@ class EndgameDrillController extends ChangeNotifier {
       'Date': GameHistory.started(date).playedOn!.replaceAll('-', '.'),
       'White': white ? 'Player' : 'Maia ${cfg.elo}',
       'Black': white ? 'Maia ${cfg.elo}' : 'Player',
-      'Result': naturalGameResult(game) ?? forced ?? '*',
+      'Result': result ?? '*',
       'SetUp': '1',
       'FEN': root,
     };
@@ -408,7 +421,7 @@ class EndgameDrillController extends ChangeNotifier {
       'blackMillis': white ? maia : remaining,
       'clockPaused': true,
       'forcedResult': forced,
-      'result': naturalGameResult(game) ?? forced,
+      'result': result,
       'maiaUseMoveHistory': saved['useMoveHistory'] == true,
       'maiaSampling': saved['sampling'],
       'tree': tree.toJson(),

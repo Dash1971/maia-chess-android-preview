@@ -30,6 +30,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'l10n/app_localizations.dart';
 import 'src/brilliant_exchange.dart';
 import 'src/lichess/widgets/clock.dart';
+import 'src/lichess/widgets/pgn_annotations.dart';
 
 import 'src/endgame_positions.dart';
 export 'src/endgame_positions.dart';
@@ -38,13 +39,16 @@ import 'src/lichess/model/common/chess.dart';
 import 'src/lichess/model/common/local_game_clock.dart';
 import 'src/lichess/model/common/node.dart' as nt;
 import 'src/lichess/model/common/uci.dart';
+import 'src/lichess/model/common/pgn.dart' as pg;
 
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 
+import 'src/standard_chess.dart';
 export 'src/lichess/model/common/chess.dart';
 export 'src/lichess/model/common/local_game_clock.dart';
-import 'src/lichess/model/offline_computer/offline_rules.dart';
-export 'src/lichess/model/offline_computer/offline_rules.dart';
+export 'src/standard_chess.dart';
+import 'src/offline_rules.dart';
+export 'src/offline_rules.dart';
 
 part 'src/engine_queue.dart';
 part 'src/session_repository.dart';
@@ -110,6 +114,7 @@ Future<void> main() async {
     ], await rootBundle.loadString('THIRD_PARTY_NOTICES.md'));
     yield LicenseEntryWithLineBreaks([
       'Lichess Mobile offline code',
+      'dartchess PGN parser',
     ], await rootBundle.loadString('lib/src/lichess/LICENSE'));
   });
   LicenseRegistry.addLicense(() async* {

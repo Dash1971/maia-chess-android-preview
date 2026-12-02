@@ -97,7 +97,7 @@ void main() {
             TreeFixture.export(session.pgn, const [], tree);
 
         await open();
-        await edit('Nc3', action);
+        await edit('Nc3!', action);
         expect(_nodes(export()), _nodes(_pgn));
         expect(
           AnalysisSession.fromPgn(export()).sanMoves,
@@ -106,7 +106,7 @@ void main() {
               : original.sanMoves,
         );
         if (action == 'Promote variation') {
-          await edit('Nc3', action);
+          await edit('Nc3!', action);
           expect(AnalysisSession.fromPgn(export()).sanMoves, [
             'e4',
             'c5',
@@ -117,7 +117,7 @@ void main() {
           expect(_nodes(export()), _nodes(_pgn));
         }
 
-        await edit('a6', 'Delete from here');
+        await edit('a6?!', 'Delete from here');
         final expected = _nodes(_pgn)..remove('e4 c5 Nc3 a6');
         expect(_nodes(export()), expected);
         final selected = dc.Chess.fromSetup(dc.Setup.parseFen(currentFen)).fen;

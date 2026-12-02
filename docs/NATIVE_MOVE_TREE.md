@@ -136,6 +136,9 @@ first-match behavior when repeated positions have no saved unique identity.
 
 ## Measured source size
 
+These are the native-tree migration measurements at #337; subsequent parser
+consolidation is measured separately in [the PGN port](PGN_PARSER_PORT.md).
+
 Physical Dart lines against the coherent #334/#332 parent `5f11f13`, including
 comments and blank lines. Existing pattern-ported chess/adjudication helpers count
 as app-owned; the adapted copied tree/path/move sources count as copied. All

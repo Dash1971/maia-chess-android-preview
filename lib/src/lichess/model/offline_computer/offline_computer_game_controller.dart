@@ -46,14 +46,13 @@ class GameController extends ChangeNotifier {
   int get ply => _tree.playedPath.size;
   dc.Position get position => _tree.root.nodeAt(_tree.playedPath).position;
   bool get isPlayerTurn => position.turn == _playerColor;
-  bool get drawClaimAvailable =>
-      _started && !finished && canClaimDraw(position, positions.toList());
+  bool get drawClaimAvailable => _started && !finished && canClaimDraw(position, positions);
 
-  Iterable<nt.Branch> get playedMoves =>
-      _tree.root.branchesOn(_tree.playedPath);
+  Iterable<nt.Branch> get playedMoves => _tree.root.branchesOn(_tree.playedPath);
   Iterable<String> get sanMoves => playedMoves.map((node) => node.sanMove.san);
-  Iterable<String> get positions =>
-      _tree.root.nodesOn(_tree.playedPath).map((node) => node.position.fen);
+  Iterable<dc.Position> get positions =>
+      _tree.root.nodesOn(_tree.playedPath).map((node) => node.position);
+  Iterable<String> get positionFens => positions.map((p) => p.fen);
   Iterable<String> get uciMoves sync* {
     var before = _tree.root.position;
     for (final node in playedMoves) {
@@ -62,17 +61,11 @@ class GameController extends ChangeNotifier {
     }
   }
 
-  dc.Position positionAt(int ply) =>
-      _tree.root.nodeAt(_tree.playedPath.truncate(ply)).position;
+  dc.Position positionAt(int ply) => _tree.root.nodeAt(_tree.playedPath.truncate(ply)).position;
 
   ClockSnapshot? clockAt(int ply) {
-    final reading = _tree.root
-        .nodeAt(_tree.playedPath.truncate(ply))
-        .localClockCheckpoint
-        ?.reading;
-    return reading == null
-        ? null
-        : ClockSnapshot(reading.whiteMillis, reading.blackMillis);
+    final reading = _tree.root.nodeAt(_tree.playedPath.truncate(ply)).localClockCheckpoint?.reading;
+    return reading == null ? null : ClockSnapshot(reading.whiteMillis, reading.blackMillis);
   }
 
   /// The existing wire format is derived only at the repository boundary.
@@ -107,10 +100,7 @@ class GameController extends ChangeNotifier {
   void _recordClock() {
     final reading = clock.committedSnapshot;
     _tree.root.nodeAt(_tree.playedPath).localClockCheckpoint = (
-      reading: (
-        whiteMillis: reading.whiteMillis,
-        blackMillis: reading.blackMillis,
-      ),
+      reading: (whiteMillis: reading.whiteMillis, blackMillis: reading.blackMillis),
     );
   }
 
@@ -125,12 +115,7 @@ class GameController extends ChangeNotifier {
     bool activated = true,
   }) {
     _invalidate();
-    _tree = NativeTree(
-      nt.Root(position: initialPosition),
-      Map.of(headers),
-      [],
-      UciPath.empty,
-    );
+    _tree = NativeTree(nt.Root(position: initialPosition), Map.of(headers), [], UciPath.empty);
     _playerColor = playerSide;
     _started = true;
     _maiaFailed = false;
@@ -175,7 +160,7 @@ class GameController extends ChangeNotifier {
     final terminal =
         recordedResult != null ||
         forcedResult != null ||
-        naturalGameResult(position, positions: positions.toList()) != null;
+        naturalGameResult(position, positions: positions) != null;
     clock.setupClock(
       whiteMillis: whiteMillis,
       blackMillis: blackMillis,
@@ -228,9 +213,7 @@ class GameController extends ChangeNotifier {
         if (branch.comments != null)
           'comments': branch.comments!.map((c) => c.makeComment()).toList(),
         if (branch.startingComments != null)
-          'startingComments': branch.startingComments!
-              .map((c) => c.makeComment())
-              .toList(),
+          'startingComments': branch.startingComments!.map((c) => c.makeComment()).toList(),
         if (branch.nags != null) 'nags': branch.nags,
       };
       applyNativeNote(branch, PgnClockExporter.withoutClockTags(note));
@@ -277,9 +260,7 @@ class GameController extends ChangeNotifier {
   _PlayMessage get _resultText {
     if (_ending == _GameEnding.natural) {
       if (position.isCheckmate) {
-        return isPlayerTurn
-            ? _PlayMessage.checkmateMaiaWins
-            : _PlayMessage.checkmateYouWin;
+        return isPlayerTurn ? _PlayMessage.checkmateMaiaWins : _PlayMessage.checkmateYouWin;
       }
       return _PlayMessage.drawResult;
     }
@@ -298,7 +279,7 @@ class GameController extends ChangeNotifier {
   }
 
   _PlayMessage? _finishNaturalGame() {
-    final result = naturalGameResult(position, positions: positions.toList());
+    final result = naturalGameResult(position, positions: positions);
     if (result == null) return null;
     _setEnding(result, _GameEnding.natural);
     return _resultText;
@@ -334,9 +315,7 @@ class GameController extends ChangeNotifier {
     _setEnding(
       '1/2-1/2',
       _GameEnding.claimed,
-      termination: position.halfmoves >= 100
-          ? '50-move rule'
-          : 'Threefold repetition',
+      termination: position.halfmoves >= 100 ? '50-move rule' : 'Threefold repetition',
     );
     _status = _PlayMessage.drawResult;
     _changed();

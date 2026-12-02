@@ -160,21 +160,34 @@ AGPL-3.0-only as permitted by section 13 of AGPL-3.0.
 - Copyright: Lichess Mobile contributors
 - License: GNU General Public License v3.0
 
-The adapted helpers in `lib/src/lichess/` follow the upstream immutable
-Position/SAN and offline adjudication patterns. The mutable move tree, compact
-paths and required move value type are adapted upstream copies. The complete
-[GPL-3.0 license](lib/src/lichess/LICENSE) is bundled and registered in About. [The source inventory](lib/src/lichess/UPSTREAM.md)
-identifies the local files, pinned upstream files and explicit adaptations.
+`lib/src/lichess/model/common/chess.dart` contains the unchanged notation and
+promotion helper excerpt from upstream lines 59–81, with an import/notice wrapper.
+[The source inventory](lib/src/lichess/UPSTREAM.md) records the full-file and
+excerpt hashes. Maia's model/SAN boundary in `lib/src/standard_chess.dart` and
+its draw policy in `lib/src/offline_rules.dart` are app-owned code, not copied
+Lichess source. No upstream controller implementation is imported here.
+The mutable move tree, compact paths and required move value type are also
+adapted upstream copies. The complete [GPL-3.0 license](lib/src/lichess/LICENSE)
+is bundled and registered in About.
+Review's first-Stockfish-move row interaction follows the pinned Lichess
+engine-lines handoff; this is local Maia integration, not a copied widget.
 Mobile Maia as a combined application remains AGPL-3.0-only under section 13.
 
 ## dartchess
 
-- Project: <https://github.com/lichess-org/dartchess>
-- Copyright: Lichess contributors
-- License: GNU General Public License v3.0
+- Project: [lichess-org/dartchess](https://github.com/lichess-org/dartchess), v0.15.0.
+- Pinned commit: `a95e0bc430e81e352bd368eb105838278f313515`.
+- Copyright: dartchess contributors.
+- Verified license: [GPL-3.0](https://github.com/lichess-org/dartchess/blob/a95e0bc430e81e352bd368eb105838278f313515/LICENSE).
 
-Mobile Maia uses dartchess 0.15.0 directly for chess positions, move generation, and
-game-tree operations.
+Mobile Maia uses dartchess directly for positions, legal moves and native PGN
+models. `lib/src/lichess/model/common/pgn.dart` also adapts the private parser in
+[`lib/src/pgn.dart`](https://github.com/lichess-org/dartchess/blob/a95e0bc430e81e352bd368eb105838278f313515/lib/src/pgn.dart),
+with strict bounds/diagnostics, raw game spans, header-only reading and progress.
+It replaces the app's separate PGN scanners. The verified license bytes match
+[lib/src/lichess/LICENSE](lib/src/lichess/LICENSE), bundled and registered in
+About. [The inventory](lib/src/lichess/UPSTREAM.md) records source hashes and
+adaptations separately from Lichess Mobile. The combined app remains AGPL-3.0-only.
 
 ## Lichess chess opening names
 
@@ -474,3 +487,13 @@ and observed review labels; this notice grants no new blanket license over them.
 `brilly-exchange-edges.json` contains 21 constructed boundary cases, generated
 by the pinned reference with synthetic engine scores. Neither fixture is an
 independent accuracy benchmark. No upstream imagery or training dataset is bundled.
+
+## Lichess PGN annotation symbols
+
+`lib/src/lichess/widgets/pgn_annotations.dart` adapts the canonical NAG symbol
+table and display lookup from Lichess Mobile's `lib/src/widgets/pgn.dart` at
+`d675ab834b246d1fffdb8b4e7ee770738929533d`, copyright the Lichess contributors,
+under GPL-3.0. The symbol slice removes theme dependencies while retaining the
+upstream symbol values and unknown-code behavior. The complete GPL text is
+bundled in `lib/src/lichess/LICENSE` and registered in About. Exact hashes and
+adaptations are in `lib/src/lichess/UPSTREAM.md`.

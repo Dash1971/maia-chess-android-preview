@@ -137,7 +137,7 @@ void main() {
                 pgn: '*',
                 onHome: () => true,
                 onSessionChanged: action == 'graph-invalidation'
-                    ? (_, _, _, _) async {}
+                    ? (_, _, _, _, _) async {}
                     : null,
                 evaluator: (_) async => reviews.first,
                 maiaEvaluator: (_, _) async => null,
