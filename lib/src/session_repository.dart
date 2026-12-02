@@ -424,6 +424,18 @@ class SessionRepository {
     if (file.path == _active.path) _rememberActive(envelope);
   }
 
+  Future<bool> hasRecoveryFiles() async {
+    final recovery = Directory('${directory.path}/recovery');
+    if (!await recovery.exists()) return false;
+    await for (final batch in recovery.list(followLinks: false)) {
+      if (batch is! Directory) continue;
+      await for (final file in batch.list(followLinks: false)) {
+        if (file is File) return true;
+      }
+    }
+    return false;
+  }
+
   File get _active => File('${directory.path}/active.json');
   static final _importId = RegExp(r'^(import-[0-9]+-[0-9]+)-[0-9]+$');
   File _archiveFile(String id) {

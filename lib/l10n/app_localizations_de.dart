@@ -2037,4 +2037,11 @@ class AppLocalizationsDe extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get exportRecoveryFiles => 'Wiederherstellungsdateien exportieren';
+
+  @override
+  String get savedGameRecoveryPreserved =>
+      'Eine gespeicherte Partie konnte nicht wiederhergestellt werden. Die Originaldateien bleiben erhalten. Du kannst weiterspielen. Exportiere die Wiederherstellungsdateien in den Einstellungen, wenn du Hilfe beim Wiederherstellen der Partie benötigst.';
 }

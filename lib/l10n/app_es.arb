@@ -558,5 +558,13 @@
   "claimADraw": "Reclamar tablas",
   "threefoldRepetition": "Triple repetición",
   "fiftyMovesWithoutProgress": "Cincuenta movimientos sin ningún progreso",
-  "pgnGameCount": "{count, plural, =1{{count} Partida} other{{count} Partidas}}"
+  "pgnGameCount": "{count, plural, =1{{count} Partida} other{{count} Partidas}}",
+  "exportRecoveryFiles": "Exportar archivos de recuperación",
+  "@exportRecoveryFiles": {
+    "description": "Explicit export of preserved original saved-game files for recovery; not PGN import or automatic sharing."
+  },
+  "savedGameRecoveryPreserved": "No se pudo restaurar una partida guardada. Se conservan sus archivos originales. Puedes seguir jugando. Exporta los archivos de recuperación desde Ajustes si necesitas ayuda para recuperar la partida.",
+  "@savedGameRecoveryPreserved": {
+    "description": "Known saved-tree conversion failed, original bytes verified and preserved, active slot released. User can continue and explicitly export originals from Settings for support."
+  }
 }

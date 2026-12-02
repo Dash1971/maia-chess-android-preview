@@ -131,6 +131,9 @@ class ActiveSessionStore {
   static Future<void> deleteMany(Iterable<String> ids) async =>
       (await repository).deleteMany(ids);
 
+  static Future<bool> hasRecoveryFiles() async =>
+      _usingRepository && await (await repository).hasRecoveryFiles();
+
   static Future<String?> readPgnForExport(String id) async =>
       (await repository).readPgnForExport(id);
 

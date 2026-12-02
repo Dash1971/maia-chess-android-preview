@@ -297,6 +297,7 @@ class MainActivity : FlutterActivity() {
                     }
                     "getPendingPgn" -> documents.takePending(result)
                     "openPgnFile" -> documents.open(result)
+                    "saveRecoveryFiles" -> documents.saveRecovery(result)
                     "savePgnFile" -> documents.save(call.argument<String>("pgn") ?: "", result)
                     "sharePgn" -> documents.share(call.argument<String>("pgn") ?: "", result, call.argument<String>("shareTitle") ?: "Share PGN")
                     "shareFen" -> {
