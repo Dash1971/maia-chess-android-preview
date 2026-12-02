@@ -1039,6 +1039,7 @@ class _GamePageState extends State<GamePage>
       context: context,
       builder: (context) => AlertDialog(
         key: const ValueKey('draw-claim-dialog'),
+        scrollable: true,
         title: Text(
           _game.halfmoves >= 100
               ? t.fiftyMovesWithoutProgress

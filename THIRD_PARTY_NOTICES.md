@@ -145,7 +145,7 @@ AGPL-3.0-only as permitted by section 13 of AGPL-3.0.
 - Project: <https://github.com/lichess-org/mobile>
 - Revision: `d675ab834b246d1fffdb8b4e7ee770738929533d`
 - Copyright: Lichess Mobile contributors
-- Licence: GNU General Public License v3.0 or later
+- Licence: GNU General Public License v3.0
 
 The small adapted standard-chess helpers in `lib/src/lichess/` follow the
 upstream immutable Position/SAN and offline adjudication patterns. They are
