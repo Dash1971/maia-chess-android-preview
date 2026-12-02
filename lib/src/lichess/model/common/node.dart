@@ -11,7 +11,7 @@ import 'package:logging/logging.dart';
 
 final _logger = Logger('Node');
 
-/// A local undo checkpoint, independent of imported PGN mover-clock comments.
+/// A local historical reading, independent of imported PGN mover-clock comments.
 /// Null on a node means absent; `(reading: null)` means explicitly unknown.
 typedef LocalClockCheckpoint = ({
   ({int whiteMillis, int blackMillis})? reading,
@@ -26,7 +26,7 @@ typedef LocalClockCheckpoint = ({
 abstract class Node({required final Position position}) {
   final List<Branch> children = [];
 
-  // Maia: current paired/unknown undo semantics live on their native node.
+  // Maia: paired/unknown Review history lives on its native node.
   LocalClockCheckpoint? localClockCheckpoint;
 
   /// Adds a child to this node, ensuring its [id] is unique among siblings.

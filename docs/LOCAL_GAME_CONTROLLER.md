@@ -146,8 +146,9 @@ still do: `endgame_drill_controller_test`, `endgame_drill_widget_test`,
 `game_clock_lifecycle_test`. They read the last saved/in-memory drill DTO, not
 another editable game tree. Retain these checked callers for this bounded port.
 
-A future coordinated cleanup can remove those getters and two writes while
-preserving legacy read support. It must update the shared upgrade verifier and
+A future coordinated cleanup can remove those getters and two writes. Any
+change to existing saved-record handling needs an explicit owner decision; it
+must update the shared upgrade verifier and
 its Stable counterpart, the host/native fixtures and the canonical played-path
 cross-check together; recomputing a tree/PGN separately on every DTO getter would
 add unnecessary decoding. No new schema migration/decoder is introduced here,
@@ -171,4 +172,7 @@ line increase: actual clock/undo deletions were offset by the required drill men
 fix and ownership cleanup. Later lifecycle corrections are measured separately. All controller/clock lines count as app-maintained;
 existing copied/adapted source, generated localization/Freezed and renderer code
 are reported separately. This is not a completed shrink claim. Further concrete
-removal must preserve the verified behavior and source ownership above.
+removal must preserve the verified behavior and source ownership above. After merging foundation165f7d and the admission
+correction f8bc014, the maintained/runtime increase is559 lines relative to that
+foundation, with no generated/renderer delta from the controller. This remains
+an intermediate comparison until the final foundation is frozen.
