@@ -808,7 +808,7 @@ class _GamePageState extends State<GamePage>
               },
             ),
           );
-        _pgnComments = parsedPgn.comments;
+        _pgnComments = parsedTree.comments.map((c) => c.makeComment()).toList();
         _gameTree = parsedTree;
         _playerColor = saved['playerIsWhite'] as bool? ?? true
             ? dc.Side.white
@@ -1185,13 +1185,12 @@ class _GamePageState extends State<GamePage>
         'activeGame': _gameSnapshot(),
         'sourcePath': _reviewSourcePath == null || _reviewSourcePath!.isEmpty
             ? null
-            : tree.canonicalPath(_reviewSourcePath!).value,
+            : tree.writePath(_reviewSourcePath!),
       },
       'session': {...session.toJson(), 'pgn': pgn ?? session.pgn},
       'tree': tree.toJson(),
       'currentFen': currentFen,
-      if (currentPath != null)
-        'currentPath': tree.canonicalPath(currentPath).value,
+      if (currentPath != null) 'currentPath': tree.writePath(currentPath),
       'flipped': flipped,
       'playerIsWhite': playerIsWhite,
       'maiaElo': _analysisElo,
@@ -1210,12 +1209,7 @@ class _GamePageState extends State<GamePage>
     String? pgn,
     UciPath? currentPath,
   ]) {
-    if (pgn != null) {
-      _pgnComments = dc.PgnGame.parsePgn(
-        pgn,
-        initHeaders: dc.PgnGame.emptyHeaders,
-      ).comments;
-    }
+    _pgnComments = tree.comments.map((c) => c.makeComment()).toList();
     if (_started) {
       final source = _gameTree ?? _synchronizeGameTree();
       var anchor = _reviewSourcePath ?? UciPath.empty;
@@ -3682,6 +3676,16 @@ class _GamePageState extends State<GamePage>
     await _commitHumanMove(move.uci);
   }
 
+  bool _admitGameMove(dc.Move move) {
+    final tree = _synchronizeGameTree();
+    if (tree.canAddMoveAt(tree.playedPath, move)) return true;
+    _emitGameFeedback(GameFeedbackEvent.invalid);
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(l10n(context).analysisSaveFailed)));
+    return false;
+  }
+
   void _applyGameMove(dc.Move move) {
     final uci = standardUci(_game, move);
     final (position, san) = _game.makeSan(move);
@@ -3719,7 +3723,7 @@ class _GamePageState extends State<GamePage>
     }
 
     var generation = _gameGeneration;
-    if (!_commitClock(_playerColor)) return;
+    if (!_admitGameMove(chosen) || !_commitClock(_playerColor)) return;
     _applyGameMove(chosen);
     final naturalResult = _finishNaturalGame();
     _emitAcceptedMoveFeedback();
@@ -3774,6 +3778,10 @@ class _GamePageState extends State<GamePage>
     if (!_game.isLegal(chosen)) {
       _clearPremoves();
       _emitGameFeedback(GameFeedbackEvent.invalid);
+      return false;
+    }
+    if (!_admitGameMove(chosen)) {
+      _clearPremoves();
       return false;
     }
     if (!_commitClock(_playerColor, premove: true)) return false;
@@ -3903,6 +3911,9 @@ class _GamePageState extends State<GamePage>
         }
       }
       if (!mounted || generation != _gameGeneration || _gameFinished) return;
+      if (!_admitGameMove(move)) {
+        throw const FormatException('PGN has too many moves.');
+      }
       if (!_commitClock(_game.turn)) {
         capture?.finish('clock-expired');
         return;

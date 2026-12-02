@@ -711,7 +711,7 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
     final source = widget.initialTree ?? NativeTree.fromPgn(_session.pgn);
     _initialPath = widget.initialPath == null
         ? null
-        : source.readPath(widget.initialPath!.value);
+        : source.readPath(widget.initialPath!);
     _initialTree = source.copy();
     unawaited(
       _saveAnalysisState(
@@ -743,8 +743,7 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
       'session': {..._session.toJson(), 'pgn': _persistedPgn ?? _session.pgn},
       'tree': tree.toJson(),
       'currentFen': currentFen,
-      if (currentPath != null)
-        'currentPath': tree.canonicalPath(currentPath).value,
+      if (currentPath != null) 'currentPath': tree.writePath(currentPath),
       'flipped': flipped,
       'maiaElo': widget.maiaElo,
       'maiaUseMoveHistory': widget.useMoveHistory,

@@ -116,13 +116,13 @@ void main() {
         check(tree.copy(), selectedPath); // A copy preserves live caller paths.
         final repository = SessionRepository(directory);
         for (var round = 0; round < 3; round++) {
-          final currentPath = tree.canonicalPath(tree.playedPath);
+          final currentPath = tree.writePath(tree.playedPath);
           await repository.save({
             'schema': 2,
             'type': 'analysis',
             'session': AnalysisSession.fromTree(tree).toJson(),
             'tree': tree.toJson(),
-            'currentPath': currentPath.value,
+            'currentPath': currentPath,
           });
           final loaded = (await SessionRepository(directory).load())!;
           tree = NativeTree.fromJson(loaded['tree'] as Map);
