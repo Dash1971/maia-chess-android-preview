@@ -70,6 +70,37 @@ the pin). The small model/SAN helpers live separately in `lib/src/standard_chess
 Maia adjudication lives in `lib/src/offline_rules.dart`. Their ownership is not
 misrepresented as copied Lichess code.
 
+### Standard-only castling boundary
+
+On December 3, 2026, the owner chose to reject unsupported castling setups and
+preserve their original saved data ([issue #316](https://github.com/Dash1971/maia-chess-android-preview/issues/316)).
+K/Q/k/q spelling alone is insufficient: dartchess also accepts Chess960 king/rook
+homes with those letters. After native `Castles.fromSetup` normalization, every
+**retained** right requires its king on e1/e8 and its rook on a1/h1/a8/h8 for that
+side. For example, white b1/h1 + K and e1/g1 + K are rejected, as are the
+queen-side and black equivalents. No-rights arbitrary positions remain allowed.
+Impossible stale rights that native setup already removes, such as a missing
+rook, keep the normal Lichess cleanup; this is not stricter raw-FEN validation.
+
+The same small app-owned guard protects FEN/PGN import, full-FEN editor loading,
+model encoding and physical legal-move inference. Continuation validates before
+its board-selection dialog/lease, and direct Play validates before source-save
+or new-identity writes, including unsupported history-prefix context. Rejection
+uses the existing localized invalid-position message. Failed editor loads leave the current draft intact. Valid standard
+castling UCI, legal-move enumeration and model probabilities are unchanged.
+
+Known saved records receive a castling-only preflight before preference migration,
+file rotation, replacement or deletion. A typed error propagates instead of
+being treated as malformed/missing data; original bytes, dates, identities,
+clocks and annotations stay untouched. Future-format guards retain precedence.
+This reader inspects existing FEN-bearing fields and native single-game PGN
+headers; header-looking human brace comments remain text. It does not rebuild records, clear rights, add a compatibility reader or reset data.
+The old branch's validated Recent export also rejects these unsupported records;
+it cannot export them through that normal path. The owner selected Recent-only recovery as a separate workstream; this
+correction does not bypass unsupported setups or add opaque export.
+No Stable port of the rules migration is implied: Stable retains its separate
+published dependency/rules baseline pending the explicit Preview-to-Stable port.
+
 Legal enumeration order changes. Exact policy ties use lexical standard model
 UCI; no prior decision protected the old generator's arbitrary order. Per-UCI
 raw softmax mass is independent of enumeration order. Non-tied policies preserve
