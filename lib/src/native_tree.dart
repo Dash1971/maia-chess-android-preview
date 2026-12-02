@@ -267,11 +267,12 @@ class ReviewLine {
   UciPath pathAt(int index) => end.truncate(base.size + index);
   List<ReviewLine> get children {
     final result = <ReviewLine>[];
-    for (var offset = 1; offset <= branches.length; offset++) {
-      final path = pathAt(offset);
-      final next = offset < branches.length ? end[path.size] : null;
-      for (final child in tree.root.nodeAt(path).children) {
+    final line = branches;
+    for (var index = 0; index < line.length; index++) {
+      final next = index + 1 < line.length ? line[index + 1].id : null;
+      for (final child in line[index].children) {
         if (child.id == next) continue;
+        final path = pathAt(index + 1);
         var childEnd = path + child.id;
         childEnd = UciPath.join(childEnd, child.mainlinePath);
         result.add(tree.line(path, childEnd));
