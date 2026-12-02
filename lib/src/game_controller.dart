@@ -258,24 +258,20 @@ class GameController extends ChangeNotifier {
     required int incrementMillis,
     required bool timed,
   }) {
-    clearPremoves();
-    _invalidate();
-    _tree = NativeTree(nt.Root(position: initialPosition), Map.of(headers), [], UciPath.empty);
-    _playerColor = playerSide;
-    _started = true;
-    _maiaFailed = false;
-    _naturalEnding = false;
-    _tree.headers['Result'] = '*';
-    clock.setupClock(
+    loadGame(
+      tree: NativeTree(nt.Root(position: initialPosition), Map.of(headers), [], UciPath.empty),
+      clockHistory: [
+        [max(0, whiteMillis), max(0, blackMillis)],
+      ],
+      playerSide: playerSide,
       whiteMillis: whiteMillis,
       blackMillis: blackMillis,
       incrementMillis: incrementMillis,
-      enabled: timed,
-      turn: initialPosition.turn,
+      timed: timed,
+      paused: true,
+      activated: false,
+      savedStatus: _PlayMessage.gameInProgress.name,
     );
-    _recordClock();
-    _status = _finishNaturalGame() ?? _PlayMessage.gameInProgress;
-    _changed();
   }
 
   void loadGame({
@@ -290,9 +286,17 @@ class GameController extends ChangeNotifier {
     required bool activated,
     required Object? savedStatus,
     String? recordedResult,
-    String? forcedResult,
+    Object? forcedResult,
     bool maiaFailed = false,
   }) {
+    final incoming = tree.root.nodeAt(tree.playedPath).position;
+    final natural = recordedResult == null
+        ? naturalGameResult(
+            incoming,
+            positions: tree.root.nodesOn(tree.playedPath).map((node) => node.position),
+          )
+        : null;
+    final ending = recordedResult ?? natural ?? (forcedResult as String?);
     clearPremoves();
     _invalidate();
     _tree = tree;
@@ -302,30 +306,17 @@ class GameController extends ChangeNotifier {
     _maiaFailed = maiaFailed;
     _naturalEnding = false;
     _tree.headers['Result'] = '*';
-    final terminal =
-        recordedResult != null ||
-        forcedResult != null ||
-        naturalGameResult(position, positions: positions) != null;
     clock.setupClock(
       whiteMillis: whiteMillis,
       blackMillis: blackMillis,
       incrementMillis: incrementMillis,
       enabled: timed,
       turn: position.turn,
-      paused: paused || maiaFailed || terminal,
+      paused: paused || maiaFailed || ending != null,
       activated: activated,
     );
-    if (recordedResult != null) {
-      _setEnding(recordedResult);
-      _status = _PlayMessage.restore(savedStatus);
-    } else if (_finishNaturalGame() case final ending?) {
-      _status = ending;
-    } else if (forcedResult != null) {
-      _setEnding(forcedResult);
-      _status = _PlayMessage.restore(savedStatus);
-    } else {
-      _status = _PlayMessage.restore(savedStatus);
-    }
+    if (ending != null) _setEnding(ending, natural: natural != null);
+    _status = natural != null ? _resultText : _PlayMessage.restore(savedStatus);
     _changed();
   }
 
@@ -480,14 +471,6 @@ class GameController extends ChangeNotifier {
     final recordedResult = !explicitlyUnfinished && finalResults.contains(storedResult)
         ? storedResult
         : null;
-    final repairedNaturalResult = recordedResult == null
-        ? naturalGameResult(
-            restored,
-            positions: parsedTree.root.nodesOn(parsedTree.playedPath).map((node) => node.position),
-          )
-        : null;
-    final restoredForcedResult =
-        recordedResult ?? (repairedNaturalResult == null ? saved['forcedResult'] as String? : null);
     final whiteMillis = saved['whiteMillis'] as int? ?? 0;
     final blackMillis = saved['blackMillis'] as int? ?? 0;
     final storedPreset = TimePreset.values.byName(
@@ -547,7 +530,7 @@ class GameController extends ChangeNotifier {
         activated: drill?.clockActivated ?? !parsedTree.playedPath.isEmpty,
         savedStatus: saved['statusCode'] ?? saved['status'],
         recordedResult: recordedResult,
-        forcedResult: restoredForcedResult,
+        forcedResult: saved['forcedResult'],
         maiaFailed: saved['maiaFailed'] == true,
       );
       _boardFlipped = saved['flipped'] as bool? ?? false;
@@ -608,7 +591,7 @@ class GameController extends ChangeNotifier {
       unawaited(playMaiaMove());
     }
     if (finished && (!_chessnutGameActive || _pendingPhysicalMaiaMove == null)) {
-      if (storedResult != repairedNaturalResult && !_reviewOpen) {
+      if (storedResult != (naturalGameOver ? result : null) && !_reviewOpen) {
         await saveGame();
       }
       presentation?.conclusion(playFeedback: false);
