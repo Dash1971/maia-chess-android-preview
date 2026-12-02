@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fixtures/immediate_maia_preferences.dart';
 import 'fixtures/full_native_tree.dart';
+import 'fixtures/launch_game.dart' show ControlledMaia;
 import 'fixtures/home_board_setup.dart';
 
 const _startingPayload = <int>[
@@ -812,6 +813,109 @@ void main() {
     policy.complete(Float32List(4352));
     await tester.pump();
   });
+
+  for (final background in [false, true]) {
+    testWidgets(
+      'failed Maia takeback waits for physical restoration background=$background',
+      (tester) async {
+        setImmediateMaiaPreferences({});
+        await ActiveSessionStore.save({
+          'type': 'game',
+          'pgn': '*',
+          'playerIsWhite': true,
+          'timePreset': 'unlimited',
+          'clockPaused': false,
+          'electronicBoard': 'chessnut-go',
+        });
+        final board = _FakeElectronicBoard();
+        final maia = ControlledMaia();
+        try {
+          await tester.pumpWidget(
+            MaterialApp(
+              home: GamePage(
+                electronicBoardTransport: board,
+                maiaEvaluator: maia.call,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          board.ready(ChessnutProtocol.pieceMapFromFen(dc.kInitialFEN));
+          await tester.pumpAndSettle();
+          final afterE4 = dc.Chess.initial.play(dc.Move.parse('e2e4')!);
+          board.position(ChessnutProtocol.pieceMapFromFen(afterE4.fen));
+          await tester.pumpAndSettle();
+          expect(maia.requests, hasLength(1));
+          maia.reply('e7e5');
+          await tester.pumpAndSettle();
+          final afterE5 = afterE4.play(dc.Move.parse('e7e5')!);
+          board.position(ChessnutProtocol.pieceMapFromFen(afterE5.fen));
+          await tester.pumpAndSettle();
+          final afterNf3 = afterE5.play(dc.Move.parse('g1f3')!);
+          board.position(ChessnutProtocol.pieceMapFromFen(afterNf3.fen));
+          await tester.pumpAndSettle();
+          expect(maia.requests, hasLength(2));
+          maia.requests.last.$2.completeError(StateError('inference failure'));
+          await tester.pumpAndSettle();
+          expect((await ActiveSessionStore.load())!['maiaFailed'], true);
+          await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
+          await tester.pumpAndSettle();
+          await tester.tap(find.widgetWithText(ListTile, 'Takeback'));
+          await tester.pumpAndSettle();
+          final waiting = (await ActiveSessionStore.load())!;
+          expect(waiting['uciMoves'], ['e2e4']);
+          expect(waiting['maiaFailed'], false);
+          expect(
+            waiting['clockPaused'],
+            false,
+            reason: 'Restoration must be able to request Maia after the board matches',
+          );
+          expect(waiting['chessnutTakebackRestore'], true);
+          expect(waiting['pendingPhysicalMaiaMove'], isNull);
+          expect(
+            maia.requests,
+            hasLength(2),
+            reason: 'Physical board still shows e4 e5 Nf3, not the restored e4',
+          );
+          expect(
+            board.ledCommands.last.toSet(),
+            containsAll(['e7', 'e5', 'g1', 'f3']),
+          );
+          if (background) {
+            tester.binding.handleAppLifecycleStateChanged(
+              AppLifecycleState.paused,
+            );
+            await tester.pump();
+            tester.binding.handleAppLifecycleStateChanged(
+              AppLifecycleState.resumed,
+            );
+            await tester.pumpAndSettle();
+            expect(
+              maia.requests,
+              hasLength(2),
+              reason:
+                  'Foreground return must wait for the physical restore target',
+            );
+          }
+          board.position(ChessnutProtocol.pieceMapFromFen(afterE4.fen));
+          await tester.pumpAndSettle();
+          expect(maia.requests, hasLength(3));
+          expect(
+            (await ActiveSessionStore.load())!['chessnutTakebackRestore'],
+            isNot(true),
+          );
+          expect((await ActiveSessionStore.load())!['uciMoves'], ['e2e4']);
+        } finally {
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump();
+          await board.close();
+          for (final request in maia.requests) {
+            if (!request.$2.isCompleted) request.$2.complete(Float32List(4352));
+          }
+          await tester.pump();
+        }
+      },
+    );
+  }
 
   testWidgets(
     'pausing during a human check alert releases committed board input',

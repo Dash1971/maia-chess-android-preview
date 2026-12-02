@@ -107,6 +107,7 @@ extension GameControllerCommands on GameController {
   Future<void> playMaiaMove() async {
     if (finished ||
         _chessnutResetPending ||
+        _chessnutTakebackRestoreActive ||
         isPlayerTurn ||
         clock.paused ||
         _reviewOpen ||

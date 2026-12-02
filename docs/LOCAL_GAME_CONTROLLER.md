@@ -257,16 +257,25 @@ production Dart. Tests/tools/assets are excluded; comments and blank lines count
 
 | Category | Review base | Corrected controller | Delta |
 | --- | ---: | ---: | ---: |
-| app_dart, including 970 local GameController lines | 32,815 | 33,185 | +370 |
+| app_dart, including 970 local GameController lines | 32,815 | 33,186 | +371 |
 | app_kotlin | 2,909 | 2,909 | 0 |
 | copied_adapted_core | 966 | 978 | +12 |
 | maintained_upstream_clock_port | 0 | 177 | +177 |
 | generated_dart | 23,873 | 23,873 | 0 |
 | renderer | 7,367 | 7,367 | 0 |
-| Total runtime | 67,930 | 68,489 | +559 |
+| Total runtime | 67,930 | 68,490 | +560 |
 
-The maintained app/core sum is 36,690 → 37,249 lines, an increase of 559 lines /
-20,130 bytes. The local controller stays app-owned at either its old or new path;
+The maintained app/core sum is 36,690 → 37,250 lines, an increase of 560 lines /
+20,172 bytes. The local controller stays app-owned at either its old or new path;
 relocation creates no reduction. The previous `09d6fd5` evidence and its historical
-classification remain retained separately. The three-line functional undo fix
-accounts for the increase from the previous 556-line maintained delta.
+classification remain retained separately. The failed-turn undo correction and shared physical admission guard add four
+lines to the previous 556-line maintained delta.
+
+
+Physical takeback restoration uses one shared Maia admission check. A failed-turn
+undo still resumes the controller's paused state so later board confirmation can
+continue, but no Maia request starts while the physical-restore latch is set.
+This also holds across foreground/Review resume and Retry; the existing matched
+position handler clears the latch before requesting the reply. Direct and
+background/foreground mismatch-to-match regressions cover that sequence. The
+existing disconnect/session/lease checks and motor takeback exclusion remain.
