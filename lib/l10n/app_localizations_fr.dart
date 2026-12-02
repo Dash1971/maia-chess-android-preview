@@ -2017,4 +2017,13 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get scanFinishingPrevious =>
       'La numérisation précédente se termine. Réessayez dans un instant.';
+
+  @override
+  String get claimADraw => 'Revendiquer la partie nulle';
+
+  @override
+  String get threefoldRepetition => 'Triple répétition';
+
+  @override
+  String get fiftyMovesWithoutProgress => 'Cinquante coups joués sans progrès';
 }

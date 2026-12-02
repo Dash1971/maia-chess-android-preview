@@ -105,8 +105,7 @@ class BoardEditorDraft {
     final value = fen;
     final position = dc.Chess.fromSetup(dc.Setup.parseFen(value));
     // Like Lichess's editor pgn handoff, use the legal position's EP field for
-    // analysis/play. Keep raw editor/Copy/Share metadata unchanged. chess.dart
-    // otherwise generates phantom captures from stale targets.
+    // analysis/play. Keep raw editor/Copy/Share metadata unchanged.
     final fields = value.split(' ');
     fields[3] = position.fen.split(' ')[3];
     final effective = fields.join(' ');

@@ -2015,4 +2015,14 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get scanFinishingPrevious =>
       'Finalizando el escaneo anterior. Vuelve a intentarlo en unos momentos.';
+
+  @override
+  String get claimADraw => 'Reclamar tablas';
+
+  @override
+  String get threefoldRepetition => 'Triple repetición';
+
+  @override
+  String get fiftyMovesWithoutProgress =>
+      'Cincuenta movimientos sin ningún progreso';
 }

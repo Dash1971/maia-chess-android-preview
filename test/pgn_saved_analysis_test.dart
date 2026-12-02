@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:chess/chess.dart' as chess;
 import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -148,7 +147,7 @@ void main() {
     },
   );
   test('black-to-move setup restores the correct mover for marks', () {
-    final fen = chess.Chess.DEFAULT_POSITION.replaceFirst(' w ', ' b ');
+    final fen = dc.kInitialFEN.replaceFirst(' w ', ' b ');
     final source = '[SetUp "1"]\n[FEN "$fen"]\n\n1... e5 2. e4 *';
     final restored = PgnAnalysisAnnotations.read(annotate(source));
     expect(restored.classifications.first.whiteMoved, isFalse);

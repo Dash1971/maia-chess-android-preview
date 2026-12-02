@@ -1863,4 +1863,13 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get scanFinishingPrevious => '前のスキャンを終了処理中です。少し待ってからもう一度お試しください。';
+
+  @override
+  String get claimADraw => '引き分けを申し立てる';
+
+  @override
+  String get threefoldRepetition => '同形三復';
+
+  @override
+  String get fiftyMovesWithoutProgress => '50 手中駒取りもポーンの手もなし';
 }

@@ -2021,4 +2021,13 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get scanFinishingPrevious =>
       'Der vorherige Scan wird noch abgeschlossen. Versuche es gleich erneut.';
+
+  @override
+  String get claimADraw => 'Remis beanspruchen';
+
+  @override
+  String get threefoldRepetition => 'Dreifache Stellungswiederholung';
+
+  @override
+  String get fiftyMovesWithoutProgress => '50 Züge ohne Spielfortschritt';
 }

@@ -1,8 +1,9 @@
+import 'package:dartchess/dartchess.dart' as dc;
+
 import 'dart:io';
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:chess/chess.dart' as chess;
 import 'package:chessground/chessground.dart' as cg;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -236,8 +237,8 @@ void main() {
     await flush(tester);
     await tester.pumpAndSettle();
     board.status(ElectronicBoardConnectionState.ready);
-    final position = chess.Chess()..move('e4');
-    if (playerIsWhite) position.move('e5');
+    dc.Position position = playSan(dc.Chess.initial, 'e4');
+    if (playerIsWhite) position = position.play(position.parseSan('e5')!);
     board.position(position.fen);
     await flush(tester);
     await tester.pumpAndSettle();
@@ -348,7 +349,7 @@ void main() {
     );
     expect(board.leds.last.toSet(), {'e2', 'e4', 'e7', 'e5'});
     // Intermediate physical placements belong to setup and cannot create moves.
-    final partial = chess.Chess()..move('e4');
+    final partial = playSan(dc.Chess.initial, 'e4');
     board.position(partial.fen);
     await flush(tester);
     await tester.pumpAndSettle();
@@ -359,7 +360,7 @@ void main() {
       containsPair('uciMoves', isEmpty),
     );
     expect(board.leds.last.toSet(), {'e2', 'e4'});
-    board.position(chess.Chess.DEFAULT_POSITION);
+    board.position(dc.kInitialFEN);
     await flush(tester);
     await tester.pumpAndSettle();
     expect(board.leds.last, isEmpty);
@@ -489,7 +490,7 @@ void main() {
           await flush(tester);
           await tester.pumpAndSettle();
           board.status(ElectronicBoardConnectionState.ready);
-          final physical = chess.Chess()..move('e4');
+          dc.Position physical = playSan(dc.Chess.initial, 'e4');
           board.position(physical.fen);
           await waitFor(
             tester,
@@ -550,7 +551,7 @@ void main() {
                 boardId: 'reset-board',
               ),
             );
-            physical.move('d5');
+            physical = physical.play(physical.parseSan('d5')!);
             board.position(physical.fen);
             await tester.pump(const Duration(seconds: 2));
             await waitFor(
@@ -570,7 +571,7 @@ void main() {
             );
           }
           // Completing physical setup clears guidance without inventing a move.
-          board.position(chess.Chess.DEFAULT_POSITION);
+          board.position(dc.kInitialFEN);
           await waitFor(
             tester,
             () => board.leds.last.isEmpty,
@@ -593,7 +594,7 @@ void main() {
                 .widget<cg.Chessboard>(find.byKey(const ValueKey('game-board')))
                 .controller
                 .fen,
-            chess.Chess.DEFAULT_POSITION,
+            dc.kInitialFEN,
           );
           expect(board.leds.last, isEmpty);
           expect(requests, 1);
@@ -633,10 +634,10 @@ void main() {
       await flush(tester);
       await tester.pumpAndSettle();
       board.status(ElectronicBoardConnectionState.ready);
-      final physical = chess.Chess()
-        ..move('f3')
-        ..move('e5')
-        ..move('g4');
+      dc.Position physical = playSan(
+        playSan(playSan(dc.Chess.initial, 'f3'), 'e5'),
+        'g4',
+      );
       board.position(physical.fen);
       await flush(tester);
       await tester.pumpAndSettle();
@@ -644,7 +645,7 @@ void main() {
       await flush(tester);
       await tester.pumpAndSettle();
       expect(find.widgetWithText(FilledButton, 'Reset'), findsOneWidget);
-      physical.move('Qh4#');
+      physical = physical.play(physical.parseSan('Qh4#')!);
       board.position(physical.fen);
       await flush(tester);
       await tester.pumpAndSettle();
@@ -792,11 +793,11 @@ void main() {
         expect(requests, 0);
         expect(saved['uciMoves'], isEmpty);
         expect(find.widgetWithText(FilledButton, 'Start game'), findsNothing);
-        board.position((chess.Chess()..move('e4')).fen);
+        board.position((playSan(dc.Chess.initial, 'e4')).fen);
         await flush(tester);
         expect(requests, 0);
         expect(board.leds.last.toSet(), {'e2', 'e4'});
-        board.position(chess.Chess.DEFAULT_POSITION);
+        board.position(dc.kInitialFEN);
         await flush(tester);
         await tester.pumpAndSettle();
         saved = await waitForSaved(
@@ -812,7 +813,7 @@ void main() {
         expect(requests, playerIsWhite ? 0 : 1);
         expect(saved['uciMoves'], hasLength(playerIsWhite ? 0 : 1));
         // Duplicate board snapshots cannot start another inference or reset again.
-        board.position(chess.Chess.DEFAULT_POSITION);
+        board.position(dc.kInitialFEN);
         await flush(tester);
         expect(requests, playerIsWhite ? 0 : 1);
         await tester.pumpWidget(const SizedBox.shrink());
@@ -870,7 +871,7 @@ void main() {
         expect(checkpoint['uciMoves'], isEmpty);
         expect(requests, 0);
 
-        board.position(chess.Chess.DEFAULT_POSITION);
+        board.position(dc.kInitialFEN);
         final played = await waitForSaved(
           tester,
           (data) =>
@@ -916,7 +917,7 @@ void main() {
       await flush(tester);
       await tester.pumpAndSettle();
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-      board.position(chess.Chess.DEFAULT_POSITION);
+      board.position(dc.kInitialFEN);
       await flush(tester);
       expect(requests, 0);
       board.status(ElectronicBoardConnectionState.disconnected);
@@ -972,11 +973,11 @@ void main() {
     await flush(tester);
     await tester.pumpAndSettle();
     board.status(ElectronicBoardConnectionState.ready);
-    board.position((chess.Chess()..move('e4')).fen);
+    board.position((playSan(dc.Chess.initial, 'e4')).fen);
     await flush(tester);
     expect(requests, 0);
     expect(board.leds.last.toSet(), {'e2', 'e4'});
-    board.position(chess.Chess.DEFAULT_POSITION);
+    board.position(dc.kInitialFEN);
     await flush(tester);
     await tester.pumpAndSettle();
     expect(requests, 1);
@@ -1008,15 +1009,15 @@ void main() {
       await tester.pumpAndSettle();
       final write = Completer<void>();
       board.writeGate = write;
-      board.position(chess.Chess.DEFAULT_POSITION);
+      board.position(dc.kInitialFEN);
       await tester.pump(const Duration(milliseconds: 10));
       // The pieces changed again while the write completing setup was outstanding.
-      board.position((chess.Chess()..move('e4')).fen);
+      board.position((playSan(dc.Chess.initial, 'e4')).fen);
       write.complete();
       await flush(tester);
       expect(requests, 0);
       expect(board.leds.last.toSet(), {'e2', 'e4'});
-      board.position(chess.Chess.DEFAULT_POSITION);
+      board.position(dc.kInitialFEN);
       await flush(tester);
       expect(requests, 1);
       await tester.pumpWidget(const SizedBox.shrink());
@@ -1044,7 +1045,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
       await tester.pumpAndSettle();
-      board.position(chess.Chess.DEFAULT_POSITION);
+      board.position(dc.kInitialFEN);
       await flush(tester);
       expect(requests, 0);
       tester.state<NavigatorState>(find.byType(Navigator)).pop();

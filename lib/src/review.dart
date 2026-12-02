@@ -409,14 +409,14 @@ class _ReviewPageState extends State<ReviewPage>
   ComputerAnalysisLine _replayLine(RecordedVariation line) {
     final cached = _lineCache[line];
     if (cached != null) return cached;
-    final game = chess.Chess.fromFEN(line.baseFen);
+    dc.Position game = dc.Chess.fromSetup(dc.Setup.parseFen(line.baseFen));
     final positions = <String>[game.fen];
     final moves = <String>[];
     for (final san in line.sanMoves) {
-      if (!game.move(san)) {
-        throw FormatException('Illegal variation move: $san');
-      }
-      moves.add(MaiaEncoding.uci(game.history.last.move));
+      final move = game.parseSan(san);
+      if (move == null) throw FormatException('Illegal variation move: $san');
+      moves.add(standardUci(game, move));
+      game = game.playUnchecked(move);
       positions.add(game.fen);
     }
     return _lineCache[line] = ComputerAnalysisLine(
@@ -690,29 +690,9 @@ class _ReviewPageState extends State<ReviewPage>
     final analysisMovesBefore = widget.onSessionChanged == null
         ? null
         : List<String>.of(_computerAnalysisLine.uciMoves);
-    // Keep stored/replayed FENs in the same notation. dartchess omits an
-    // en-passant target when no legal capture exists; chess preserves it.
     final fenBefore = _currentFen;
-    final uci = move is dc.NormalMove
-        ? standardCastlingMove(
-            _boardPosition.board.pieceAt(move.from),
-            move,
-          ).uci
-        : move.uci;
-    final sanGame = chess.Chess.fromFEN(fenBefore);
-    final candidate = sanGame
-        .moves({'asObjects': true})
-        .cast<chess.Move>()
-        .where((item) => MaiaEncoding.uci(item) == uci)
-        .firstOrNull;
-    if (candidate == null) return;
-    sanGame.move(candidate);
-    final san =
-        sanGame
-                .getHistory({'verbose': true})
-                .cast<Map<String, dynamic>>()
-                .last['san']
-            as String;
+    final uci = standardUci(_boardPosition, move);
+    final (nextPosition, san) = _boardPosition.makeSan(move);
     final opened = _openedVariation;
     final selectedPly = _inVariation
         ? (_variationBasePly! + _variationIndex)
@@ -750,7 +730,7 @@ class _ReviewPageState extends State<ReviewPage>
     final basePly = branchingInsideVariation
         ? opened.basePly + _variationIndex
         : _variationBasePly ?? _ply;
-    _boardPosition = _boardPosition.playUnchecked(move) as dc.Chess;
+    _boardPosition = nextPosition as dc.Chess;
     if (branchingInsideVariation) {
       final child = RecordedVariation(
         basePly: basePly,
@@ -791,7 +771,7 @@ class _ReviewPageState extends State<ReviewPage>
       _variationPositions
         ..clear()
         ..add(fenBefore)
-        ..add(sanGame.fen);
+        ..add(nextPosition.fen);
       _variationIndex = 1;
       _boardController.updatePosition(_boardGameData());
       setState(() {
@@ -814,7 +794,7 @@ class _ReviewPageState extends State<ReviewPage>
     }
     _variationSan.add(san);
     _variationUci.add(uci);
-    _variationPositions.add(sanGame.fen);
+    _variationPositions.add(nextPosition.fen);
     _variationIndex = _variationSan.length;
     final updated = RecordedVariation(
       basePly: basePly,
@@ -890,7 +870,7 @@ class _ReviewPageState extends State<ReviewPage>
     required bool secondary,
   }) async {
     if (!_engineEnabled || !_foreground) return;
-    if (chess.Chess.fromFEN(widget.positions[ply]).game_over) return;
+    if (dc.Chess.fromSetup(dc.Setup.parseFen(widget.positions[ply])).isGameOver) return;
     // Widget tests commonly inject only Stockfish. Do not invoke the native
     // Maia channel in that case unless a Maia test double was also supplied.
     if (widget.evaluator != null &&
@@ -986,8 +966,8 @@ class _ReviewPageState extends State<ReviewPage>
     MaiaOutcome? outcome,
   }) {
     if (response.length != 4352) return null;
-    final game = chess.Chess.fromFEN(fen);
-    if (game.game_over) return null;
+    dc.Position game = dc.Chess.fromSetup(dc.Setup.parseFen(fen));
+    if (game.isGameOver) return null;
     final moves = MaiaEncoding.legalMoveProbabilities(game, response);
     return moves.isEmpty ? null : MaiaPositionAnalysis(moves, outcome: outcome);
   }
@@ -1048,9 +1028,11 @@ class _ReviewPageState extends State<ReviewPage>
     for (var depth = 0; depth < path.length - 1; depth++) {
       final line = path[depth];
       final next = path[depth + 1];
-      final game = chess.Chess.fromFEN(line.baseFen);
+      dc.Position game = dc.Chess.fromSetup(dc.Setup.parseFen(line.baseFen));
       for (var offset = 0; offset < line.sanMoves.length; offset++) {
-        if (!game.move(line.sanMoves[offset])) break;
+        final move = game.parseSan(line.sanMoves[offset]);
+        if (move == null) break;
+        game = game.playUnchecked(move);
         final plyAfterMove = line.basePly + offset + 1;
         if (plyAfterMove <= next.basePly) history.add(game.fen);
         if (plyAfterMove >= next.basePly) break;
@@ -1103,7 +1085,7 @@ class _ReviewPageState extends State<ReviewPage>
     int elo, {
     required bool secondary,
   }) async {
-    if (chess.Chess.fromFEN(fen).game_over) return null;
+    if (dc.Chess.fromSetup(dc.Setup.parseFen(fen)).isGameOver) return null;
     final inferenceEvaluator = widget.maiaInferenceEvaluator;
     if (inferenceEvaluator != null) {
       final response = await inferenceEvaluator(positions, elo);
@@ -1331,9 +1313,11 @@ class _ReviewPageState extends State<ReviewPage>
       '${line.baseFen}|${line.sanMoves.firstOrNull ?? ''}';
 
   String _fenAt(RecordedVariation line, int moveIndex) {
-    final game = chess.Chess.fromFEN(line.baseFen);
+    dc.Position game = dc.Chess.fromSetup(dc.Setup.parseFen(line.baseFen));
     for (final san in line.sanMoves.take(moveIndex)) {
-      if (!game.move(san)) break;
+      final move = game.parseSan(san);
+      if (move == null) break;
+      game = game.playUnchecked(move);
     }
     return game.fen;
   }
@@ -1599,21 +1583,22 @@ class _ReviewPageState extends State<ReviewPage>
   }
 
   void _restoreCurrentFen(String fen) {
-    // Older checkpoints used dartchess FENs, while line replay uses chess.
-    // Normalize non-capturable en-passant targets without discarding legal
-    // en-passant rights, castling rights, or move counters.
+    // Compare legal-position notation for imported raw EP targets as well as
+    // canonical replayed positions, preserving rights and move counters.
     final canonical = _canonicalFen(fen);
     bool matches(String value) =>
         value == fen ||
         (canonical != null && _canonicalFen(value) == canonical);
     bool visit(RecordedVariation variation) {
-      final game = chess.Chess.fromFEN(variation.baseFen);
+      dc.Position game = dc.Chess.fromSetup(dc.Setup.parseFen(variation.baseFen));
       if (matches(variation.baseFen)) {
         _openVariation(variation, 0);
         return true;
       }
       for (var index = 0; index < variation.sanMoves.length; index++) {
-        if (!game.move(variation.sanMoves[index])) break;
+        final move = game.parseSan(variation.sanMoves[index]);
+        if (move == null) break;
+        game = game.playUnchecked(move);
         if (matches(game.fen)) {
           _openVariation(variation, index + 1);
           return true;
@@ -2150,39 +2135,20 @@ class _ReviewPageState extends State<ReviewPage>
   );
 
   String _sanForUci(String fen, String uci) {
-    final game = chess.Chess.fromFEN(fen);
-    final candidate = game
-        .moves({'asObjects': true})
-        .cast<chess.Move>()
-        .where((move) => MaiaEncoding.uci(move) == uci)
-        .firstOrNull;
-    if (candidate == null) return uci;
-    game.move(candidate);
-    return game
-        .getHistory({'verbose': true})
-        .cast<Map<String, dynamic>>()
-        .last['san']
-        .toString();
+    final position = dc.Chess.fromSetup(dc.Setup.parseFen(fen));
+    final move = dc.Move.parse(uci);
+    return move != null && position.isLegal(move) ? position.makeSan(move).$2 : uci;
   }
 
   String _pvSan(StockfishLine line) {
-    final game = chess.Chess.fromFEN(_currentFen);
+    dc.Position position = dc.Chess.fromSetup(dc.Setup.parseFen(_currentFen));
     final san = <String>[];
     for (final uci in line.moves.take(8)) {
-      final candidate = game
-          .moves({'asObjects': true})
-          .cast<chess.Move>()
-          .where((move) => MaiaEncoding.uci(move) == uci)
-          .firstOrNull;
-      if (candidate == null) break;
-      game.move(candidate);
-      san.add(
-        game
-            .getHistory({'verbose': true})
-            .cast<Map<String, dynamic>>()
-            .last['san']
-            .toString(),
-      );
+      final move = dc.Move.parse(uci);
+      if (move == null || !position.isLegal(move)) break;
+      final next = position.makeSan(move);
+      position = next.$1;
+      san.add(next.$2);
     }
     return san.join(' ');
   }
@@ -2416,7 +2382,7 @@ class _ReviewPageState extends State<ReviewPage>
     final secondMaiaLoading = _inVariation
         ? _secondVariationMaiaLoading
         : _secondMaiaLoading.contains(_ply);
-    final maiaTerminal = chess.Chess.fromFEN(_currentFen).game_over;
+    final maiaTerminal = dc.Chess.fromSetup(dc.Setup.parseFen(_currentFen)).isGameOver;
     Widget engineRow({
       required String label,
       required Color color,
@@ -2525,15 +2491,15 @@ class _ReviewPageState extends State<ReviewPage>
     if (!_engineEnabled || MaiaScoreScope.maybeOf(context)?.enabled != true) {
       return Text(title);
     }
-    final game = chess.Chess.fromFEN(_currentFen);
+    dc.Position game = dc.Chess.fromSetup(dc.Setup.parseFen(_currentFen));
     final strings = l10n(context);
     ({String label, String value, bool? white}) score(
       MaiaPositionAnalysis? analysis,
       bool loading,
     ) {
-      if (game.game_over) {
-        if (game.in_checkmate) {
-          final white = game.turn == chess.Color.BLACK;
+      if (game.isGameOver) {
+        if (game.isCheckmate) {
+          final white = game.turn == dc.Side.black;
           return (
             label: white
                 ? strings.whiteIsVictorious

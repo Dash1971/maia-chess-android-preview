@@ -1,8 +1,9 @@
+import 'package:dartchess/dartchess.dart' as dc;
+
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:chess/chess.dart' as chess;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -115,9 +116,7 @@ void main() {
           ElectronicBoardEvent(
             type: 'position',
             connectionSession: 'session-selected-board',
-            position: ChessnutProtocol.pieceMapFromFen(
-              chess.Chess.DEFAULT_POSITION,
-            ),
+            position: ChessnutProtocol.pieceMapFromFen(dc.kInitialFEN),
           ),
         );
         await tester.pumpAndSettle();
@@ -233,7 +232,7 @@ void main() {
           tester.widget<IconButton>(_key('game-actions-menu')).onPressed !=
               null,
     );
-    final position = chess.Chess()..move('e4');
+    final position = playSan(dc.Chess.initial, 'e4');
     board.position(position.fen);
     await until(() => find.text('e4').evaluate().isNotEmpty);
     await tester.pumpAndSettle();

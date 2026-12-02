@@ -3453,6 +3453,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Finishing the previous scan. Try again shortly.'**
   String get scanFinishingPrevious;
+
+  /// Claim the draw in the current position, including after your own move.
+  ///
+  /// In en, this message translates to:
+  /// **'Claim a draw'**
+  String get claimADraw;
+
+  /// Reason the current position permits a draw claim.
+  ///
+  /// In en, this message translates to:
+  /// **'Threefold repetition'**
+  String get threefoldRepetition;
+
+  /// Reason the current position permits a draw claim.
+  ///
+  /// In en, this message translates to:
+  /// **'Fifty moves without progress'**
+  String get fiftyMovesWithoutProgress;
 }
 
 class _AppLocalizationsDelegate

@@ -1,7 +1,8 @@
+import 'package:dartchess/dartchess.dart' as dc;
+
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:chess/chess.dart' as chess;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 
@@ -57,10 +58,15 @@ void main() {
     'export re-import of app-generated archived and current games skips both',
     () async {
       for (final move in ['e4', 'd4']) {
-        final game = chess.Chess()..move(move);
+        final game = playSan(dc.Chess.initial, move);
         await store.save({
           'type': 'game',
-          'pgn': game.pgn(),
+          'pgn': PgnVariationExporter.export(
+            '*',
+            [move],
+            const [],
+            mainPositions: [dc.kInitialFEN, game.fen],
+          ),
           'recentState': 'completed',
         });
         if (move == 'e4') await store.startNew();

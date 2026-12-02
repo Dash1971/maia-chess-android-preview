@@ -555,5 +555,8 @@
   "scanStageProgress": "Étape {current} sur {total}",
   "scanElapsed": "Temps écoulé : {seconds} s",
   "scanStillProcessing": "Le traitement se poursuit sur votre appareil…",
-  "scanFinishingPrevious": "La numérisation précédente se termine. Réessayez dans un instant."
+  "scanFinishingPrevious": "La numérisation précédente se termine. Réessayez dans un instant.",
+  "claimADraw": "Revendiquer la partie nulle",
+  "threefoldRepetition": "Triple répétition",
+  "fiftyMovesWithoutProgress": "Cinquante coups joués sans progrès"
 }

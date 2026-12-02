@@ -555,5 +555,8 @@
   "scanStageProgress": "Paso {current} de {total}",
   "scanElapsed": "Tiempo transcurrido: {seconds} s",
   "scanStillProcessing": "El procesamiento continúa en tu dispositivo…",
-  "scanFinishingPrevious": "Finalizando el escaneo anterior. Vuelve a intentarlo en unos momentos."
+  "scanFinishingPrevious": "Finalizando el escaneo anterior. Vuelve a intentarlo en unos momentos.",
+  "claimADraw": "Reclamar tablas",
+  "threefoldRepetition": "Triple repetición",
+  "fiftyMovesWithoutProgress": "Cincuenta movimientos sin ningún progreso"
 }

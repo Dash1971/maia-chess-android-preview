@@ -1,9 +1,10 @@
+import 'package:dartchess/dartchess.dart' as dc;
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:chess/chess.dart' as chess;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/l10n/app_localizations.dart';
@@ -56,8 +57,8 @@ void main() {
           gameId: SamplingCapture.newId(),
           generation: 0,
           ply: 0,
-          fen: chess.Chess.DEFAULT_POSITION,
-          positions: [chess.Chess.DEFAULT_POSITION],
+          fen: dc.kInitialFEN,
+          positions: [dc.kInitialFEN],
           prefix: [],
           history: false,
           elo: 1600,

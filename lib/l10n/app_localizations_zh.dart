@@ -1829,4 +1829,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get scanFinishingPrevious => '正在完成上一次扫描。请稍后重试。';
+
+  @override
+  String get claimADraw => '宣布和棋';
+
+  @override
+  String get threefoldRepetition => '三次重复局面';
+
+  @override
+  String get fiftyMovesWithoutProgress => '五十步规则';
 }

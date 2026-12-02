@@ -1990,4 +1990,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get scanFinishingPrevious =>
       'Finishing the previous scan. Try again shortly.';
+
+  @override
+  String get claimADraw => 'Claim a draw';
+
+  @override
+  String get threefoldRepetition => 'Threefold repetition';
+
+  @override
+  String get fiftyMovesWithoutProgress => 'Fifty moves without progress';
 }

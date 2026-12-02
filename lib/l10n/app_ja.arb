@@ -555,5 +555,8 @@
   "scanStageProgress": "ステップ {current}/{total}",
   "scanElapsed": "経過時間: {seconds}秒",
   "scanStillProcessing": "端末で処理を続けています…",
-  "scanFinishingPrevious": "前のスキャンを終了処理中です。少し待ってからもう一度お試しください。"
+  "scanFinishingPrevious": "前のスキャンを終了処理中です。少し待ってからもう一度お試しください。",
+  "claimADraw": "引き分けを申し立てる",
+  "threefoldRepetition": "同形三復",
+  "fiftyMovesWithoutProgress": "50 手中駒取りもポーンの手もなし"
 }

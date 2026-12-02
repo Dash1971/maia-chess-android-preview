@@ -1,6 +1,7 @@
+import 'package:dartchess/dartchess.dart' as dc;
+
 import 'dart:typed_data';
 
-import 'package:chess/chess.dart' as chess;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
@@ -76,7 +77,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: const [chess.Chess.DEFAULT_POSITION],
+          positions: const [dc.kInitialFEN],
           uciMoves: const [],
           sanMoves: const [],
           playerIsWhite: true,
@@ -111,7 +112,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: GamePage(
-            startingFen: chess.Chess.DEFAULT_POSITION,
+            startingFen: dc.kInitialFEN,
             startingSide: PlayerSide.black,
             startingElo: startingRating,
           ),
@@ -246,9 +247,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: AnalysisBoardPage(
-            initialSession: AnalysisSession.fromFen(
-              chess.Chess.DEFAULT_POSITION,
-            ),
+            initialSession: AnalysisSession.fromFen(dc.kInitialFEN),
             maiaElo: 1600,
             evaluator: (_) async => const StockfishReview(0, 'e2e4'),
             maiaEvaluator: (_, _) async => null,

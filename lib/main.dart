@@ -8,7 +8,6 @@ import 'dart:ui' as ui;
 
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:dynamic_color/dynamic_color.dart';
-import 'package:chess/chess.dart' as chess;
 import 'package:chessground/chessground.dart' as cg;
 import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
@@ -34,8 +33,12 @@ import 'src/brilliant_exchange.dart';
 import 'src/endgame_positions.dart';
 export 'src/endgame_positions.dart';
 
+import 'src/lichess/model/common/chess.dart';
+export 'src/lichess/model/common/chess.dart';
+import 'src/lichess/model/offline_computer/offline_rules.dart';
+export 'src/lichess/model/offline_computer/offline_rules.dart';
+
 part 'src/engine_queue.dart';
-part 'src/board_moves.dart';
 part 'src/session_repository.dart';
 part 'src/session_history.dart';
 part 'src/pgn_files.dart';

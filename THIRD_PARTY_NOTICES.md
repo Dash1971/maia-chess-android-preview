@@ -140,6 +140,19 @@ Audio playback is implemented in Mobile Maia with Android's platform
 Mobile Maia as a combined application remains distributed under
 AGPL-3.0-only as permitted by section 13 of AGPL-3.0.
 
+## Lichess standard-chess source patterns
+
+- Project: <https://github.com/lichess-org/mobile>
+- Revision: `d675ab834b246d1fffdb8b4e7ee770738929533d`
+- Copyright: Lichess Mobile contributors
+- Licence: GNU General Public License v3.0 or later
+
+The small adapted standard-chess helpers in `lib/src/lichess/` follow the
+upstream immutable Position/SAN and offline adjudication patterns. They are
+not unmodified copies. [The source inventory](lib/src/lichess/UPSTREAM.md)
+identifies the local files, pinned upstream files and explicit adaptations.
+Mobile Maia as a combined application remains AGPL-3.0-only under section 13.
+
 ## dartchess
 
 - Project: <https://github.com/lichess-org/dartchess>

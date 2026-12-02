@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:chess/chess.dart' as chess;
 import 'package:chessground/chessground.dart' as cg;
 import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
@@ -86,7 +85,7 @@ void main() {
           navigatorKey: navigator,
           navigatorObservers: [maiaRouteObserver],
           home: GamePage(
-            startingFen: chess.Chess.DEFAULT_POSITION,
+            startingFen: dc.kInitialFEN,
             startingSide: PlayerSide.white,
             maiaEvaluator: (_, _) => maia.future,
             gameFeedbackService: GameFeedbackService(soundEffect: sounds),
@@ -216,7 +215,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: GamePage(
-          startingFen: chess.Chess.DEFAULT_POSITION,
+          startingFen: dc.kInitialFEN,
           startingSide: PlayerSide.white,
           maiaEvaluator: (_, _) => maia.future,
         ),

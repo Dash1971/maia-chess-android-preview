@@ -2044,4 +2044,13 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get scanFinishingPrevious =>
       'Предыдущее сканирование ещё завершается. Повторите попытку чуть позже.';
+
+  @override
+  String get claimADraw => 'Потребовать ничью';
+
+  @override
+  String get threefoldRepetition => 'Троекратное повторение позиции';
+
+  @override
+  String get fiftyMovesWithoutProgress => 'Пятьдесят ходов без прогресса';
 }

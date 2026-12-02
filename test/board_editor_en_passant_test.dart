@@ -1,4 +1,4 @@
-import 'package:chess/chess.dart' as chess;
+import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 
@@ -8,17 +8,20 @@ void main() {
     const scanned = 'k7/8/8/4P3/8/8/8/4K3';
     final draft = BoardEditorDraft(original)..load(scanned);
     expect(draft.enPassant, 'd6'); // Preserve the reference's editor selection.
-    // Reproduce the review finding using the actual Maia move generator.
-    final unsafe = chess.Chess.fromFEN('$scanned w - d6 17 42');
-    expect(unsafe.moves(), contains('exd6'));
+    // The direct Maia rules engine rejects a stale target even before handoff.
+    final unsafe = dc.Chess.fromSetup(
+      dc.Setup.parseFen('$scanned w - d6 17 42'),
+    );
+    expect(unsafe.parseSan('exd6'), isNull);
     expect(
       draft.fen,
       '$scanned w - d6 17 42',
     ); // Copy/Share match the raw editor.
     expect(draft.validatedFen(), '$scanned w - - 17 42');
     expect(
-      chess.Chess.fromFEN(draft.validatedFen()).moves(),
-      isNot(contains('exd6')),
+      dc.Chess.fromSetup(dc.Setup.parseFen(draft.validatedFen()))
+          .parseSan('exd6'),
+      isNull,
     );
   });
 

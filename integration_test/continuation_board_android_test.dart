@@ -1,4 +1,4 @@
-import 'package:chess/chess.dart' as chess;
+import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -73,8 +73,9 @@ void main() {
       await tester.pumpAndSettle();
       saved = (await ActiveSessionStore.load())!;
       expect(saved['chessnutResetPending'], isNull);
-      final position = chess.Chess.fromFEN(target);
-      expect(position.move({'from': 'e5', 'to': 'd6'}), isTrue);
+      dc.Position position = dc.Chess.fromSetup(dc.Setup.parseFen(target));
+      expect(position.parseSan('exd6'), isNotNull);
+      position = playSan(position, 'exd6');
       board.position(position.fen);
       for (var n = 0; n < 300; n++) {
         await tester.pump(const Duration(milliseconds: 100));

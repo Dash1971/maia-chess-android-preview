@@ -2022,4 +2022,13 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get scanFinishingPrevious =>
       'Finalizando a leitura anterior. Tente novamente em instantes.';
+
+  @override
+  String get claimADraw => 'Reivindicar empate';
+
+  @override
+  String get threefoldRepetition => 'Tripla repetição';
+
+  @override
+  String get fiftyMovesWithoutProgress => 'Cinquenta jogadas sem progresso';
 }

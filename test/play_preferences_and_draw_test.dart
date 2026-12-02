@@ -1,4 +1,3 @@
-import 'package:chess/chess.dart' as chess;
 import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,9 +6,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   test('natural result is derived from a checkmated board', () {
-    final game = chess.Chess.fromFEN('8/8/8/8/8/6k1/4r3/4R1K1 b - - 0 1');
-    expect(game.move('Rxe1#'), isTrue);
-    expect(game.in_checkmate, isTrue);
+    dc.Position game = dc.Chess.fromSetup(
+      dc.Setup.parseFen('8/8/8/8/8/6k1/4r3/4R1K1 b - - 0 1'),
+    );
+    game = playSan(game, 'Rxe1#');
+    expect(game.isCheckmate, isTrue);
     expect(naturalGameResult(game), '0-1');
   });
 
@@ -29,7 +30,7 @@ void main() {
   });
 
   test('material phase uses the documented endgame boundary', () {
-    expect(maiaMaterialPhase(chess.Chess.DEFAULT_POSITION), 24);
+    expect(maiaMaterialPhase(dc.kInitialFEN), 24);
     expect(maiaMaterialPhase('8/8/8/8/8/8/R6r/K6k w - - 0 1'), 4);
     expect(maiaMaterialPhase('7q/8/8/8/8/8/Q7/K6k w - - 0 1'), 8);
     expect(maiaMaterialPhase('6nq/8/8/8/8/8/QN6/K6k w - - 0 1'), 10);
@@ -169,9 +170,11 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('home-settings-button')));
     await tester.pumpAndSettle();
     expect(
-      tester.widget<DropdownButtonFormField<GameAnalysisQuality>>(
-        find.byType(DropdownButtonFormField<GameAnalysisQuality>),
-      ).initialValue,
+      tester
+          .widget<DropdownButtonFormField<GameAnalysisQuality>>(
+            find.byType(DropdownButtonFormField<GameAnalysisQuality>),
+          )
+          .initialValue,
       GameAnalysisQuality.thorough,
     );
     await tester.ensureVisible(find.text('Reset settings to default'));

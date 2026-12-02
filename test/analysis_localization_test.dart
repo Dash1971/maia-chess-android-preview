@@ -1,4 +1,4 @@
-import 'package:chess/chess.dart' as chess;
+import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/l10n/app_localizations.dart';
@@ -17,17 +17,14 @@ void main() {
                 .copyWith(textScaler: const TextScaler.linear(2)),
             child: child!,
           ),
-          home: const BoardEditorPage(initialFen: chess.Chess.DEFAULT_POSITION),
+          home: const BoardEditorPage(initialFen: dc.kInitialFEN),
         ),
       );
       await tester.pumpAndSettle();
       final context = tester.element(find.byType(BoardEditorPage));
       final strings = AppLocalizations.of(context)!;
       expect(find.text(strings.boardEditor), findsOneWidget);
-      expect(
-        find.byTooltip(strings.editorWhiteKing),
-        findsOneWidget,
-      );
+      expect(find.byTooltip(strings.editorWhiteKing), findsOneWidget);
       expect(find.byKey(const ValueKey('editor-move-white')), findsOneWidget);
       expect(find.text('Edit Board'), findsNothing);
       expect(tester.takeException(), isNull);

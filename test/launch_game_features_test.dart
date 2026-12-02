@@ -1,6 +1,5 @@
 import 'dart:typed_data';
 
-import 'package:chess/chess.dart' as chess;
 import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -366,7 +365,7 @@ void main() {
       expect(find.byKey(const ValueKey('premove-queue')), findsNothing);
       expect(
         boardOf(tester).controller.fen,
-        (chess.Chess.fromFEN(fen)..move('Bxb1')).fen,
+        (playSan(dc.Chess.fromSetup(dc.Setup.parseFen(fen)), 'Bxb1')).fen,
       );
       await disposeGame(tester);
     },
@@ -390,7 +389,7 @@ void main() {
           await queueMove(tester, 'f6g4');
           await tester.tap(find.byKey(const ValueKey('cancel-premoves')));
           await tester.pumpAndSettle();
-          expect(boardOf(tester).controller.fen, chess.Chess.DEFAULT_POSITION);
+          expect(boardOf(tester).controller.fen, dc.kInitialFEN);
         } else {
           await queueMove(tester, 'b8c6');
         }
@@ -456,7 +455,7 @@ void main() {
       }
       await tester.longPress(previous);
       await tester.pumpAndSettle();
-      expect(boardOf(tester).controller.fen, chess.Chess.DEFAULT_POSITION);
+      expect(boardOf(tester).controller.fen, dc.kInitialFEN);
       expect(tester.widget<InkResponse>(previous).onTap, isNull);
       expect(tester.widget<InkResponse>(previous).onLongPress, isNull);
       if (completed) {
@@ -707,7 +706,7 @@ void main() {
           MaterialApp(home: GamePage(maiaEvaluator: maia.call)),
         );
         await tester.pumpAndSettle();
-        expect(boardOf(tester).controller.fen, chess.Chess.DEFAULT_POSITION);
+        expect(boardOf(tester).controller.fen, dc.kInitialFEN);
       }
       await disposeGame(tester);
     });

@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
-import 'package:chess/chess.dart' as chess;
 import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
@@ -29,9 +28,12 @@ void main() {
         );
       }
       final cut = 1 + random.nextInt(line.sanMoves.length - 1);
-      final position = chess.Chess.fromFEN(line.baseFen);
+      dc.Position position = dc.Chess.fromSetup(
+        dc.Setup.parseFen(line.baseFen),
+      );
       for (final san in line.sanMoves.take(cut)) {
-        expect(position.move(san), isTrue);
+        expect(position.isLegal(position.parseSan(san)!), isTrue);
+        position = position.play(position.parseSan(san)!);
       }
       final boundary = line.basePly + cut;
       return RecordedVariation(
@@ -87,9 +89,7 @@ void main() {
       walk(
         game.moves,
         dc.Chess.fromSetup(
-          dc.Setup.parseFen(
-            game.headers['FEN'] ?? chess.Chess.DEFAULT_POSITION,
-          ),
+          dc.Setup.parseFen(game.headers['FEN'] ?? dc.kInitialFEN),
         ),
         [],
       );

@@ -1,4 +1,3 @@
-import 'package:chess/chess.dart' as chess;
 import 'package:chessground/chessground.dart' as cg;
 import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
@@ -130,7 +129,10 @@ void main() {
                   await tester.tapAt(end);
                 }
                 await tester.pumpAndSettle();
-                final expected = chess.Chess.fromFEN(fen)..move(san);
+                final expected = playSan(
+                  dc.Chess.fromSetup(dc.Setup.parseFen(fen)),
+                  san,
+                );
                 expect(board(tester).controller.fen, expected.fen);
                 if (flow == 'review') {
                   final tree = PgnVariationExporter.parseTree(reviewPgn!);

@@ -1869,4 +1869,13 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get scanFinishingPrevious => '이전 스캔을 마무리하고 있습니다. 잠시 후 다시 시도하세요.';
+
+  @override
+  String get claimADraw => '무승부 처리';
+
+  @override
+  String get threefoldRepetition => '3회 동형반복';
+
+  @override
+  String get fiftyMovesWithoutProgress => '진전 없이 50수 소모';
 }

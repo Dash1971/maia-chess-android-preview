@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:chess/chess.dart' as chess;
 import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -166,7 +165,8 @@ void main() {
       'release trace $seed: moves, repeated takebacks, stale replies and reopen',
       (tester) async {
         final random = Random(seed);
-        final expected = chess.Chess();
+        dc.Position expected = dc.Chess.initial;
+        final expectedHistory = <dc.Position>[expected];
         final uci = <String>[];
         final clocks = <List<int>>[
           [300000, 300000],
@@ -194,20 +194,15 @@ void main() {
         }
 
         String chooseMove() {
-          final legal = expected.moves({'asObjects': true}).cast<chess.Move>();
-          return MaiaEncoding.uci(legal[random.nextInt(legal.length)]);
+          final legal = standardLegalMoves(expected);
+          return standardUci(expected, legal[random.nextInt(legal.length)]);
         }
 
         void recordMove(String move) {
-          final color = expected.turn == chess.Color.WHITE ? 0 : 1;
-          expect(
-            expected.move({
-              'from': move.substring(0, 2),
-              'to': move.substring(2, 4),
-              if (move.length == 5) 'promotion': move[4],
-            }),
-            isTrue,
-          );
+          final color = expected.turn == dc.Side.white ? 0 : 1;
+          expect(expected.isLegal(dc.NormalMove.fromUci(move)), isTrue);
+          expected = expected.play(dc.NormalMove.fromUci(move));
+          expectedHistory.add(expected);
           uci.add(move);
           final snapshot = List<int>.of(clocks.last);
           snapshot[color] += 2000;
@@ -259,19 +254,20 @@ void main() {
           await tester.tap(find.text('Takeback'));
           await tester.pumpAndSettle();
           for (var i = 0; i < count; i++) {
-            expected.undo();
+            expectedHistory.removeLast();
+            expected = expectedHistory.last;
             uci.removeLast();
             clocks.removeLast();
           }
         }
 
         await open();
-        for (var turn = 0; turn < 40 && !expected.game_over; turn++) {
+        for (var turn = 0; turn < 40 && !expected.isGameOver; turn++) {
           final human = chooseMove();
           boardOf(tester).onMove!(dc.NormalMove.fromUci(human));
           recordMove(human);
           await tester.pumpAndSettle();
-          if (expected.game_over) break;
+          if (expected.isGameOver) break;
           final reply = chooseMove();
           if (turn % 7 == 2) {
             // Undo while inference is pending, then deliver the old result.
@@ -282,7 +278,7 @@ void main() {
             maia.reply(reply);
             recordMove(reply);
             await tester.pumpAndSettle();
-            if (expected.game_over) break;
+            if (expected.isGameOver) break;
             if (turn % 3 == 0) await takeBack(2);
           }
           await verify();

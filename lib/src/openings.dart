@@ -23,7 +23,7 @@ class OpeningNames {
       if (fields[3] != '-') {
         try {
           // The bundled Lichess EPDs include only legally capturable en-passant
-          // targets. chess FENs also include targets after ordinary double pushes.
+          // targets. Imported FENs may also include targets after ordinary double pushes.
           epd = dc.Chess.fromSetup(dc.Setup.parseFen(fen)).fen
               .split(' ')
               .take(4)
@@ -39,15 +39,12 @@ class OpeningNames {
   }
 
   static String? identify(List<String> moves) {
-    final game = chess.Chess();
+    dc.Position game = dc.Chess.initial;
     final positions = <String>[game.fen];
     for (final uci in moves) {
-      final candidate = game
-          .moves({'asObjects': true})
-          .cast<chess.Move>()
-          .where((move) => MaiaEncoding.uci(move) == uci)
-          .firstOrNull;
-      if (candidate == null || !game.move(candidate)) break;
+      final move = dc.Move.parse(uci);
+      if (move == null || !game.isLegal(move)) break;
+      game = game.playUnchecked(move);
       positions.add(game.fen);
     }
     return identifyPositions(positions);

@@ -1,0 +1,81 @@
+# Standard chess through dartchess
+
+Implementation under review for Preview; not a publication or Stable promotion.
+The source baseline is library PR331, `df52ccdc6afa928f773a4990d12b1e9eef7be180`.
+The scoped Lichess source inventory is [UPSTREAM.md](../lib/src/lichess/UPSTREAM.md).
+
+`package:chess` is removed. Game, Review, analysis/PGN replay, openings, drills,
+Maia policy masking and physical board inference use dartchess Position, SAN and
+legal moves. GamePage remains the single normal/drill/e-board gameplay loop.
+There is no mutable Chess facade, second persistent game framework or legacy
+move-order generator. Position transitions are immutable. SAN, model UCI,
+position history and clock snapshots are committed once for each played move.
+
+## Claims and endings
+
+The owner selected simple current-position claims plus mandatory draws in
+[the policy discussion](https://github.com/Dash1971/maia-chess-android-preview/issues/313).
+The human may claim a current threefold repetition or 50-move draw, including
+immediately after their own move. Maia does not claim automatically. There is
+no intended-next-move or arbiter UI. A compact choice uses the existing dialog
+and game menu; the surrounding play layout is preserved.
+
+Declining resumes play and leaves a claim available through the menu while the
+position remains eligible. The prompt is suppressed while eligibility persists,
+so repeated eligible positions do not interrupt every move. Clocks pause through
+the existing pause mechanism; a claim adds no move or increment. Resolve a
+claim or ending before executing queued premoves. A decline preserves queued
+premoves and their existing zero/100 ms accounting. Physical Maia moves retain
+their existing completion/confirmation step before a claim prompt.
+
+Mandatory fivefold repetition or 150 halfmoves ends the game. Checkmate takes
+precedence. Repetition uses board, turn, castling and legally available EP,
+without move counters, and counts the surviving actual played path. Takeback
+removes occurrences with the abandoned path. Maia's neural history prefix is not
+repetition history. Existing draw offers (endgame eligibility/evaluation) and
+side-specific timeout material remain separate and unchanged.
+
+## Saved positions and model probabilities
+
+No schema reset, blanket deletion or migration framework is introduced.
+Unfinished records replay their actual PGN path and recompute endings and claims.
+Explicitly completed records retain the recorded result. Existing game identity,
+dates, raw imported PGN/FEN metadata and editable variation records are retained.
+Canonical runtime Position FEN normalizes illegal/unavailable en passant; a
+standalone FEN contributes one occurrence, without invented pre-FEN history.
+
+Maia, Stockfish, saved UCI and physical-board boundaries use standard king
+destinations for castling. Native dartchess/Chessground moves may use the rook's
+square internally. Each legal promotion/model vocabulary entry appears once.
+
+Legal enumeration order changes. Exact policy ties use lexical standard model
+UCI; no prior decision protected the old generator's arbitrary order. Per-UCI
+raw softmax mass is independent of enumeration order. Non-tied policies preserve
+retained probability order, unique argmax, nucleus membership and quantile
+selection. Captured historical traces replay their recorded legal/weighted order
+and draw; a missing `tieBreak` marker retains the recorded first-maximum argmax.
+New traces mark `canonical-model-uci`. The frozen legacy trace fixture was
+produced from the exact old sampler at the source baseline and reuses the
+existing Qf5 tensors by hash; no old engine or compatibility sampler ships.
+
+## Verification scope
+
+The independent 256-position chess oracle compares full legal standard-UCI sets,
+SAN, intrinsic endings and semantic successors. Legal EP normalization changes
+some textual successor FENs; oracle semantics remain equal. The read-only
+old/new probe found enumeration-order changes in 251 positions, all-zero first
+argmax changes in 249, and 17 textual successor-FEN differences. Maximum raw
+per-UCI probability delta was 2.220446049250313e-16. Across 5,080 non-tied
+sampling configurations and 25,400 quantile draws, retained order, unique
+argmax, playing chances and selected moves were unchanged (maximum delta 0).
+Compact probe evidence is retained with the task audit, not bundled as a
+research dataset in application source.
+
+Changed behavior has bounded rules and gameplay regressions for claims,
+mandatory endings, premoves, restore and preserved offers/timeout behavior.
+Full host, localization/layout and static results are recorded on the draft PR
+against its exact final head. Android builds and publication are outside this
+migration's scope; no per-PR APK is required. Stable's current dependency chain
+is separate: this Preview structural migration needs an explicit companion
+port after its Preview source is reviewed, rather than an automatic channel
+promotion.

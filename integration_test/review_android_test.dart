@@ -5,7 +5,6 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:chess/chess.dart' as chess;
 import 'package:chessground/chessground.dart' as cg;
 import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
@@ -107,8 +106,8 @@ void main() {
         // Dev deliberately ships a different model. Validate its native bridge,
         // but reserve the 79M numerical reference comparison for Preview.
         if (useDevModel) continue;
-        final game = chess.Chess.fromFEN(reference.fen);
-        final blackToMove = game.turn == chess.Color.BLACK;
+        final game = dc.Chess.fromSetup(dc.Setup.parseFen(reference.fen));
+        final blackToMove = game.turn == dc.Side.black;
         for (final expected in reference.legalMoveLogits.entries) {
           final index = MaiaEncoding.moveIndex(expected.key, blackToMove);
           expect(
@@ -152,9 +151,12 @@ void main() {
     final session = AnalysisSession.fromPgn(variationNavigationPgn);
     final root = PgnVariationExporter.parseTree(session.pgn).single;
     final branch = root.children.singleWhere((v) => v.basePly == 30);
-    final position = chess.Chess.fromFEN(branch.baseFen);
+    dc.Position position = dc.Chess.fromSetup(
+      dc.Setup.parseFen(branch.baseFen),
+    );
     for (final san in branch.sanMoves) {
-      expect(position.move(san), isTrue);
+      expect(position.isLegal(position.parseSan(san)!), isTrue);
+      position = position.play(position.parseSan(san)!);
     }
     await tester.pumpWidget(
       MaterialApp(
@@ -330,24 +332,17 @@ void main() {
 39. Rxb6 Rxd3+ 40. Kc2 Rxg3+ 41. Kc1 Rg1+ 42. Kd2 Rg2+
 43. Kc1 Rg1+ 44. Kd2 Rg2+ 45. Kc1 Rg1+ 1/2-1/2
 ''';
-    final loaded = chess.Chess()..load_pgn(pgn);
-    final history = loaded.getHistory({
-      'verbose': true,
-    }).cast<Map<String, dynamic>>();
-    final replay = chess.Chess();
+    final parsed = dc.PgnGame.parsePgn(pgn);
+    dc.Position replay = dc.PgnGame.startingPosition(parsed.headers);
     final positions = <String>[replay.fen];
     final uciMoves = <String>[];
     final sanMoves = <String>[];
-    for (final move in history) {
-      final from = move['from'] as String;
-      final to = move['to'] as String;
-      final promotion = move['promotion'] as String?;
-      expect(
-        replay.move({'from': from, 'to': to, 'promotion': ?promotion}),
-        isTrue,
-      );
-      uciMoves.add('$from$to${promotion ?? ''}');
-      sanMoves.add(move['san'] as String);
+    for (final node in parsed.moves.mainline()) {
+      final move = replay.parseSan(node.san);
+      expect(move, isNotNull, reason: node.san);
+      uciMoves.add(standardUci(replay, move!));
+      sanMoves.add(node.san);
+      replay = replay.play(move);
       positions.add(replay.fen);
     }
 
@@ -489,10 +484,7 @@ void main() {
         () => find.text('Recent games').evaluate().isNotEmpty,
       );
       await openHomeBoardSetup(tester);
-      expect(
-        find.byKey(const ValueKey('chessnut-setup-status')),
-        findsNothing,
-      );
+      expect(find.byKey(const ValueKey('chessnut-setup-status')), findsNothing);
       expect(
         find.byKey(const ValueKey('home-board-play-in-app')),
         findsNothing,
@@ -881,7 +873,7 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Reset'));
       await waitFor(
         tester,
-        () => boardOf(tester).controller.fen == chess.Chess.DEFAULT_POSITION,
+        () => boardOf(tester).controller.fen == dc.kInitialFEN,
       );
       expect(
         (await ActiveSessionStore.recent()).any((game) => game.id == old.id),

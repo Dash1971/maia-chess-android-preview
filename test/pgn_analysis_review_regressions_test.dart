@@ -1,7 +1,8 @@
+import 'package:dartchess/dartchess.dart' as dc;
+
 import 'dart:async';
 import 'dart:io';
 
-import 'package:chess/chess.dart' as chess;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -89,7 +90,7 @@ void main() {
     testWidgets(
       'only the initial position is evaluated; custom black start=$blackStart',
       (tester) async {
-        final fen = chess.Chess.DEFAULT_POSITION.replaceFirst(' w ', ' b ');
+        final fen = dc.kInitialFEN.replaceFirst(' w ', ' b ');
         final pgn = blackStart
             ? '[SetUp "1"]\n[FEN "$fen"]\n\n1... e5 {[%eval -0.25]} 2. e4 {[%eval #3]} *'
             : imported;

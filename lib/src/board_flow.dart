@@ -11,7 +11,7 @@ extension _ElectronicBoardFlow on _GamePageState {
       'pending': ?_pendingPhysicalMaiaMove,
       if (_positionHistory.length > 1)
         'beforeFen': _positionHistory[_positionHistory.length - 2],
-      'pgn': _game.pgn(),
+      'pgn': _exportPgn(),
       'state': _chessnutState.name,
     });
   }
@@ -348,10 +348,8 @@ extension _ElectronicBoardFlow on _GamePageState {
         _clockPaused) {
       return;
     }
-    final choices = _game
-        .moves({'asObjects': true})
-        .cast<chess.Move>()
-        .map(MaiaEncoding.uci)
+    final choices = standardLegalMoves(_game)
+        .map((move) => standardUci(_game, move))
         .where((u) => u.startsWith(prefix))
         .toList();
     final epoch = _boardInteractionEpoch;

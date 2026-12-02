@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:chess/chess.dart' as chess;
 import 'package:dartchess/dartchess.dart' as dc;
 
 import 'fixtures/launch_game.dart';
@@ -57,14 +56,14 @@ void main() {
         .setMockMethodCallHandler(maiaEngineChannel, null);
   });
   Future<void> start(WidgetTester tester) async {
-    final game = chess.Chess()..move('e4');
+    final game = playSan(dc.Chess.initial, 'e4');
     await tester.pumpWidget(
       MaterialApp(
         home: GamePage(
           startingFen: game.fen,
           startingSide: PlayerSide.white,
           startingUseMoveHistory: true,
-          startingPositionHistory: [chess.Chess.DEFAULT_POSITION, game.fen],
+          startingPositionHistory: [dc.kInitialFEN, game.fen],
         ),
       ),
     );
@@ -130,9 +129,7 @@ void main() {
         expectSync(record['outcome'], 'committed');
         expectSync(record['cache'], 'no-play-policy-cache');
         expectSync(record['historyEnabled'], true);
-        expectSync(record['continuationPrefix'], [
-          chess.Chess.DEFAULT_POSITION,
-        ]);
+        expectSync(record['continuationPrefix'], [dc.kInitialFEN]);
         expectSync(record['sampling']['mode'], 'argmax');
         expectSync(record['queueOutcome'], 'inference-returned');
         replay(record);
@@ -412,7 +409,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: GamePage(
-            startingFen: chess.Chess.DEFAULT_POSITION,
+            startingFen: dc.kInitialFEN,
             startingSide: PlayerSide.white,
           ),
         ),
@@ -464,11 +461,8 @@ void main() {
         expectSync(records[0]['gameId'], records[1]['gameId']);
         expectSync(records[0]['requestId'], isNot(records[1]['requestId']));
         expectSync(records[0]['generation'], isNot(records[1]['generation']));
-        final afterD4 = chess.Chess()..move('d4');
-        expectSync(records[1]['positions'], [
-          chess.Chess.DEFAULT_POSITION,
-          afterD4.fen,
-        ]);
+        final afterD4 = playSan(dc.Chess.initial, 'd4');
+        expectSync(records[1]['positions'], [dc.kInitialFEN, afterD4.fen]);
         replay(records[1]);
       });
       await tester.pumpWidget(const SizedBox());
@@ -478,7 +472,7 @@ void main() {
 
   test('queue cancellation and timeout preserve request association', () async {
     final scope = MaiaInferenceScope();
-    final fen = chess.Chess.DEFAULT_POSITION;
+    final fen = dc.kInitialFEN;
     CapturedDecision ticket() => capture.begin(
       gameId: SamplingCapture.newId(),
       generation: 0,

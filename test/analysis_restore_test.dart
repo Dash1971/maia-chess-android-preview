@@ -1,4 +1,3 @@
-import 'package:chess/chess.dart' as chess;
 import 'package:chessground/chessground.dart' as cg;
 import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
@@ -15,7 +14,7 @@ void main() {
     () async {
       await OpeningNames.load();
       for (final (move, eco) in [('e4', 'B00'), ('d4', 'A40')]) {
-        final game = chess.Chess()..move(move);
+        final game = playSan(dc.Chess.initial, move);
         final canonical = dc.Chess.fromSetup(dc.Setup.parseFen(game.fen)).fen;
         expect(game.fen, isNot(canonical));
         final expected = OpeningNames.identifyPositions([canonical]);
@@ -146,8 +145,9 @@ void main() {
         final root = lines.single;
         expect(root.children.single.sanMoves, ['c5', 'Nf3']);
         expect(
-          chess.Chess.fromFEN(saved['currentFen'] as String).turn,
-          chess.Color.WHITE,
+          dc.Chess.fromSetup(dc.Setup.parseFen(saved['currentFen'] as String))
+              .turn,
+          dc.Side.white,
         );
       },
     );

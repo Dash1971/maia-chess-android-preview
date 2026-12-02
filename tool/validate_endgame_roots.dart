@@ -1,8 +1,9 @@
+import 'package:maia_chess/src/lichess/model/common/chess.dart';
+
 // Host-only legality and technique checks for the tablebase authoring worker.
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:chess/chess.dart' as chess;
 import 'package:dartchess/dartchess.dart' as dc;
 import 'package:maia_chess/src/endgame_positions.dart';
 
@@ -14,25 +15,19 @@ Future<void> main() async {
         phase = request['technique'] as String;
     final result = <String, String>{};
     final source = request['sourceFen'] as String;
-    final game = chess.Chess.fromFEN(source);
+    dc.Position game = dc.Chess.fromSetup(dc.Setup.parseFen(source));
     final material =
         source.split(' ').first.replaceAll(RegExp('[1-8/]'), '').split('')
           ..sort();
-    final legal = game.generate_moves();
+    final legal = standardLegalMoves(game);
     for (final uci in (request['moves'] as List).cast<String>()) {
-      final move = legal
-          .where(
-            (m) =>
-                '${m.fromAlgebraic}${m.toAlgebraic}${m.promotion?.name ?? ''}' ==
-                uci,
-          )
-          .firstOrNull;
-      if (move == null || move.captured != null || move.promotion != null) {
+      final move = legal.where((m) => standardUci(game, m) == uci).firstOrNull;
+      if (move == null ||
+          capturedRole(game, move) != null ||
+          move.promotion != null) {
         continue;
       }
-      game.move(move);
-      final child = game.fen;
-      game.undo();
+      final child = game.play(move).fen;
       if (child.split(' ')[3] != '-') continue;
       final fen = '${child.split(' ').take(2).join(' ')} - - 0 1';
       final pieces =
@@ -78,9 +73,13 @@ Future<void> main() async {
           continue;
         }
       } else {
-        final defender = chess.Chess.fromFEN(fen.replaceFirst(' w ', ' b '));
-        if (defender.generate_moves().any(
-          (m) => m.captured != null && m.captured != chess.PieceType.PAWN,
+        final defender = dc.Chess.fromSetup(
+          dc.Setup.parseFen(fen.replaceFirst(' w ', ' b ')),
+        );
+        if (standardLegalMoves(defender).any(
+          (m) =>
+              capturedRole(defender, m) != null &&
+              capturedRole(defender, m) != dc.Role.pawn,
         )) {
           continue;
         }

@@ -2005,4 +2005,13 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get scanFinishingPrevious =>
       'पिछला स्कैन पूरा हो रहा है। थोड़ी देर बाद फिर कोशिश करें।';
+
+  @override
+  String get claimADraw => 'बराबरी का दावा करें';
+
+  @override
+  String get threefoldRepetition => 'तीन बार दोहराव';
+
+  @override
+  String get fiftyMovesWithoutProgress => 'पचास चालें बिना किसी प्रगति के';
 }

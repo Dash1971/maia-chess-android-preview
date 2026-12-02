@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:chessground/chessground.dart' as cg;
 import 'package:dartchess/dartchess.dart' as dc;
-import 'package:chess/chess.dart' as chess;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
@@ -11,9 +10,9 @@ void main() {
   testWidgets(
     'both engines receive only selected history and reject old mode results',
     (tester) async {
-      final game = chess.Chess();
+      dc.Position game = dc.Chess.initial;
       final prefix = [game.fen];
-      game.move('e4');
+      game = game.play(game.parseSan('e4')!);
       final fen = game.fen;
       final requests =
           <
@@ -93,7 +92,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: ReviewPage(
-            positions: const [chess.Chess.DEFAULT_POSITION],
+            positions: const [dc.kInitialFEN],
             uciMoves: const [],
             sanMoves: const [],
             playerIsWhite: true,
@@ -111,12 +110,11 @@ void main() {
                 transposedReplies.add(reply);
                 return reply.future;
               }
-              final game = chess.Chess.fromFEN(positions.last);
-              final move = game
-                  .moves({'asObjects': true})
-                  .cast<chess.Move>()
-                  .first;
-              return MaiaEncoding.uci(move);
+              dc.Position game = dc.Chess.fromSetup(
+                dc.Setup.parseFen(positions.last),
+              );
+              final move = standardLegalMoves(game).first;
+              return standardUci(game, move);
             },
           ),
         ),

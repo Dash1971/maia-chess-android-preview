@@ -159,7 +159,7 @@ class EndgameDrillController extends ChangeNotifier {
   List<String> get history =>
       (_gameRecord['positions'] as List? ?? const []).cast<String>();
   String get fen => history.isEmpty
-      ? start?.fen ?? chess.Chess.DEFAULT_POSITION
+      ? start?.fen ?? dc.kInitialFEN
       : history.last;
   String? get result {
     final value = _gameRecord['forcedResult'] ?? _gameRecord['result'];
@@ -319,43 +319,35 @@ class EndgameDrillController extends ChangeNotifier {
     String root,
     bool white,
   ) {
-    final game = chess.Chess.fromFEN(root);
+    dc.Position game = dc.Chess.fromSetup(dc.Setup.parseFen(root));
     final moves = (saved['moves'] as List).cast<String>();
-    final roots = <String>[root];
+    final roots = <String>[game.fen];
+    final sanMoves = <String>[];
     for (final uci in moves) {
-      if (game.game_over) {
+      if (game.isGameOver) {
         throw const FormatException('Move after terminal position');
       }
-      final move = game
-          .generate_moves()
-          .where((m) => MaiaEncoding.uci(m) == uci)
-          .firstOrNull;
-      if (move == null) throw const FormatException('Invalid drill move');
-      game.move(move);
+      final move = dc.Move.parse(uci);
+      if (move == null || !game.isLegal(move)) throw const FormatException('Invalid drill move');
+      final next = game.makeSan(move);
+      game = next.$1;
+      sanMoves.add(next.$2);
       roots.add(game.fen);
     }
     final forced = saved['timedOut'] == true
         ? saved['timeoutResult'] as String? ?? timeoutGameResult(game)
         : null;
     final date = DateTime.parse(saved['startedAt'] as String);
-    game.set_header([
-      'Event',
-      'Mobile Maia Endgame Drill',
-      'Site',
-      'Mobile Maia',
-      'Date',
-      GameHistory.started(date).playedOn!.replaceAll('-', '.'),
-      'White',
-      white ? 'Player' : 'Maia ${cfg.elo}',
-      'Black',
-      white ? 'Maia ${cfg.elo}' : 'Player',
-      'Result',
-      naturalGameResult(game) ?? forced ?? '*',
-      'SetUp',
-      '1',
-      'FEN',
-      root,
-    ]);
+    final headers = <String, String>{
+      'Event': 'Mobile Maia Endgame Drill',
+      'Site': 'Mobile Maia',
+      'Date': GameHistory.started(date).playedOn!.replaceAll('-', '.'),
+      'White': white ? 'Player' : 'Maia ${cfg.elo}',
+      'Black': white ? 'Maia ${cfg.elo}' : 'Player',
+      'Result': naturalGameResult(game) ?? forced ?? '*',
+      'SetUp': '1',
+      'FEN': root,
+    };
     final remaining = saved['remainingMillis'];
     final maia =
         saved['maiaRemainingMillis'] ??
@@ -368,8 +360,8 @@ class EndgameDrillController extends ChangeNotifier {
         )
         .toList();
     final pgn = PgnVariationExporter.export(
-      game.pgn(),
-      game.getHistory().cast<String>(),
+      dc.PgnGame(headers: headers, moves: dc.PgnNode<dc.PgnNodeData>(), comments: const []).makePgn(),
+      sanMoves,
       tree,
       mainPositions: roots,
       mainAnnotations: (saved['annotations'] as List? ?? const [])
@@ -487,29 +479,20 @@ class EndgameDrillController extends ChangeNotifier {
       final now = DateTime.now();
       final id =
           'drill-${now.microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 30)}';
-      final game = chess.Chess.fromFEN(root.fen);
-      game.set_header([
-        'Event',
-        'Mobile Maia Endgame Drill',
-        'Site',
-        'Mobile Maia',
-        'Date',
-        GameHistory.started(now).playedOn!.replaceAll('-', '.'),
-        'White',
-        root.playerWhite ? 'Player' : 'Maia ${cfg.elo}',
-        'Black',
-        root.playerWhite ? 'Maia ${cfg.elo}' : 'Player',
-        'Result',
-        '*',
-        'SetUp',
-        '1',
-        'FEN',
-        root.fen,
-      ]);
+      final headers = <String, String>{
+        'Event': 'Mobile Maia Endgame Drill',
+        'Site': 'Mobile Maia',
+        'Date': GameHistory.started(now).playedOn!.replaceAll('-', '.'),
+        'White': root.playerWhite ? 'Player' : 'Maia ${cfg.elo}',
+        'Black': root.playerWhite ? 'Maia ${cfg.elo}' : 'Player',
+        'Result': '*',
+        'SetUp': '1',
+        'FEN': root.fen,
+      };
       final human = cfg.seconds * 1000, maia = cfg.maiaSeconds * 1000;
       final record = <String, dynamic>{
         'type': 'game',
-        'pgn': game.pgn(),
+        'pgn': dc.PgnGame(headers: headers, moves: dc.PgnNode<dc.PgnNodeData>(), comments: const []).makePgn(),
         'positions': [root.fen],
         'uciMoves': <String>[],
         'playerIsWhite': root.playerWhite,

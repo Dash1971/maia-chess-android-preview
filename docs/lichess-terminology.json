@@ -2749,6 +2749,54 @@
           "reason": "Pawn-ending collection title combined with its win/defend goal; no equivalent combined upstream action."
         }
       }
+    },
+    "claimADraw": {
+      "upstream_key": "claimADraw",
+      "upstream": {
+        "en": "Claim a draw",
+        "ja": "引き分けを申し立てる",
+        "zh": "宣布和棋",
+        "ko": "무승부 처리",
+        "es": "Reclamar tablas",
+        "de": "Remis beanspruchen",
+        "fr": "Revendiquer la partie nulle",
+        "ru": "Потребовать ничью",
+        "hi": "बराबरी का दावा करें",
+        "pt": "Reivindicar empate"
+      },
+      "adaptations": {}
+    },
+    "threefoldRepetition": {
+      "upstream_key": "threefoldRepetition",
+      "upstream": {
+        "en": "Threefold repetition",
+        "ja": "同形三復",
+        "zh": "三次重复局面",
+        "ko": "3회 동형반복",
+        "es": "Triple repetición",
+        "de": "Dreifache Stellungswiederholung",
+        "fr": "Triple répétition",
+        "ru": "Троекратное повторение позиции",
+        "hi": "तीन बार दोहराव",
+        "pt": "Tripla repetição"
+      },
+      "adaptations": {}
+    },
+    "fiftyMovesWithoutProgress": {
+      "upstream_key": "fiftyMovesWithoutProgress",
+      "upstream": {
+        "en": "Fifty moves without progress",
+        "ja": "50 手中駒取りもポーンの手もなし",
+        "zh": "五十步规则",
+        "ko": "진전 없이 50수 소모",
+        "es": "Cincuenta movimientos sin ningún progreso",
+        "de": "50 Züge ohne Spielfortschritt",
+        "fr": "Cinquante coups joués sans progrès",
+        "ru": "Пятьдесят ходов без прогресса",
+        "hi": "पचास चालें बिना किसी प्रगति के",
+        "pt": "Cinquenta jogadas sem progresso"
+      },
+      "adaptations": {}
     }
   }
 }
