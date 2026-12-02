@@ -10,10 +10,91 @@ enum _GameEnding { natural, claimed, agreed, resigned, timeout, recorded }
 /// model, physical delivery and repository boundaries belong to this same
 /// lifetime; the page renders it and presents choices.
 class GameController extends ChangeNotifier {
-  GameController({Stopwatch Function()? clockFactory, this.drill})
-    : _clockFactory = clockFactory ?? Stopwatch.new {
+  GameController({
+    Stopwatch Function()? clockFactory,
+    this.drill,
+    BoardConnectionLease? startingBoardLease,
+    ElectronicBoardTransport? transport,
+    this.returnToPrevious = false,
+  }) : _clockFactory = clockFactory ?? Stopwatch.new,
+       _hasStartingBoardLease = startingBoardLease != null {
+    _boardLease =
+        startingBoardLease ??
+        BoardConnectionSession.forTransport(transport ?? ChessnutPlatformTransport.instance)
+            .lease();
+    _chessnut = _boardLease;
+    _chessnutLeds = ChessnutLedController(_chessnut);
+    _boardLease.onSuspended = _suspendBoardOwnership;
+    _useChessnutGo = startingBoardLease != null;
     clock = LocalGameClock(clockFactory: clockFactory, onFlag: _onFlag);
   }
+
+  late final ElectronicBoardTransport _chessnut;
+  late final ChessnutLedController _chessnutLeds;
+  StreamSubscription<ElectronicBoardEvent>? _chessnutSubscription;
+  ElectronicBoardConnectionState _chessnutState = ElectronicBoardConnectionState.disconnected;
+  _PlayMessage _chessnutMessage = _PlayMessage.chessnutIsDisconnected;
+  BoardKind _boardKind = BoardKind.chessnut;
+  String? _selectedBoardId;
+  String? _boardConnectionSession;
+  final Set<String> _retiredBoardSessions = {};
+  final SquareOffDecoder _squareOffDecoder = SquareOffDecoder();
+  String? _deferredSquareOffMove;
+  int _boardInteractionEpoch = 0;
+  bool _boardSetupConfirmed = false;
+  BoardProblem? _boardProblem;
+  String? _chessnutDeviceName;
+  BoardKind? _boardNameKind;
+  int? _chessnutBatteryPercent;
+  bool _chessnutCharging = false;
+  Map<String, String>? _chessnutPosition;
+  late final BoardConnectionLease _boardLease;
+  bool _useChessnutGo = false;
+  bool _chessnutSoundsEnabled = true;
+  bool _chessnutGameActive = false;
+  int _chessnutConnectionGeneration = 0;
+  bool _chessnutTakebackRestoreActive = false;
+  bool _chessnutResetPending = false;
+  bool _physicalMoveInProgress = false;
+  String? _pendingPhysicalMaiaMove;
+  // Runtime evidence of a completed write, not proof of physical completion.
+  // Never restored: reconnect/restart must not re-enable or replay a command.
+  String? _motorMoveDelivered;
+  Object? _motorConfirmationAttempt;
+  String? _lastChessnutIllegalPosition;
+  bool _processingChessnutPosition = false;
+  Map<String, String>? _queuedChessnutPosition;
+  Timer? _chessnutLedRefreshTimer;
+  int _chessnutLedRefreshGeneration = 0;
+  int? _chessnutLedRefreshInFlightGeneration;
+
+  final bool _hasStartingBoardLease;
+  final bool returnToPrevious;
+  GamePresentation? presentation;
+  bool get _gameCanRun => presentation?.canRun() ?? false;
+  bool get _feedbackForeground => presentation?.foreground() ?? false;
+  bool get _feedbackRouteVisible => presentation?.routeVisible() ?? false;
+  bool get _boardDialogOpen => presentation?.boardDialogOpen() ?? false;
+  void _updateBoardUi(VoidCallback action) {
+    action();
+    _changed();
+  }
+
+  bool _startingGame = false;
+  bool _storageBlocked = false;
+  bool _storageFailed = false;
+  bool _reviewOpen = false;
+  bool _settingsOpen = false;
+  bool _claimDialogOpen = false;
+  bool _claimPromptSuppressed = false;
+  bool _clearingGameSession = false;
+  bool _resumeStartedGameWhenVisible = false;
+  bool _leavingGame = false;
+  bool _boardFlipped = false;
+  bool _premovesEnabled = true;
+  bool _premovePenalty = false;
+  bool _multiplePremoves = false;
+  final PremoveSequence _premoves = PremoveSequence();
 
   final EndgameDrillController? drill;
   int elo = defaultMaiaPlayElo;
@@ -416,11 +497,23 @@ class GameController extends ChangeNotifier {
     'clockPaused': clock.paused,
     'maiaFailed': _maiaFailed,
     'flipped': flipped,
+    if (_chessnutGameActive)
+      'electronicBoard': _boardKind == BoardKind.chessnut ? 'chessnut-go' : _boardKind.name,
+    if (_chessnutGameActive && _selectedBoardId != null) 'electronicBoardId': _selectedBoardId,
+    if (_pendingPhysicalMaiaMove != null) 'pendingPhysicalMaiaMove': _pendingPhysicalMaiaMove,
+    if (_chessnutTakebackRestoreActive) 'chessnutTakebackRestore': true,
+    if (_chessnutResetPending) 'chessnutResetPending': true,
     ...board,
   };
 
-  Future<bool> saveGame({required bool flipped, Map<String, Object?> board = const {}}) async {
-    if (!_started) return true;
+  Future<bool> saveGame({
+    required bool flipped,
+    bool allowDuringStart = false,
+    Map<String, Object?> board = const {},
+  }) async {
+    if (!_started || _reviewOpen || _clearingGameSession || (_startingGame && !allowDuringStart)) {
+      return true;
+    }
     updateSamplingGame();
     final saved = snapshot(flipped: flipped, board: board);
     if (drill == null) {
@@ -580,6 +673,7 @@ class GameController extends ChangeNotifier {
     )) {
       return false;
     }
+    if (drill != null) drill!.clockActivated = true;
     final (path, _) = _tree.root.addMoveAt(_tree.playedPath, move);
     _tree.playedPath = path!;
     _tree.root.promoteAt(path, toMainline: true);
@@ -647,6 +741,13 @@ class GameController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _stopChessnutLedRefresh();
+    unawaited(_chessnutSubscription?.cancel());
+    _boardLease.onSuspended = null;
+    unawaited(
+      _boardLease.release(disconnect: _hasStartingBoardLease, restorePrevious: returnToPrevious),
+    );
+    presentation = null;
     _invalidate();
     clock.dispose();
     super.dispose();
