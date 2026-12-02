@@ -1895,7 +1895,7 @@ void main() {
             ),
           ]),
           onHome: () => true,
-          onSessionChanged: (_, _, _, _) async {},
+          onSessionChanged: (_, _, _, _, _) async {},
           evaluator: (fen) async => fen == afterF3
               ? const StockfishReview(-250, 'e7e5')
               : const StockfishReview(0, 'e2e4'),
@@ -1945,7 +1945,7 @@ void main() {
           playerIsWhite: true,
           pgn: '[Result "*"]\n\n1. e4 e5 *',
           onHome: () => true,
-          onSessionChanged: (_, _, variations, _) async {
+          onSessionChanged: (_, _, variations, _, _) async {
             savedTree = fixtureLines(variations);
           },
           evaluator: (_) async => const StockfishReview(0, 'g1f3'),
@@ -1996,7 +1996,7 @@ void main() {
 
           initialCurrentFen: positions[1],
           onHome: () => true,
-          onSessionChanged: (_, _, _, _) async {},
+          onSessionChanged: (_, _, _, _, _) async {},
           evaluator: (_) async => const StockfishReview(0, 'e2e4'),
           maiaEvaluator: (_, _) async => null,
         ),
@@ -2266,7 +2266,7 @@ void main() {
           ]),
           initialCurrentFen: expectedHistory.last,
           onHome: () => true,
-          onSessionChanged: (_, _, _, _) async {},
+          onSessionChanged: (_, _, _, _, _) async {},
           evaluator: (_) async => const StockfishReview(0, 'a2a3'),
           maiaEvaluator: (positions, _) async {
             histories.add(List.of(positions));
@@ -2949,7 +2949,7 @@ void main() {
             playerIsWhite: true,
             pgn: '[Result "*"]\n\n*',
             onHome: () => true,
-            onSessionChanged: (_, _, variations, _) async {
+            onSessionChanged: (_, _, variations, _, _) async {
               saved = fixtureLines(variations);
             },
             evaluator: (_) async => const StockfishReview(0, 'a2a3'),
@@ -3054,7 +3054,7 @@ void main() {
           ]),
           onHome: () => true,
           evaluator: (_) async => const StockfishReview(0, 'a2a3'),
-          onSessionChanged: (_, _, variations, _) async {
+          onSessionChanged: (_, _, variations, _, _) async {
             saved = fixtureLines(variations);
           },
         ),
@@ -3094,7 +3094,7 @@ void main() {
           pgn: session.pgn,
           onHome: () => true,
           evaluator: (_) async => const StockfishReview(0, 'a2a3'),
-          onSessionChanged: (_, _, variations, _) async {
+          onSessionChanged: (_, _, variations, _, _) async {
             saved = fixtureLines(variations);
           },
         ),

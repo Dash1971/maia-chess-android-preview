@@ -129,6 +129,7 @@ class ReviewPage extends StatefulWidget {
     this.onLoadPgnFile,
     this.onClearMoves,
     this.initialCurrentFen,
+    this.initialPath,
     this.initialFlipped = false,
     this.gameAnalysisQuality = GameAnalysisQuality.fast,
     this.onSessionChanged,
@@ -171,6 +172,7 @@ class ReviewPage extends StatefulWidget {
   final Future<void> Function()? onLoadPgnFile;
   final Future<void> Function()? onClearMoves;
   final String? initialCurrentFen;
+  final UciPath? initialPath;
   final bool initialFlipped;
   final GameAnalysisQuality gameAnalysisQuality;
   final Future<void> Function(
@@ -178,6 +180,7 @@ class ReviewPage extends StatefulWidget {
     bool flipped,
     NativeTree tree,
     String pgn,
+    UciPath currentPath,
   )?
   onSessionChanged;
 
@@ -393,6 +396,9 @@ class _ReviewPageState extends State<ReviewPage>
       : widget.positions[_ply];
   StockfishReview? get _review =>
       _inVariation ? _variationReview : _reviews[_ply];
+  UciPath get _selectedPath =>
+      _openedVariation?.pathAt(_variationIndex) ??
+      _tree.playedPath.truncate(_ply);
   int get _maximumPly => max(
     0,
     min(
@@ -449,14 +455,22 @@ class _ReviewPageState extends State<ReviewPage>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _flipped = widget.initialFlipped;
-    _tree = widget.initialTree?.copy() ?? NativeTree.fromPgn(widget.pgn);
+    final source = widget.initialTree ?? NativeTree.fromPgn(widget.pgn);
+    final initialPath = widget.initialPath == null
+        ? null
+        : source.readPath(widget.initialPath!.value);
+    _tree = source.copy();
     _boardPosition = dc.Chess.fromSetup(dc.Setup.parseFen(widget.positions[0]));
     _boardController = cg.ChessboardController(game: _boardGameData());
     final initialFen = widget.initialCurrentFen;
-    if (initialFen != null) {
+    if (initialPath != null || initialFen != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        _restoreCurrentFen(initialFen);
+        if (initialPath != null) {
+          _openNativePath(initialPath);
+        } else {
+          _restoreCurrentFen(initialFen!);
+        }
       });
     }
     _restorePgnAnalysis();
@@ -515,10 +529,13 @@ class _ReviewPageState extends State<ReviewPage>
       _sessionNotificationScheduled = false;
       if (!mounted || _positionActionOpen) return;
       unawaited(
-        callback(_currentFen, _flipped, _tree, _exportReviewPgn()).catchError((
-          Object error,
-          StackTrace stack,
-        ) {
+        callback(
+          _currentFen,
+          _flipped,
+          _tree,
+          _exportReviewPgn(),
+          _selectedPath,
+        ).catchError((Object error, StackTrace stack) {
           unawaited(AppDiagnostics.recordEvent('analysis-pgn-save-failed'));
           _showAnalysisSaveFailed();
         }),
@@ -622,14 +639,12 @@ class _ReviewPageState extends State<ReviewPage>
     final analysisMovesBefore = widget.onSessionChanged == null
         ? null
         : List<String>.of(_computerAnalysisLine.uciMoves);
-    final path =
-        _openedVariation?.pathAt(_variationIndex) ??
-        _tree.playedPath.truncate(_ply);
+    final path = _selectedPath;
     final (newPath, _) = _tree.root.addMoveAt(path, move);
     if (widget.editableMainline && path == _tree.playedPath) {
       _tree.playedPath = newPath!;
     }
-    _openNativePath(newPath!);
+    _openNativePath(newPath!, resetGesture: false);
     setState(() => _invalidateGraphAnalysisIfLineChanged(analysisMovesBefore));
     return;
   }
@@ -1005,10 +1020,8 @@ class _ReviewPageState extends State<ReviewPage>
 
   String _variationKey(ReviewLine line) =>
       line.pathAt(min(1, line.sanMoves.length)).value;
-  String _fenAt(ReviewLine line, int moveIndex) =>
-      _tree.root.nodeAt(line.pathAt(moveIndex)).position.fen;
 
-  void _openNativePath(UciPath path) {
+  void _openNativePath(UciPath path, {bool resetGesture = true}) {
     ReviewLine? find(Iterable<ReviewLine> lines) {
       for (final line in lines) {
         final nested = find(line.children);
@@ -1023,7 +1036,7 @@ class _ReviewPageState extends State<ReviewPage>
 
     final line = find(_variations);
     if (line != null) {
-      _openVariation(line, path.size - line.base.size);
+      _openVariation(line, path.size - line.base.size, resetGesture);
     } else {
       setState(() => _showMainPly(path.size));
     }
@@ -1035,8 +1048,8 @@ class _ReviewPageState extends State<ReviewPage>
     required bool variation,
   }) async {
     if (widget.onSessionChanged == null) return;
-    final selectedFen = _fenAt(line, moveIndex);
-    final previousFen = _fenAt(line, moveIndex - 1);
+    final selectedPath = line.pathAt(moveIndex);
+    final previousPath = line.pathAt(moveIndex - 1);
     final action = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
@@ -1112,14 +1125,18 @@ class _ReviewPageState extends State<ReviewPage>
       }
     });
     if (action == 'delete') {
-      _restoreCurrentFen(previousFen);
+      _openNativePath(previousPath);
     } else if (action == 'promote' || action == 'mainline') {
-      _restoreCurrentFen(selectedFen);
+      _openNativePath(selectedPath);
     }
     _notifySessionChanged();
   }
 
-  void _openVariation(ReviewLine variation, [int? selectedIndex]) {
+  void _openVariation(
+    ReviewLine variation, [
+    int? selectedIndex,
+    bool resetGesture = true,
+  ]) {
     _cancelSelectedWork();
     final replay = _replayLine(variation);
     final positions = replay.positions;
@@ -1146,7 +1163,11 @@ class _ReviewPageState extends State<ReviewPage>
       _variationReview = null;
       _variationMaiaAnalysis = null;
       _secondVariationMaiaAnalysis = null;
-      _syncBoardAfterNavigation();
+      if (resetGesture) {
+        _syncBoardAfterNavigation();
+      } else {
+        _boardController.updatePosition(_boardGameData());
+      }
     });
     unawaited(_analyzeVariation());
     _notifySessionChanged();

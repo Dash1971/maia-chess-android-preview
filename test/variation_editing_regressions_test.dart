@@ -69,7 +69,7 @@ void main() {
                 onHome: () => true,
                 evaluator: (_) async => const StockfishReview(0, ''),
                 maiaEvaluator: (_, _) async => null,
-                onSessionChanged: (fen, flipped, variations, _) async {
+                onSessionChanged: (fen, flipped, variations, _, _) async {
                   currentFen = fen;
                   tree = fixtureLines(variations);
                 },

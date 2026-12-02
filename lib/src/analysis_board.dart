@@ -625,6 +625,7 @@ class AnalysisBoardPage extends StatefulWidget {
     this.initialTree,
 
     this.initialCurrentFen,
+    this.initialPath,
     this.initialFlipped = false,
     this.returnToPrevious = false,
     this.onHome,
@@ -645,6 +646,7 @@ class AnalysisBoardPage extends StatefulWidget {
   final NativeTree? initialTree;
 
   final String? initialCurrentFen;
+  final UciPath? initialPath;
   final bool initialFlipped;
   final bool returnToPrevious;
   final FutureOr<bool> Function()? onHome;
@@ -662,6 +664,7 @@ class AnalysisBoardPage extends StatefulWidget {
 class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
   late AnalysisSession _session = widget.initialSession;
   late NativeTree _initialTree;
+  UciPath? _initialPath;
   late String? _initialCurrentFen = widget.initialCurrentFen;
   late bool _initialFlipped = widget.initialFlipped;
   int _revision = 0;
@@ -669,13 +672,18 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
   @override
   void initState() {
     super.initState();
-    _initialTree =
-        widget.initialTree?.copy() ?? NativeTree.fromPgn(_session.pgn);
+    final source = widget.initialTree ?? NativeTree.fromPgn(_session.pgn);
+    _initialPath = widget.initialPath == null
+        ? null
+        : source.readPath(widget.initialPath!.value);
+    _initialTree = source.copy();
     unawaited(
       _saveAnalysisState(
         _initialCurrentFen ?? widget.initialSession.positions.first,
         _initialFlipped,
         _initialTree,
+        null,
+        _initialPath,
       ),
     );
   }
@@ -689,6 +697,7 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
     bool flipped,
     NativeTree tree, [
     String? pgn,
+    UciPath? currentPath,
   ]) {
     if (pgn != null) _persistedPgn = pgn;
     _checkpoint = {
@@ -698,6 +707,8 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
       'session': {..._session.toJson(), 'pgn': _persistedPgn ?? _session.pgn},
       'tree': tree.toJson(),
       'currentFen': currentFen,
+      if (currentPath != null)
+        'currentPath': tree.canonicalPath(currentPath).value,
       'flipped': flipped,
       'maiaElo': widget.maiaElo,
       'maiaUseMoveHistory': widget.useMoveHistory,
@@ -715,6 +726,7 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
       _persistedPgn = null;
       _initialTree = NativeTree.fromPgn(session.pgn);
       _initialCurrentFen = session.positions.first;
+      _initialPath = null;
       _initialFlipped = flipped;
       _revision++;
     });
@@ -856,6 +868,7 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
       initialTree: _initialTree,
 
       initialCurrentFen: _initialCurrentFen,
+      initialPath: _initialPath,
       initialFlipped: _initialFlipped,
       returnToPrevious: widget.returnToPrevious,
       electronicBoardTransport: widget.electronicBoardTransport,

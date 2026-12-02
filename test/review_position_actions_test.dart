@@ -1,4 +1,5 @@
 import 'support/legacy_tree_fixture.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -173,6 +174,124 @@ void main() {
     expect(
       tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).orientation,
       dc.Side.black,
+    );
+  }
+
+  for (final deleteSource in [false, true]) {
+    testWidgets(
+      'duplicate source context survives promote/delete=$deleteSource and child/reopen',
+      (tester) async {
+        tester.view.physicalSize = const Size(800, 1000);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        const duplicatePgn =
+            '[Result "1-0"]\n\n'
+            '1. e4 {Source note [%clk 0:00:59.123]} '
+            '(1. e4 {Other note [%clk 0:00:17.5]} e5 {Other reply [%clk 0:00:16.25]}) '
+            'e5 {Source reply [%clk 0:00:58.456]} 1-0';
+        await storage(
+          tester,
+          () => ActiveSessionStore.save({
+            'type': 'game',
+            'pgn': duplicatePgn,
+            'playerIsWhite': true,
+            'forcedResult': '1-0',
+            'clockPaused': true,
+            'timePreset': 'unlimited',
+            'whiteMillis': 59123,
+            'blackMillis': 58456,
+            'clockHistory': [
+              [60000, 60000],
+              [59123, 60000],
+              [59123, 58456],
+            ],
+          }),
+        );
+        Future<void> mount() async {
+          await tester.pumpWidget(
+            MaterialApp(
+              navigatorObservers: [maiaRouteObserver],
+              home: GamePage(
+                reviewEvaluator: (_) async => const StockfishReview(0, ''),
+              ),
+            ),
+          );
+          await settle(tester);
+        }
+
+        void expectContext(Map data) {
+          final source = NativeTree.fromJson(
+            (data['activeGame'] as Map)['tree'] as Map,
+          );
+          final played = source.root.branchesOn(source.playedPath).toList();
+          expect(played.map((node) => node.sanMove.san), ['e4', 'e5']);
+          expect(played.first.comments!.single.text, 'Source note');
+          expect(played.first.clock, const Duration(milliseconds: 59123));
+          expect(played.last.comments!.single.text, 'Source reply');
+          expect(played.last.clock, const Duration(milliseconds: 58456));
+          expect(source.root.children, hasLength(2));
+          final review = NativeTree.fromJson(data['tree'] as Map);
+          if (deleteSource) {
+            expect(data.containsKey('sourcePath'), isTrue);
+            expect(data['sourcePath'], isNull);
+            expect(review.export(), isNot(contains('Source note')));
+          } else {
+            final selected = review.root.branchAt(
+              review.readPath(data['currentPath'])!,
+            )!;
+            expect(selected.comments!.single.text, 'Other note');
+            expect(selected.clock, const Duration(milliseconds: 17500));
+            final original = review.root.branchAt(
+              review.readPath(data['sourcePath'])!,
+            )!;
+            expect(original.comments!.single.text, 'Source reply');
+            expect(original.clock, const Duration(milliseconds: 58456));
+          }
+        }
+
+        Finder variationStart() => find.byWidgetPredicate(
+          (widget) =>
+              widget.key is ValueKey<String> &&
+              (widget.key! as ValueKey<String>).value.startsWith(
+                'variation-',
+              ) &&
+              (widget.key! as ValueKey<String>).value.endsWith('-0'),
+        );
+        await mount();
+        await tester.tap(find.widgetWithText(TextButton, 'Analysis Board'));
+        await settle(tester);
+        await tester.longPress(variationStart().first);
+        await settle(tester);
+        await tester.tap(find.text('Make main line'));
+        await settle(tester);
+        if (deleteSource) {
+          await tester.longPress(variationStart().first);
+          await settle(tester);
+          await tester.tap(find.text('Delete from here'));
+          await settle(tester);
+        }
+        final before = envelope();
+        expectContext(before['data'] as Map);
+        await action(tester, 'Board Editor');
+        await tester.tap(find.byKey(const ValueKey('editor-analyze')));
+        await settle(tester);
+        await tester.binding.handlePopRoute();
+        await settle(tester);
+        await tester.binding.handlePopRoute();
+        await settle(tester);
+        expect(envelope(), before);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await settle(tester);
+        await mount();
+        expect(find.byType(ReviewPage), findsOneWidget);
+        expectContext(envelope()['data'] as Map);
+        expect(envelope()['id'], before['id']);
+        expect(envelope()['gameHistory'], before['gameHistory']);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+      },
     );
   }
 

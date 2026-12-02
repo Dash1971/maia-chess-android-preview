@@ -66,43 +66,118 @@ class NativeTree {
   Map<String, Object> toJson() => {
     'version': 1,
     'pgn': export(),
-    'playedPath': playedPath.value,
+    'playedPath': canonicalPath(playedPath).value,
   };
-  NativeTree copy() => NativeTree.fromJson(toJson());
-  String export() => root.makePgn(headers.lock, comments.toIList()).trim();
-  void recordLine(
-    List<String> sans,
-    List<Map<String, dynamic>> notes, {
-    bool onlyNewAnnotations = false,
-  }) {
-    var path = UciPath.empty;
-    for (var i = 0; i < sans.length; i++) {
-      final move = root.nodeAt(path).position.parseSan(sans[i]);
-      if (move == null) throw const FormatException('Illegal recorded move.');
-      final inserted = root.addMoveAt(path, move);
-      path = inserted.$1!;
-      if (i < notes.length && (!onlyNewAnnotations || inserted.$2)) {
-        applyNativeNote(root.branchAt(path)!, notes[i]);
+  // PGN reparsing assigns duplicate-move IDs in sibling order. Promotion and
+  // deletion retain live IDs, so serialize the equivalent canonical path.
+  UciPath canonicalPath(UciPath path) {
+    if (path.value.length.isOdd) {
+      throw const FormatException('Invalid recorded path.');
+    }
+    var result = UciPath.empty;
+    nt.Node parent = root;
+    for (final branch in root.branchesOn(path)) {
+      final index = parent.children.indexOf(branch);
+      final base = branch.id.basePair;
+      final duplicate = parent.children
+          .take(index)
+          .where((sibling) => sibling.id.basePair == base)
+          .length;
+      result += UciCharPair.disambiguated(base, duplicate);
+      parent = branch;
+    }
+    if (result.size != path.size) {
+      throw const FormatException('Invalid recorded path.');
+    }
+    return result;
+  }
+
+  UciPath? readPath(Object? value) {
+    if (value == null) return null;
+    if (value is! String ||
+        value.length.isOdd ||
+        root.nodeAtOrNull(UciPath(value)) == null) {
+      throw const FormatException('Invalid selected path.');
+    }
+    return UciPath(value);
+  }
+
+  NativeTree copy() {
+    final clone = NativeTree.fromPgn(export());
+    final pending = <(nt.Node, nt.Node)>[(root, clone.root)];
+    while (pending.isNotEmpty) {
+      final (from, to) = pending.removeLast();
+      for (var i = 0; i < from.children.length; i++) {
+        to.children[i].id = from.children[i].id;
+        pending.add((from.children[i], to.children[i]));
+      }
+    }
+    clone.playedPath = clone.readPath(playedPath.value)!;
+    return clone;
+  }
+
+  /// Restore only the actual source suffix deleted in Review, leaving unrelated
+  /// deleted alternatives absent. Existing exact-context annotations remain.
+  void restorePlayedLine(NativeTree source, UciPath anchor) {
+    if (anchor.size > source.playedPath.size ||
+        !sameChessPosition(
+          root.nodeAt(anchor).position.fen,
+          source.root
+              .nodeAt(source.playedPath.truncate(anchor.size))
+              .position
+              .fen,
+        )) {
+      throw const FormatException('Invalid source path.');
+    }
+    var path = anchor;
+    if (anchor.size < source.playedPath.size) {
+      final snapshot = source.copy();
+      final suffix = snapshot.root
+          .branchesOn(snapshot.playedPath)
+          .skip(anchor.size)
+          .toList();
+      for (var i = 0; i < suffix.length; i++) {
+        suffix[i].children
+          ..clear()
+          ..addAll(i + 1 < suffix.length ? [suffix[i + 1]] : []);
+      }
+      root.nodeAt(anchor).addChild(suffix.first);
+      for (final branch in suffix) {
+        path += branch.id;
       }
     }
     root.promoteAt(path, toMainline: true);
     playedPath = path;
   }
 
-  UciPath pathForSan(Iterable<String> moves) {
+  UciPath uniqueSourceAnchor(Iterable<String> sans) {
     var path = UciPath.empty;
-    for (final san in moves) {
-      final child = root
+    for (final san in sans) {
+      final children = root
           .nodeAt(path)
           .children
-          .where((n) => n.sanMove.san == san)
-          .firstOrNull;
-      if (child == null) {
-        throw const FormatException('Recorded move missing from tree.');
-      }
-      path += child.id;
+          .where((node) => node.sanMove.san == san)
+          .toList();
+      if (children.length != 1) break;
+      path += children.single.id;
     }
     return path;
+  }
+
+  String export() => root.makePgn(headers.lock, comments.toIList()).trim();
+  void recordLine(List<String> sans, List<Map<String, dynamic>> notes) {
+    var path = UciPath.empty;
+    for (var i = 0; i < sans.length; i++) {
+      final move = root.nodeAt(path).position.parseSan(sans[i]);
+      if (move == null) throw const FormatException('Illegal recorded move.');
+      final inserted = root.addMoveAt(path, move);
+      path = inserted.$1!;
+      if (i < notes.length) {
+        applyNativeNote(root.branchAt(path)!, notes[i]);
+      }
+    }
+    root.promoteAt(path, toMainline: true);
+    playedPath = path;
   }
 
   /// PGN has no terminal RAV without a played sibling. The complete editable
@@ -272,20 +347,46 @@ NativeTree readSessionTree(Map data, String pgn) {
       }
       final added = tree.root.addMoveAt(path, move);
       path = added.$1!;
-      // Native PGN is authoritative. Only recovered nodes receive JSON notes.
       if (i < notes.length) {
         final node = tree.root.branchAt(path)!;
-        if (!pgnNodes.contains(node)) {
-          final noteNode = nt.Branch(
-            position: node.position,
-            sanMove: node.sanMove,
+        final noteNode = nt.Branch(
+          position: node.position,
+          sanMove: node.sanMove,
+        );
+        applyNativeNote(noteNode, notes[i] as Map);
+        if (pgnNodes.contains(node)) {
+          // Recorded evals, quality grades and clocks supersede stale JSON.
+          // Human prose, diagrams, unknown commands and general NAGs do not.
+          dc.PgnComment human(dc.PgnComment comment) => dc.PgnComment(
+            text: comment.text,
+            shapes: comment.shapes,
+            commands: comment.commands,
           );
-          applyNativeNote(noteNode, notes[i] as Map);
-          if (node.nags != null && noteNode.nags != null) {
-            noteNode.nags = {...node.nags!, ...noteNode.nags!}.toList();
-          }
-          node.merge(noteNode);
+          List<dc.PgnComment>? missing(
+            List<dc.PgnComment>? notes,
+            List<dc.PgnComment>? recorded,
+          ) => notes
+              ?.map(human)
+              .where(
+                (note) =>
+                    note.makeComment().isNotEmpty &&
+                    !(recorded ?? const <dc.PgnComment>[]).any(
+                      (existing) =>
+                          human(existing).makeComment() == note.makeComment(),
+                    ),
+              )
+              .toList();
+          noteNode.comments = missing(noteNode.comments, node.comments);
+          noteNode.startingComments = missing(
+            noteNode.startingComments,
+            node.startingComments,
+          );
+          noteNode.nags = noteNode.nags
+              ?.where((nag) => nag < 1 || nag > 6)
+              .toList();
         }
+        noteNode.nags = {...?node.nags, ...?noteNode.nags}.toList();
+        node.merge(noteNode);
       }
     }
     for (final child in descriptor['children'] as List? ?? const []) {
