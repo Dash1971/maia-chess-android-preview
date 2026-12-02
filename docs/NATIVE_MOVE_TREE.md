@@ -42,6 +42,17 @@ through corresponding-child traversal, so constructor paths still identify the
 same annotations and clocks. Optional `currentPath` checkpoints restore exact
 Review/Analysis selection; FEN remains the released-save fallback.
 
+The pinned duplicate-ID encoder fails to decode the 26th identical sibling and
+exceeds one UTF-16 unit at the 33rd. A reproduced promote/save/reopen selected a
+different annotated sibling. The bounded adaptation preserves normal move IDs
+and encodes a duplicate index plus both original move bytes into two
+non-surrogate BMP units (U+0100–U+D7FF). It decodes the original pair exactly,
+supports indices 1–184,900 (above the 20,000-node import limit), and rejects
+higher indices without wrapping. The native path API and payload schemas do not
+change. This native format is unreleased; released beta 6 saves still use the
+approved legacy conversion, so there is no compatibility reader for earlier
+unreleased duplicate IDs.
+
 Review checkpoints also retain the source's exact still-present played prefix in
 `sourcePath`, in the Review tree's canonical namespace. Explicit null means the
 source context was deleted back to the root; a shorter path records a deleted
@@ -139,57 +150,7 @@ first-match behavior when repeated positions have no saved unique identity.
 These are the native-tree migration measurements at #337; subsequent parser
 consolidation is measured separately in [the PGN port](PGN_PARSER_PORT.md).
 
-Physical Dart lines against the coherent #334/#332 parent `5f11f13`, including
-comments and blank lines. Existing pattern-ported chess/adjudication helpers count
-as app-owned; the adapted copied tree/path/move sources count as copied. All
-tracked third-party Dart is included. No source growth is hidden in generated code.
-
-| Category | Parent | Native tree | Change |
-| --- | ---: | ---: | ---: |
-| App-owned runtime | 32,602 | 32,317 | -285 |
-| Copied runtime, including existing chessground | 7,367 | 8,065 | +698 |
-| Generated runtime, including unchanged localization | 23,400 | 23,624 | +224 |
-| **Total runtime Dart** | **63,369** | **64,006** | **+637** |
-| Tests/integration | 47,167 | 49,007 | +1,840 |
-| Dart tools/fixtures | 1,075 | 1,069 | -6 |
-| **All Dart** | **111,611** | **114,082** | **+2,471** |
-
-The native slice is 698 copied lines and 224 officially generated lines, down
-from the rejected exploratory full slice of 1,453 copied plus 3,428 generated.
-This replaces maintained custom logic but is **not a net total-source reduction**
-yet. No future PGN/controller deletion is counted before it exists. The one-time
-reader and conversion orchestration occupy 157 physical lines plus an eight-line
-conversion exception; schema/write integration is additional and included in the
-app-owned total. Exact live/persisted context mapping is current-feature code,
-separate from the one-time legacy reader. The converter exceeded its initial
-80–140-line estimate to preserve existing-node human annotations; this is
-disclosed for the #77 retirement review, without retaining a second model. Tests keep raw old-data descriptors only as migration fixtures;
-production has no old line model or compatibility facade.
-
-The new generator configuration is seven YAML lines. Dependency lock metadata,
-synthetic JSON fixtures, documentation and the bundled GPL text are retained as
-configuration/data/notices, not omitted executable source. Native application code
-and shared Python/build/cleanup helpers are unchanged.
-
-## Verification and maintenance
-
-Tests cover copied mutable-tree operations, duplicate branches, castling path
-normalization, nested hold destinations, played boundaries, annotated promote/
-delete/merge and precise clocks. The independent python-chess fixture oracle
-checks 32 trees through four round trips. Real-file conversion regressions cover
-active/archive 0/1/3-ply tails, metadata/identity, nested source trees, idempotent
-reads, invalid/ambiguous records, newer pending files and interrupted writes.
-Existing Review, source/child handoff, takeback, PGN, drill and storage tests remain
-required. Host tests are not APK, physical-board or installed-device migration
-qualification.
-
-Exact host results and source hashes belong in this PR's evidence. Native PGN
-uses its own clock formatting (for example `.800` becomes `.8`); round-trip tests
-assert exact millisecond values, including zero and hour boundaries.
-The reader's actual maintained size and later retirement are reviewed under #77,
-with affected records and failure handling considered before removing it.
-
-This is a Preview application migration. Stable needs the coherent rules/tree/
-handoff feature promotion and its own channel checks; copying only the generator
-configuration would introduce unused infrastructure. Shared build/cleanup wrappers
-are unchanged. This work authorizes no Stable publication or APK build.
+Physical Dart lines against the corrected #334/#332 parent `431d653`, including
+comments and blank lines. Maia chess/adjudication boundaries count as app-owned;
+the exact shared upstream chess helper and adapted tree/path/move files count
+as copied/adapted source, including their explicit local corrections. All
