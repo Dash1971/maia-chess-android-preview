@@ -29,6 +29,12 @@ root. Imported PGN clock comments remain authoritative for PGN export and never
 synthesize local pairs. Native copy and annotation/source return transfer exact
 node metadata and the exact source played path, including duplicate contexts.
 
+Takeback strips clock tags directly from the native ordinary/starting comment
+lists. It retains the existing `makeComment` → clock-tag regex → trim/filter →
+`PgnComment.fromPgn` normalization, including malformed clock-like commands.
+Prose, other embedded commands and NAGs remain; emptied comment lists become
+null, and abandoned local paired checkpoints are cleared.
+
 The controller owns stale request/generation, connection/session/motor delivery
 and physical confirmation guards. A committed physical human move releases its
 input transaction before awaiting a check beep; backgrounding during that await

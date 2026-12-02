@@ -5,24 +5,15 @@ class PgnClockExporter {
 
   /// Clock tags belong only to the played main line. If a played move becomes
   /// a takeback variation, retain its human annotations but remove clock data.
-  static Map<String, dynamic> withoutClockTags(
-    Map<String, dynamic> annotation,
-  ) {
-    final result = Map<String, dynamic>.of(annotation);
-    for (final key in const ['comments', 'startingComments']) {
-      final values = (result[key] as List?)?.cast<String>();
-      if (values == null) continue;
-      final cleaned = values
-          .map((text) => text.replaceAll(_clockTag, '').trim())
-          .where((text) => text.isNotEmpty)
-          .toList(growable: false);
-      if (cleaned.isEmpty) {
-        result.remove(key);
-      } else {
-        result[key] = cleaned;
-      }
-    }
-    return result;
+  static List<dc.PgnComment>? withoutClockTags(List<dc.PgnComment>? comments) {
+    final cleaned = comments
+        ?.map(
+          (comment) => comment.makeComment().replaceAll(_clockTag, '').trim(),
+        )
+        .where((text) => text.isNotEmpty)
+        .map(dc.PgnComment.fromPgn)
+        .toList();
+    return cleaned == null || cleaned.isEmpty ? null : cleaned;
   }
 
   /// Annotate only played moves. Imported clock tags are authoritative.

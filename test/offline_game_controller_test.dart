@@ -187,6 +187,101 @@ void main() {
     );
   }
 
+  for (final notes in ['mixed', 'empty', 'absent']) {
+    testWidgets(
+      'takeback preserves $notes native annotations through export/reopen',
+      (tester) async {
+        final tree = NativeTree.fromPgn('1. e4 {Played [%clk 0:00:09]} e5 *');
+        final undone = tree.root.mainline.last;
+        undone.nags = [1, 14, 146];
+        if (notes == 'mixed') {
+          undone.comments = [
+            dc.PgnComment.fromPgn(
+              'Keep prose [%eval 0.42,12] [%emt 0:00:03] '
+              '[%cal Ge2e4] [%csl Ye4] [%foo bar] [%clk 0:00:08]',
+            ),
+            const dc.PgnComment(text: 'Raw [%clk broken] prose [%clk]'),
+            const dc.PgnComment(clock: Duration(seconds: 7)),
+          ];
+          undone.startingComments = [
+            dc.PgnComment.fromPgn(
+              'Starting prose [%clk invalid] [%emt 0:00:02]',
+            ),
+          ];
+        } else if (notes == 'empty') {
+          undone.comments = [];
+          undone.startingComments = [
+            const dc.PgnComment(clock: Duration(seconds: 7)),
+          ];
+        }
+        final controller = GameController();
+        controller.loadGame(
+          tree: tree,
+          clockHistory: [
+            [60000, 60000],
+            [59000, 60000],
+            [59000, 58000],
+          ],
+          playerSide: dc.Side.black,
+          whiteMillis: 59000,
+          blackMillis: 58000,
+          incrementMillis: 0,
+          timed: true,
+          paused: true,
+          activated: true,
+          savedStatus: 'gameInProgress',
+        );
+        expect(undone.localClockCheckpoint, isNotNull);
+        controller.takeback(1);
+        expect(controller.sanMoves, ['e4']);
+        expect(undone.localClockCheckpoint, isNull);
+        expect(
+          controller.tree.root.mainline.first.clock,
+          const Duration(seconds: 9),
+        );
+        if (notes == 'mixed') {
+          expect(
+            undone.startingComments!.single.makeComment(),
+            dc.PgnComment.fromPgn('Starting prose [%emt 0:00:02]')
+                .makeComment(),
+          );
+        }
+        controller.clock.resume(controller.position.turn, activated: true);
+        expect(controller.makeMove(dc.Move.parse('c7c5')!), isTrue);
+        expect(controller.sanMoves, ['e4', 'c5']);
+        final reopened = NativeTree.fromJson(controller.tree.toJson());
+        final reopenedUndone = reopened.root.mainline.first.children
+            .singleWhere((branch) => branch.sanMove.san == 'e5');
+        for (final branch in [undone, reopenedUndone]) {
+          expect(branch.nags, [1, 14, 146]);
+          expect(branch.clock, isNull);
+          if (notes == 'mixed') {
+            expect(branch.comments!.map((c) => c.makeComment()), [
+              dc.PgnComment.fromPgn(
+                'Keep prose [%eval 0.42,12] [%emt 0:00:03] '
+                '[%cal Ge2e4] [%csl Ye4] [%foo bar]',
+              ).makeComment(),
+              dc.PgnComment.fromPgn('Raw prose [%clk]').makeComment(),
+            ]);
+            expect(
+              branch.startingComments!.single.makeComment(),
+              dc.PgnComment.fromPgn('Starting prose [%emt 0:00:02]')
+                  .makeComment(),
+            );
+          } else {
+            expect(branch.comments, isNull);
+            expect(branch.startingComments, isNull);
+          }
+        }
+        if (notes == 'mixed') {
+          expect(controller.exportPgn(), contains('Keep prose'));
+          expect(controller.exportPgn(), isNot(contains('[%clk broken]')));
+        }
+        controller.dispose();
+      },
+    );
+  }
+
   testWidgets('free first move preserves the Black-to-move root checkpoint', (
     tester,
   ) async {

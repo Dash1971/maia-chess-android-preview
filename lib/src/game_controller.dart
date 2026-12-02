@@ -346,14 +346,8 @@ class GameController extends ChangeNotifier {
     final branches = playedMoves.toList();
     for (final branch in branches.skip(target)) {
       branch.localClockCheckpoint = null;
-      final note = <String, dynamic>{
-        if (branch.comments != null)
-          'comments': branch.comments!.map((c) => c.makeComment()).toList(),
-        if (branch.startingComments != null)
-          'startingComments': branch.startingComments!.map((c) => c.makeComment()).toList(),
-        if (branch.nags != null) 'nags': branch.nags,
-      };
-      applyNativeNote(branch, PgnClockExporter.withoutClockTags(note));
+      branch.comments = PgnClockExporter.withoutClockTags(branch.comments);
+      branch.startingComments = PgnClockExporter.withoutClockTags(branch.startingComments);
     }
     _tree.playedPath = targetPath;
     _naturalEnding = false;
