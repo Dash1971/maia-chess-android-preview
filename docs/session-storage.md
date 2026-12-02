@@ -156,3 +156,15 @@ All tests above run in normal PR CI. When changing this contract, update its
 fixtures and documentation together. Verify device lifecycle behavior separately
 before release; host storage tests do not simulate Android process termination
 or physical flash failures.
+
+
+## Draft standard-only castling rejection
+
+The unpublished [rules migration](DARTCHESS_MIGRATION.md#standard-only-castling-boundary)
+rejects known records with retained nonstandard king/rook castling homes before
+migration, rotation or replacement. It preserves the original file/preference
+bytes and does not classify this rejection as corrupt JSON eligible for fallback.
+Future-format guards still run first. Normal validated Recent export rejects
+these records too. The separately selected Recent-only recovery workstream does
+not authorize a setup-validation bypass here.
+This change neither clears rights nor introduces a new reader, reset or data drop.

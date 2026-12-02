@@ -534,6 +534,8 @@ Map<String, dynamic> safelyConvertLegacySessionTrees(
 ) {
   try {
     return convertLegacySessionTrees(data);
+  } on UnsupportedCastlingSetupException {
+    rethrow;
   } on UnsupportedSessionFormatException {
     rethrow;
   } catch (error) {

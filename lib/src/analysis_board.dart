@@ -11,6 +11,14 @@ Future<void> _continueFromPosition(
   FutureOr<bool> Function()? onHome,
   Future<StockfishReview> Function(String fen)? reviewEvaluator,
 }) async {
+  try {
+    AnalysisSession.validateFen(fen);
+    _validateStoredCastling({'historyPrefix': positions});
+  } on FormatException {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(l10n(context).invalidPosition)));
+    return;
+  }
   final preferences = await SharedPreferences.getInstance();
   if (!context.mounted) return;
   final defaults = _ContinuationSettings(

@@ -705,6 +705,9 @@ class GameController extends ChangeNotifier {
   void handleStorageFailure(Object error, StackTrace stackTrace) {
     unawaited(AppDiagnostics.record('game-storage', error, stackTrace));
     if (_disposed) return;
+    if (error is UnsupportedCastlingSetupException) {
+      presentation?.showMessage(_PlayMessage.invalidPosition);
+    }
     _storageBlocked =
         _storageBlocked ||
         error is UnsupportedSessionFormatException ||

@@ -128,4 +128,73 @@ void validateSessionSchema(Object? data) {
     }
     validateSessionSchema(data['game']);
   }
+  _validateStoredCastling(data);
+}
+
+/// Castling-only preflight before migration/rotation can change original bytes.
+/// Other malformed data keeps its existing recovery behavior. Future formats
+/// are rejected by the schema/envelope guard before this known-record check.
+void _validateStoredCastling(Object? data) {
+  final pending = <Object?>[data];
+  void checkFen(String fen) {
+    try {
+      final setup = dc.Setup.parseFen(fen);
+      validateStandardCastling(setup.board, dc.Castles.fromSetup(setup));
+    } on UnsupportedCastlingSetupException {
+      rethrow;
+    } on Exception {
+      // This preflight does not replace ordinary FEN/record validation.
+    }
+  }
+
+  while (pending.isNotEmpty) {
+    final value = pending.removeLast();
+    if (value is List) {
+      pending.addAll(value);
+    } else if (value is Map) {
+      // Drill restoration owns its version guard; don't inspect future data.
+      if (value['type'] == 'endgame-drill' &&
+          value['version'] != 1 &&
+          value['version'] != 2 &&
+          value['version'] != 3) {
+        continue;
+      }
+      for (final entry in value.entries) {
+        final field = entry.value;
+        if (field is Map || field is List) {
+          if (entry.key == 'historyPrefix' && field is List) {
+            for (final fen in field.whereType<String>()) {
+              checkFen(fen);
+            }
+          } else {
+            pending.add(field);
+          }
+        } else if (field is String) {
+          if (const [
+            'fen',
+            'baseFen',
+            'currentFen',
+            'root',
+          ].contains(entry.key)) {
+            checkFen(field);
+          } else if (entry.key == 'pgn') {
+            try {
+              pg.visitPgnGames(
+                field,
+                parseMoves: false,
+                onGame: (record) {
+                  final fen = record.game.headers['FEN'];
+                  if (fen != null) checkFen(fen);
+                },
+              );
+            } on UnsupportedCastlingSetupException {
+              rethrow;
+            } on Exception {
+              /* Existing PGN validation handles malformed data. */
+            }
+          }
+        }
+      }
+    }
+  }
 }

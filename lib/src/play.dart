@@ -80,6 +80,8 @@ List<String> restoreMaiaHistoryPrefix(Object? value, String initialFen) {
       if (!connected) return const [];
     }
     return List.unmodifiable(prefix);
+  } on UnsupportedCastlingSetupException {
+    rethrow;
   } catch (_) {
     return const [];
   }

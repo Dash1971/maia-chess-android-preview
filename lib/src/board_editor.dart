@@ -30,6 +30,7 @@ class BoardEditorDraft {
       // Match Lichess's full-FEN initialization before later placement-only
       // scans preserve selections. Missing-rook rights must not reappear.
       final castles = dc.Castles.fromSetup(setup);
+      validateStandardCastling(setup.board, castles);
       turn = setup.turn;
       castling = {
         if (castles.rookOf(dc.Side.white, dc.CastlingSide.king) != null) 'K',

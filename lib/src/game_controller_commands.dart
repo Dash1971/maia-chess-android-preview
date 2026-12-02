@@ -394,6 +394,15 @@ extension GameControllerCommands on GameController {
     if (_storageBlocked || _startingGame || _disposed) {
       return;
     }
+    if (!resetChessnutBoard && startingFen != null) {
+      try {
+        AnalysisSession.validateFen(startingFen!);
+        _validateStoredCastling({'historyPrefix': startingPositionHistory});
+      } on FormatException catch (error, stack) {
+        handleStorageFailure(error, stack);
+        return;
+      }
+    }
     if (_useChessnutGo &&
         !resetChessnutBoard &&
         !waitForBoardSetup &&

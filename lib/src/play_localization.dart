@@ -46,9 +46,12 @@ enum _PlayMessage {
   maiaErrorPleaseRetry,
   drillSaved,
   drillPositionUnavailable,
-  premoveLimit;
+  premoveLimit,
+  invalidPosition;
 
   String get legacy => switch (this) {
+    _PlayMessage.invalidPosition =>
+      'Invalid position. Check the board and FEN.',
     _PlayMessage.connectingChessnut => 'Connecting to Chessnut…',
     _PlayMessage.chessnutBluetoothDisabled =>
       'Turn on Bluetooth, then reconnect Chessnut.',
@@ -108,6 +111,7 @@ enum _PlayMessage {
   };
 
   String text(BuildContext context) => switch (this) {
+    _PlayMessage.invalidPosition => l10n(context).invalidPosition,
     _PlayMessage.connectingChessnut => l10n(context).connectingChessnut,
     _PlayMessage.chessnutBluetoothDisabled => l10n(
       context,
