@@ -11,7 +11,10 @@ in its original language; clock/evaluation/diagram commands remain metadata.
 Mainline moves retain the two-column layout. A comment splits a paired row when
 necessary so White's explanation appears before Black's reply. Variations retain
 their current indentation and navigation. Root navigation reveals the beginning
-of the introduction. Paragraphs wrap with system text scaling; exceptionally
+of the introduction, including a tree with no played moves. Editable takeback
+tails remain visible after the actual played endpoint without becoming played
+moves. Per-build line projections reuse the native branches; no view store is
+added. Paragraphs wrap with system text scaling; exceptionally
 large comments use bounded text paragraphs to avoid shaping a multi-megabyte
 string as one paragraph. Every grapheme remains readable and export is unchanged.
 

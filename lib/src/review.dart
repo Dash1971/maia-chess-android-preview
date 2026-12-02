@@ -2410,8 +2410,7 @@ class _ReviewPageState extends State<ReviewPage>
     if (count != 0) yield buffer.toString();
   }
 
-  Widget _notationComment(String text, {Key? key}) => Padding(
-    key: key,
+  Widget _notationComment(String text) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
     child: DefaultTextStyle.merge(
       style: TextStyle(
@@ -2581,13 +2580,16 @@ class _ReviewPageState extends State<ReviewPage>
   Widget _movesNotation({bool scrollable = true}) {
     final rootMainline = _rootMainline;
     final mainlineMoves = rootMainline?.sanMoves ?? widget.sanMoves;
+    final visibleVariations = <ReviewLine>[
+      ..._variations.where((line) => line != rootMainline),
+      if (rootMainline != null) ...rootMainline.children,
+    ];
     final variationsByBase = <int, List<ReviewLine>>{};
-    for (final variation in _variations) {
-      if (variation == rootMainline) continue;
+    for (final variation in visibleVariations) {
       variationsByBase.putIfAbsent(variation.basePly, () => []).add(variation);
     }
     final renderedVariations = <ReviewLine>{};
-    final rows = <Widget>[];
+    final rows = <Widget>[SizedBox.shrink(key: _firstMoveContextKey)];
     final mainlineLength = rootMainline == null
         ? min(_maximumPly, mainlineMoves.length)
         : mainlineMoves.length;
@@ -2600,11 +2602,8 @@ class _ReviewPageState extends State<ReviewPage>
     }
 
     void variations(int basePly) {
-      for (final variation in <ReviewLine>[
-        ...variationsByBase[basePly] ?? const [],
-        if (rootMainline != null)
-          ...rootMainline.children.where((child) => child.basePly == basePly),
-      ]) {
+      for (final variation
+          in variationsByBase[basePly] ?? const <ReviewLine>[]) {
         rows.add(_variationLine(variation));
         renderedVariations.add(variation);
       }
@@ -2639,7 +2638,7 @@ class _ReviewPageState extends State<ReviewPage>
     );
     final rootComment = _commentText(_tree.comments);
     if (rootComment.isNotEmpty) {
-      rows.add(_notationComment(rootComment, key: _firstMoveContextKey));
+      rows.add(_notationComment(rootComment));
     }
     for (
       var whiteIndex = _absolutePly(0).isOdd ? -1 : 0;
@@ -2678,8 +2677,7 @@ class _ReviewPageState extends State<ReviewPage>
     }
     // A review may begin from a terminal or deliberately truncated main line.
     // Keep analysis branches visible even when there is no corresponding row.
-    for (final variation in _variations) {
-      if (variation == rootMainline) continue;
+    for (final variation in visibleVariations) {
       if (renderedVariations.add(variation)) {
         rows.add(_variationLine(variation));
       }
@@ -2692,10 +2690,9 @@ class _ReviewPageState extends State<ReviewPage>
         ? _landscapeMovesController
         : _moveListScrollController;
     if (_endpointRevealRequested ||
-        (selectedMoveToken != null &&
-            (changedLayout ||
-                selectedMoveToken != _lastRevealedMoveToken ||
-                !moveController.hasClients))) {
+        changedLayout ||
+        selectedMoveToken != _lastRevealedMoveToken ||
+        !moveController.hasClients) {
       _scheduleSelectedMoveReveal();
     }
     final content = Semantics(
@@ -2748,9 +2745,7 @@ class _ReviewPageState extends State<ReviewPage>
           ? () => _showMoveActions(rootMainline, index + 1, variation: false)
           : null,
     );
-    return index == 0 && _commentText(_tree.comments).isEmpty
-        ? KeyedSubtree(key: _firstMoveContextKey, child: move)
-        : move;
+    return move;
   }
 
   bool get _inSideVariation =>
