@@ -19,7 +19,7 @@ and editor simplification were implemented and did reach beta.1.
 
 | Approved camera UI | Published beta.1 | This follow-up |
 | --- | --- | --- |
-| Lichess camera icon; remove acknowledgement/tutorial friction | Included | Preserved |
+| Lichess camera icon; remove acknowledgment/tutorial friction | Included | Preserved |
 | Return to normal existing Board Editor | Included | Preserved |
 | Home Scan board beside Analysis Board | Missing | Implemented; stacks for narrow/large-text layouts |
 | Home opens camera directly | Missing | Implemented |

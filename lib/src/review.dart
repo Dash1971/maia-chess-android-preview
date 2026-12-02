@@ -278,7 +278,7 @@ class _ReviewPageState extends State<ReviewPage>
     _stockfish.cancel(_stockfishScope);
     _maiaInferenceScope.invalidate();
     _secondMaiaInferenceScope.invalidate();
-    // A revisit must enqueue fresh work instead of reusing a cancelled future.
+    // A revisit must enqueue fresh work instead of reusing a canceled future.
     if (widget.evaluator == null) {
       _pendingAnalyses.clear();
       _pendingVariationReviews.clear();
@@ -1678,7 +1678,7 @@ class _ReviewPageState extends State<ReviewPage>
     if (!_inVariation) return _ply;
     if (_openedVariation == _rootMainline) return _variationIndex;
     // A side variation does not have a one-to-one graph position. Keep the
-    // cursor at the branch point on the analysed root line.
+    // cursor at the branch point on the analyzed root line.
     return _variationBasePly ?? 0;
   }
 

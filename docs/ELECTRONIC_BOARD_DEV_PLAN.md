@@ -21,7 +21,7 @@ in stages; one board need not wait for an unrelated board's hardware validation.
    game deletion and completed game retention semantics.
 4. **DGT Pegasus adapter.** Occupancy-based detection, promotion choice and capture
    ambiguity require explicit handling; do not claim all DGT models. MoveAPiece is a
-   protocol reference subject to source/licence review, not proof of Mobile Maia
+   protocol reference subject to source/license review, not proof of Mobile Maia
    compatibility. Physical acceptance required.
 5. **Square Off Grand Kingdom (#27), 2.6 cycle.** The existing Dev prototype has
    an initial positive physical basic-play report as of 2026-10-28, followed by
