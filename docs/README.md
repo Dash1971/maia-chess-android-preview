@@ -48,6 +48,7 @@ Start with the [app README](../README.md), [Stable user guide](https://github.co
 - [Maia move-history input](MAIA_MOVE_HISTORY.md)
 - [Optional Maia score](MAIA_SCORE.md)
 - [Saved analysis in PGN](PGN_ANALYSIS.md)
+- [Readable imported PGN annotations — draft](PGN_ANNOTATION_DISPLAY.md)
 - [Review editor and continuation handoffs — draft](REVIEW_POSITION_HANDOFFS.md)
 - [Lichess clock display and tenths setting — draft](CLOCKS_LICHESS_PARITY.md)
 - [Open Brilly Finder integration for 2.7](OPEN_BRILLY_FINDER_27.md)

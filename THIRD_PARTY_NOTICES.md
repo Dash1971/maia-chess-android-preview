@@ -478,3 +478,13 @@ and observed review labels; this notice grants no new blanket license over them.
 `brilly-exchange-edges.json` contains 21 constructed boundary cases, generated
 by the pinned reference with synthetic engine scores. Neither fixture is an
 independent accuracy benchmark. No upstream imagery or training dataset is bundled.
+
+## Lichess PGN annotation symbols
+
+`lib/src/lichess/widgets/pgn_annotations.dart` adapts the canonical NAG symbol
+table and display lookup from Lichess Mobile's `lib/src/widgets/pgn.dart` at
+`d675ab834b246d1fffdb8b4e7ee770738929533d`, copyright the Lichess contributors,
+under GPL-3.0. The symbol slice removes theme dependencies while retaining the
+upstream symbol values and unknown-code behavior. The complete GPL text is
+bundled in `lib/src/lichess/LICENSE` and registered in About. Exact hashes and
+adaptations are in `lib/src/lichess/UPSTREAM.md`.
