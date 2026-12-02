@@ -40,6 +40,31 @@ void main() {
     expect(find.text(message), findsOneWidget);
   }
 
+  Future<void> waitForCondition(
+    WidgetTester tester,
+    bool Function() ready,
+  ) async {
+    for (var i = 0; i < 150 && !ready(); i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(ready(), isTrue);
+  }
+
+  Future<Map<String, dynamic>> readCheckpoint(WidgetTester tester) async {
+    // Read through a fresh repository on the real event loop. Waiting on the
+    // UI repository's write queue here would prevent fake-clock continuations
+    // from advancing while an autosave is in flight.
+    for (var i = 0; i < 150; i++) {
+      final saved = await tester.runAsync(() => SessionRepository(dir).load());
+      if (saved != null) return saved;
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    fail('Expected an analysis checkpoint');
+  }
+
   test(
     'collection parsing retains every game, comments, variations and clocks',
     () async {
@@ -188,74 +213,98 @@ void main() {
   );
 
   for (final method in ['file', 'paste']) {
-    testWidgets('$method collection opens only the first game for analysis', (
-      tester,
-    ) async {
-      ActiveSessionStore.setTestRepository(store);
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(
-            maiaEngineChannel,
-            (call) async =>
-                call.method == 'openPgnFile' ? '$annotated\n$incomplete' : null,
+    for (final selection in <int?>[0, 1, null]) {
+      testWidgets(
+        '$method analysis chooser preserves data (selection=$selection)',
+        (tester) async {
+          ActiveSessionStore.setTestRepository(store);
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .setMockMethodCallHandler(
+                maiaEngineChannel,
+                (call) async => call.method == 'openPgnFile'
+                    ? '$annotated\n$incomplete'
+                    : null,
+              );
+          final initial = AnalysisSession.fromPgn('1. c4 *');
+          await tester.pumpWidget(
+            MaterialApp(
+              navigatorObservers: [maiaRouteObserver],
+              home: AnalysisBoardPage(
+                initialSession: initial,
+                maiaElo: 1600,
+                evaluator: (_) async => const StockfishReview(0, ''),
+                maiaEvaluator: (_, _) async => null,
+              ),
+            ),
           );
-      final initial = AnalysisSession.fromPgn('1. c4 *');
-      await tester.pumpWidget(
-        MaterialApp(
-          home: AnalysisBoardPage(
-            initialSession: initial,
-            maiaElo: 1600,
-            evaluator: (_) async => const StockfishReview(0, ''),
-            maiaEvaluator: (_, _) async => null,
-          ),
-        ),
+          await tester.pumpAndSettle();
+          final originalState = tester.state(find.byType(ReviewPage));
+          final checkpoint = await readCheckpoint(tester);
+          final originalFiles = await tester.runAsync(files);
+          await tester.tap(find.byKey(const ValueKey('analysis-actions-menu')));
+          await tester.pumpAndSettle();
+          await tester.tap(
+            find.text(method == 'file' ? 'Open PGN file' : 'Load PGN'),
+          );
+          if (method == 'paste') {
+            await tester.pumpAndSettle();
+            await tester.enterText(
+              find.byType(TextField),
+              '$annotated\n$incomplete',
+            );
+            await tester.tap(find.widgetWithText(FilledButton, 'Load'));
+          }
+          await waitForCondition(
+            tester,
+            () => find.byType(PgnGamesPage).evaluate().isNotEmpty,
+          );
+          expect(await readCheckpoint(tester), checkpoint);
+          expect(await tester.runAsync(files), originalFiles);
+          if (selection == null) {
+            await tester.binding.handlePopRoute();
+            await tester.pumpAndSettle();
+            expect(tester.state(find.byType(ReviewPage)), same(originalState));
+            expect(await readCheckpoint(tester), checkpoint);
+            expect(await tester.runAsync(files), originalFiles);
+          } else {
+            final expected = AnalysisSession.fromPgn(
+              selection == 0 ? annotated : incomplete,
+            );
+            await tester.tap(find.byKey(ValueKey('pgn-game-$selection')));
+            await waitForCondition(
+              tester,
+              () =>
+                  find.byType(PgnGamesPage).evaluate().isEmpty &&
+                  find.byType(ReviewPage).evaluate().isNotEmpty &&
+                  tester
+                          .widget<ReviewPage>(find.byType(ReviewPage))
+                          .positions
+                          .last ==
+                      expected.positions.last,
+            );
+            final page = tester.widget<ReviewPage>(find.byType(ReviewPage));
+            expect(page.positions, expected.positions);
+            expect(page.pgn, expected.pgn);
+            await tester.binding.handlePopRoute();
+            await tester.pumpAndSettle();
+            expect(find.byType(PgnGamesPage), findsOneWidget);
+            expect(await readCheckpoint(tester), checkpoint);
+            await tester.binding.handlePopRoute();
+            await tester.pumpAndSettle();
+            expect(tester.state(find.byType(ReviewPage)), same(originalState));
+            expect(await readCheckpoint(tester), checkpoint);
+          }
+          expect(
+            (await tester.runAsync(() => SessionRepository(dir).recent()))!
+                .where((g) => g.data['importedPgn'] == true),
+            isEmpty,
+          );
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        },
       );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('analysis-actions-menu')));
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.text(method == 'file' ? 'Open PGN file' : 'Load PGN'),
-      );
-      if (method == 'paste') {
-        await tester.pumpAndSettle();
-        await tester.enterText(
-          find.byType(TextField),
-          '$annotated\n$incomplete',
-        );
-        await tester.tap(find.widgetWithText(FilledButton, 'Load'));
-      }
-      await waitForMessage(
-        tester,
-        'Only the first game was opened. To import all games, use Recent games → Import PGN.',
-      );
-      final expected = AnalysisSession.fromPgn(annotated);
-      for (
-        var i = 0;
-        i < 150 &&
-            tester
-                    .widget<ReviewPage>(find.byType(ReviewPage))
-                    .sanMoves
-                    .length !=
-                expected.sanMoves.length;
-        i++
-      ) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 20)),
-        );
-        await tester.pump(const Duration(milliseconds: 20));
-      }
-      expect(
-        tester.widget<ReviewPage>(find.byType(ReviewPage)).positions,
-        expected.positions,
-      );
-      expect(
-        (await tester.runAsync(() => SessionRepository(dir).recent()))!
-            .where((g) => g.data['importedPgn'] == true),
-        isEmpty,
-      );
-      expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pumpAndSettle();
-    });
+    }
   }
 
   for (final locale in AppLocalizations.supportedLocales) {

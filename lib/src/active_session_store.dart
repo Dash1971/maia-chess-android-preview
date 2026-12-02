@@ -213,6 +213,22 @@ class ActiveSessionStore {
     );
   }
 
+  /// A child analysis/game owns the checkpoint until its source is visible again.
+  static Future<Future<void> Function()> preserveCheckpoint() async {
+    await _validateLegacyCheckpoint();
+    if (_usingRepository) return (await repository).preserveCheckpoint();
+    final preferences = await SharedPreferences.getInstance();
+    final source = preferences.getString(_key);
+    return () async {
+      final saved = source == null
+          ? await preferences.remove(_key)
+          : await preferences.setString(_key, source);
+      if (!saved) {
+        throw const FileSystemException('Could not restore source session');
+      }
+    };
+  }
+
   static Future<void> clear() async {
     await _validateLegacyCheckpoint();
     if (_usingRepository) {

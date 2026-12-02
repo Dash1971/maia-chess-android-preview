@@ -119,12 +119,16 @@ typedef BoardEditorResult = ({String fen, bool flipped});
 class BoardEditorPage extends StatefulWidget {
   const BoardEditorPage({
     required this.initialFen,
+    required this.onAnalyze,
+    this.initialFlipped = false,
     this.onContinue,
     this.scanner = const BoardScanner(),
     this.scanOnOpen = false,
     super.key,
   });
   final String initialFen;
+  final Future<void> Function(BoardEditorResult position) onAnalyze;
+  final bool initialFlipped;
   final Future<void> Function(String fen)? onContinue;
   final BoardScanner scanner;
   final bool scanOnOpen;
@@ -138,7 +142,8 @@ class _BoardEditorPageState extends State<BoardEditorPage> {
   cg.EditorPointerMode _mode = cg.EditorPointerMode.drag;
   dc.Piece? _placement;
   dc.Square? _selected;
-  bool _flipped = false, _continuing = false;
+  late bool _flipped = widget.initialFlipped;
+  bool _continuing = false, _analyzing = false;
   bool _scanning = false;
   Offset? _pointerDown;
   final _boardKey = GlobalKey();
@@ -207,10 +212,15 @@ class _BoardEditorPageState extends State<BoardEditorPage> {
     }
   }
 
-  void _finish() {
+  Future<void> _finish() async {
+    if (_analyzing) return;
     final fen = _validated();
-    if (fen != null) {
-      Navigator.pop<BoardEditorResult>(context, (fen: fen, flipped: _flipped));
+    if (fen == null) return;
+    setState(() => _analyzing = true);
+    try {
+      await widget.onAnalyze((fen: fen, flipped: _flipped));
+    } finally {
+      if (mounted) setState(() => _analyzing = false);
     }
   }
 

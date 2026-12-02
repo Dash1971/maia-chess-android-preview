@@ -17,7 +17,10 @@ void main() {
                 .copyWith(textScaler: const TextScaler.linear(2)),
             child: child!,
           ),
-          home: const BoardEditorPage(initialFen: dc.kInitialFEN),
+          home: BoardEditorPage(
+            onAnalyze: (_) async {},
+            initialFen: dc.kInitialFEN,
+          ),
         ),
       );
       await tester.pumpAndSettle();

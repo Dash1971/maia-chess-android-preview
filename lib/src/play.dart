@@ -90,6 +90,8 @@ List<String> restoreMaiaHistoryPrefix(Object? value, String initialFen) {
 
 class GamePage extends StatefulWidget {
   const GamePage({
+    this.returnToPrevious = false,
+    this.onHome,
     this.startingFen,
     this.drill,
     this.onDrillExit,
@@ -103,6 +105,7 @@ class GamePage extends StatefulWidget {
     this.startingCustomIncrement,
     this.maiaEvaluator,
     this.drawEvaluator,
+    this.reviewEvaluator,
     this.electronicBoardTransport,
     this.clockFactory,
     this.boardResetElapsed,
@@ -113,6 +116,8 @@ class GamePage extends StatefulWidget {
   });
 
   final GameFeedbackService? gameFeedbackService;
+  final bool returnToPrevious;
+  final FutureOr<bool> Function()? onHome;
   final Stopwatch Function()? clockFactory;
   // Test seam: use the same clock as simulated widget timers. Production uses
   // BoardResetConfirmation's monotonic stopwatch.
@@ -133,6 +138,7 @@ class GamePage extends StatefulWidget {
   final Future<Float32List> Function(List<String> positions, int elo)?
   maiaEvaluator;
   final Future<StockfishReview> Function(String fen)? drawEvaluator;
+  final Future<StockfishReview> Function(String fen)? reviewEvaluator;
   final ElectronicBoardTransport? electronicBoardTransport;
   final Future<void> Function(
     GameFeedbackEvent event,
@@ -611,6 +617,8 @@ class _GamePageState extends State<GamePage>
               .push(
                 MaterialPageRoute<void>(
                   builder: (_) => ReviewPage(
+                    evaluator: widget.reviewEvaluator,
+                    electronicBoardTransport: _boardLease.rawTransport,
                     positions: session.positions,
                     useMoveHistory: _reviewUseMoveHistory,
                     historyPrefix: _reviewHistoryPrefix,
@@ -642,7 +650,7 @@ class _GamePageState extends State<GamePage>
                           pgn,
                         ),
                     onHome: _started
-                        ? _goHome
+                        ? _goHomeWithSource
                         : () async {
                             await ActiveSessionStore.clear();
                             return true;
@@ -1960,18 +1968,24 @@ class _GamePageState extends State<GamePage>
     }
   }
 
-  Future<void> _openAnalysisBoard({
+  Future<bool> _openAnalysisBoard({
     String? initialFen,
     bool initialFlipped = false,
+    bool returnToPrevious = false,
+    BuildContext? originContext,
   }) async {
-    if (_storageBlocked || _startingGame) return;
+    if (_storageBlocked || _startingGame) return false;
     try {
       await ActiveSessionStore.startNew();
     } catch (error, stackTrace) {
       _handleStorageFailure(error, stackTrace);
-      return;
+      return false;
     }
-    if (!mounted) return;
+    if (!mounted) return false;
+    final origin = originContext ?? context;
+    if (!origin.mounted || ModalRoute.of(origin)?.isCurrent == false) {
+      return false;
+    }
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (context) => AnalysisBoardPage(
@@ -1980,6 +1994,7 @@ class _GamePageState extends State<GamePage>
               ? AnalysisSession.start()
               : AnalysisSession.fromFen(initialFen),
           initialFlipped: initialFlipped,
+          returnToPrevious: returnToPrevious,
           useMoveHistory: _useMoveHistory,
           maiaElo: _analysisElo,
           secondMaiaElo: _secondMaiaEnabled ? _secondMaiaElo : null,
@@ -1988,15 +2003,26 @@ class _GamePageState extends State<GamePage>
         ),
       ),
     );
+    return true;
   }
 
   Future<void> _scanBoardFromHome() async {
     if (!_initialized || _storageBlocked || _startingGame) return;
-    final position = await Navigator.of(context).push<BoardEditorResult>(
+    var analyzed = false;
+    await Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (_) => BoardEditorPage(
+        builder: (editorContext) => BoardEditorPage(
           initialFen: dc.kInitialFEN,
           scanOnOpen: true,
+          onAnalyze: (position) async {
+            final opened = await _openAnalysisBoard(
+              initialFen: position.fen,
+              initialFlipped: position.flipped,
+              returnToPrevious: true,
+              originContext: editorContext,
+            );
+            analyzed |= opened;
+          },
           onContinue: (fen) => _continueFromPosition(
             context,
             fen,
@@ -2007,11 +2033,9 @@ class _GamePageState extends State<GamePage>
         ),
       ),
     );
-    if (!mounted || position == null) return;
-    await _openAnalysisBoard(
-      initialFen: position.fen,
-      initialFlipped: position.flipped,
-    );
+    if (analyzed && mounted && ModalRoute.of(context)?.isCurrent == true) {
+      await ActiveSessionStore.clear();
+    }
   }
 
   Future<void> _openHomeDrills() async {
@@ -2494,6 +2518,8 @@ class _GamePageState extends State<GamePage>
     unawaited(_saveGameState());
     if (_gameFinished) {
       _scheduleGameConclusion(playFeedback: false);
+    } else if (_drawClaimAvailable && !_claimPromptSuppressed) {
+      await _promptDrawClaim(requestEngineOnResume: true);
     } else if (!_clockPaused && !_maiaFailed && !_isPlayerTurn) {
       unawaited(_playMaiaMove());
     }
@@ -2796,8 +2822,8 @@ class _GamePageState extends State<GamePage>
       if (confirmedMaiaMove) {
         unawaited(_saveGameState());
         if (_gameFinished) _scheduleGameConclusion();
-        if (!_gameFinished && await _promptDrawClaim() == true) return;
       }
+      if (!_gameFinished && await _promptDrawClaim() == true) return;
       if (!_gameFinished && !_isPlayerTurn && !_engineThinking) {
         unawaited(_playMaiaMove());
       }
@@ -4172,6 +4198,11 @@ class _GamePageState extends State<GamePage>
     _scheduleGameConclusion();
   }
 
+  Future<bool> _goHomeWithSource() async {
+    if (!await _goHome()) return false;
+    return await widget.onHome?.call() ?? true;
+  }
+
   Future<bool> _goHome() async {
     if (_drill != null) return _exitDrill(home: true);
     if (_startingGame || _clearingGameSession) return false;
@@ -4258,8 +4289,15 @@ class _GamePageState extends State<GamePage>
       }
       if (!mounted) return;
       final recentPosition = returnToRecentGames ? _recentGamesPosition : null;
-      await _goHome();
-      if (!mounted) return;
+      final returnToSource = returnToRecentGames && widget.returnToPrevious;
+      final leave = returnToSource
+          ? await _goHome()
+          : await _goHomeWithSource();
+      if (!leave || !mounted) return;
+      if (returnToSource) {
+        Navigator.of(context).pop();
+        return;
+      }
       Navigator.of(context).popUntil((route) => route.isFirst);
       if (recentPosition != null) {
         unawaited(_showRecentGames(position: recentPosition));
@@ -4843,6 +4881,8 @@ class _GamePageState extends State<GamePage>
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (context) => ReviewPage(
+          evaluator: widget.reviewEvaluator,
+          electronicBoardTransport: _boardLease.rawTransport,
           positions: session.positions,
           useMoveHistory: _reviewUseMoveHistory,
           historyPrefix: _reviewHistoryPrefix,
@@ -4866,7 +4906,7 @@ class _GamePageState extends State<GamePage>
                 variations,
                 pgn,
               ),
-          onHome: _goHome,
+          onHome: _goHomeWithSource,
         ),
       ),
     );

@@ -286,7 +286,12 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      const MaterialApp(home: BoardEditorPage(initialFen: dc.kInitialFEN)),
+      MaterialApp(
+        home: BoardEditorPage(
+          onAnalyze: (_) async {},
+          initialFen: dc.kInitialFEN,
+        ),
+      ),
     );
 
     var board = tester.widget<cg.ChessboardEditor>(
@@ -320,7 +325,12 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      const MaterialApp(home: BoardEditorPage(initialFen: dc.kInitialFEN)),
+      MaterialApp(
+        home: BoardEditorPage(
+          onAnalyze: (_) async {},
+          initialFen: dc.kInitialFEN,
+        ),
+      ),
     );
 
     var board = tester.widget<cg.ChessboardEditor>(

@@ -24,6 +24,7 @@ Start with the [app README](../README.md), [Stable user guide](https://github.co
 
 ## Feature and design references
 
+- [2.7 Lichess parity findings and release acceptance](https://github.com/Dash1971/maia-chess-android-preview/issues/324)
 - [Home layout — published in Preview 2.7 beta.5](HOME_LAYOUT_27.md)
 
 - [Endgame drills in Preview 2.7](ENDGAME_DRILLS_27.md)
@@ -45,6 +46,7 @@ Start with the [app README](../README.md), [Stable user guide](https://github.co
 - [Maia move-history input](MAIA_MOVE_HISTORY.md)
 - [Optional Maia score](MAIA_SCORE.md)
 - [Saved analysis in PGN](PGN_ANALYSIS.md)
+- [Review editor and continuation handoffs — draft](REVIEW_POSITION_HANDOFFS.md)
 - [Open Brilly Finder integration for 2.7](OPEN_BRILLY_FINDER_27.md)
 - [PGN import and export](RECENT_GAMES_PGN_EXPORT.md)
 - [Opt-in Maia sampling data](SAMPLING_DATA.md)

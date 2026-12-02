@@ -471,7 +471,6 @@
   "pgnImportProgress": "Importando partidas…",
   "pgnCollectionImportSummary": "{imported, plural, one{{imported} partida importada} other{{imported} partidas importadas}} · {duplicates, plural, one{{duplicates} duplicado omitido} other{{duplicates} duplicados omitidos}}",
   "recentImportGames": "Importar PGN",
-  "pgnFirstGameOnly": "Solo se abrió la primera partida. Para importar todas las partidas, ve a Partidas recientes → Importar PGN.",
   "includeAnalysisAnnotations": "Incluir análisis",
   "analysisSaveFailed": "No se pudo guardar el análisis. La partida no ha cambiado.",
   "scanBoard": "Escanear tablero",
@@ -558,5 +557,6 @@
   "scanFinishingPrevious": "Finalizando el escaneo anterior. Vuelve a intentarlo en unos momentos.",
   "claimADraw": "Reclamar tablas",
   "threefoldRepetition": "Triple repetición",
-  "fiftyMovesWithoutProgress": "Cincuenta movimientos sin ningún progreso"
+  "fiftyMovesWithoutProgress": "Cincuenta movimientos sin ningún progreso",
+  "pgnGameCount": "{count, plural, =1{{count} Partida} other{{count} Partidas}}"
 }

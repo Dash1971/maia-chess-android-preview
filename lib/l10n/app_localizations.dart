@@ -2944,12 +2944,6 @@ abstract class AppLocalizations {
   /// **'Import PGN'**
   String get recentImportGames;
 
-  /// Analysis Board opened only the first game of a multi-game PGN. Direct the user to the localized Recent games screen and Import PGN menu entry to import the whole collection.
-  ///
-  /// In en, this message translates to:
-  /// **'Only the first game was opened. To import all games, use Recent games → Import PGN.'**
-  String get pgnFirstGameOnly;
-
   /// Checkbox inside existing PGN Save/Share/Copy menus. Include saved evaluation comments and the six !/? move-quality symbols. Ordinary comments, clocks and variations remain in either export.
   ///
   /// In en, this message translates to:
@@ -3471,6 +3465,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Fifty moves without progress'**
   String get fiftyMovesWithoutProgress;
+
+  /// Title of the multi-game PGN analysis chooser. Lichess nbGames at pinned terminology revision.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} game} other{{count} games}}'**
+  String pgnGameCount(int count);
 }
 
 class _AppLocalizationsDelegate

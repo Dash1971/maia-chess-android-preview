@@ -1,12 +1,26 @@
 import 'dart:io';
 import 'dart:async';
 
+import 'package:chessground/chessground.dart' as cg;
+import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/l10n/app_localizations.dart';
 import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class DelayedAnalysisRepository extends SessionRepository {
+  DelayedAnalysisRepository(super.directory);
+  final ready = Completer<void>();
+  bool requested = false;
+
+  @override
+  Future<void> startNew({DateTime? gameStartedAt}) {
+    requested = true;
+    return ready.future;
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -176,6 +190,36 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+    'Back during analysis preparation cannot reopen a dismissed editor',
+    (tester) async {
+      await mount(tester);
+      final dir = (await tester.runAsync(
+        () => Directory.systemTemp.createTemp('maia-editor-start-'),
+      ))!;
+      final delayed = DelayedAnalysisRepository(dir);
+      ActiveSessionStore.setTestRepository(delayed);
+      addTearDown(() async {
+        ActiveSessionStore.setTestRepository(null);
+        if (!delayed.ready.isCompleted) delayed.ready.complete();
+        await dir.delete(recursive: true);
+      });
+      await openScanner(tester);
+      await tester.tap(find.text('Choose a photo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('editor-analyze')));
+      await tester.pump();
+      expect(delayed.requested, isTrue);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(BoardEditorPage), findsNothing);
+      delayed.ready.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(AnalysisBoardPage), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   for (final whiteView in [true, false]) {
     for (final camera in [true, false]) {
       testWidgets(
@@ -229,6 +273,18 @@ void main() {
                 .initialFlipped,
             !whiteView,
           );
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          expect(find.byType(BoardEditorPage), findsOneWidget);
+          final editor = tester.widget<cg.ChessboardEditor>(
+            find.byType(cg.ChessboardEditor),
+          );
+          expect(cg.writeFen(editor.pieces), placement);
+          expect(editor.orientation, whiteView ? dc.Side.white : dc.Side.black);
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          expect(find.byType(BoardEditorPage), findsNothing);
+          expect(await ActiveSessionStore.load(), isNull);
           expect(tester.takeException(), isNull);
         },
       );

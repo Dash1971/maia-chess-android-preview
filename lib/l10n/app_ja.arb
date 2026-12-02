@@ -471,7 +471,6 @@
   "pgnImportProgress": "棋譜をインポート中…",
   "pgnCollectionImportSummary": "{imported}件の棋譜をインポート · 重複{duplicates}件をスキップ",
   "recentImportGames": "PGN をインポート",
-  "pgnFirstGameOnly": "最初の対局のみを開きました。すべての対局をインポートするには、最近の対局 → PGN をインポートを選んでください。",
   "includeAnalysisAnnotations": "解析を含める",
   "analysisSaveFailed": "解析を保存できませんでした。対局は変更されていません。",
   "scanBoard": "盤面をスキャン",
@@ -558,5 +557,6 @@
   "scanFinishingPrevious": "前のスキャンを終了処理中です。少し待ってからもう一度お試しください。",
   "claimADraw": "引き分けを申し立てる",
   "threefoldRepetition": "同形三復",
-  "fiftyMovesWithoutProgress": "50 手中駒取りもポーンの手もなし"
+  "fiftyMovesWithoutProgress": "50 手中駒取りもポーンの手もなし",
+  "pgnGameCount": "{count, plural, other{{count} 局}}"
 }

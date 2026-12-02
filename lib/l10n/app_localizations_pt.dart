@@ -1726,10 +1726,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get recentImportGames => 'Importar PGN';
 
   @override
-  String get pgnFirstGameOnly =>
-      'Apenas a primeira partida foi aberta. Para importar todas as partidas, use Partidas recentes → Importar PGN.';
-
-  @override
   String get includeAnalysisAnnotations => 'Incluir análise';
 
   @override
@@ -2031,4 +2027,15 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get fiftyMovesWithoutProgress => 'Cinquenta jogadas sem progresso';
+
+  @override
+  String pgnGameCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count partidas',
+      one: '$count partida',
+    );
+    return '$_temp0';
+  }
 }

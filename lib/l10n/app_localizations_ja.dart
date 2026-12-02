@@ -1584,10 +1584,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get recentImportGames => 'PGN をインポート';
 
   @override
-  String get pgnFirstGameOnly =>
-      '最初の対局のみを開きました。すべての対局をインポートするには、最近の対局 → PGN をインポートを選んでください。';
-
-  @override
   String get includeAnalysisAnnotations => '解析を含める';
 
   @override
@@ -1872,4 +1868,14 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get fiftyMovesWithoutProgress => '50 手中駒取りもポーンの手もなし';
+
+  @override
+  String pgnGameCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 局',
+    );
+    return '$_temp0';
+  }
 }

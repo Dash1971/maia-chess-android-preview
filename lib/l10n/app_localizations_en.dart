@@ -1696,10 +1696,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recentImportGames => 'Import PGN';
 
   @override
-  String get pgnFirstGameOnly =>
-      'Only the first game was opened. To import all games, use Recent games → Import PGN.';
-
-  @override
   String get includeAnalysisAnnotations => 'Include analysis';
 
   @override
@@ -1999,4 +1995,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fiftyMovesWithoutProgress => 'Fifty moves without progress';
+
+  @override
+  String pgnGameCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count games',
+      one: '$count game',
+    );
+    return '$_temp0';
+  }
 }

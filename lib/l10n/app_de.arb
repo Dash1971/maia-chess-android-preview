@@ -471,7 +471,6 @@
   "pgnImportProgress": "Partien werden importiert…",
   "pgnCollectionImportSummary": "{imported, plural, one{{imported} Partie importiert} other{{imported} Partien importiert}} · {duplicates, plural, one{{duplicates} Duplikat übersprungen} other{{duplicates} Duplikate übersprungen}}",
   "recentImportGames": "PGN importieren",
-  "pgnFirstGameOnly": "Nur die erste Partie wurde geöffnet. Um alle Partien zu importieren, wähle Neueste Partien → PGN importieren.",
   "includeAnalysisAnnotations": "Analyse einschließen",
   "analysisSaveFailed": "Die Analyse konnte nicht gespeichert werden. Die Partie ist unverändert.",
   "scanBoard": "Brett scannen",
@@ -558,5 +557,6 @@
   "scanFinishingPrevious": "Der vorherige Scan wird noch abgeschlossen. Versuche es gleich erneut.",
   "claimADraw": "Remis beanspruchen",
   "threefoldRepetition": "Dreifache Stellungswiederholung",
-  "fiftyMovesWithoutProgress": "50 Züge ohne Spielfortschritt"
+  "fiftyMovesWithoutProgress": "50 Züge ohne Spielfortschritt",
+  "pgnGameCount": "{count, plural, =1{{count} Partie} other{{count} Partien}}"
 }

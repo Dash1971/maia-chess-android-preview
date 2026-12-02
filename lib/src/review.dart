@@ -112,8 +112,10 @@ class ReviewPage extends StatefulWidget {
     this.useMoveHistory = false,
     this.historyPrefix = const [],
     this.onPlayFromHistory,
+    this.electronicBoardTransport,
     required this.onHome,
     this.returnToGame = false,
+    this.returnToPrevious = false,
     this.evaluator,
     this.stockfishAnalyzer,
     this.maiaEvaluator,
@@ -125,8 +127,6 @@ class ReviewPage extends StatefulWidget {
     this.onLoadPgn,
     this.onLoadPgnFile,
     this.onClearMoves,
-    this.onEditBoard,
-    this.onPlayFromPosition,
     this.initialCurrentFen,
     this.initialFlipped = false,
     this.gameAnalysisQuality = GameAnalysisQuality.fast,
@@ -147,9 +147,11 @@ class ReviewPage extends StatefulWidget {
   final List<String> historyPrefix;
   final Future<void> Function(String fen, List<String> positions)?
   onPlayFromHistory;
+  final ElectronicBoardTransport? electronicBoardTransport;
   // False means the owner canceled leaving; preserve this route.
   final FutureOr<bool> Function() onHome;
   final bool returnToGame;
+  final bool returnToPrevious;
   final Future<StockfishReview> Function(String fen)? evaluator;
 
   /// Injectable engine boundary; preserves the complete production pipeline.
@@ -166,8 +168,6 @@ class ReviewPage extends StatefulWidget {
   final Future<void> Function()? onLoadPgn;
   final Future<void> Function()? onLoadPgnFile;
   final Future<void> Function()? onClearMoves;
-  final Future<void> Function(String fen)? onEditBoard;
-  final Future<void> Function(String fen)? onPlayFromPosition;
   final String? initialCurrentFen;
   final bool initialFlipped;
   final GameAnalysisQuality gameAnalysisQuality;
@@ -567,7 +567,11 @@ class _ReviewPageState extends State<ReviewPage>
 
   void _notifySessionChanged() {
     final callback = widget.onSessionChanged;
-    if (callback == null || _sessionNotificationScheduled) return;
+    if (callback == null ||
+        _sessionNotificationScheduled ||
+        _positionActionOpen) {
+      return;
+    }
     _sessionNotificationScheduled = true;
     // Persist the potentially large review tree only after Flutter has painted
     // the move. Game Review also derives export annotations here, so doing the
@@ -575,7 +579,7 @@ class _ReviewPageState extends State<ReviewPage>
     // move on a short Analysis Board session.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _sessionNotificationScheduled = false;
-      if (!mounted) return;
+      if (!mounted || _positionActionOpen) return;
       unawaited(
         callback(
           _currentFen,
@@ -685,7 +689,7 @@ class _ReviewPageState extends State<ReviewPage>
   }
 
   void _onAnalysisMove(dc.Move move, {bool? viaDragAndDrop}) {
-    if (!_boardPosition.isLegal(move)) return;
+    if (_positionActionOpen || !_boardPosition.isLegal(move)) return;
     _cancelSelectedWork();
     final analysisMovesBefore = widget.onSessionChanged == null
         ? null
@@ -870,7 +874,10 @@ class _ReviewPageState extends State<ReviewPage>
     required bool secondary,
   }) async {
     if (!_engineEnabled || !_foreground) return;
-    if (dc.Chess.fromSetup(dc.Setup.parseFen(widget.positions[ply])).isGameOver) return;
+    if (dc.Chess.fromSetup(dc.Setup.parseFen(widget.positions[ply]))
+        .isGameOver) {
+      return;
+    }
     // Widget tests commonly inject only Stockfish. Do not invoke the native
     // Maia channel in that case unless a Maia test double was also supplied.
     if (widget.evaluator != null &&
@@ -1590,7 +1597,9 @@ class _ReviewPageState extends State<ReviewPage>
         value == fen ||
         (canonical != null && _canonicalFen(value) == canonical);
     bool visit(RecordedVariation variation) {
-      dc.Position game = dc.Chess.fromSetup(dc.Setup.parseFen(variation.baseFen));
+      dc.Position game = dc.Chess.fromSetup(
+        dc.Setup.parseFen(variation.baseFen),
+      );
       if (matches(variation.baseFen)) {
         _openVariation(variation, 0);
         return true;
@@ -2135,15 +2144,19 @@ class _ReviewPageState extends State<ReviewPage>
   );
 
   String _sanForUci(String fen, String uci) {
+    if (uci.length < 4) return uci;
     final position = dc.Chess.fromSetup(dc.Setup.parseFen(fen));
     final move = dc.Move.parse(uci);
-    return move != null && position.isLegal(move) ? position.makeSan(move).$2 : uci;
+    return move != null && position.isLegal(move)
+        ? position.makeSan(move).$2
+        : uci;
   }
 
   String _pvSan(StockfishLine line) {
     dc.Position position = dc.Chess.fromSetup(dc.Setup.parseFen(_currentFen));
     final san = <String>[];
     for (final uci in line.moves.take(8)) {
+      if (uci.length < 4) break;
       final move = dc.Move.parse(uci);
       if (move == null || !position.isLegal(move)) break;
       final next = position.makeSan(move);
@@ -2382,7 +2395,8 @@ class _ReviewPageState extends State<ReviewPage>
     final secondMaiaLoading = _inVariation
         ? _secondVariationMaiaLoading
         : _secondMaiaLoading.contains(_ply);
-    final maiaTerminal = dc.Chess.fromSetup(dc.Setup.parseFen(_currentFen)).isGameOver;
+    final maiaTerminal = dc.Chess.fromSetup(dc.Setup.parseFen(_currentFen))
+        .isGameOver;
     Widget engineRow({
       required String label,
       required Color color,
@@ -3202,11 +3216,111 @@ class _ReviewPageState extends State<ReviewPage>
     }
   }
 
-  bool get _hasAnalysisMenu =>
-      widget.onClearMoves != null ||
-      widget.onEditBoard != null ||
-      widget.onPlayFromPosition != null ||
-      widget.onPlayFromHistory != null;
+  bool _positionActionOpen = false;
+  Future<void> Function()? _restorePositionCheckpoint;
+
+  void _positionActionFailed(Object error, StackTrace stack) {
+    unawaited(AppDiagnostics.record('analysis-position-action', error, stack));
+    if (mounted) _showAnalysisSaveFailed();
+  }
+
+  Future<void> _withChildCheckpoint(
+    BuildContext origin,
+    Future<void> Function() action, {
+    bool startNew = true,
+  }) async {
+    try {
+      final restore = await ActiveSessionStore.preserveCheckpoint();
+      if (!mounted ||
+          !origin.mounted ||
+          ModalRoute.of(origin)?.isActive != true) {
+        return;
+      }
+      if (identical(origin, context)) _restorePositionCheckpoint = restore;
+      try {
+        if (startNew) await ActiveSessionStore.startNew();
+        if (!origin.mounted || ModalRoute.of(origin)?.isActive != true) return;
+        await action();
+      } finally {
+        // Home removes the source too; never resurrect its cleared checkpoint.
+        if (origin.mounted && ModalRoute.of(origin)?.isCurrent == true) {
+          await restore();
+        }
+      }
+    } catch (error, stack) {
+      _positionActionFailed(error, stack);
+    }
+  }
+
+  Future<void> _withPositionAction(
+    Future<void> Function() action, {
+    bool startNew = true,
+  }) async {
+    if (_positionActionOpen) return;
+    _positionActionOpen = true;
+    setState(_syncBoardAfterNavigation);
+    try {
+      await _withChildCheckpoint(context, action, startNew: startNew);
+    } finally {
+      _positionActionOpen = false;
+      _restorePositionCheckpoint = null;
+    }
+  }
+
+  Future<bool> _positionHome() async {
+    try {
+      await _restorePositionCheckpoint?.call();
+      return await widget.onHome();
+    } catch (error, stack) {
+      _positionActionFailed(error, stack);
+      return false;
+    }
+  }
+
+  Future<void> _continuePosition(String fen, List<String> positions) =>
+      _continueFromPosition(
+        context,
+        fen,
+        positions,
+        useMoveHistory: widget.useMoveHistory,
+        transport: widget.electronicBoardTransport,
+        onHome: _positionHome,
+        reviewEvaluator: widget.evaluator,
+      );
+
+  Future<void> _editBoard() => Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (editorContext) => BoardEditorPage(
+        initialFen: _currentFen,
+        initialFlipped: widget.playerIsWhite ? _flipped : !_flipped,
+        onContinue: (fen) => _withChildCheckpoint(
+          editorContext,
+          () => _continuePosition(fen, [fen]),
+        ),
+        onAnalyze: (position) => _withChildCheckpoint(
+          editorContext,
+          () => Navigator.of(context).push<void>(
+            MaterialPageRoute(
+              builder: (_) => AnalysisBoardPage(
+                initialSession: AnalysisSession.fromFen(position.fen),
+                initialFlipped: position.flipped,
+                returnToPrevious: true,
+                onHome: _positionHome,
+                maiaElo: widget.maiaElo,
+                secondMaiaElo: widget.secondMaiaElo,
+                useMoveHistory: widget.useMoveHistory,
+                gameAnalysisQuality: widget.gameAnalysisQuality,
+                evaluator: widget.evaluator,
+                maiaEvaluator: widget.maiaEvaluator,
+                maiaPolicyEvaluator: widget.maiaPolicyEvaluator,
+                electronicBoardTransport: widget.electronicBoardTransport,
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 
   void _flipAnalysisBoard() {
     setState(() => _flipped = !_flipped);
@@ -3252,7 +3366,6 @@ class _ReviewPageState extends State<ReviewPage>
   }
 
   Future<void> _showAnalysisMenu() async {
-    if (!_hasAnalysisMenu) return;
     final action = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
@@ -3286,19 +3399,16 @@ class _ReviewPageState extends State<ReviewPage>
                   title: Text(l10n(context).clearMoves),
                   onTap: () => Navigator.pop(context, 'clear'),
                 ),
-              if (widget.onEditBoard != null)
-                ListTile(
-                  leading: const Icon(Icons.edit_outlined),
-                  title: Text(l10n(context).boardEditor),
-                  onTap: () => Navigator.pop(context, 'edit'),
-                ),
-              if (widget.onPlayFromPosition != null ||
-                  widget.onPlayFromHistory != null)
-                ListTile(
-                  leading: const Icon(Icons.play_arrow),
-                  title: Text(l10n(context).continueFromHere),
-                  onTap: () => Navigator.pop(context, 'continue'),
-                ),
+              ListTile(
+                leading: const Icon(Icons.edit_outlined),
+                title: Text(l10n(context).boardEditor),
+                onTap: () => Navigator.pop(context, 'edit'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.play_arrow),
+                title: Text(l10n(context).continueFromHere),
+                onTap: () => Navigator.pop(context, 'continue'),
+              ),
             ],
           ),
         ),
@@ -3315,23 +3425,18 @@ class _ReviewPageState extends State<ReviewPage>
       case 'clear':
         await widget.onClearMoves?.call();
       case 'edit':
-        await widget.onEditBoard?.call(_currentFen);
+        await _withPositionAction(_editBoard, startNew: false);
       case 'continue':
-        if (widget.onPlayFromHistory != null) {
-          await widget.onPlayFromHistory!(
-            _currentFen,
-            List.unmodifiable(
-              _inVariation
-                  ? _variationHistory()
-                  : [
-                      ...widget.historyPrefix,
-                      ...widget.positions.take(_ply + 1),
-                    ],
-            ),
-          );
-        } else {
-          await widget.onPlayFromPosition?.call(_currentFen);
-        }
+        await (widget.onPlayFromHistory ??
+            (fen, positions) =>
+                _withPositionAction(() => _continuePosition(fen, positions)))(
+          _currentFen,
+          List.unmodifiable(
+            _inVariation
+                ? _variationHistory()
+                : [...widget.historyPrefix, ...widget.positions.take(_ply + 1)],
+          ),
+        );
     }
   }
 
@@ -3374,7 +3479,7 @@ class _ReviewPageState extends State<ReviewPage>
         ],
         IconButton(
           key: const ValueKey('analysis-actions-menu'),
-          onPressed: _hasAnalysisMenu ? _showAnalysisMenu : null,
+          onPressed: _showAnalysisMenu,
           icon: const Icon(Icons.menu),
           tooltip: l10n(context).analysisMenu,
         ),
@@ -3643,7 +3748,7 @@ class _ReviewPageState extends State<ReviewPage>
       automaticallyImplyLeading: false,
       leading: IconButton(
         onPressed: () async {
-          if (widget.returnToGame) {
+          if (widget.returnToGame || widget.returnToPrevious) {
             Navigator.of(context).pop();
             return;
           }
@@ -3653,10 +3758,14 @@ class _ReviewPageState extends State<ReviewPage>
           }
         },
         icon: Icon(
-          widget.returnToGame ? Icons.arrow_back : Icons.home_outlined,
+          widget.returnToGame || widget.returnToPrevious
+              ? Icons.arrow_back
+              : Icons.home_outlined,
         ),
         tooltip: (widget.returnToGame
             ? l10n(context).backToGame
+            : widget.returnToPrevious
+            ? MaterialLocalizations.of(context).backButtonTooltip
             : l10n(context).home),
       ),
       title: _analysisTitle(),

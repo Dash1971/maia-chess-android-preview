@@ -66,6 +66,14 @@ covers features already released in Stable.
 
 ## Roadmap
 
+**Lichess parity — required review for 2.7**
+
+The [2.7 convergence tracker](https://github.com/Dash1971/maia-chess-android-preview/issues/324)
+links the open behavior gaps, PR review corrections and staged rules/PGN/tree
+migrations. Each finding needs a verified fix or an explicit decision explaining
+the remaining difference. Preserve the approved Maia features and qualify
+Preview and Stable separately; this work is not yet released.
+
 **Redesigned Home — published in Preview 2.7 beta.5**
 
 The [implemented Home layout](docs/HOME_LAYOUT_27.md) puts play settings in one card, with direct Analysis Board, Recent games, Endgame drills and Scan board shortcuts. Settings and Bluetooth stay in the footer; the connection sheet retains readiness and recovery safeguards. The new Home was verified in the production-signed APK after a beta.4 upgrade. Stable promotion remains separate.
