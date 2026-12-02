@@ -115,7 +115,7 @@ class TreeFixture {
         : lines;
     final tree = native(bare, selected, promoteFirst: !preserveEmptyMainline);
     if (mainSan.isNotEmpty || preserveEmptyMainline) {
-      tree.playedPath = tree.pathForSan(mainSan);
+      tree.playedPath = tree.root.mainlinePath.truncate(mainSan.length);
     }
     if (startingComments != null) {
       tree.comments = startingComments

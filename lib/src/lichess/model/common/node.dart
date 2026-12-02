@@ -32,8 +32,11 @@ abstract class Node({required final Position position}) {
   void addChild(Branch node) {
     if (children.any((c) => c.id == node.id)) {
       final baseId = node.id.basePair;
-      final count = children.where((c) => c.id.basePair == baseId).length;
-      node.id = UciCharPair.disambiguated(baseId, count);
+      var count = children.where((c) => c.id.basePair == baseId).length;
+      // Maia: deletion can leave sparse live IDs; find an unused native ID.
+      do {
+        node.id = UciCharPair.disambiguated(baseId, count++);
+      } while (children.any((c) => c.id == node.id));
     }
     children.add(node);
   }

@@ -121,6 +121,63 @@ void main() {
     }
   }
 
+  for (final authoritative in [false, true]) {
+    test(
+      'existing PGN node recovers human JSON notes, authoritative=$authoritative',
+      () async {
+        final original = envelope({
+          'schema': 1,
+          'type': 'analysis',
+          'treeIsAuthoritative': authoritative,
+          'session': {'pgn': '1. e4 *'},
+          'variations': [
+            {
+              'basePly': 0,
+              'baseFen': AnalysisSession.start().positions.first,
+              'sanMoves': ['e4'],
+              'annotations': [
+                {
+                  'comments': [
+                    'Human JSON note [%eval 9.99] [%clk 0:00:01] [%csl Ge4] [%anno "Author"]',
+                  ],
+                  'startingComments': ['Before move'],
+                  'nags': [1, 10],
+                },
+              ],
+            },
+          ],
+        });
+        final file = await write(original);
+        final converted = (await SessionRepository(directory).load())!;
+        final tree = NativeTree.fromJson(converted['tree'] as Map);
+        final move = tree.root.children.single;
+        expect(move.comments!.single.text, 'Human JSON note');
+        expect(move.comments!.single.shapes, hasLength(1));
+        expect(move.comments!.single.commands, ['[%anno "Author"]']);
+        // Mainline starting prose is serialized before move one, becoming
+        // native PGN root prose on reopen without losing its placement.
+        expect(
+          tree.comments.map((comment) => comment.text),
+          contains('Before move'),
+        );
+        expect(move.nags, [10]);
+        expect(move.clock, isNull);
+        expect(tree.export(), isNot(contains('[%eval')));
+        final once = await file.readAsString();
+        final reloaded = (await SessionRepository(directory).load())!;
+        expect(
+          NativeTree.fromJson(reloaded['tree'] as Map).export(),
+          tree.export(),
+        );
+        expect(await file.readAsString(), once);
+        final saved = jsonDecode(once) as Map;
+        for (final field in ['id', 'updatedAt', 'gameHistory']) {
+          expect(saved[field], original[field]);
+        }
+      },
+    );
+  }
+
   test(
     'Review and source game convert independently before a single atomic write',
     () async {

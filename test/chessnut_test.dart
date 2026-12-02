@@ -662,9 +662,10 @@ void main() {
     );
     await tester.pump();
     final saved = await ActiveSessionStore.load();
-    final variations = saved!['variations'] as List;
-    expect(variations, hasLength(1));
-    expect((variations.single as Map)['sanMoves'], const ['e4', 'e5']);
+    final tree = NativeTree.fromJson(saved!['tree'] as Map);
+    expect(tree.playedPath.size, 0);
+    expect(tree.root.children, hasLength(1));
+    expect(tree.root.mainline.map((node) => node.sanMove.san), ['e4', 'e5']);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
