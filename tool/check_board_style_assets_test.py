@@ -60,7 +60,7 @@ class BoardStyleAssetsTest(unittest.TestCase):
     def test_committed_catalogue_is_approved(self):
         report = check()
         self.assertEqual(report['approved_piece_sets'], 16)
-        self.assertEqual(report['excluded_piece_sets'], 24)
+        self.assertEqual(report['excluded_piece_sets'], 25)
 
     def test_source_and_packaged_assets_and_notices_pass(self):
         report = check(self.archive(), root=self.root)

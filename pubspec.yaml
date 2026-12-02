@@ -37,10 +37,10 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
   chess: ^0.8.1
-  # Same pinned renderer, with a reviewed offline asset allowlist.
+  # Pinned upstream renderer, with a reviewed offline asset allowlist.
   chessground:
     path: third_party/chessground
-  dartchess: ^0.13.1
+  dartchess: 0.15.0
   intl: 0.20.3
   multistockfish: ^0.7.1
   package_info_plus: ^10.2.1

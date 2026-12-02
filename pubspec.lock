@@ -39,7 +39,7 @@ packages:
       path: "third_party/chessground"
       relative: true
     source: path
-    version: "10.1.1"
+    version: "11.1.0"
   clock:
     dependency: transitive
     description:
@@ -76,10 +76,10 @@ packages:
     dependency: "direct main"
     description:
       name: dartchess
-      sha256: d1750f765be1c81bbd529413e4bf4804dd9814a871cbce5f427cb4d1e7a3ae7a
+      sha256: "7f3a8bea6256441779718449f813a4f877592cc7186a938a16dca76a245e8dcd"
       url: "https://pub.dev"
     source: hosted
-    version: "0.13.1"
+    version: "0.15.0"
   dynamic_color:
     dependency: "direct main"
     description:
