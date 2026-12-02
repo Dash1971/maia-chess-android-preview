@@ -7,6 +7,12 @@ own [authoritative procedure](https://github.com/Dash1971/maia-chess-android/blo
 
 ## Preview
 
+The canonical wrapper and manual Android CI automatically perform the
+[source-bound chess dependency review](CHESS_UPSTREAM_REVIEW.md). Manual release
+CI requires a concrete deferral rationale for each behind package through its
+`chessground_rationale` / `dartchess_rationale` inputs. Keep the dated receipt in
+release evidence; this supplements the complete dependency/security review.
+
 1. Check free space on all build/test hosts; reuse shared tools and caches.
 2. The release operator or agent must review upstream security advisories and
    available updates before each release, without waiting for a user reminder.
@@ -35,7 +41,10 @@ own [authoritative procedure](https://github.com/Dash1971/maia-chess-android/blo
    from the preceding Preview release and preservation of games/settings, plus
    changed features. Use an Apple Silicon Mac or another suitable host; a Mac
    integration-test build does not replace the qualified Linux release APK.
-8. Publish the signed APK, release notes, `SHA256SUMS.txt` and compact verification
+8. Run `python3 tool/review_chess_upstream.py --validate-publication /absolute/evidence/chess-upstream-review.json`
+   immediately before publication; require success (exact clean source, review
+   within 24 hours and reasons for behind packages). Publish the signed APK,
+   release notes, `SHA256SUMS.txt` and compact verification
    evidence as a GitHub prerelease in this Preview repository. See
    [download verification](VERIFY_DOWNLOAD.md) for the public checksum format.
 9. Download the public APK and verify its hash, established signer and payloads
