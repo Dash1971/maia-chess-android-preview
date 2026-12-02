@@ -27,6 +27,13 @@ disabled through its supported configuration. They are not handwritten replaceme
 A small metadata fix compares complete serialized PGN comments during native
 merging, preserving distinct evaluation/clock-only comments with no prose.
 
+Session construction runs the existing token validator and public native parser
+once, then builds and validates the native tree directly from that parsed game.
+The immutable position/SAN/UCI snapshots project those native branches;
+there is no second parse/validation or separate mainline SAN replay. The shared
+constructor also serves direct tree imports. Consolidating the remaining PGN
+lexers is separate #320 work; no parser, cache or timeout change is bundled here.
+
 ## Retained behavior and source ownership
 
 The existing board, fixed panes, move rows, Maia probability/score rows, split
@@ -158,13 +165,13 @@ tracked third-party Dart is included. No source growth is hidden in generated co
 
 | Category | Parent | Native tree | Change |
 | --- | ---: | ---: | ---: |
-| App-owned runtime | 32,663 | 32,380 | -283 |
+| App-owned runtime | 32,663 | 32,366 | -297 |
 | Copied/adapted runtime, including existing chessground | 7,396 | 8,143 | +747 |
 | Generated runtime, including unchanged localization | 23,400 | 23,624 | +224 |
-| **Total runtime Dart** | **63,459** | **64,147** | **+688** |
-| Tests/integration | 47,777 | 49,758 | +1,981 |
+| **Total runtime Dart** | **63,459** | **64,133** | **+674** |
+| Tests/integration | 47,777 | 49,786 | +2,009 |
 | Dart tools/fixtures | 1,075 | 1,069 | -6 |
-| **All Dart** | **112,311** | **114,974** | **+2,663** |
+| **All Dart** | **112,311** | **114,988** | **+2,677** |
 
 The native slice is 747 copied/adapted lines and 224 officially generated lines, down
 from the rejected exploratory full slice of 1,453 copied plus 3,428 generated.
