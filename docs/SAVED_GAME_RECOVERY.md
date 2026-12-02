@@ -21,7 +21,8 @@ delivery to finish. It explains that originals are preserved and links to
 PgnDocuments picker/result/IO executor streams a ZIP from the fixed private
 `sessions/recovery` directory. No caller supplies a source path. The 32-line
 pure Kotlin helper reads opaque bytes, without a new save decoder or screen.
-Canceling or successfully exporting never deletes originals or shares them.
+Canceling or successfully exporting never deletes originals. There is no
+automatic sharing.
 
 Only an atomically completed manifest makes a verified batch exportable.
 Unfinished `.copy-*`/manifest files stay retained and are excluded from readiness
@@ -44,8 +45,8 @@ Additional runtime source against the previous #337 head `f21eef4`:
 
 The 186 maintained lines comprise 147 Dart and 39 Kotlin lines. This is separate
 from the existing one-time converter (157 lines at `f21eef4`, plus its original
-eight-line exception). Exact legacy-note cleanup and current-feature ordinal
-paths/promotion/admission are counted separately; none are hidden as copied or
+eight-line exception). The converter now occupies 173 lines after 16 exact legacy-note cleanup lines.
+Current-feature ordinal paths/promotion/admission are counted separately; none are hidden as copied or
 generated code. The initial export-only 70-line estimate was not the all-in cost.
 No automatic expiry, original deletion or perpetual second tree is introduced.
 
