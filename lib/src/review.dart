@@ -2471,7 +2471,9 @@ class _ReviewPageState extends State<ReviewPage>
       final current = position.pixels;
       const margin = 4.0;
       var target = current;
-      if (selectedTop < margin) {
+      if (token == null) {
+        target = position.minScrollExtent;
+      } else if (selectedTop < margin) {
         target += selectedTop - margin;
       } else if (selectedBottom > visibleHeight - margin) {
         target += selectedBottom - (visibleHeight - margin);

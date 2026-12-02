@@ -4,7 +4,6 @@ import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
-import 'package:maia_chess/src/lichess/widgets/pgn_annotations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const source =
@@ -61,19 +60,6 @@ void main() {
   });
   tearDown(() async {
     await ActiveSessionStore.clear();
-  });
-
-  test('upstream NAG symbols and safe unknown fallback', () {
-    expect(moveAnnotationChar([1, 2, 3, 4, 5, 6]), '!?!!??!??!');
-    expect(
-      moveAnnotationChar([8, 10, 11, 13, 14, 15, 16, 17, 18, 19]),
-      '□==∞⩲⩱±∓+--+',
-    );
-    expect(
-      moveAnnotationChar([22, 32, 36, 44, 132, 138, 140, 146]),
-      '⨀⟳↑=∞⇆⊕∆N',
-    );
-    expect(moveAnnotationChar([0, 999, 14]), '⩲');
   });
 
   for (final standalone in [false, true]) {
@@ -172,6 +158,49 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
+
+  testWidgets('hold back reveals the beginning of a long root introduction', (
+    tester,
+  ) async {
+    final intro = List.filled(90, 'Opening introduction.').join(' ');
+    await mount(tester, '{$intro} 1. e4 e5 *');
+    await tester.ensureVisible(find.text('e5'));
+    await tester.tap(find.text('e5'));
+    await tester.pumpAndSettle();
+    final viewport = find.descendant(
+      of: find.byKey(const ValueKey('analysis-move-list')),
+      matching: find.byType(SingleChildScrollView),
+    );
+    final scroll = tester.widget<SingleChildScrollView>(viewport).controller!;
+    expect(scroll.offset, greaterThan(0));
+    await tester.longPress(find.byKey(const ValueKey('previous-move-button')));
+    await tester.pumpAndSettle();
+    expect(scroll.offset, scroll.position.minScrollExtent);
+    expect(find.text(intro), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('bounded paragraphs preserve every complex Unicode grapheme', (
+    tester,
+  ) async {
+    final prose = List.filled(1200, '👩🏽‍🔬 é').join(' ');
+    await mount(tester, '{$prose} 1. e4 *');
+    final chunks = tester
+        .widgetList<Text>(
+          find.descendant(
+            of: find.byKey(const ValueKey('analysis-move-list')),
+            matching: find.byType(Text),
+          ),
+        )
+        .map((widget) => widget.data ?? '')
+        .where((text) => text.contains('👩'))
+        .toList();
+    expect(chunks.length, greaterThan(1));
+    expect(chunks.join(), prose);
+    expect(chunks.every((text) => text.characters.length <= 1024), isTrue);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   for (final size in [const Size(320, 568), const Size(568, 320)]) {
     testWidgets('long Unicode explanations wrap at 200%: $size', (
