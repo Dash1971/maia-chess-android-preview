@@ -169,29 +169,35 @@ Settings-export proposal. Adopted [source `8673e33`](https://github.com/Dash1971
 passed [CI 46987617333](https://github.com/Dash1971/maia-chess-android-preview/actions/runs/46987617333)
 (Android skipped); [public cost/qualification evidence](https://github.com/Dash1971/maia-chess-android-preview/issues/77#issuecomment-7361784211)
 records 69 maintained + 46 generated incremental lines beyond the retained
-173-line reader + 8-line original exception. The exclusive family is 250 maintained
+173-line reader + 8-line original exception. At that source the exclusive family is 250 maintained
 (173 reader + 11 current exception + 66 other) + 46 generated, versus the rejected
 historical 396 + 82: 146 maintained and 36 generated lines removed.
 
-This documentation base's app source does not include that rewrite. Its source CI
-is not final coherent-source qualification or publication; integration remains
-tracked in [#337](https://github.com/Dash1971/maia-chess-android-preview/pull/337).
+That source CI does not qualify later coherent source or publication. D58's
+active-checkpoint follow-up remains pending separate qualification through
+[#334](https://github.com/Dash1971/maia-chess-android-preview/pull/334) and
+[#337](https://github.com/Dash1971/maia-chess-android-preview/pull/337).
 No new decoder/support-export service is selected. A single honest warning must
 allow startup/queued PGN delivery to complete without claiming unavailable recovery.
 
-| Known descriptor-conversion failure | Selected retained data and accepted loss |
+| Known legacy conversion failure (D57) or unsupported active checkpoint (D58) | Selected retained data and accepted loss |
 | --- | --- |
-| Ordinary game | Archive the logical game in existing Recent with its envelope ID, updatedAt/history, PGN, clocks/clockHistory and raw JSON descriptors; freeze live state as incomplete/paused before the active tombstone. No byte-format or all-generation guarantee. Invalid JSON-only tails remain unopenable and are not PGN-exported. |
-| Review | Retain its nested activeGame as above; outer Review edits, annotations, selection/orientation and checkpoint progress can be lost. |
-| Standalone Analysis | Clear only its known-failed checkpoint; current selection/edits can be lost. |
-| Drill | Clear only its known-failed active attempt/nested game/current clocks/progress; saved setup/preferences and the separate normal slot remain. |
+| Ordinary game | For D58, reuse existing `_archive(checkSetup: false)` at the failed active-source boundary. Preserve moves/setup/annotations, PGN/raw descriptors, precise clocks/clockHistory, ID/date and recorded history in Recent before freeing the active slot. Normalize active archive status to incomplete/clockPaused so Recent displays it; missing history metadata may be initialized. This is logical game preservation, not a verbatim envelope or all-generation guarantee. |
+| Review | Retain only its nested activeGame as above; outer Review edits, annotations, selection/orientation and checkpoint progress can be lost. |
+| Standalone Analysis | Clear only its known-unusable checkpoint; current selection/edits can be lost. |
+| Drill | Clear only its known-unusable active attempt/nested game/current clocks/progress; unrelated setup/preferences and the separate normal slot remain. |
 
-Failed Recent opens remain local and preserve that archive. A read-only fallback
-may validate/export its original recorded PGN, not failed JSON-only tails; success
-continues through the normal native conversion path. Unsupported future formats,
-D56 unsupported setups and malformed source PGN stay outside this known-descriptor
-catch: reject without automatic release/reset or saved-data writes. Existing
-transaction failures must not destroy originals or falsely report recovery.
+Failed Recent opens preserve that archive. D57's read-only PGN fallback applies
+only when its original recorded PGN validates; failed JSON-only tails are never
+exported. D58's unsupported setup still rejects selected reopening **and export**,
+using existing Invalid position feedback rather than promising a readable recovery
+PGN. No rights are sanitized and no Chess960 reader is added. Ordinary preference-only
+APIs without a repository cannot provide Recent preservation and retain rejection.
+
+Future-format preflight still checks every generation before writes. Future formats
+and malformed source PGN remain outside these narrow recovery paths: no automatic
+release/reset or saved-data writes. An archive failure must not free the ordinary
+active slot or falsely report preservation.
 
 ## Required regression coverage
 
@@ -214,10 +220,7 @@ or physical flash failures.
 ## Draft standard-only castling rejection
 
 The unpublished [rules migration](DARTCHESS_MIGRATION.md#standard-only-castling-boundary)
-rejects known records with retained nonstandard king/rook castling homes before
-migration, rotation or replacement. It preserves the original file/preference
-bytes and does not classify this rejection as corrupt JSON eligible for fallback.
-Future-format guards still run first. Normal validated Recent export rejects
-these records too. The separately selected Recent-only recovery workstream does
-not authorize a setup-validation bypass here.
-This change neither clears rights nor introduces a new reader, reset or data drop.
+rejects selected records with retained nonstandard king/rook castling homes,
+including Recent reopening/export. D58 separately permits the active-checkpoint
+handling above so normal use continues; it does not treat the setup as valid,
+clear effective rights or add Chess960. Future-format guards still run first.

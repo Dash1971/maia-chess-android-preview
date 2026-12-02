@@ -23,8 +23,8 @@ This map describes Preview 2.7 source and selected contracts. The [owner registe
 controls design choices; [UPSTREAM.md](../lib/src/lichess/UPSTREAM.md) owns exact
 source hashes, adaptations, dependencies and notices. Preserve the current Maia
 UI (D48); small appearance-preserving helpers do not authorize a Lichess screen
-port. D56/D57 follow-ups remain tracked in #334/#337 until their source is
-qualified. [Channel status](BUILD_CHANNELS.md) records publication separately.
+port. D58's active-checkpoint follow-up remains tracked in #334/#337 pending
+final coherent-source qualification. [Channel status](BUILD_CHANNELS.md) records publication separately.
 
 Preview 2.7 loads a checksum-verified Open Brilly Finder model, then runs
 feature extraction and tree inference in the cancellable classification isolate.
@@ -39,7 +39,10 @@ not parallel mutable game state. Standard model/saved/physical UCI uses king
 castling destinations; native moves may target the rook square. Legal promotion
 and model-vocabulary entries appear once. D56 requires native stale-right
 cleanup followed by rejection of effective nonstandard castling setups, with
-originals preserved; its implementation is tracked in #334.
+originals preserved; selected reopening/export still rejects unsupported setups.
+D58 frees only known unusable active checkpoints through the
+[Recent-only boundary](session-storage.md#selected-recent-only-failure-recovery);
+future formats retain rejection/no-write protection.
 
 D47 allows current-position threefold/50-move claims, without intended-move or
 arbiter UI; Maia never claims automatically. A decline suppresses repeat prompts
