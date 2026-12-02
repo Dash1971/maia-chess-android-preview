@@ -86,7 +86,7 @@ void main() {
     expect(controller.makeMove(dc.Move.parse('a1a2')!), isTrue);
     expect(controller.isPlayerTurn, isFalse);
     expect(controller.drawClaimAvailable, isTrue);
-    expect(controller.claimDraw(), isTrue);
+    expect(await controller.claimDraw(), isTrue);
     expect(controller.result, '1/2-1/2');
     expect(controller.tree.headers['Termination'], '50-move rule');
     expect(pair(controller.clockAt(1)), [61983, 60000]);

@@ -465,7 +465,7 @@ extension _GameControllerBoard on GameController {
         unawaited(saveGame());
         if (finished) presentation?.conclusion();
       }
-      if (!finished && await presentation?.promptClaim() == true) return;
+      if (!finished && await promptDrawClaim() == true) return;
       if (!finished && !isPlayerTurn && !_thinking) {
         unawaited(playMaiaMove());
       }
@@ -1103,5 +1103,30 @@ extension _GameControllerBoard on GameController {
     if (_boardKind == BoardKind.squareOff && deferred != null) {
       unawaited(_receiveSquareOffMove(deferred, requireConfirmation: true));
     }
+  }
+
+  Future<void> setUseElectronicBoard(bool enabled) async {
+    if (_started) return;
+    _updateBoardUi(() {
+      _useChessnutGo = enabled;
+      timePreset = enabled ? TimePreset.unlimited : preferredTimePreset;
+      if (!enabled) {
+        customMinutes = preferredCustomMinutes;
+        customIncrement = preferredCustomIncrement;
+      }
+    });
+    if (enabled) {
+      await _connectChessnut();
+    } else {
+      await _disconnectChessnut();
+    }
+  }
+
+  void confirmBoardSetup(bool confirmed) {
+    _boardSetupConfirmed = confirmed;
+    if (_boardKind == BoardKind.squareOff && confirmed) {
+      _chessnutPosition = ChessnutProtocol.pieceMapFromFen(dc.kInitialFEN);
+    }
+    _changed();
   }
 }

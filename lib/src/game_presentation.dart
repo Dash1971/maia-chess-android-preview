@@ -24,7 +24,7 @@ typedef GamePresentation = ({
   void Function({bool home}) resetGameView,
   VoidCallback promptRestoredClaim,
   void Function({bool animate, bool resetPremove}) syncBoard,
-  Future<bool?> Function({bool force, bool requestEngineOnResume}) promptClaim,
+  Future<bool?> Function({required bool fiftyMove}) chooseDrawClaim,
   void Function({bool playFeedback}) conclusion,
   Future<bool> Function() confirmReset,
   bool Function() acceptResetDialog,

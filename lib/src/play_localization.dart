@@ -45,7 +45,8 @@ enum _PlayMessage {
   maiaIsThinking,
   maiaErrorPleaseRetry,
   drillSaved,
-  drillPositionUnavailable;
+  drillPositionUnavailable,
+  premoveLimit;
 
   String get legacy => switch (this) {
     _PlayMessage.connectingChessnut => 'Connecting to Chessnut…',
@@ -101,6 +102,7 @@ enum _PlayMessage {
     _PlayMessage.maiaIsThinking => 'Maia is thinking…',
     _PlayMessage.maiaErrorPleaseRetry => 'Maia error. Please retry.',
     _PlayMessage.drillSaved => 'Saved to Recent games',
+    _PlayMessage.premoveLimit => 'Up to 64 premoves can be queued.',
     _PlayMessage.drillPositionUnavailable =>
       'Position unavailable. Your current drill has been kept.',
   };
@@ -171,6 +173,7 @@ enum _PlayMessage {
     _PlayMessage.maiaIsThinking => l10n(context).maiaIsThinking,
     _PlayMessage.maiaErrorPleaseRetry => l10n(context).maiaErrorPleaseRetry,
     _PlayMessage.drillSaved => l10n(context).drillSaved,
+    _PlayMessage.premoveLimit => l10n(context).premoveLimit,
     _PlayMessage.drillPositionUnavailable => l10n(
       context,
     ).drillPositionUnavailable,

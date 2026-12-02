@@ -37,6 +37,7 @@ extension GameControllerCommands on GameController {
         _claimDialogOpen ||
         !isPlayerTurn ||
         !(presentation?.viewingLive() ?? true) ||
+        (!fromChessnut && _chessnutGameActive) ||
         (fromChessnut && (!_chessnutGameActive || !_chessnutReady))) {
       return;
     }
@@ -71,7 +72,7 @@ extension GameControllerCommands on GameController {
     if (!finished) {
       // The physical human move has already been observed and committed.
       if (fromChessnut) _physicalMoveInProgress = false;
-      final claim = await presentation?.promptClaim();
+      final claim = await promptDrawClaim();
       if (claim == true) return;
       if (claim == false) generation = _generation;
       if (_disposed || generation != _generation) return;
@@ -142,12 +143,12 @@ extension GameControllerCommands on GameController {
       if (observed != null) _queueChessnutPosition(observed);
       return;
     }
-    final claim = await presentation?.promptClaim();
+    final claim = await promptDrawClaim();
     if (claim == true) return;
     if (claim == false) generation = _generation;
     final premovePlayed = await _playQueuedPremove();
     if (premovePlayed && !finished) {
-      final ownMoveClaim = await presentation?.promptClaim();
+      final ownMoveClaim = await promptDrawClaim();
       if (ownMoveClaim == true) return;
       if (ownMoveClaim == false) generation = _generation;
     }
@@ -245,7 +246,7 @@ extension GameControllerCommands on GameController {
     if (finished) {
       presentation?.conclusion(playFeedback: false);
     } else if (drawClaimAvailable && !_claimPromptSuppressed) {
-      await presentation?.promptClaim(requestEngineOnResume: true);
+      await promptDrawClaim(requestEngineOnResume: true);
     } else if (!clock.paused && !_maiaFailed && !isPlayerTurn) {
       unawaited(playMaiaMove());
     }
@@ -284,9 +285,7 @@ extension GameControllerCommands on GameController {
         drawClaimAvailable &&
         !_claimPromptSuppressed &&
         _pendingPhysicalMaiaMove == null) {
-      unawaited(
-        presentation?.promptClaim(requestEngineOnResume: requestEngineMove),
-      );
+      unawaited(promptDrawClaim(requestEngineOnResume: requestEngineMove));
       return;
     }
     final resumedNewGame = _resumeStartedGameWhenVisible;
@@ -370,7 +369,7 @@ extension GameControllerCommands on GameController {
       samplingGameId = SamplingCapture.newId();
       samplingStartedAt = gameStartedAt.toUtc();
       elo = normalizeMaiaRating(elo);
-      presentation?.cancelClaim();
+      cancelDrawClaim();
       presentation?.cancelFeedback();
       _stopChessnutLedRefresh();
       if (!resetChessnutBoard) {
@@ -554,7 +553,7 @@ extension GameControllerCommands on GameController {
     if (!_started || !canTakeBack) return;
     final chessnutTakeback = _chessnutGameActive;
     final observed = _chessnutPosition;
-    presentation?.cancelClaim();
+    cancelDrawClaim();
     if (chessnutTakeback) _stopChessnutLedRefresh();
     final plies = chessnutTakeback
         ? (_thinking ? 1 : min(2, ply))
@@ -645,15 +644,7 @@ extension GameControllerCommands on GameController {
         return;
       }
 
-      if (!agreeDraw()) return;
-      _stopChessnutLedRefresh();
-      drawOfferEvaluating = false;
-      presentation?.syncBoard(animate: false, resetPremove: true);
-      if (_chessnutGameActive) {
-        unawaited(_setChessnutLeds(const []));
-      }
-      unawaited(saveGame());
-      presentation?.conclusion();
+      agreeDraw();
     } catch (error, stackTrace) {
       if (_disposed || !identical(request, drawOfferRequest)) return;
       if (generation != _generation || fen != position.fen || finished) {
@@ -677,5 +668,122 @@ extension GameControllerCommands on GameController {
       unawaited(saveGame());
       presentation?.showMessage(_PlayMessage.couldNotEvaluateDraw);
     }
+  }
+
+  Future<bool?> promptDrawClaim({
+    bool force = false,
+    bool requestEngineOnResume = false,
+  }) async {
+    if (!drawClaimAvailable ||
+        _claimDialogOpen ||
+        _physicalMoveInProgress ||
+        _pendingPhysicalMaiaMove != null ||
+        (!force && _claimPromptSuppressed) ||
+        !_feedbackForeground ||
+        !_feedbackRouteVisible ||
+        _reviewOpen ||
+        _settingsOpen) {
+      return null;
+    }
+    pause(preservePremoves: true);
+    final generation = _generation;
+    final fen = position.fen;
+    _claimDialogOpen = true;
+    _claimPromptSuppressed = true;
+    _changed();
+    presentation?.updateBoard();
+    final request = _claimRequest = Object();
+    unawaited(saveGame());
+    final claim = await presentation?.chooseDrawClaim(
+      fiftyMove: position.halfmoves >= 100,
+    );
+    if (!identical(_claimRequest, request)) return true;
+    _claimRequest = null;
+    _claimDialogOpen = false;
+    if (_disposed ||
+        generation != _generation ||
+        fen != position.fen ||
+        !drawClaimAvailable) {
+      return true;
+    }
+    if (claim == true) {
+      await claimDraw();
+      return true;
+    }
+    resume(requestEngineMove: requestEngineOnResume);
+    presentation?.updateBoard();
+    if (_chessnutGameActive && _chessnutPosition != null) {
+      _queueChessnutPosition(_chessnutPosition!);
+    }
+    // A popup menu can remain below this choice. It must not bypass the
+    // claim or strand a queued premove after a valid decline.
+    return !_feedbackForeground ||
+        !_feedbackRouteVisible ||
+        _reviewOpen ||
+        _settingsOpen;
+  }
+
+  void cancelDrawClaim() {
+    _claimRequest = null;
+    _claimDialogOpen = false;
+    _claimPromptSuppressed = false;
+    presentation?.cancelClaim();
+  }
+
+  void addPremove(dc.NormalMove move) {
+    if (!_premovesEnabled ||
+        _chessnutGameActive ||
+        finished ||
+        isPlayerTurn ||
+        !(presentation?.viewingLive() ?? true)) {
+      return;
+    }
+    if (_premoves.length == PremoveSequence.maximumLength) {
+      presentation?.showMessage(_PlayMessage.premoveLimit);
+    }
+    _premoves.add(position.fen, _playerColor, move);
+    _changed();
+  }
+
+  Future<bool> leaveForImportedAnalysis() async {
+    if (_storageBlocked || _startingGame) return false;
+    final wasRunning = _started && !clock.paused && !finished;
+    pause();
+    try {
+      await saveGame();
+      await ActiveSessionStore.startNew();
+    } catch (error, stack) {
+      handleStorageFailure(error, stack);
+      if (wasRunning) resume();
+      return false;
+    }
+    if (_disposed) return false;
+    _reviewOpen = false;
+    clock.stop();
+    _started = false;
+    _settingsOpen = false;
+    _thinking = false;
+    presentation?.resetGameView(home: true);
+    _changed();
+    return true;
+  }
+
+  NativeTree? beginReview() {
+    if (_startingGame || _storageBlocked) return null;
+    pause();
+    updateSamplingGame();
+    _reviewOpen = true;
+    return annotatedTree().copy();
+  }
+
+  void endReview() {
+    _reviewOpen = false;
+    resume();
+    unawaited(saveGame());
+  }
+
+  void retryMaia() {
+    _maiaFailed = false;
+    resume();
   }
 }

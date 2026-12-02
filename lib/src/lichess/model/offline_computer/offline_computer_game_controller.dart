@@ -2,8 +2,6 @@
 // GPL-3.0; source and adaptation inventory: ../../UPSTREAM.md.
 part of '../../../../main.dart';
 
-enum _GameEnding { natural, claimed, agreed, resigned, timeout, recorded }
-
 /// One native tree, clock and command lifetime for normal games and drills.
 ///
 /// Retains upstream's start/load/move/ending/takeback command ownership. Maia's
@@ -99,6 +97,7 @@ class GameController extends ChangeNotifier {
   bool _storageFailed = false;
   bool _reviewOpen = false;
   bool _settingsOpen = false;
+  Object? _claimRequest;
   bool _claimDialogOpen = false;
   bool _claimPromptSuppressed = false;
   bool _clearingGameSession = false;
@@ -140,7 +139,7 @@ class GameController extends ChangeNotifier {
   int get incrementSeconds =>
       drill?.config?.increment ??
       (timePreset == TimePreset.custom ? customIncrement : timePreset.increment);
-  bool get clocksActivated => drill?.clockActivated ?? true;
+  bool get clocksActivated => clock.activated;
   int? get maiaTimingSeconds => !clockEnabled
       ? null
       : drill == null
@@ -167,8 +166,7 @@ class GameController extends ChangeNotifier {
   bool _started = false;
   bool _thinking = false;
   bool _maiaFailed = false;
-  String? _result;
-  _GameEnding? _ending;
+  bool _naturalEnding = false;
   dc.Side _playerColor = dc.Side.white;
   _PlayMessage _status = _PlayMessage.chooseSettings;
 
@@ -179,10 +177,14 @@ class GameController extends ChangeNotifier {
   bool get thinking => _thinking;
   bool get maiaFailed => _maiaFailed;
   String get statusCode => _status.name;
-  bool get finished => _result != null;
-  String? get result => _result;
-  String? get forcedResult => _ending == _GameEnding.natural ? null : _result;
-  bool get naturalGameOver => _ending == _GameEnding.natural;
+  bool get finished => result != null;
+  String? get result {
+    final value = _tree.headers['Result'];
+    return value == '*' ? null : value;
+  }
+
+  String? get forcedResult => _naturalEnding ? null : result;
+  bool get naturalGameOver => _naturalEnding;
   int get ply => _tree.playedPath.size;
   dc.Position get position => _tree.root.nodeAt(_tree.playedPath).position;
   bool get isPlayerTurn => position.turn == _playerColor;
@@ -259,8 +261,8 @@ class GameController extends ChangeNotifier {
     _playerColor = playerSide;
     _started = true;
     _maiaFailed = false;
-    _result = null;
-    _ending = null;
+    _naturalEnding = false;
+    _tree.headers['Result'] = '*';
     clock.setupClock(
       whiteMillis: whiteMillis,
       blackMillis: blackMillis,
@@ -295,8 +297,8 @@ class GameController extends ChangeNotifier {
     _playerColor = playerSide;
     _started = true;
     _maiaFailed = maiaFailed;
-    _result = null;
-    _ending = null;
+    _naturalEnding = false;
+    _tree.headers['Result'] = '*';
     final terminal =
         recordedResult != null ||
         forcedResult != null ||
@@ -311,12 +313,12 @@ class GameController extends ChangeNotifier {
       activated: activated,
     );
     if (recordedResult != null) {
-      _setEnding(recordedResult, _GameEnding.recorded);
+      _setEnding(recordedResult);
       _status = _PlayMessage.restore(savedStatus);
     } else if (_finishNaturalGame() case final ending?) {
       _status = ending;
     } else if (forcedResult != null) {
-      _setEnding(forcedResult, _GameEnding.recorded);
+      _setEnding(forcedResult);
       _status = _PlayMessage.restore(savedStatus);
     } else {
       _status = _PlayMessage.restore(savedStatus);
@@ -356,8 +358,7 @@ class GameController extends ChangeNotifier {
       paused: false,
       activated: clock.activated,
     );
-    _result = null;
-    _ending = null;
+    _naturalEnding = false;
     _maiaFailed = false;
     _tree.headers['Result'] = '*';
     _tree.headers.remove('Termination');
@@ -515,7 +516,7 @@ class GameController extends ChangeNotifier {
       }
     }
     final wasUsingChessnut = _useChessnutGo;
-    presentation?.cancelClaim();
+    cancelDrawClaim();
     presentation?.resetGameView();
     _generation++;
     inferenceScope.invalidate();
@@ -696,6 +697,7 @@ class GameController extends ChangeNotifier {
   Future<void> persistDrillGame() async {
     final owner = drillAttemptId;
     if (!_started || owner == null || owner != drill!.attemptId) return;
+    drill!.clockActivated = clock.activated;
     final saved = await drill!.persistGame(drillGameRecord(), owner);
     if (_disposed || owner != drill!.attemptId) return;
     if (saved) {
@@ -745,10 +747,14 @@ class GameController extends ChangeNotifier {
     };
   }
 
-  NativeTree annotatedTree() => annotateClocks(
-    baseSeconds: !clockEnabled ? null : drill?.config?.seconds ?? baseMinutes * 60,
-    incrementSeconds: incrementSeconds,
-  );
+  NativeTree annotatedTree() {
+    PgnClockExporter.annotate(
+      _tree,
+      baseSeconds: !clockEnabled ? null : drill?.config?.seconds ?? baseMinutes * 60,
+      incrementSeconds: incrementSeconds,
+    );
+    return _tree;
+  }
 
   String exportPgn() {
     if (drill != null) _setDrillPgnHeaders();
@@ -779,8 +785,7 @@ class GameController extends ChangeNotifier {
     clock.stop();
     _tree = NativeTree(nt.Root(position: dc.Chess.initial), {'Result': '*'}, [], UciPath.empty);
     _started = false;
-    _result = null;
-    _ending = null;
+    _naturalEnding = false;
     _status = _PlayMessage.chooseSettings;
     _changed();
   }
@@ -800,19 +805,6 @@ class GameController extends ChangeNotifier {
     }
   }
 
-  NativeTree annotateClocks({required int? baseSeconds, required int incrementSeconds}) {
-    PgnClockExporter.annotate(
-      _tree,
-      history: _tree.root.nodesOn(_tree.playedPath).map((node) {
-        final reading = node.localClockCheckpoint?.reading;
-        return reading == null ? null : ClockSnapshot(reading.whiteMillis, reading.blackMillis);
-      }).toList(),
-      baseSeconds: baseSeconds,
-      incrementSeconds: incrementSeconds,
-    );
-    return _tree;
-  }
-
   void _invalidate() {
     _generation++;
     inferenceScope.invalidate();
@@ -824,9 +816,8 @@ class GameController extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
-  void _setEnding(String result, _GameEnding ending, {String? termination}) {
-    _result = result;
-    _ending = ending;
+  void _setEnding(String result, {bool natural = false, String? termination}) {
+    _naturalEnding = natural;
     _tree.headers['Result'] = result;
     if (termination != null) _tree.headers['Termination'] = termination;
     clock.stop();
@@ -834,21 +825,21 @@ class GameController extends ChangeNotifier {
   }
 
   _PlayMessage get _resultText {
-    if (_ending == _GameEnding.natural) {
+    if (_naturalEnding) {
       if (position.isCheckmate) {
         return isPlayerTurn ? _PlayMessage.checkmateMaiaWins : _PlayMessage.checkmateYouWin;
       }
       return _PlayMessage.drawResult;
     }
-    if (_result == '1/2-1/2') {
+    if (result == '1/2-1/2') {
       return _tree.headers['Termination'] == 'Time forfeit'
           ? _PlayMessage.timeoutInsufficientMaterial
           : _tree.headers['Termination'] == 'Draw by agreement'
           ? _PlayMessage.drawByAgreement
           : _PlayMessage.drawResult;
     }
-    if (_result != null) {
-      final playerWon = (_result == '1-0') == (_playerColor == dc.Side.white);
+    if (result != null) {
+      final playerWon = (result == '1-0') == (_playerColor == dc.Side.white);
       return playerWon ? _PlayMessage.youWin : _PlayMessage.maiaWins;
     }
     return _PlayMessage.gameEnded;
@@ -857,7 +848,7 @@ class GameController extends ChangeNotifier {
   _PlayMessage? _finishNaturalGame() {
     final result = naturalGameResult(position, positions: positions);
     if (result == null) return null;
-    _setEnding(result, _GameEnding.natural);
+    _setEnding(result, natural: true);
     return _resultText;
   }
 
@@ -875,7 +866,6 @@ class GameController extends ChangeNotifier {
     )) {
       return false;
     }
-    if (drill != null) drill!.clockActivated = true;
     final (path, _) = _tree.root.addMoveAt(_tree.playedPath, move);
     _tree.playedPath = path!;
     _tree.root.promoteAt(path, toMainline: true);
@@ -885,19 +875,22 @@ class GameController extends ChangeNotifier {
     return true;
   }
 
-  bool claimDraw() {
+  Future<bool> claimDraw() async {
     if (!drawClaimAvailable || _physicalMoveInProgress || _pendingPhysicalMaiaMove != null) {
       return false;
     }
+    clearPremoves();
     clock.pause();
     _invalidate();
     _setEnding(
       '1/2-1/2',
-      _GameEnding.claimed,
       termination: position.halfmoves >= 100 ? '50-move rule' : 'Threefold repetition',
     );
     _status = _PlayMessage.drawResult;
     _changed();
+    presentation?.syncBoard();
+    if (presentation != null) await saveGame();
+    if (!_disposed) presentation?.conclusion();
     return true;
   }
 
@@ -907,13 +900,11 @@ class GameController extends ChangeNotifier {
     if (finished) return false;
     clock.pause();
     _invalidate();
-    _setEnding(
-      _playerColor == dc.Side.white ? '0-1' : '1-0',
-      _GameEnding.resigned,
-      termination: 'Player resigned',
-    );
+    _setEnding(_playerColor == dc.Side.white ? '0-1' : '1-0', termination: 'Player resigned');
     _status = _PlayMessage.youResigned;
+    _chessnutResetPending = false;
     _changed();
+    _notifyGameEnding();
     return true;
   }
 
@@ -923,9 +914,11 @@ class GameController extends ChangeNotifier {
     if (finished) return false;
     clock.pause();
     _invalidate();
-    _setEnding('1/2-1/2', _GameEnding.agreed, termination: 'Draw by agreement');
+    _setEnding('1/2-1/2', termination: 'Draw by agreement');
     _status = _PlayMessage.drawByAgreement;
+    drawOfferEvaluating = false;
     _changed();
+    _notifyGameEnding();
     return true;
   }
 
@@ -933,15 +926,21 @@ class GameController extends ChangeNotifier {
     if (!_started || finished) return;
     _invalidate();
     final result = timeoutGameResult(position);
-    _setEnding(result, _GameEnding.timeout, termination: 'Time forfeit');
+    _setEnding(result, termination: 'Time forfeit');
     _status = result == '1/2-1/2'
         ? _PlayMessage.timeoutInsufficientMaterial
         : side == dc.Side.white
         ? _PlayMessage.whiteOutOfTime
         : _PlayMessage.blackOutOfTime;
     _changed();
+    _notifyGameEnding();
+  }
+
+  void _notifyGameEnding() {
+    _stopChessnutLedRefresh();
+    if (_chessnutGameActive) unawaited(_setChessnutLeds(const []));
+    presentation?.syncBoard(animate: false, resetPremove: true);
     if (presentation != null) {
-      presentation!.syncBoard(animate: false, resetPremove: true);
       unawaited(saveGame());
       presentation!.conclusion();
     }
@@ -950,6 +949,9 @@ class GameController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _started = false;
+    _claimRequest = null;
+    _claimDialogOpen = false;
     _resetExpiryTimer?.cancel();
     _boardReset.disarm();
     _stopChessnutLedRefresh();
