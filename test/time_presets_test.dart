@@ -7,7 +7,8 @@ import 'fixtures/launch_game.dart';
 
 void main() {
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
+    // Control/increment cases use an explicit immediate-play preference.
+    SharedPreferences.setMockInitialValues({'humanTiming': false});
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(maiaEngineChannel, (_) async => null);
   });
@@ -145,8 +146,11 @@ void main() {
         await queueMove(tester, 'e2e4');
         saved = (await ActiveSessionStore.load())!;
         expect(saved['uciMoves'], ['e2e4']);
+        expect(saved['whiteMillis'], preset.minutes * 60000);
+        maia.reply('e7e5');
+        await tester.pumpAndSettle();
         expect(
-          saved['whiteMillis'],
+          (await ActiveSessionStore.load())!['blackMillis'],
           preset.minutes * 60000 + preset.increment * 1000,
         );
         await disposeGame(tester);

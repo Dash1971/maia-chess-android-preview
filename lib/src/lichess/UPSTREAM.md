@@ -98,7 +98,7 @@ Lichess adjudication. No independent chess engine or compatibility facade remain
 All inputs below are from the same full baseline commit. The complete upstream
 clock file (including the unused countdown builder) was also inspected at
 `f480b38928103f3ba6d5679e34cf544093e42963`: byte-identical to the baseline.
-The local file keeps the display algorithm and themed style structure; its
+`widgets/clock.dart` keeps the display algorithm and themed style structure; its
 formatting follows this repository's formatter. It does not import a second
 countdown/lifecycle implementation.
 
@@ -115,17 +115,21 @@ countdown/lifecycle implementation.
   verifies that Never actually hides fractional seconds.
 - Expose the offline screen's 12.5% initial-time rule as a pure helper. Each drill
   side uses its own approved initial allowance, including Maia's extra 30s.
-  Existing clock ticking, elapsed-time accounting, history and restoration stay
-  owned by the shared GamePage logic. Its presentation refresh is 100 ms, matching
-  pinned `model/common/local_game_clock.dart`, so displayed tenths do not skip.
-  Elapsed time still comes from the existing watch; no pacing/increment rule changes.
+  The standalone clock-display port preserved its then-existing GamePage time
+  accounting. The combined controller source now owns the one clock/history
+  lifetime and uses the actual upstream Duration flush/reset kernel at 100 ms.
+  Ordinary free-first/no-first-increment, no-refund live undo and exact saved-pair
+  loading follow the complete pinned flow; D10 drill activation/first increment,
+  menu pause/explicit background Resume and D04 fixed premove cost are narrow
+  adaptations. Human move-delay distributions stay unchanged. See the
+  [controller comparison](../../../docs/LOCAL_GAME_CONTROLLER.md).
 
 | Supporting source slice | Full upstream file SHA-256 |
 | --- | --- |
 | `lib/src/constants.dart`: text-scale/bottom-bar/short-screen constants | `bf39386b4d054d3a407edfe17b990ee18a072c259c7f878084b40363cc29d04e` |
 | `lib/src/utils/screen.dart`: `isShortVerticalScreen` calculation | `d813ef04e56fb70b1b6ab57b257c5a0d2c3654265c7ff5feffd0e2024fb78562` |
 | `lib/src/model/account/account_pref_types.dart`: ClockTenths names/default | `d4bba1dfcb06413a734a9591d23aefe80da94cc81ebf376446103ceca3369036` |
-| `lib/src/model/common/local_game_clock.dart`: 100 ms refresh reference only | `8585139f05b6abbf8306b959f5a8ef74bd06d3a47f8db2a243db12945bd001b1` |
+| `lib/src/model/common/local_game_clock.dart`: 100 ms display reference and ported clock kernel | `8585139f05b6abbf8306b959f5a8ef74bd06d3a47f8db2a243db12945bd001b1` |
 
 The low-time call site is pinned at
 [`offline_computer_game_screen.dart` lines 576–586](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/view/offline_computer/offline_computer_game_screen.dart#L576-L586).

@@ -100,7 +100,7 @@ void main() {
     });
   }
 
-  testWidgets('inactive app makes the live subsecond clock inactive', (
+  testWidgets('temporary inactivity keeps the live subsecond clock billing', (
     tester,
   ) async {
     await ActiveSessionStore.save({
@@ -125,7 +125,7 @@ void main() {
       of: find.byKey(const ValueKey('white-clock')),
       matching: find.byType(Clock),
     );
-    expect(tester.widget<Clock>(finder).active, isFalse);
+    expect(tester.widget<Clock>(finder).active, isTrue);
     expect(
       tester
           .widget<Text>(
@@ -133,7 +133,7 @@ void main() {
           )
           .textSpan!
           .toPlainText(),
-      '0:00.95',
+      '0:00.9',
     );
     expect((await ActiveSessionStore.load())!['whiteMillis'], 950);
     await tester.pumpWidget(const SizedBox.shrink());
@@ -163,7 +163,8 @@ void main() {
       matching: find.byType(Clock),
     );
     for (final elapsed in [100, 200, 300]) {
-      watch.milliseconds = elapsed;
+      // Each reset-aware watch interval represents another 100 ms.
+      watch.milliseconds = 100;
       await tester.pump(const Duration(milliseconds: 100));
       expect(
         tester.widget<Clock>(display).timeLeft.inMilliseconds,

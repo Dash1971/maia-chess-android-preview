@@ -425,7 +425,7 @@ void main() {
       expect(store.archives, isEmpty);
       await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
       await tester.pumpAndSettle();
-      expect(controller.paused, false);
+      expect(controller.paused, true);
       expect(find.text('Save game'), findsOneWidget);
       await tester.tap(find.text('Save game'));
       await tester.pumpAndSettle();

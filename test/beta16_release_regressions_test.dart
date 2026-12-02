@@ -166,6 +166,8 @@ void main() {
         final clocks = <List<int>>[
           [300000, 300000],
         ];
+        final liveClocks = [300000, 300000];
+        var clockActive = false;
         var maia = ControlledMaia();
         await ActiveSessionStore.save(
           gameRecord(
@@ -186,6 +188,7 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
+          clockActive = uci.isNotEmpty;
         }
 
         String chooseMove() {
@@ -199,9 +202,11 @@ void main() {
           expected = expected.play(dc.NormalMove.fromUci(move));
           expectedHistory.add(expected);
           uci.add(move);
-          final snapshot = List<int>.of(clocks.last);
-          snapshot[color] += 2000;
-          clocks.add(snapshot);
+          // Live undo keeps elapsed/increments; historical snapshots stay
+          // separate. An ordinary first move after root resume is free.
+          if (clockActive) liveClocks[color] += 2000;
+          clockActive = true;
+          clocks.add(List<int>.of(liveClocks));
         }
 
         Future<void> verify() async {
@@ -210,6 +215,7 @@ void main() {
           expect(saved['uciMoves'], uci);
           expect(AnalysisSession.fromPgn(pgn).uciMoves, uci);
           expect(saved['clockHistory'], clocks);
+          expect([saved['whiteMillis'], saved['blackMillis']], liveClocks);
           expect(pgn, contains('Keep opening note'));
           expect(
             dc.PgnGame.parsePgn(pgn).headers['Event'],
@@ -263,6 +269,13 @@ void main() {
           recordMove(human);
           await tester.pumpAndSettle();
           if (expected.isGameOver) break;
+          final actual = (await ActiveSessionStore.load())!;
+          expect(
+            maia.requests,
+            isNotEmpty,
+            reason:
+                'turn=$turn human=$human expected=$uci actual=${actual['uciMoves']} paused=${actual['clockPaused']} result=${actual['forcedResult']} status=${actual['statusCode']} board=${boardOf(tester).controller.fen}',
+          );
           final reply = chooseMove();
           if (turn % 7 == 2) {
             // Undo while inference is pending, then deliver the old result.
@@ -285,6 +298,7 @@ void main() {
             await tester.pumpAndSettle();
             Navigator.of(tester.element(find.byType(ReviewPage))).pop();
             await tester.pumpAndSettle();
+            clockActive = uci.isNotEmpty;
             expect(
               (await ActiveSessionStore.load())!['pgn'],
               before,
@@ -302,6 +316,9 @@ void main() {
             tester.binding.handleAppLifecycleStateChanged(
               AppLifecycleState.resumed,
             );
+            // Paused bindings suppress the earlier SizedBox disposal frame.
+            await tester.pump();
+            expect(find.byType(GamePage), findsNothing);
             maia = ControlledMaia();
             await open();
             // Loading must not append a clock snapshot or replay a takeback.

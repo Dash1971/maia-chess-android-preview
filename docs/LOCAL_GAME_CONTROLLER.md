@@ -78,6 +78,15 @@ sets it again and completion cannot erase it. Finished games show no Resume,
 and an existing inference failure retains Retry as its explicit recovery.
 There is no new persisted key/schema or additional game/clock owner.
 
+Already authorized premoves survive temporary inactive/hidden states when the
+clock/game has not actually paused. The approved D04 behavior follows pinned
+`widgets/board.dart`206–224 and active-game `game_body.dart`338–358: execute on a
+legal opponent continuation, independent of temporary foreground state. The
+pinned offline screen itself disables premoves; this is an explicit Maia
+capability, not a claim about that screen. Fresh touch/physical input and feedback
+remain suppressed while inactive. Real pause cancels queued intent, including
+when a claim dialog had already paused the clock while preserving a premove.
+
 ## Decision evidence and saved data
 
 No direct owner approval was found for ordinary pre-first-move charging or live
@@ -90,13 +99,16 @@ requires menu pauses. The owner baseline instruction therefore resolves these
 implementation gaps toward the complete pinned flow and explicit drill scope.
 
 Existing saved remaining pairs, per-ply pairs, PGN annotations, original identity
-and dates remain. For old normal zero-move games, the recorded remaining pair is
-retained, further pre-first-move wall-clock recovery stops, and the next first
-move is free without increment. No save deletion/reset, extra phase key or
-legacy accounting implementation is added. Root is tracking this concrete old-save timing effect for owner review
-and issue77. Current native records
-use the same root/played-path-derived ordinary phase; drill phase remains its
-existing explicit field.
+and dates remain. **All unfinished ordinary timed saves restore their recorded
+remaining pair**, including previously unpaused saves. Process-dead wall time is
+not charged. Old zero-move games keep that pair and their next first move is free
+without increment. Previously recorded zero readings and completed outcomes stay
+recorded; no time is reconstructed or backfilled. `savedAt` remains truthful UTC
+snapshot metadata, independent of the played date. No save deletion/reset, extra
+phase key or legacy accounting implementation is added. Root is tracking these
+concrete old-save timing effects with the owner and issue77. Ordinary running
+phase derives from the native root/played path; drill phase retains its existing
+explicit field.
 
 The historical snapshot-refund tests now assert honest metadata separately from
 no-refund live readings. Deadline tests use already-played positions rather than
@@ -104,6 +116,33 @@ asserting a pre-first-move flag. Stopwatch fixtures implement elapsed, reset and
 isRunning; production no longer preserves a per-turn factory call count.
 The obsolete exporter-prose assertions now inspect the exact saved native tail,
 notes/NAGs/clock stripping and actual played PGN endpoint.
+
+## Retained wire projections and checked consumers
+
+`snapshot()` still writes derived `positions` and `uciMoves` beside the canonical
+native tree and played PGN. They are serialized snapshot projections, not
+independently updated gameplay state. They remain in this PR for the current
+verification/write contract: `tool/verify_release_upgrade.py`81–83 independently
+checks PGN mainline/root against them, and existing Android integration tests
+inspect those fields. This is not published downgrade support: old released
+schema1 readers already reject native schema2 payloads.
+
+The only app readers are EndgameDrillController's `moves`, `history` and `fen`
+DTO getters. Current play/setup UI no longer calls them, but checked host APIs
+still do: `endgame_drill_controller_test`, `endgame_drill_widget_test`,
+`endgame_drill_render_test`, `drill_board_interaction_test`,
+`drill_gamepage_parity_test`, `drill_review_boundary_test`,
+`drill_result_dialog_test`, `drill_save_exit_test`, and
+`game_clock_lifecycle_test`. They read the last saved/in-memory drill DTO, not
+another editable game tree. Retain these checked callers for this bounded port.
+
+A future coordinated cleanup can remove those getters and two writes while
+preserving legacy read support. It must update the shared upgrade verifier and
+its Stable counterpart, the host/native fixtures and the canonical played-path
+cross-check together; recomputing a tree/PGN separately on every DTO getter would
+add unnecessary decoding. No new schema migration/decoder is introduced here,
+and this retention is documented maintenance work for issue77, not a permanent
+owner-approved architectural exception.
 
 ## Verification and counts
 

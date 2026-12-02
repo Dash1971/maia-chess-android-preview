@@ -174,9 +174,7 @@ extension GameControllerCommands on GameController {
   }
 
   Future<bool> _playQueuedPremove() async {
-    if (_chessnutGameActive ||
-        !_premovesEnabled ||
-        (presentation != null && !_feedbackForeground)) {
+    if (_chessnutGameActive || !_premovesEnabled) {
       clearPremoves();
       return false;
     }
@@ -282,7 +280,6 @@ extension GameControllerCommands on GameController {
     } else {
       _cancelBoardInteractions();
       presentation?.cancelFeedback();
-      clearPremoves();
       if (state == AppLifecycleState.paused || _chessnutGameActive) {
         if (drill != null && ((_started && !finished) || _startingGame)) {
           _drillNeedsResume = true;
@@ -304,17 +301,17 @@ extension GameControllerCommands on GameController {
 
   void pause({bool preservePremoves = false}) {
     presentation?.cancelFeedback();
+    if (!preservePremoves) clearPremoves();
     if (!_started || clock.paused || finished) {
       return;
     }
     clock.pause();
     _invalidate();
     _changed();
-    if (!preservePremoves) clearPremoves();
     presentation?.updateBoard();
   }
 
-  void resume({bool requestEngineMove = true, bool? activated}) {
+  void resume({bool requestEngineMove = true}) {
     if (_disposed ||
         !_started ||
         _startingGame ||
@@ -345,7 +342,7 @@ extension GameControllerCommands on GameController {
     _resumeStartedGameWhenVisible = false;
     clock.resume(
       position.turn,
-      activated: activated ?? (drill != null ? clocksActivated : ply > 0),
+      activated: drill != null ? clocksActivated : ply > 0,
     );
     _changed();
     if (resumedNewGame) {

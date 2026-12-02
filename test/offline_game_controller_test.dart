@@ -2,6 +2,8 @@ import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 
+import 'fixtures/immediate_maia_preferences.dart';
+
 class ManualTurnWatch extends Stopwatch {
   ManualTurnWatch(this.initial) : millis = initial;
   final int initial;
@@ -42,11 +44,12 @@ GameController start({String fen = dc.kInitialFEN, int elapsed = 17}) {
 }
 
 void main() {
+  setUp(() => setImmediateMaiaPreferences({}));
   testWidgets(
-    'legal move records one native played node and paired increment',
+    'active clock move records one native played node and paired increment',
     (tester) async {
       final controller = start();
-      controller.resume(activated: true);
+      controller.clock.resume(controller.position.turn, activated: true);
       expect(controller.makeMove(dc.Move.parse('e2e4')!), isTrue);
       expect(
         controller.position.fen,
@@ -79,7 +82,7 @@ void main() {
       incrementMillis: 2000,
       timed: true,
     );
-    controller.resume(activated: true);
+    controller.clock.resume(controller.position.turn, activated: true);
     watch.millis = 1000;
     expect(controller.makeMove(dc.Move.parse('e2e4')!), isFalse);
     expect(controller.ply, 0);
@@ -95,7 +98,7 @@ void main() {
     tester,
   ) async {
     final controller = start(fen: '4k3/8/8/8/8/8/8/R3K3 w - - 99 1');
-    controller.resume(activated: true);
+    controller.clock.resume(controller.position.turn, activated: true);
     expect(controller.makeMove(dc.Move.parse('a1a2')!), isTrue);
     expect(controller.isPlayerTurn, isFalse);
     expect(controller.drawClaimAvailable, isTrue);
@@ -111,7 +114,7 @@ void main() {
     tester,
   ) async {
     final controller = start(fen: '4k3/8/8/8/8/8/8/R3K3 w - - 149 1');
-    controller.resume(activated: true);
+    controller.clock.resume(controller.position.turn, activated: true);
     expect(controller.makeMove(dc.Move.parse('a1a2')!), isTrue);
     expect(controller.result, '1/2-1/2');
     expect(controller.naturalGameOver, isTrue);
@@ -125,7 +128,7 @@ void main() {
     tester,
   ) async {
     final controller = start(fen: '7k/8/5KQ1/8/8/8/8/8 w - - 149 1');
-    controller.resume(activated: true);
+    controller.clock.resume(controller.position.turn, activated: true);
     expect(controller.makeMove(dc.Move.parse('g6g7')!), isTrue);
     expect(controller.position.isCheckmate, isTrue);
     expect(controller.position.halfmoves, 150);
@@ -203,7 +206,7 @@ void main() {
       activated: false,
       savedStatus: 'gameInProgress',
     );
-    controller.resume(activated: false);
+    controller.resume();
     await tester.pump(const Duration(seconds: 10));
     expect(pair(controller.clock.value), [30000, 60000]);
     expect(pair(controller.clockAt(0)), [30000, 60000]);
@@ -376,6 +379,78 @@ void main() {
     },
   );
 
+  for (final pgn in ['1. e4 *', '1. e4 e5 *']) {
+    testWidgets('process-dead time preserves both saved pairs at $pgn', (
+      tester,
+    ) async {
+      final watch = ManualTurnWatch(0);
+      final controller = GameController(clockFactory: () => watch);
+      final tree = NativeTree.fromPgn('[Date "2000.01.02"]\n\n$pgn');
+      final history = List.generate(
+        tree.playedPath.size + 1,
+        (_) => [60000, 60000],
+      );
+      await controller.restoreGameRecord({
+        'type': 'game',
+        'pgn': tree.exportPlayed(),
+        'tree': tree.toJson(),
+        'timePreset': 'blitz',
+        'playerIsWhite':
+            tree.root.nodeAt(tree.playedPath).position.turn == dc.Side.white,
+        'whiteMillis': 12345,
+        'blackMillis': 23456,
+        'clockHistory': history,
+        'clockPaused': false,
+        'savedAt': '2000-01-02T00:00:00Z',
+      });
+      expect(pair(controller.clock.value), [12345, 23456]);
+      expect(controller.savedClockHistory, history);
+      expect(controller.tree.headers['Date'], '2000.01.02');
+      expect(controller.finished, false);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(pair(controller.clock.value), [12345, 23456]);
+      expect(controller.finished, false);
+      controller.dispose();
+    });
+  }
+
+  testWidgets(
+    'old completed timeout preserves its result and exact saved history',
+    (tester) async {
+      final controller = GameController(clockFactory: () => ManualTurnWatch(0));
+      final tree = NativeTree.fromPgn(
+        '[Date "2000.01.02"]\n[Termination "Time forfeit"]\n\n1. e4 e5 0-1',
+      );
+      final history = [
+        [60000, 60000],
+        [58000, 60000],
+        [0, 23456],
+      ];
+      await controller.restoreGameRecord({
+        'type': 'game',
+        'pgn': tree.exportPlayed(),
+        'tree': tree.toJson(),
+        'timePreset': 'blitz',
+        'playerIsWhite': true,
+        'whiteMillis': 0,
+        'blackMillis': 23456,
+        'clockHistory': history,
+        'clockPaused': false,
+        'savedAt': '2000-01-02T00:00:00Z',
+        'forcedResult': '0-1',
+        'statusCode': 'whiteOutOfTime',
+      });
+      expect(controller.result, '0-1');
+      expect(controller.statusCode, 'whiteOutOfTime');
+      expect(controller.tree.headers['Termination'], 'Time forfeit');
+      expect(controller.tree.headers['Date'], '2000.01.02');
+      expect(pair(controller.clock.value), [0, 23456]);
+      expect(controller.savedClockHistory, history);
+      expect(controller.clock.value.activeClock, isNull);
+      controller.dispose();
+    },
+  );
+
   for (final publicCommand in [false, true]) {
     testWidgets(
       'takeback public=$publicCommand cannot replace an expired position or its timeout material',
@@ -429,7 +504,7 @@ void main() {
       incrementMillis: 2000,
       timed: true,
     );
-    controller.resume(activated: true);
+    controller.clock.resume(controller.position.turn, activated: true);
     expect(controller.drawClaimAvailable, isTrue);
     watch.millis = 1000;
     expect(await controller.claimDraw(), isFalse);

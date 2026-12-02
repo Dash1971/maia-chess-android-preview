@@ -132,6 +132,8 @@ void main() {
         (await ActiveSessionStore.load())!,
       );
       legacy.remove('maiaUseMoveHistory');
+      // Actual legacy records predate the authoritative native tree.
+      legacy.remove('tree');
       legacy['pgn'] = AnalysisSession.fromFen(afterE4).pgn;
       legacy['positions'] = [afterE4];
       legacy['uciMoves'] = <String>[];

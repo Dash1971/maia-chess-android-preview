@@ -8,14 +8,21 @@ engine/storage work consistent across the shared parts.
 | Area | Responsibility |
 | --- | --- |
 | `lib/main.dart` | App setup, routes, preferences and shared declarations. |
-| `lib/src/play.dart` | Live game, clocks, moves, engine turns and lifecycle. |
-| `lib/src/endgame_drills.dart` / `endgame_drill_page.dart` | Drill setup/play, both-side clocks and separate recovery checkpoint. |
+| `lib/src/play.dart` / `game_presentation.dart` | Game rendering, preferences/forms, Chessground gestures/projection, feedback/dialogs/routes, Flutter observation and the distinct Review route checkpoint. |
+| `lib/src/lichess/model/offline_computer/offline_computer_game_controller.dart` / `game_controller_*.dart` | One app-maintained controller lifetime for normal/drill moves, canonical NativeTree/playedPath, outcomes, Maia requests, repository work, physical delivery and cancellation. Extensions share that same instance. |
+| `lib/src/lichess/model/common/local_game_clock.dart` | Actual upstream Duration flush/reset clock kernel with one watch, separate clock-widget notifications and approved Maia clock adaptations. |
+| `lib/src/endgame_drills.dart` / `endgame_drill_page.dart` | Drill setup/position preparation, goals/results and separate recovery envelope. Live gameplay and both clocks belong to the shared GameController. |
 | `lib/src/endgame_positions.dart` / `endgame_seeds.dart` | Independent position generator and certified offline starting banks. |
 | `lib/src/analysis_board.dart` / `lib/src/review.dart` | Position/variation analysis and full-game review. |
 | `lib/src/board_editor.dart` | Manual placement/FEN editing and confirmed continuation. |
 | `lib/src/session_model.dart` / repository/store parts | Saved-game/checkpoint serialization and recovery. |
 | `lib/src/pgn_analysis.dart` | Portable PGN evaluation/NAG annotations, restoration and analysis-free exports. |
 | `lib/src/chessnut.dart` / electronic-board parts | Connection ownership, board snapshots and game handoff. |
+
+The [controller port guide](LOCAL_GAME_CONTROLLER.md) maps upstream methods,
+current source corrections, saved-data effects and actual ownership/counts.
+These migration changes are source work; [channel status](BUILD_CHANNELS.md)
+records publication separately.
 
 Preview 2.7 loads a checksum-verified Open Brilly Finder model, then runs
 feature extraction and tree inference in the cancellable classification isolate.

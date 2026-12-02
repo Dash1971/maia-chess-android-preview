@@ -27,8 +27,14 @@ Android uses app-private session files. The existing version-1 envelope retains
   Legacy games usually lack this information; leave it null.
 - `updatedAt` is still the envelope's latest-save timestamp. It is neither the
   display date nor the Recent Games sort key.
-- The payload's `savedAt` and clock snapshots retain their existing recovery
-  meaning. Do not use historical metadata to calculate elapsed game time.
+- In the controller-migration source, `savedAt` is truthful UTC snapshot metadata.
+  Restore the recorded remaining pair without charging process-dead wall time;
+  it is independent of the original played date. Preserve old completed results.
+- `clockHistory` is the boundary serialization of exact/unknown paired native
+  node readings for historical Review and PGN metadata. Live undo retains current
+  remaining time and adds no increment; it does not refund a historical pair.
+  See the [controller source correction](LOCAL_GAME_CONTROLLER.md) for published
+  behavior differences and concrete old-save effects.
 - The envelope ID identifies the game across its game/review representations.
   PGN content, date, engine rating, and filename modification time are not IDs.
 

@@ -256,7 +256,6 @@ class GameController extends ChangeNotifier {
     required int blackMillis,
     required int incrementMillis,
     required bool timed,
-    bool activated = false,
   }) {
     clearPremoves();
     _invalidate();
@@ -272,7 +271,6 @@ class GameController extends ChangeNotifier {
       incrementMillis: incrementMillis,
       enabled: timed,
       turn: initialPosition.turn,
-      activated: activated,
     );
     _recordClock();
     _status = _finishNaturalGame() ?? _PlayMessage.gameInProgress;
@@ -483,9 +481,8 @@ class GameController extends ChangeNotifier {
         : null;
     final restoredForcedResult =
         recordedResult ?? (repairedNaturalResult == null ? saved['forcedResult'] as String? : null);
-    final savedAt = DateTime.tryParse(saved['savedAt'] as String? ?? '');
-    var whiteMillis = saved['whiteMillis'] as int? ?? 0;
-    var blackMillis = saved['blackMillis'] as int? ?? 0;
+    final whiteMillis = saved['whiteMillis'] as int? ?? 0;
+    final blackMillis = saved['blackMillis'] as int? ?? 0;
     final storedPreset = TimePreset.values.byName(
       saved['timePreset'] as String? ?? TimePreset.unlimited.name,
     );
@@ -500,21 +497,6 @@ class GameController extends ChangeNotifier {
     // without reviving a physical connection or a stale board clock.
     final wasPhysicalBoardSave = isBoardSave || savedBoard == 'pegasus';
     final preset = wasPhysicalBoardSave ? TimePreset.unlimited : storedPreset;
-    if (savedAt != null &&
-        preset != TimePreset.unlimited &&
-        saved['clockPaused'] != true &&
-        (drill?.clockActivated ?? !parsedTree.playedPath.isEmpty) &&
-        restoredForcedResult == null &&
-        repairedNaturalResult == null &&
-        !restored.isGameOver) {
-      // Wall-clock corrections must never add time to a saved clock.
-      final elapsed = max(0, DateTime.now().difference(savedAt).inMilliseconds);
-      if (restored.turn == dc.Side.white) {
-        whiteMillis = max(0, whiteMillis - elapsed);
-      } else {
-        blackMillis = max(0, blackMillis - elapsed);
-      }
-    }
     final wasUsingChessnut = _useChessnutGo;
     cancelDrawClaim();
     presentation?.resetGameView();
@@ -658,8 +640,7 @@ class GameController extends ChangeNotifier {
     'whiteMillis': clock.liveMillis(dc.Side.white),
     'blackMillis': clock.liveMillis(dc.Side.black),
     'clockHistory': savedClockHistory,
-    // UTC keeps elapsed-clock recovery stable if Android's timezone changes
-    // while the process is stopped. Legacy local timestamps still parse.
+    // Snapshot time is independent of the original played date and clock pair.
     'savedAt': DateTime.now().toUtc().toIso8601String(),
     'forcedResult': forcedResult,
     if (lastDrawOfferFen != null) 'lastDrawOfferFen': lastDrawOfferFen,
