@@ -18,7 +18,7 @@ This follows Lichess Mobile's [Board Editor camera placement](https://github.com
 and [photo-source flow](https://github.com/lichess-org/mobile/blob/378270dcf71b654cffe8a891a41acd0334507416/lib/src/view/board_editor/board_from_image.dart).
 The Home shortcut is an additional entry into the Lichess-style editor flow.
 Android supplies the camera and image source. Published beta.5 uses the document
-picker; the merged reference audit below aligns the gallery flow for beta.6.
+picker; the published beta.6 reference audit below aligns the gallery flow.
 
 The input supplies piece placement only. Published beta.5 resets the draft to
 White to move, no castling rights or en-passant square, and counters 0/1. The
@@ -31,9 +31,9 @@ before analysis or play.
 
 <a id="progress-and-local-diagnostics--draft-follow-up"></a>
 
-## Progress and local diagnostics — beta.6 source
+## Progress and local diagnostics — published in beta.6
 
-Implemented in merged source after [Home follow-up #304](https://github.com/Dash1971/maia-chess-android-preview/pull/304). Prepared for beta.6; exact-source qualification and publication are pending. This is not included in beta.5.
+Implemented in merged source after [Home follow-up #304](https://github.com/Dash1971/maia-chess-android-preview/pull/304). Published in beta.6 after exact-source qualification. This is not included in beta.5.
 
 Recognition shows **Preparing photo**, **Loading scanner**, **Finding board**,
 **Preparing board**, and **Reading pieces** at actual native pipeline boundaries.
@@ -85,7 +85,7 @@ reset policy; the historical qualification records below retain their original s
 
 <a id="lichess-reference-audit--draft-follow-up"></a>
 
-### Lichess reference audit — beta.6 source
+### Lichess reference audit — published in beta.6
 
 The [full implementation comparison](BOARD_SCANNER_LICHESS_AUDIT.md) and
 [hashed source manifest](lichess-board-scanner-reference.json) pin the reader,
@@ -301,3 +301,7 @@ The helper makes no downloads and requires a scratch directory initialized with
 checks. The fixture images stay in scratch; no research photo dataset is copied
 into this application repository. This feature and its checks are Preview-only;
 shared release/build/cleanup helpers and Stable source are unchanged.
+
+## Beta.6 installed qualification
+
+The actual signed beta.5 upgrade retained games, preferences and the played drill. On an API 36 ARM64 emulator, the real Photo Picker and its selected-URI grants delivered all three pinned generated images to the production pipeline; canonical positions and viewing-side/analysis handoff matched. Native stage timings and privacy allowlists were checked, scoped image files were released, and the blank image kept its photo/error dialog until Close without changing the draft. Raw en-passant selection and manual flip were checked through the editor; analysis normalized the stale target. Existing archives and the drill were preserved. See [release evidence](releases/preview-2.7.0-beta.6.md). Physical camera/OEM providers and Pixel speed/peak memory remain unmeasured; host/JVM cancellation and fallback checks retain their stated scope.

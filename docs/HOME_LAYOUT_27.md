@@ -35,9 +35,9 @@ Stable through separate 2.7 promotion; shared build tooling is unchanged.
 
 <a id="one-tap-dismissal--draft-follow-up"></a>
 
-## One-tap dismissal — beta.6 source
+## One-tap dismissal — published in beta.6
 
-Implemented in source on this follow-up branch; not included in beta.5.
+Published in Preview beta.6; not included in beta.5.
 When a board is unavailable, a 48 dp close button beside the Home status returns
 straight to on-screen play. It uses the existing **Play in app** label for its
 tooltip/accessibility and the existing board-mode handler. The message disappears,
@@ -47,7 +47,7 @@ confirmation and starting-position checks remain unchanged; they have no close
 shortcut. Saved games are retained.
 
 The following host-widget renders show the approved action before and after one
-tap. No Android APK was built for this follow-up.
+tap. These are the original authoring renders from before Android qualification; installed beta.6 verification is recorded below.
 
 ![Disconnected board on portrait Home](images/home-board-dismiss-27/disconnected-390-844.png)
 
@@ -83,3 +83,5 @@ sheet has no board-mode switch.
 ![Tablet board connection](images/home-layout-27/board-connect-1024-768.png)
 
 Installed production-signed checks covered portrait, landscape, tablet and large text; direct Analysis, Recent games, drill/scanner entry, Settings and Bluetooth discovery/on-screen recovery. The screenshots above remain author host renders. See [release evidence](releases/preview-2.7.0-beta.5.md); physical BLE acceptance is separate.
+
+The one-tap action was checked in the production-signed beta.6: it cleared the disconnected/discovery state, restored the preferred 5+3 clock, enabled Start and preserved existing archives. This emulator check does not claim new physical-board acceptance.
