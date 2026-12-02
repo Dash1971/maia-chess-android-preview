@@ -5275,11 +5275,12 @@ class _GamePageState extends State<GamePage>
           : null,
     );
     final starting =
-        _startingGame ||
-        (widget.returnToPrevious &&
-            widget.startingFen != null &&
-            !_started &&
-            !_storageFailed);
+        _drill == null &&
+        (_startingGame ||
+            (widget.returnToPrevious &&
+                widget.startingFen != null &&
+                !_started &&
+                !_storageFailed));
     return PopScope<void>(
       canPop:
           !showingSettings &&
