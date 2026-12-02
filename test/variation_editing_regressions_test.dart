@@ -1,4 +1,3 @@
-import 'support/legacy_tree_fixture.dart';
 import 'dart:convert';
 
 import 'package:chessground/chessground.dart' as cg;
@@ -49,7 +48,7 @@ void main() {
       (tester) async {
         final original = AnalysisSession.fromPgn(_pgn);
         var session = original;
-        var tree = TreeFixture.parseTree(_pgn);
+        var tree = NativeTree.fromPgn(_pgn);
         var currentFen = original.positions.first;
         var revision = 0;
 
@@ -63,7 +62,7 @@ void main() {
                 sanMoves: session.sanMoves,
                 pgn: session.pgn,
                 playerIsWhite: true,
-                initialTree: TreeFixture.native(session.pgn, tree),
+                initialTree: tree,
 
                 initialCurrentFen: currentFen,
                 onHome: () => true,
@@ -71,7 +70,7 @@ void main() {
                 maiaEvaluator: (_, _) async => null,
                 onSessionChanged: (fen, flipped, variations, _, _) async {
                   currentFen = fen;
-                  tree = fixtureLines(variations);
+                  tree = variations.copy();
                 },
               ),
             ),
@@ -93,8 +92,7 @@ void main() {
           expect(tester.takeException(), isNull);
         }
 
-        String export() =>
-            TreeFixture.export(session.pgn, const [], tree);
+        String export() => tree.export();
 
         await open();
         await edit('Nc3!', action);
@@ -130,15 +128,11 @@ void main() {
         );
         final finalPgn = export();
         for (var reopen = 0; reopen < 4; reopen++) {
-          tree =
-              (jsonDecode(jsonEncode(tree.map((v) => v.toJson()).toList()))
-                      as List)
-                  .map(
-                    (v) => LegacyVariation.fromJson(
-                      Map<String, dynamic>.from(v as Map),
-                    ),
-                  )
-                  .toList();
+          tree = NativeTree.fromJson(
+            Map<String, dynamic>.from(
+              jsonDecode(jsonEncode(tree.toJson())) as Map,
+            ),
+          );
           session = AnalysisSession.fromPgn(finalPgn);
           await open();
           expect(export(), finalPgn);
