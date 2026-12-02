@@ -1,4 +1,4 @@
-import 'package:maia_chess/src/lichess/model/common/chess.dart';
+import 'package:maia_chess/src/standard_chess.dart';
 import 'package:dartchess/dartchess.dart' as dc;
 
 // Host-only candidate authoring; no model or Android build involved.

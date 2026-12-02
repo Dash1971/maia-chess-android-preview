@@ -3,10 +3,20 @@ import 'dart:async';
 import 'package:chessground/chessground.dart' as cg;
 import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(maiaEngineChannel, (_) async => null);
+  });
+  tearDown(
+    () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(maiaEngineChannel, null),
+  );
   testWidgets(
     'both engines receive only selected history and reject old mode results',
     (tester) async {
@@ -88,7 +98,6 @@ void main() {
     (tester) async {
       final histories = <List<String>>[];
       final transposedReplies = <Completer<String?>>[];
-      List<String>? continued;
       await tester.pumpWidget(
         MaterialApp(
           home: ReviewPage(
@@ -99,9 +108,6 @@ void main() {
             pgn: '*',
             useMoveHistory: true,
             onHome: () => true,
-            onPlayFromHistory: (fen, positions) async {
-              continued = positions;
-            },
             evaluator: (_) async => const StockfishReview(0, ''),
             maiaEvaluator: (positions, _) async {
               histories.add(List.of(positions));
@@ -165,7 +171,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Continue from here'));
       await tester.pumpAndSettle();
-      expect(continued, second);
+      await tester.tap(find.byKey(const ValueKey('continuation-start-game')));
+      await tester.pumpAndSettle();
+      final continuation = tester.widget<GamePage>(find.byType(GamePage));
+      expect(continuation.startingPositionHistory, second);
+      expect(continuation.startingUseMoveHistory, isTrue);
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );

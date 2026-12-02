@@ -51,11 +51,21 @@ void main() {
         );
         final before = game.fen;
         expect(game.isLegal(move), isTrue);
-        game = game.play(move);
+        final (after, san) = game.makeSan(move);
+        expect(san, row['san'], reason: fen);
+        game = after;
+        expect(game.fen, row['afterLegalFen'], reason: fen);
+        // Expected values come directly from python-chess. Passing an expected
+        // FEN through dartchess would conceal an incorrect EP normalization.
         expect(
-          game.fen,
-          dc.Chess.fromSetup(dc.Setup.parseFen(row['after'] as String)).fen,
-          reason: fen,
+          game.epSquareOf(dc.EnPassantMode.always)?.name ?? '-',
+          (row['after'] as String).split(' ')[3],
+          reason: 'raw EP after $fen',
+        );
+        expect(
+          game.epSquareOf(dc.EnPassantMode.legal)?.name ?? '-',
+          (row['afterLegalFen'] as String).split(' ')[3],
+          reason: 'legal EP after $fen',
         );
         final observed = ChessnutProtocol.pieceMapFromFen(game.fen);
         expect(

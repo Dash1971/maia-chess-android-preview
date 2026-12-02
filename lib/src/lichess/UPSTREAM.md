@@ -6,11 +6,11 @@ only code actually imported; other planned ports are not claimed complete.
 
 ## Production inventory
 
-The standard-chess ports use immutable dartchess directly. The mutable node
-and required path/move value types, plus the stateless clock display, are
-inventoried below. Existing Maia code outside this directory is not retroactively
-classified as upstream code. No upstream controller, Riverpod UI view or storage
-framework is imported.
+The inventory below contains the copied notation helpers, mutable node/path/move
+types and stateless clock display. Maia’s model/SAN boundary
+(`lib/src/standard_chess.dart`) and adjudication (`lib/src/offline_rules.dart`)
+are app-owned code outside this directory, not Lichess copies or ports. No
+upstream controller, Riverpod UI view or storage framework is imported.
 
 As files land, keep upstream paths/names under `lib/src/lichess/` (for example,
 upstream `lib/src/model/common/node.dart` becomes
@@ -20,8 +20,7 @@ introduces or updates it:
 | Local path | Kind | Upstream path / full commit / SHA-256 | Local changes, rationale and decision IDs | Dependencies / generated parts | Notices |
 | --- | --- | --- | --- | --- | --- |
 | `widgets/clock.dart` | adapted | [widgets/clock.dart](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/widgets/clock.dart), full pin above; SHA-256 `f6e99d9880240aae635da18eedf7c4f9aa5baa8f7930af3e41bc2346328711ca` | `Clock`/`ClockStyle` only; adaptations below. Replaces GamePage's hard-coded clock tile/formatter while preserving the established player rows (D48). | Flutter Material; no generated source, timer or package dependency added. | Lichess contributors, GPL-3.0; [LICENSE](LICENSE), app third-party notice. |
-| `model/common/chess.dart` | ported | [model/common/chess.dart](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/model/common/chess.dart), full pin above; SHA-256 `06f32c7926b818989fed7b624ae5b38fdef75b91475ae11a9d5c67014ad346eb` | Immutable Position, legal moves and SAN pattern; small standard-UCI castling/promotion boundary for Maia's model and saved/engine UCI (model vocabulary contract). Retains the approved king-onto-rook gesture normalization and existing layout (D48); removes the prior separate board-moves file and old rules dependency. No upstream Freezed model or serialization is copied. | `dartchess` only; no generated parts. | Lichess contributors, GPL-3.0; [pinned license][license], app third-party notice. |
-| `model/offline_computer/offline_rules.dart` | ported | [offline_computer_game_controller.dart](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/model/offline_computer/offline_computer_game_controller.dart), full pin above; SHA-256 `3119b3267491912b1a02a58b2f6e3c58dfe34804c7dc4e8e1ce0085c55aecfe5` | Pure adjudication boundary following `_applyMove`, `claimThreefoldDraw`, `_onFlag`; owner D47 corrects repetition identity and adds 50/75/fivefold thresholds, while D21 offers and side-specific timeout material remain. The existing single GamePage owns all modes. No controller/UI/dependency graph is copied. | `dartchess` only; no generated parts. | Lichess contributors, GPL-3.0; [pinned license][license], app third-party notice. |
+| `model/common/chess.dart` | adapted (verbatim excerpt) | [model/common/chess.dart#L59-L81](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/model/common/chess.dart#L59-L81), full pin above; full-file SHA-256 `06f32c7926b818989fed7b624ae5b38fdef75b91475ae11a9d5c67014ad346eb`; excerpt SHA-256 `0c12355b80273c1736bcd9b2b28bc243af08fbcbc662192c1ba77b1f5a448047` | Lines 59–81 copied byte-for-byte: `altCastles`, `kingTakesRookCastles`, `normalizeUci`, `isPromotionPawnMove`, `fenToEpd`. Only an import/notice wrapper is added; unused variant/model/localization/Freezed sections are omitted. Maia model notation and legal promotion expansion use these helpers; those app-owned boundaries are not attributed as upstream code. D48 gestures remain. | `dartchess` only; no generated parts. | Lichess contributors, GPL-3.0; [pinned license][license], app third-party notice. |
 | `model/common/node.dart` | adapted | [model/common/node.dart](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/model/common/node.dart), full pin above; SHA-256 `5a07319c3efa9de2cc23195eb2cca17c0d87d9d34a912fe9b5c832b58e976b76` | Retains mutable tree/path insertion, traversal, normalization, deletion, promotion and annotated PGN export. Removes unused ViewNode/ViewRoot/ViewBranch/PgnTreeNotifier and makeLinePgn APIs; removes client eval/opening fields, attachments and live-eval injection into recorded PGN (D15 recorded-analysis semantics). Invalid-move diagnostics omit game content. Metadata-only comments merge by complete native makeComment value, preserving different eval/clock tags rather than conflating null prose. Reproduced upstream addChild sparse-ID collision after middle-duplicate deletion: retry the existing native disambiguator until its ID is unused, preserving distinct annotations and source restoration. Imports/header/format adjusted. Existing panes and D01/D48 remain; native recorded-path boundary and D50 conversion are small Maia code outside this directory. | `dartchess`, `collection`, `fast_immutable_collections`, `logging`; local `uci.dart` and `san_move.dart`. No generated node view. | Lichess contributors, GPL-3.0; bundled `LICENSE`, third-party notice and About registration. |
 | `model/common/uci.dart` | adapted | [model/common/uci.dart](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/model/common/uci.dart), full pin above; SHA-256 `3bae315c7f6829de013bba209d157871cc6fb47c294c11cb07b1e505849772da` | Native pair encoding, duplicate disambiguation and path operations retained. Local imports/header/format; unused JSON factories and copyWith/map/when generation disabled through supported Freezed options. Pair's concise toString is retained. Persistence stores path.value, not a second JSON value-object schema. | `dartchess`, `freezed_annotation`, local native node/move types; generated `uci.freezed.dart`. | Same bundled GPL-3.0 attribution. |
 | `model/common/san_move.dart` | adapted slice | [model/common/chess.dart](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/model/common/chess.dart), full pin above; SHA-256 `06f32c7926b818989fed7b624ae5b38fdef75b91475ae11a9d5c67014ad346eb` | Only SanMove, UCIMove alias and kingTakesRookCastles constant are copied. File/part renamed to preserve #316's small existing chess boundary. Variant-dependent methods, general converters, opening/variant/UI/Pick types are unused and excluded. No normalization shim replaces native tree behavior. Supported Freezed options disable unused copyWith/JSON/map/when APIs. | `dartchess`, `freezed_annotation`; generated `san_move.freezed.dart`. | Same bundled GPL-3.0 attribution. |
@@ -69,9 +68,9 @@ identity, retains eligibility at >=3, and uses mandatory fivefold/75-move ending
 with mate precedence. Actual surviving played FENs supply occurrences; an
 arbitrary starting FEN and Maia's neural-history prefix invent no earlier ones.
 See [the migration contract](../../../docs/DARTCHESS_MIGRATION.md) for claim,
-restore, UCI, probability and captured-order boundaries. These are small ports
-by pattern rather than unmodified upstream files; no independent chess engine
-or compatibility facade is retained.
+restore, UCI, probability and captured-order boundaries. This is Maia policy in `lib/src/offline_rules.dart`, using native Position
+outcomes and `zobristHash()` with legal EP. It is not presented as copied
+Lichess adjudication. No independent chess engine or compatibility facade remains.
 
 ### Clock source boundary and adaptations
 
