@@ -14,6 +14,9 @@ data; Settings reset restores the default. Existing records need no conversion.
 Like upstream, paused subsecond clocks show hundredths when fractions are enabled,
 and the display uses a period for fractional seconds in every locale. The setting
 labels follow the pinned Lichess catalogs in all ten languages.
+The decimal separator changes from the old locale-aware separator to Lichess's
+period in every language. Display refresh follows upstream at 100 ms so tenths
+do not skip alternate digits; elapsed time still comes from the existing watch.
 Only the running side is styled as active. Background pauses and a drill's
 first-move inspection keep both clocks inactive, even when their readings do not
 change during the transition.

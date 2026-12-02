@@ -13,11 +13,7 @@ enum ClockTenths { never, lessThan10s, always }
 // top-level view, so nested player rows do not change the estimate.
 bool isShortVerticalScreen(BuildContext context) {
   final query = MediaQueryData.fromView(View.of(context));
-  return query.size.height -
-          query.viewPadding.vertical -
-          query.size.width -
-          kToolbarHeight -
-          56.0 <
+  return query.size.height - query.viewPadding.vertical - query.size.width - kToolbarHeight - 56.0 <
       200.0;
 }
 
@@ -53,10 +49,7 @@ class const Clock({
   final bool padLeft = false,
 
   /// Padding around the clock.
-  final EdgeInsets padding = const EdgeInsets.symmetric(
-    vertical: 3.0,
-    horizontal: 5.0,
-  ),
+  final EdgeInsets padding = const EdgeInsets.symmetric(vertical: 3.0, horizontal: 5.0),
   super.key,
 }) extends StatelessWidget {
   @override
@@ -64,8 +57,7 @@ class const Clock({
     final hours = timeLeft.inHours;
     final mins = timeLeft.inMinutes.remainder(60);
     final secs = timeLeft.inSeconds.remainder(60).toString().padLeft(2, '0');
-    final isEmergency =
-        emergencyThreshold != null && timeLeft <= emergencyThreshold!;
+    final isEmergency = emergencyThreshold != null && timeLeft <= emergencyThreshold!;
 
     final showTenths = switch (clockTenths) {
       ClockTenths.never => false,
@@ -73,24 +65,15 @@ class const Clock({
       ClockTenths.always => timeLeft < const Duration(hours: 1),
     };
 
-    final hoursDisplay = padLeft
-        ? hours.toString().padLeft(2, '0')
-        : hours.toString();
-    final minsDisplay = padLeft
-        ? mins.toString().padLeft(2, '0')
-        : mins.toString();
+    final hoursDisplay = padLeft ? hours.toString().padLeft(2, '0') : hours.toString();
+    final minsDisplay = padLeft ? mins.toString().padLeft(2, '0') : mins.toString();
 
     final brightness = Theme.of(context).brightness;
     final colorScheme = ColorScheme.of(context);
-    final effectiveClockStyle =
-        clockStyle ?? ClockStyle.defaultStyle(brightness, colorScheme);
-    final emergencyBackgroundColor = effectiveClockStyle
-        .emergencyBackgroundColor
-        .withValues(
-          alpha:
-              effectiveClockStyle.emergencyBackgroundColor.a *
-              (active ? 1.0 : 0.5),
-        );
+    final effectiveClockStyle = clockStyle ?? ClockStyle.defaultStyle(brightness, colorScheme);
+    final emergencyBackgroundColor = effectiveClockStyle.emergencyBackgroundColor.withValues(
+      alpha: effectiveClockStyle.emergencyBackgroundColor.a * (active ? 1.0 : 0.5),
+    );
 
     return Container(
       decoration: BoxDecoration(
@@ -133,16 +116,12 @@ class const Clock({
                 children: [
                   if (showTenths)
                     TextSpan(
-                      text:
-                          '.${timeLeft.inMilliseconds.remainder(1000) ~/ 100}',
+                      text: '.${timeLeft.inMilliseconds.remainder(1000) ~/ 100}',
                       style: const TextStyle(fontSize: _kClockTenthFontSize),
                     ),
-                  if (showTenths &&
-                      !active &&
-                      timeLeft < const Duration(seconds: 1))
+                  if (showTenths && !active && timeLeft < const Duration(seconds: 1))
                     TextSpan(
-                      text:
-                          '${timeLeft.inMilliseconds.remainder(1000) ~/ 10 % 10}',
+                      text: '${timeLeft.inMilliseconds.remainder(1000) ~/ 10 % 10}',
                       style: const TextStyle(fontSize: _kClockHundredsFontSize),
                     ),
                 ],
@@ -166,21 +145,18 @@ class const ClockStyle({
   required final Color activeBackgroundColor,
   required final Color emergencyBackgroundColor,
 }) {
-  factory defaultStyle(Brightness brightness, ColorScheme colorScheme) =>
-      ClockStyle(
-        backgroundColor: colorScheme.surface,
-        textColor: colorScheme.outline,
-        activeBackgroundColor: brightness == Brightness.dark
-            ? colorScheme.inverseSurface
-            : colorScheme.secondary.withValues(alpha: 0.85),
-        activeTextColor: brightness == Brightness.dark
-            ? colorScheme.onInverseSurface
-            : colorScheme.onSecondary,
-        emergencyBackgroundColor: colorScheme.error.withValues(
-          alpha: brightness == Brightness.dark ? 0.6 : 0.4,
-        ),
-        emergencyTextColor: brightness == Brightness.dark
-            ? Colors.white60
-            : Colors.black87,
-      );
+  factory defaultStyle(Brightness brightness, ColorScheme colorScheme) => ClockStyle(
+    backgroundColor: colorScheme.surface,
+    textColor: colorScheme.outline,
+    activeBackgroundColor: brightness == Brightness.dark
+        ? colorScheme.inverseSurface
+        : colorScheme.secondary.withValues(alpha: 0.85),
+    activeTextColor: brightness == Brightness.dark
+        ? colorScheme.onInverseSurface
+        : colorScheme.onSecondary,
+    emergencyBackgroundColor: colorScheme.error.withValues(
+      alpha: brightness == Brightness.dark ? 0.6 : 0.4,
+    ),
+    emergencyTextColor: brightness == Brightness.dark ? Colors.white60 : Colors.black87,
+  );
 }
