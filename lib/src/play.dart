@@ -4,7 +4,7 @@ T _readValidatedPreference<T>(
   SharedPreferences preferences,
   String key, {
   required T fallback,
-  required T? Function(Object value) decode,
+  T? Function(Object value)? decode,
 }) {
   Object? stored;
   try {
@@ -22,7 +22,9 @@ T _readValidatedPreference<T>(
   }
   if (stored == null) return fallback;
 
-  final decoded = decode(stored);
+  final T? decoded = decode != null
+      ? decode(stored)
+      : (stored is T ? stored as T : null);
   if (decoded != null) return decoded;
   unawaited(_removeInvalidPreference(preferences, key));
   return fallback;
@@ -491,14 +493,10 @@ class _GamePageState extends State<GamePage>
                     evaluator: widget.reviewEvaluator,
                     electronicBoardTransport:
                         _controller._boardLease.rawTransport,
-                    positions: session.positions,
+                    source: tree,
                     useMoveHistory: _reviewUseMoveHistory,
                     historyPrefix: _reviewHistoryPrefix,
-                    uciMoves: session.uciMoves,
-                    sanMoves: session.sanMoves,
                     playerIsWhite: saved['playerIsWhite'] as bool? ?? true,
-                    pgn: session.pgn,
-                    initialTree: tree,
                     editableMainline: saved['activeGame'] == null,
 
                     maiaElo:
@@ -513,15 +511,13 @@ class _GamePageState extends State<GamePage>
                     initialCurrentFen: saved['currentFen'] as String?,
                     initialPath: currentPath,
                     initialFlipped: saved['flipped'] as bool? ?? false,
-                    onSessionChanged: (fen, flipped, updated, pgn, path) =>
+                    onSessionChanged: (updated, path, flipped) =>
                         _handleReviewSessionChanged(
                           session,
                           saved['playerIsWhite'] as bool? ?? true,
-                          fen,
-                          flipped,
                           updated,
-                          pgn,
                           path,
+                          flipped,
                         ),
                     onHome: _controller._started
                         ? _goHomeWithSource
@@ -607,13 +603,15 @@ class _GamePageState extends State<GamePage>
   Future<void> _saveReviewState(
     AnalysisSession session,
     bool playerIsWhite,
-    String currentFen,
-    bool flipped,
-    NativeTree tree, [
-    String? pgn,
+    NativeTree tree,
     UciPath? currentPath,
-  ]) {
+    bool flipped, {
+    String? currentFen,
+  }) {
     if (_drill != null) return _controller.persistDrillGame();
+    final serializedTree = tree.toJson();
+    final pgn = currentFen == null ? serializedTree['pgn'] : session.pgn;
+    currentFen ??= tree.root.nodeAt(currentPath!).position.fen;
     return ActiveSessionStore.save({
       'schema': 2,
       'type': 'review',
@@ -624,8 +622,8 @@ class _GamePageState extends State<GamePage>
             ? null
             : tree.writePath(_reviewSourcePath!),
       },
-      'session': {...session.toJson(), 'pgn': pgn ?? session.pgn},
-      'tree': tree.toJson(),
+      'session': {...session.toJson(), 'pgn': pgn},
+      'tree': serializedTree,
       'currentFen': currentFen,
       if (currentPath != null) 'currentPath': tree.writePath(currentPath),
       'flipped': flipped,
@@ -640,12 +638,10 @@ class _GamePageState extends State<GamePage>
   Future<void> _handleReviewSessionChanged(
     AnalysisSession session,
     bool playerIsWhite,
-    String currentFen,
+    NativeTree tree,
+    UciPath currentPath,
     bool flipped,
-    NativeTree tree, [
-    String? pgn,
-    UciPath? currentPath,
-  ]) {
+  ) {
     if (_controller._started) {
       var anchor = _reviewSourcePath ?? UciPath.empty;
       while (tree.root.nodeAtOrNull(anchor) == null) {
@@ -654,15 +650,7 @@ class _GamePageState extends State<GamePage>
       _reviewSourcePath = anchor;
       _controller.acceptAnnotations(tree, anchor);
     }
-    return _saveReviewState(
-      session,
-      playerIsWhite,
-      currentFen,
-      flipped,
-      tree,
-      pgn,
-      currentPath,
-    );
+    return _saveReviewState(session, playerIsWhite, tree, currentPath, flipped);
   }
 
   Future<void> _loadEnginePreferences() async {
@@ -706,113 +694,6 @@ class _GamePageState extends State<GamePage>
       decode: (value) =>
           value is int && value >= 0 && value <= 30 ? value : null,
     );
-    final useMoveHistory = _readValidatedPreference<bool>(
-      preferences,
-      'maiaUseMoveHistoryV1',
-      fallback: false,
-      decode: (value) => value is bool ? value : null,
-    );
-    final maxOpeningVariety = _readValidatedPreference<bool>(
-      preferences,
-      'maxOpeningVarietyV1',
-      fallback: defaultMaxOpeningVariety,
-      decode: (value) => value is bool ? value : null,
-    );
-    final humanTiming = _readValidatedPreference<bool>(
-      preferences,
-      'humanTiming',
-      fallback: defaultHumanMoveTiming,
-      decode: (value) => value is bool ? value : null,
-    );
-    final clockTenths = _readValidatedPreference<ClockTenths>(
-      preferences,
-      'clockTenths',
-      fallback: ClockTenths.lessThan10s,
-      decode: (value) => value is String
-          ? ClockTenths.values.where((mode) => mode.name == value).firstOrNull
-          : null,
-    );
-    final premovesEnabled = _readValidatedPreference<bool>(
-      preferences,
-      'premovesEnabled',
-      fallback: true,
-      decode: (value) => value is bool ? value : null,
-    );
-    final premovePenalty = _readValidatedPreference<bool>(
-      preferences,
-      'premovePenalty',
-      fallback: false,
-      decode: (value) => value is bool ? value : null,
-    );
-    final multiplePremoves = _readValidatedPreference<bool>(
-      preferences,
-      'multiplePremoves',
-      fallback: false,
-      decode: (value) => value is bool ? value : null,
-    );
-    final temperature = _readValidatedPreference<double>(
-      preferences,
-      'temperatureV2',
-      fallback: defaultMaiaTemperature,
-      decode: (value) =>
-          value is double && value.isFinite && value >= 0.0 && value <= 1.0
-          ? value
-          : null,
-    );
-    final topP = _readValidatedPreference<double>(
-      preferences,
-      'topPV2',
-      fallback: defaultMaiaTopP,
-      decode: (value) =>
-          value is double && value.isFinite && value >= 0.0 && value <= 1.0
-          ? value
-          : null,
-    );
-    final analysisElo = _readMaiaRatingPreference(
-      preferences,
-      'analysisElo',
-      fallback: defaultMaiaAnalysisElo,
-    );
-    final secondMaiaEnabled = _readValidatedPreference<bool>(
-      preferences,
-      secondMaiaEnabledPreferenceKey,
-      fallback: false,
-      decode: (value) => value is bool ? value : null,
-    );
-    final secondMaiaElo = _readMaiaRatingPreference(
-      preferences,
-      secondMaiaEloPreferenceKey,
-      fallback: defaultSecondMaiaElo,
-    );
-    final gameAnalysisQuality = _readValidatedPreference<GameAnalysisQuality>(
-      preferences,
-      gameAnalysisQualityPreferenceKey,
-      fallback: GameAnalysisQuality.fast,
-      decode: (value) => value is String
-          ? GameAnalysisQuality.values
-                .where((quality) => quality.name == value)
-                .firstOrNull
-          : null,
-    );
-    final gameSoundsEnabled = _readValidatedPreference<bool>(
-      preferences,
-      gameSoundsPreferenceKey,
-      fallback: false,
-      decode: (value) => value is bool ? value : null,
-    );
-    final gameHapticsEnabled = _readValidatedPreference<bool>(
-      preferences,
-      gameHapticsPreferenceKey,
-      fallback: true,
-      decode: (value) => value is bool ? value : null,
-    );
-    final chessnutSoundsEnabled = _readValidatedPreference<bool>(
-      preferences,
-      'chessnutBoardSounds',
-      fallback: true,
-      decode: (value) => value is bool ? value : null,
-    );
-    if (!mounted) return;
     setState(() {
       if (widget.startingElo == null && !_playEloChangedSinceLoad) {
         _controller.elo = savedPlayElo;
@@ -831,23 +712,104 @@ class _GamePageState extends State<GamePage>
       _controller.customIncrement =
           widget.startingCustomIncrement ??
           _controller.preferredCustomIncrement;
-      _controller.humanTiming = humanTiming;
-      _clockTenths = clockTenths;
-      _controller.useMoveHistoryPreference = useMoveHistory;
-      _controller._premovesEnabled = premovesEnabled;
-      _controller._premovePenalty = premovePenalty;
-      _controller._multiplePremoves = multiplePremoves;
-      _controller.temperature = temperature;
-      _controller.topP = topP;
+      _controller.humanTiming = _readValidatedPreference<bool>(
+        preferences,
+        'humanTiming',
+        fallback: defaultHumanMoveTiming,
+      );
+      _clockTenths = _readValidatedPreference<ClockTenths>(
+        preferences,
+        'clockTenths',
+        fallback: ClockTenths.lessThan10s,
+        decode: (value) => value is String
+            ? ClockTenths.values.where((mode) => mode.name == value).firstOrNull
+            : null,
+      );
+      _controller.useMoveHistoryPreference = _readValidatedPreference<bool>(
+        preferences,
+        'maiaUseMoveHistoryV1',
+        fallback: false,
+      );
+      _controller._premovesEnabled = _readValidatedPreference<bool>(
+        preferences,
+        'premovesEnabled',
+        fallback: true,
+      );
+      _controller._premovePenalty = _readValidatedPreference<bool>(
+        preferences,
+        'premovePenalty',
+        fallback: false,
+      );
+      _controller._multiplePremoves = _readValidatedPreference<bool>(
+        preferences,
+        'multiplePremoves',
+        fallback: false,
+      );
+      _controller.temperature = _readValidatedPreference<double>(
+        preferences,
+        'temperatureV2',
+        fallback: defaultMaiaTemperature,
+        decode: (value) =>
+            value is double && value.isFinite && value >= 0.0 && value <= 1.0
+            ? value
+            : null,
+      );
+      _controller.topP = _readValidatedPreference<double>(
+        preferences,
+        'topPV2',
+        fallback: defaultMaiaTopP,
+        decode: (value) =>
+            value is double && value.isFinite && value >= 0.0 && value <= 1.0
+            ? value
+            : null,
+      );
       _controller.maxOpeningVariety =
-          maxOpeningVariety && (temperature != 1.0 || topP != 1.0);
-      _analysisElo = analysisElo;
-      _secondMaiaEnabled = secondMaiaEnabled;
-      _secondMaiaElo = secondMaiaElo;
-      _gameAnalysisQuality = gameAnalysisQuality;
-      _gameSoundsEnabled = gameSoundsEnabled;
-      _gameHapticsEnabled = gameHapticsEnabled;
-      _controller._chessnutSoundsEnabled = chessnutSoundsEnabled;
+          _readValidatedPreference<bool>(
+            preferences,
+            'maxOpeningVarietyV1',
+            fallback: defaultMaxOpeningVariety,
+          ) &&
+          (_controller.temperature != 1.0 || _controller.topP != 1.0);
+      _analysisElo = _readMaiaRatingPreference(
+        preferences,
+        'analysisElo',
+        fallback: defaultMaiaAnalysisElo,
+      );
+      _secondMaiaEnabled = _readValidatedPreference<bool>(
+        preferences,
+        secondMaiaEnabledPreferenceKey,
+        fallback: false,
+      );
+      _secondMaiaElo = _readMaiaRatingPreference(
+        preferences,
+        secondMaiaEloPreferenceKey,
+        fallback: defaultSecondMaiaElo,
+      );
+      _gameAnalysisQuality = _readValidatedPreference<GameAnalysisQuality>(
+        preferences,
+        gameAnalysisQualityPreferenceKey,
+        fallback: GameAnalysisQuality.fast,
+        decode: (value) => value is String
+            ? GameAnalysisQuality.values
+                  .where((quality) => quality.name == value)
+                  .firstOrNull
+            : null,
+      );
+      _gameSoundsEnabled = _readValidatedPreference<bool>(
+        preferences,
+        gameSoundsPreferenceKey,
+        fallback: false,
+      );
+      _gameHapticsEnabled = _readValidatedPreference<bool>(
+        preferences,
+        gameHapticsPreferenceKey,
+        fallback: true,
+      );
+      _controller._chessnutSoundsEnabled = _readValidatedPreference<bool>(
+        preferences,
+        'chessnutBoardSounds',
+        fallback: true,
+      );
     });
   }
 
@@ -2575,9 +2537,10 @@ class _GamePageState extends State<GamePage>
     await _saveReviewState(
       session,
       _controller.playerIsWhite,
-      session.positions.last,
-      false,
       initialTree,
+      null,
+      false,
+      currentFen: session.positions.last,
     );
     if (!mounted) return;
     await Navigator.of(context).push(
@@ -2585,14 +2548,10 @@ class _GamePageState extends State<GamePage>
         builder: (context) => ReviewPage(
           evaluator: widget.reviewEvaluator,
           electronicBoardTransport: _controller._boardLease.rawTransport,
-          positions: session.positions,
+          source: initialTree,
           useMoveHistory: _reviewUseMoveHistory,
           historyPrefix: _reviewHistoryPrefix,
-          uciMoves: session.uciMoves,
-          sanMoves: session.sanMoves,
           playerIsWhite: _controller.playerIsWhite,
-          pgn: session.pgn,
-          initialTree: initialTree,
           editableMainline: false,
           maiaElo: _analysisElo,
           secondMaiaElo: _secondMaiaEnabled ? _secondMaiaElo : null,
@@ -2601,15 +2560,13 @@ class _GamePageState extends State<GamePage>
           initialPath: initialTree.playedPath,
           title: l10n(context).analysisBoard,
           returnToGame: !_controller.finished,
-          onSessionChanged: (fen, flipped, tree, pgn, path) =>
+          onSessionChanged: (tree, path, flipped) =>
               _handleReviewSessionChanged(
                 session,
                 _controller.playerIsWhite,
-                fen,
-                flipped,
                 tree,
-                pgn,
                 path,
+                flipped,
               ),
           onHome: _goHomeWithSource,
         ),

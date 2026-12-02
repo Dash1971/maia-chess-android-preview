@@ -723,11 +723,10 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
     _initialTree = source.copy();
     unawaited(
       _saveAnalysisState(
-        _initialCurrentFen ?? widget.initialSession.positions.first,
-        _initialFlipped,
         _initialTree,
-        null,
         _initialPath,
+        _initialFlipped,
+        currentFen: _initialCurrentFen ?? widget.initialSession.positions.first,
       ),
     );
   }
@@ -737,19 +736,20 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
   bool _checkpointSuspended = false;
 
   Future<void> _saveAnalysisState(
-    String currentFen,
-    bool flipped,
-    NativeTree tree, [
-    String? pgn,
+    NativeTree tree,
     UciPath? currentPath,
-  ]) {
-    if (pgn != null) _persistedPgn = pgn;
+    bool flipped, {
+    String? currentFen,
+  }) {
+    final serializedTree = tree.toJson();
+    if (currentFen == null) _persistedPgn = serializedTree['pgn'] as String;
+    currentFen ??= tree.root.nodeAt(currentPath!).position.fen;
     _checkpoint = {
       'schema': 2,
       'type': 'analysis',
 
       'session': {..._session.toJson(), 'pgn': _persistedPgn ?? _session.pgn},
-      'tree': tree.toJson(),
+      'tree': serializedTree,
       'currentFen': currentFen,
       if (currentPath != null) 'currentPath': tree.writePath(currentPath),
       'flipped': flipped,
@@ -774,7 +774,12 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
       _revision++;
     });
     unawaited(
-      _saveAnalysisState(session.positions.first, flipped, _initialTree),
+      _saveAnalysisState(
+        _initialTree,
+        null,
+        flipped,
+        currentFen: session.positions.first,
+      ),
     );
   }
 
@@ -899,12 +904,8 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
     },
     child: ReviewPage(
       key: ValueKey(_revision),
-      positions: _session.positions,
-      uciMoves: _session.uciMoves,
-      sanMoves: _session.sanMoves,
+      source: _initialTree,
       playerIsWhite: true,
-      pgn: _session.pgn,
-      initialTree: _initialTree,
 
       initialCurrentFen: _initialCurrentFen,
       initialPath: _initialPath,
