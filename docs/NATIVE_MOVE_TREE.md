@@ -154,3 +154,60 @@ Physical Dart lines against the corrected #334/#332 parent `431d653`, including
 comments and blank lines. Maia chess/adjudication boundaries count as app-owned;
 the exact shared upstream chess helper and adapted tree/path/move files count
 as copied/adapted source, including their explicit local corrections. All
+tracked third-party Dart is included. No source growth is hidden in generated code.
+
+| Category | Parent | Native tree | Change |
+| --- | ---: | ---: | ---: |
+| App-owned runtime | 32,663 | 32,380 | -283 |
+| Copied/adapted runtime, including existing chessground | 7,396 | 8,143 | +747 |
+| Generated runtime, including unchanged localization | 23,400 | 23,624 | +224 |
+| **Total runtime Dart** | **63,459** | **64,147** | **+688** |
+| Tests/integration | 47,777 | 49,758 | +1,981 |
+| Dart tools/fixtures | 1,075 | 1,069 | -6 |
+| **All Dart** | **112,311** | **114,974** | **+2,663** |
+
+The native slice is 747 copied/adapted lines and 224 officially generated lines, down
+from the rejected exploratory full slice of 1,453 copied plus 3,428 generated.
+This replaces maintained custom logic but is **not a net total-source reduction**
+yet. Of the adapted-source growth, 39 physical lines are the local duplicate-ID
+bug correction and associated formatting, not newly copied upstream lines.
+The shared castling constant is reused from the exact common/chess.dart helper;
+SanMove no longer duplicates it. No future PGN/controller deletion is counted
+before it exists. The one-time reader and conversion orchestration occupy 157
+physical lines plus an eight-line
+conversion exception; schema/write integration is additional and included in the
+app-owned total. Exact live/persisted context mapping is current-feature code,
+separate from the one-time legacy reader. The converter exceeded its initial
+80–140-line estimate to preserve existing-node human annotations; this is
+disclosed for the #77 retirement review, without retaining a second model. Tests keep raw old-data descriptors only as migration fixtures;
+production has no old line model or compatibility facade.
+
+The new generator configuration is seven YAML lines. Dependency lock metadata,
+synthetic JSON fixtures, documentation and the bundled GPL text are retained as
+configuration/data/notices, not omitted executable source. Native application code
+and shared Python/build/cleanup helpers are unchanged.
+
+## Verification and maintenance
+
+Tests cover copied mutable-tree operations, duplicate branches, castling path
+normalization, nested hold destinations, played boundaries, annotated promote/
+delete/merge and precise clocks. The independent python-chess fixture oracle
+checks 32 trees through four round trips. Real-file conversion regressions cover
+active/archive 0/1/3-ply tails, metadata/identity, nested source trees, idempotent
+reads, invalid/ambiguous records, newer pending files and interrupted writes.
+Existing Review, source/child handoff, takeback, PGN, drill and storage tests remain
+required. Duplicate-ID tests check every index through 20,000, boundary capacity,
+normal/promotion/drop base recovery, and real 26th/33rd annotated contexts through
+promotion, deletion, copy and repeated disk save/reopen. Host tests are not APK,
+physical-board or installed-device migration qualification.
+
+Exact host results and source hashes belong in this PR's evidence. Native PGN
+uses its own clock formatting (for example `.800` becomes `.8`); round-trip tests
+assert exact millisecond values, including zero and hour boundaries.
+The reader's actual maintained size and later retirement are reviewed under #77,
+with affected records and failure handling considered before removing it.
+
+This is a Preview application migration. Stable needs the coherent rules/tree/
+handoff feature promotion and its own channel checks; copying only the generator
+configuration would introduce unused infrastructure. Shared build/cleanup wrappers
+are unchanged. This work authorizes no Stable publication or APK build.
