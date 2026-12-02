@@ -31,6 +31,23 @@ retained Review selection and all ten languages at 200% text in 320×640 and
 
 <a id="board-and-piece-designs-177"></a>
 
+## Castling interaction — draft 2.7 correction
+
+The [#315 correction](https://github.com/Dash1971/maia-chess-android-preview/issues/315)
+accepts king onto rook and king two squares in ordinary play, Review/Analysis
+variations and the shared drill GamePage, with tap or drag for either color and
+side. The existing premove conversion now shares the same standard-castling
+translation. Actual turn/rights/path/check legality still comes from the rules
+engines; translating a gesture cannot grant castling rights.
+
+Lichess's pinned [board handling](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/widgets/board.dart#L245)
+supports both destinations and its default gesture is king onto rook. Recorded
+moves and the Maia model boundary continue to use standard king-destination UCI
+and O-O/O-O-O SAN. This is an input-boundary correction, not a saved-game
+migration or a reason to keep the two rules libraries; [#316](https://github.com/Dash1971/maia-chess-android-preview/issues/316)
+tracks their removal. The correction is draft source, not published beta.6 or
+Stable 2.6.
+
 ## Board and piece designs
 
 Original feature: [Preview #177](https://github.com/Dash1971/maia-chess-android-preview/issues/177).

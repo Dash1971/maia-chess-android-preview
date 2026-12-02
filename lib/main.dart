@@ -35,6 +35,7 @@ import 'src/endgame_positions.dart';
 export 'src/endgame_positions.dart';
 
 part 'src/engine_queue.dart';
+part 'src/board_moves.dart';
 part 'src/session_repository.dart';
 part 'src/session_history.dart';
 part 'src/pgn_files.dart';

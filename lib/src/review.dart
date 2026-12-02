@@ -693,7 +693,12 @@ class _ReviewPageState extends State<ReviewPage>
     // Keep stored/replayed FENs in the same notation. dartchess omits an
     // en-passant target when no legal capture exists; chess preserves it.
     final fenBefore = _currentFen;
-    final uci = move.uci;
+    final uci = move is dc.NormalMove
+        ? standardCastlingMove(
+            _boardPosition.board.pieceAt(move.from),
+            move,
+          ).uci
+        : move.uci;
     final sanGame = chess.Chess.fromFEN(fenBefore);
     final candidate = sanGame
         .moves({'asObjects': true})

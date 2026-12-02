@@ -3551,6 +3551,13 @@ class _GamePageState extends State<GamePage>
         (fromChessnut && (!_chessnutGameActive || !_chessnutReady))) {
       return;
     }
+    final move = dc.Move.parse(uci);
+    if (move is dc.NormalMove) {
+      uci = standardCastlingMove(
+        dc.Setup.parseFen(_game.fen).board.pieceAt(move.from),
+        move,
+      ).uci;
+    }
     final chosen = _game
         .moves({'asObjects': true})
         .cast<chess.Move>()
