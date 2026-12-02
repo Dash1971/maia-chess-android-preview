@@ -33,6 +33,32 @@ existing handlers. Gameplay, custom time controls and storage safeguards remain.
 Stable 2.6 has no drills/scanner shortcuts to port. This Preview feature reaches
 Stable through separate 2.7 promotion; shared build tooling is unchanged.
 
+## One-tap dismissal — draft follow-up
+
+Implemented in source on this follow-up branch; not included in beta.5.
+When a board is unavailable, a 48 dp close button beside the Home status returns
+straight to on-screen play. It uses the existing **Play in app** label for its
+tooltip/accessibility and the existing board-mode handler. The message disappears,
+Start becomes available when otherwise ready, and the preferred time control is
+restored. Tapping the status still opens board setup. Connected-board setup
+confirmation and starting-position checks remain unchanged; they have no close
+shortcut. Saved games are retained.
+
+The following host-widget renders show the approved action before and after one
+tap. No Android APK was built for this follow-up.
+
+![Disconnected board on portrait Home](images/home-board-dismiss-27/disconnected-390-844.png)
+
+![On-screen play restored in portrait](images/home-board-dismiss-27/on-screen-390-844.png)
+
+![Disconnected board on landscape Home](images/home-board-dismiss-27/disconnected-844-390.png)
+
+![On-screen play restored in landscape](images/home-board-dismiss-27/on-screen-844-390.png)
+
+![Disconnected board on tablet Home](images/home-board-dismiss-27/disconnected-1024-768.png)
+
+![On-screen play restored on tablet](images/home-board-dismiss-27/on-screen-1024-768.png)
+
 ## Actual Flutter renders
 
 Host-only widget renders from this PR; not Android APK screenshots.

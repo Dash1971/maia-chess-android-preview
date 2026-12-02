@@ -5419,20 +5419,39 @@ class _GamePageState extends State<GamePage>
                     label: Text(l10n(context).startGame),
                   ),
                   if (_useChessnutGo && !_chessnutStartPositionReady)
-                    TextButton(
-                      key: const ValueKey('home-board-status'),
-                      style: TextButton.styleFrom(
-                        minimumSize: const Size.fromHeight(48),
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                      ),
-                      onPressed: _showHomeBoardSetup,
-                      child: Row(
-                        children: [
-                          Expanded(child: Text(_homeBoardStatus)),
-                          const SizedBox(width: 8),
-                          const Icon(Icons.chevron_right),
-                        ],
-                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextButton(
+                            key: const ValueKey('home-board-status'),
+                            style: TextButton.styleFrom(
+                              minimumSize: const Size.fromHeight(48),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                              ),
+                            ),
+                            onPressed: _showHomeBoardSetup,
+                            child: Row(
+                              children: [
+                                Expanded(child: Text(_homeBoardStatus)),
+                                const SizedBox(width: 8),
+                                const Icon(Icons.chevron_right),
+                              ],
+                            ),
+                          ),
+                        ),
+                        if (!_chessnutReady)
+                          IconButton(
+                            key: const ValueKey('home-board-dismiss'),
+                            tooltip: l10n(context).playInApp,
+                            constraints: const BoxConstraints(
+                              minWidth: 48,
+                              minHeight: 48,
+                            ),
+                            onPressed: () => _setUseChessnutGo(false),
+                            icon: const Icon(Icons.close),
+                          ),
+                      ],
                     ),
                 ],
               ),
