@@ -213,9 +213,10 @@ mapping and move admission are current-feature boundaries, separate from it.
 
 The [draft active-recovery proposal](SAVED_GAME_RECOVERY.md) adds 186 maintained
 runtime lines and 82 generated lines against `f21eef4`, separately measured
-from the existing converter and from current-feature fixes. Its full maintained
-conversion/recovery footprint is 367 lines: the original 157+8 blocks, 16 exact
-legacy-note cleanup lines and 186 new recovery lines. Generic existing
+from the existing converter and from current-feature fixes. Its exclusive current maintained
+conversion/recovery blocks are reader 173 + exception 11 + other recovery 183
+= 367 lines. The 186 added recovery lines already include the exception's
+three-line growth; the other 183 cover writer/bridge/export/UI. Generic existing
 repository/schema infrastructure is included in the overall totals above.
 This cost is part of the owner review in #77, not a claim that the entire
 recovery proposal was already approved.
