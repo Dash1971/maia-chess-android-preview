@@ -28,6 +28,7 @@ Start with the [app README](../README.md), [Stable user guide](https://github.co
 
 - [Endgame drills in Preview 2.7](ENDGAME_DRILLS_27.md)
 - [Offline board scanning in Preview 2.7](BOARD_SCANNER_27.md)
+- [Lichess scanner implementation comparison and reference pin](BOARD_SCANNER_LICHESS_AUDIT.md)
 - [Scanner licensing assessment for Stable 2.7](decisions/2026-11-30-board-scanner-stable.md)
 
 - [Adaptive layouts for 2.6](ADAPTIVE_LAYOUTS_26.md)

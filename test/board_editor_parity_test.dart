@@ -6,6 +6,18 @@ import 'package:maia_chess/main.dart';
 import 'package:maia_chess/l10n/app_localizations.dart';
 
 void main() {
+  test('Lichess full-FEN castling initialization does not revive missing-rook rights on a scan', () {
+    final draft = BoardEditorDraft('4k3/8/8/8/8/8/8/R3K3 w KQkq - 0 1');
+    expect(draft.castling, {'Q'});
+    draft.load('r3k2r/8/8/8/8/8/8/R3K2R');
+    expect(draft.fen, 'r3k2r/8/8/8/8/8/8/R3K2R w Q - 0 1');
+    // Illegal chess positions remain editable, as in the upstream controller test.
+    const illegal = 'r3k2r/8/8/8/8/4Q3/8/R3K2R w KQkq - 0 1';
+    draft.load(illegal);
+    expect(draft.fen, illegal);
+    expect(draft.castling, {'K', 'Q', 'k', 'q'});
+    expect(draft.validatedFen, throwsA(anything));
+  });
   test(
     'rotation changes all square coordinates, not colors or move counters',
     () {

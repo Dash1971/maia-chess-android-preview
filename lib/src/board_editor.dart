@@ -27,8 +27,16 @@ class BoardEditorDraft {
           setup.fullmoves < 1) {
         throw const FormatException('Invalid FEN metadata');
       }
+      // Match Lichess's full-FEN initialization before later placement-only
+      // scans preserve selections. Missing-rook rights must not reappear.
+      final castles = dc.Castles.fromSetup(setup);
       turn = setup.turn;
-      castling = fields[2] == '-' ? {} : fields[2].split('').toSet();
+      castling = {
+        if (castles.rookOf(dc.Side.white, dc.CastlingSide.king) != null) 'K',
+        if (castles.rookOf(dc.Side.white, dc.CastlingSide.queen) != null) 'Q',
+        if (castles.rookOf(dc.Side.black, dc.CastlingSide.king) != null) 'k',
+        if (castles.rookOf(dc.Side.black, dc.CastlingSide.queen) != null) 'q',
+      };
       enPassant = fields[3];
       halfmoves = setup.halfmoves;
       fullmoves = setup.fullmoves;
@@ -100,6 +108,8 @@ class BoardEditorDraft {
     return value;
   }
 }
+
+typedef BoardEditorResult = ({String fen, bool flipped});
 
 class BoardEditorPage extends StatefulWidget {
   const BoardEditorPage({
@@ -187,7 +197,9 @@ class _BoardEditorPageState extends State<BoardEditorPage> {
 
   void _finish() {
     final fen = _validated();
-    if (fen != null) Navigator.pop(context, fen);
+    if (fen != null) {
+      Navigator.pop<BoardEditorResult>(context, (fen: fen, flipped: _flipped));
+    }
   }
 
   Future<void> _continue() async {
@@ -251,6 +263,8 @@ class _BoardEditorPageState extends State<BoardEditorPage> {
     BoardScanImage? image;
     DialogRoute<void>? progress;
     NavigatorState? navigator;
+    Future<void>? dialogClosed;
+    final failure = ValueNotifier<String?>(null);
     final status = ValueNotifier(
       const BoardScanProgress(BoardScanStage.preparingPhoto, 0),
     );
@@ -266,85 +280,22 @@ class _BoardEditorPageState extends State<BoardEditorPage> {
       progress = DialogRoute<void>(
         context: context,
         barrierDismissible: false,
-        builder: (context) => PopScope(
-          canPop: false,
-          child: AlertDialog(
-            scrollable: true,
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Image.memory(
-                  selected.preview,
-                  height: MediaQuery.sizeOf(context).height < 500 ? 72 : 160,
-                  fit: BoxFit.contain,
-                ),
-                const SizedBox(height: 16),
-                Text(l10n(context).scanReadingBoard),
-                const SizedBox(height: 12),
-                ValueListenableBuilder<BoardScanProgress>(
-                  valueListenable: status,
-                  builder: (context, value, _) {
-                    final strings = l10n(context);
-                    final step = strings.scanStageProgress(
-                      value.stage.index + 1,
-                      BoardScanStage.values.length,
-                    );
-                    return Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Semantics(
-                          label: value.stage.label(strings),
-                          value: step,
-                          child: ExcludeSemantics(
-                            child: LinearProgressIndicator(
-                              value:
-                                  value.stage.index /
-                                  BoardScanStage.values.length,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Semantics(
-                          liveRegion: true,
-                          child: Text(
-                            value.stage.label(strings),
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                        Text(step, textAlign: TextAlign.center),
-                        Text(
-                          strings.scanElapsed(value.elapsedMs ~/ 1000),
-                          textAlign: TextAlign.center,
-                        ),
-                        if (value.elapsedMs >= 15000) ...[
-                          const SizedBox(height: 8),
-                          Text(
-                            strings.scanStillProcessing,
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
-                      ],
-                    );
-                  },
-                ),
-              ],
-            ),
-          ),
-        ),
+        builder: (context) =>
+            BoardScanDialog(image: selected, status: status, failure: failure),
       );
-      unawaited(navigator.push<void>(progress));
-      final placement = await widget.scanner.recognize(
+      dialogClosed = navigator.push<void>(progress);
+      final reading = await widget.scanner.recognize(
         image,
         onProgress: (value) {
           if (mounted && progress?.isActive == true) status.value = value;
         },
       );
-      if (!mounted) return;
+      if (!mounted || !progress.isActive) return;
       // Like Lichess loadFen(placement), a scan changes pieces only. Preserve
       // editor settings; the FEN getter filters castling by king/rook squares.
       _change(() {
-        _draft.load(placement);
-        _flipped = false;
+        _draft.load(reading.placement);
+        _flipped = reading.orientation == dc.Side.black;
       });
     } catch (error) {
       if (mounted) {
@@ -357,8 +308,15 @@ class _BoardEditorPageState extends State<BoardEditorPage> {
           MissingPluginException() => strings.scanSourceUnavailable,
           _ => strings.scanReadFailed,
         };
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(message)));
+        if (progress?.isActive == true) {
+          // Keep the photo/error visible until Close or Back, like Lichess.
+          failure.value = message;
+          await dialogClosed;
+        } else if (progress == null) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(message)));
+        }
+        // A dismissed read must not show a late error over the editor.
       }
     } finally {
       if (progress?.isActive == true && navigator?.mounted == true) {
@@ -366,6 +324,7 @@ class _BoardEditorPageState extends State<BoardEditorPage> {
       }
       if (image != null) await widget.scanner.discard(image);
       status.dispose();
+      failure.dispose();
       if (mounted) setState(() => _scanning = false);
     }
   }

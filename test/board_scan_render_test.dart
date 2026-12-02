@@ -99,18 +99,25 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      await tester.runAsync(() async {
+      Future<void> capture(String state) => tester.runAsync(() async {
         final image =
             await (boundary.currentContext!.findRenderObject()
                     as RenderRepaintBoundary)
                 .toImage();
         final data = await image.toByteData(format: ui.ImageByteFormat.png);
         File(
-          '${directory.path}/progress-${size.width.toInt()}-${size.height.toInt()}.png',
+          '${directory.path}/$state-${size.width.toInt()}-${size.height.toInt()}.png',
         ).writeAsBytesSync(data!.buffer.asUint8List());
         image.dispose();
       });
-      scanner.reading.complete('r3k2r/8/8/8/8/8/8/R3K2R');
+      await capture('progress');
+      scanner.reading.completeError(
+        PlatformException(code: 'scan_read_failed'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('scan-error-close')), findsOneWidget);
+      await capture('failure');
+      await tester.tap(find.byKey(const ValueKey('scan-error-close')));
       await tester.pumpAndSettle();
       await tester.pumpWidget(const SizedBox());
     }

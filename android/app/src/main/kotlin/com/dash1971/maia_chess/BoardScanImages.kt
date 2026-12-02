@@ -8,6 +8,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
+import android.os.Build
 import android.provider.MediaStore
 import androidx.core.content.FileProvider
 import io.flutter.plugin.common.MethodChannel
@@ -58,16 +59,27 @@ class BoardScanImages(private val activity: Activity, restoredCapture: String?) 
                 clipData = ClipData.newRawUri("board photo", uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
             }
-        } else intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-            type = "image/*"; addCategory(Intent.CATEGORY_OPENABLE)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
+        } else intent = galleryIntent(photoPicker = Build.VERSION.SDK_INT >= 36)
         picker = reply
         try { activity.startActivityForResult(intent, if (camera) CAMERA else PICK) }
         catch (_: Exception) {
+            if (!camera && intent.action == MediaStore.ACTION_PICK_IMAGES) {
+                // Match image_picker's gallery flow; retain image-provider fallback
+                // on a system without a working Photo Picker.
+                try { activity.startActivityForResult(galleryIntent(photoPicker = false), PICK); return }
+                catch (_: Exception) { /* Report the existing bounded source error below. */ }
+            }
             picker = null; clearCapture(); reply.error("scan_picker_unavailable", "Image source unavailable", null)
         }
     }
+
+    // Lichess's pinned image_picker_android 0.8.13+25 uses Photo Picker on
+    // Android 16+, and ACTION_GET_CONTENT for its default gallery flow below it.
+    private fun galleryIntent(photoPicker: Boolean) =
+        Intent(if (photoPicker) MediaStore.ACTION_PICK_IMAGES else Intent.ACTION_GET_CONTENT).apply {
+            type = "image/*"
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
 
     fun onResult(request: Int, code: Int, data: Intent?): Boolean {
         if (request != CAMERA && request != PICK) return false
@@ -148,18 +160,22 @@ class BoardScanImages(private val activity: Activity, restoredCapture: String?) 
                 val result = BoardScanCore.scan(rgb,
                     model("boardfinder-v1-int8.onnx", 1428260, FINDER_SHA),
                     model("boardnet-v7-int8.onnx", 2030975, READER_SHA), status::enter)
-                result.placement
+                Pair(result.placement, result.whiteAtBottom)
             }, release = {
                 try { file.delete() }
                 finally { status.finish(); if (current == file) current = null; reading = false; progress = null }
-            }, complete = { placement, failure ->
+            }, complete = { reading, failure ->
                 // Finalize ownership before replying: immediate retry must not see
                 // the previous job as busy or delete the next job's file.
                 activity.runOnUiThread {
                     val diagnostics = status.snapshot(failure)
                     if (closed) reply.error("scan_stale", "Scanner closed", diagnostics)
                     else if (failure != null) reply.error(BoardScanWork.errorCode(failure), "Could not read board", diagnostics)
-                    else reply.success(mapOf("placement" to placement, "diagnostics" to diagnostics))
+                    else {
+                        val (placement, whiteAtBottom) = requireNotNull(reading)
+                        reply.success(mapOf("placement" to placement, "whiteAtBottom" to whiteAtBottom,
+                            "diagnostics" to diagnostics))
+                    }
                 }
             })
         }

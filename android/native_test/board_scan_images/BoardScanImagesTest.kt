@@ -6,6 +6,7 @@ import android.content.res.AssetManager
 import android.graphics.ScanFaults
 import android.media.ExifInterface
 import android.net.Uri
+import android.os.Build
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.util.concurrent.CountDownLatch
@@ -27,6 +28,26 @@ fun main(args: Array<String>) {
     val cache = File(args[0], "image-adapter-cache").apply { mkdirs() }
     val assets = File(args[1])
     var checks = 0
+    for ((sdk, expected) in listOf(35 to "get-content", 36 to "photo-picker", 37 to "photo-picker")) {
+        Build.VERSION.SDK_INT = sdk
+        val activity = Activity(cache, AssetManager(assets))
+        val picker = BoardScanImages(activity, null)
+        try {
+            picker.pick(false, Reply())
+            check(activity.launched.single().action == expected)
+            check(activity.launched.single().type == "image/*")
+            picker.onResult(2302, 0, null)
+            checks++
+        } finally { picker.close() }
+    }
+    val fallbackActivity = Activity(cache, AssetManager(assets)).apply { failPhotoPicker = true }
+    val fallbackPicker = BoardScanImages(fallbackActivity, null)
+    try {
+        fallbackPicker.pick(false, Reply())
+        check(fallbackActivity.launched.map { it.action } == listOf("photo-picker", "get-content"))
+        fallbackPicker.onResult(2302, 0, null)
+        checks++
+    } finally { fallbackPicker.close() }
     fun token(images: BoardScanImages): String {
         val reply = Reply()
         images.pick(false, reply)
@@ -66,6 +87,7 @@ fun main(args: Array<String>) {
                 images.recognize(next, retried)
                 retried.await()
                 check(retried.error == null && (retried.value as Map<*, *>)["placement"] == "6r1/3k4/8/3KP3/8/8/7R/8")
+                check((retried.value as Map<*, *>)["whiteAtBottom"] == false) { "Photo orientation must reach Dart" }
                 val diagnostic = (retried.value as Map<*, *>)["diagnostics"] as Map<*, *>
                 check(diagnostic["stage"] == "reading_pieces" && diagnostic["failure"] == "none")
                 check(images.progress(next) == null)

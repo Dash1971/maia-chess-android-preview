@@ -8,6 +8,13 @@ class BoardScanImage {
   final int? preparationMs;
 }
 
+/// Canonical placement and viewing side are independent, as in Lichess BoardRead.
+class BoardScanReading {
+  const BoardScanReading(this.placement, this.orientation);
+  final String placement;
+  final dc.Side orientation;
+}
+
 enum BoardScanStage {
   preparingPhoto('preparing_photo'),
   loadingScanner('loading_scanner'),
@@ -89,6 +96,104 @@ String _scanDiagnostics(Object? value) {
   return fields.join(' ');
 }
 
+/// Photo + read/error state. The route blocks outside taps, but allows Back.
+class BoardScanDialog extends StatelessWidget {
+  const BoardScanDialog({
+    super.key,
+    required this.image,
+    required this.status,
+    required this.failure,
+  });
+  final BoardScanImage image;
+  final ValueListenable<BoardScanProgress> status;
+  final ValueListenable<String?> failure;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<String?>(
+    valueListenable: failure,
+    builder: (context, message, _) => AlertDialog(
+      scrollable: true,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: Image.memory(
+              image.preview,
+              height: MediaQuery.sizeOf(context).height < 500 ? 72 : 160,
+              fit: BoxFit.contain,
+            ),
+          ),
+          const SizedBox(height: 16),
+          if (message != null)
+            Semantics(
+              liveRegion: true,
+              child: Text(message, textAlign: TextAlign.center),
+            )
+          else ...[
+            Text(l10n(context).scanReadingBoard),
+            const SizedBox(height: 12),
+            ValueListenableBuilder<BoardScanProgress>(
+              valueListenable: status,
+              builder: (context, value, _) {
+                final strings = l10n(context);
+                final step = strings.scanStageProgress(
+                  value.stage.index + 1,
+                  BoardScanStage.values.length,
+                );
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Semantics(
+                      label: value.stage.label(strings),
+                      value: step,
+                      child: ExcludeSemantics(
+                        child: LinearProgressIndicator(
+                          value:
+                              value.stage.index / BoardScanStage.values.length,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        value.stage.label(strings),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                    Text(step, textAlign: TextAlign.center),
+                    Text(
+                      strings.scanElapsed(value.elapsedMs ~/ 1000),
+                      textAlign: TextAlign.center,
+                    ),
+                    if (value.elapsedMs >= 15000) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        strings.scanStillProcessing,
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ],
+                );
+              },
+            ),
+          ],
+        ],
+      ),
+      actions: message == null
+          ? null
+          : [
+              TextButton(
+                key: const ValueKey('scan-error-close'),
+                onPressed: () => Navigator.pop(context),
+                child: Text(l10n(context).close),
+              ),
+            ],
+    ),
+  );
+}
+
 class BoardScanner {
   const BoardScanner();
 
@@ -132,7 +237,7 @@ class BoardScanner {
     );
   }
 
-  Future<String> recognize(
+  Future<BoardScanReading> recognize(
     BoardScanImage image, {
     ValueChanged<BoardScanProgress>? onProgress,
   }) async {
@@ -182,14 +287,20 @@ class BoardScanner {
       );
       diagnostics = value?['diagnostics'];
       final placement = value?['placement'];
-      if (placement is! String || placement.contains(' ')) {
+      final whiteAtBottom = value?['whiteAtBottom'];
+      if (placement is! String ||
+          placement.contains(' ') ||
+          whiteAtBottom is! bool) {
         throw const FormatException('Invalid scanner placement');
       }
       // Parse as an editable draft, permitting missing/extra kings for correction.
       BoardEditorDraft('$placement w - - 0 1');
       outcome = 'success';
       code = 'none';
-      return placement;
+      return BoardScanReading(
+        placement,
+        whiteAtBottom ? dc.Side.white : dc.Side.black,
+      );
     } on PlatformException catch (error) {
       diagnostics = error.details;
       code = _scanErrorCode(error.code);

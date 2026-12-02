@@ -19,6 +19,7 @@ import 'package:flutter/foundation.dart'
         LicenseEntryWithLineBreaks,
         mapEquals,
         listEquals,
+        ValueListenable,
         visibleForTesting;
 import 'package:flutter/services.dart';
 import 'package:flutter/semantics.dart' show OrdinalSortKey;
@@ -149,7 +150,8 @@ const lichessMultistockfishUrl =
     'https://github.com/lichess-org/dart-multistockfish';
 const enCroissantProjectUrl =
     'https://github.com/franciscoBSalgueiro/en-croissant';
-const openBrillyFinderProjectUrl = 'https://github.com/Dash1971/open-brilly-finder';
+const openBrillyFinderProjectUrl =
+    'https://github.com/Dash1971/open-brilly-finder';
 const mobileMaiaSourceUrl =
     'https://github.com/Dash1971/maia-chess-android-preview';
 const mobileMaiaLicenseUrl = '$mobileMaiaSourceUrl/blob/main/LICENSE';

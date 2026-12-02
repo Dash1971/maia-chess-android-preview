@@ -5,6 +5,7 @@ import java.io.ByteArrayInputStream
 class Intent(val action: String = "") {
     companion object {
         const val ACTION_OPEN_DOCUMENT = "open"
+        const val ACTION_GET_CONTENT = "get-content"
         const val CATEGORY_OPENABLE = "openable"
         const val FLAG_GRANT_READ_URI_PERMISSION = 1
         const val FLAG_GRANT_WRITE_URI_PERMISSION = 2

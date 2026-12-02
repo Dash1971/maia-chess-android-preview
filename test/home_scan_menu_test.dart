@@ -16,7 +16,7 @@ void main() {
   );
   final picks = <bool>[];
   final discarded = <String>[];
-  bool cancelImage = false, failReading = false;
+  bool cancelImage = false, failReading = false, whiteAtBottom = true;
   String? clipboard;
 
   setUp(() {
@@ -25,6 +25,7 @@ void main() {
     discarded.clear();
     cancelImage = false;
     failReading = false;
+    whiteAtBottom = true;
     clipboard = null;
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -35,7 +36,7 @@ void main() {
       }
       if (call.method == 'recognizeBoardScanImage') {
         if (failReading) throw PlatformException(code: 'scan_no_board');
-        return {'placement': placement};
+        return {'placement': placement, 'whiteAtBottom': whiteAtBottom};
       }
       if (call.method == 'discardBoardScanImage') {
         discarded.add(call.arguments['token'] as String);
@@ -160,49 +161,63 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final camera in [true, false]) {
-    testWidgets('Home scan uses the existing editor (camera=$camera)', (
-      tester,
-    ) async {
-      await mount(tester);
-      await openScanner(tester);
-      await tester.tap(find.text(camera ? 'Take a photo' : 'Choose a photo'));
-      await tester.pumpAndSettle();
-      expect(picks, [camera]);
-      expect(discarded, ['home-image']);
-      expect(find.byType(BoardEditorPage), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('editor-share')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Copy FEN'));
-      await tester.pumpAndSettle();
-      expect(clipboard, '$placement w - - 0 1');
-      ScaffoldMessenger.of(tester.element(find.byType(BoardEditorPage)))
-          .removeCurrentSnackBar();
-      await tester.pumpAndSettle();
-      expect(
-        tester.widget<BoardEditorPage>(find.byType(BoardEditorPage)).onContinue,
-        isNotNull,
+  for (final whiteView in [true, false]) {
+    for (final camera in [true, false]) {
+      testWidgets(
+        'Home scan preserves view through analysis (camera=$camera white=$whiteView)',
+        (tester) async {
+          await mount(tester);
+          whiteAtBottom = whiteView;
+          await openScanner(tester);
+          await tester.tap(
+            find.text(camera ? 'Take a photo' : 'Choose a photo'),
+          );
+          await tester.pumpAndSettle();
+          expect(picks, [camera]);
+          expect(discarded, ['home-image']);
+          expect(find.byType(BoardEditorPage), findsOneWidget);
+          await tester.tap(find.byKey(const ValueKey('editor-share')));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Copy FEN'));
+          await tester.pumpAndSettle();
+          expect(clipboard, '$placement w - - 0 1');
+          ScaffoldMessenger.of(tester.element(find.byType(BoardEditorPage)))
+              .removeCurrentSnackBar();
+          await tester.pumpAndSettle();
+          expect(
+            tester
+                .widget<BoardEditorPage>(find.byType(BoardEditorPage))
+                .onContinue,
+            isNotNull,
+          );
+          await tester.tap(find.byKey(const ValueKey('editor-analyze')));
+          await tester.pumpAndSettle();
+          expect(
+            find.byType(AnalysisBoardPage),
+            findsOneWidget,
+            reason: tester
+                .widgetList<Text>(find.byType(Text))
+                .map((widget) => widget.data)
+                .join(' | '),
+          );
+          expect(
+            tester
+                .widget<AnalysisBoardPage>(find.byType(AnalysisBoardPage))
+                .initialSession
+                .positions
+                .first,
+            '$placement w - - 0 1',
+          );
+          expect(
+            tester
+                .widget<AnalysisBoardPage>(find.byType(AnalysisBoardPage))
+                .initialFlipped,
+            !whiteView,
+          );
+          expect(tester.takeException(), isNull);
+        },
       );
-      await tester.tap(find.byKey(const ValueKey('editor-analyze')));
-      await tester.pumpAndSettle();
-      expect(
-        find.byType(AnalysisBoardPage),
-        findsOneWidget,
-        reason: tester
-            .widgetList<Text>(find.byType(Text))
-            .map((widget) => widget.data)
-            .join(' | '),
-      );
-      expect(
-        tester
-            .widget<AnalysisBoardPage>(find.byType(AnalysisBoardPage))
-            .initialSession
-            .positions
-            .first,
-        '$placement w - - 0 1',
-      );
-      expect(tester.takeException(), isNull);
-    });
+    }
   }
 
   testWidgets('Home scan failure leaves an editor that can retry', (
@@ -218,6 +233,8 @@ void main() {
       find.text('No complete board found. Try another photo.'),
       findsOneWidget,
     );
+    await tester.tap(find.byKey(const ValueKey('scan-error-close')));
+    await tester.pumpAndSettle();
     failReading = false;
     await tester.tap(find.byKey(const ValueKey('editor-camera')));
     await tester.pumpAndSettle();

@@ -17,7 +17,8 @@ failure leaves the editor open for correction or retry. The beta.5 footer keeps 
 This follows Lichess Mobile's [Board Editor camera placement](https://github.com/lichess-org/mobile/blob/378270dcf71b654cffe8a891a41acd0334507416/lib/src/view/board_editor/board_editor_screen.dart)
 and [photo-source flow](https://github.com/lichess-org/mobile/blob/378270dcf71b654cffe8a891a41acd0334507416/lib/src/view/board_editor/board_from_image.dart).
 The Home shortcut is an additional entry into the Lichess-style editor flow.
-Android supplies the camera and document picker.
+Android supplies the camera and image source. Published beta.5 uses the document
+picker; the draft reference audit below aligns the gallery flow.
 
 The input supplies piece placement only. Published beta.5 resets the draft to
 White to move, no castling rights or en-passant square, and counters 0/1. The
@@ -78,28 +79,55 @@ which preserves existing editor metadata for placement-only input and filters
 exported castling rights by piece positions. This replaces Mobile Maia's beta.5
 reset policy; the historical qualification records below retain their original scope.
 
+### Lichess reference audit — draft follow-up
+
+The [full implementation comparison](BOARD_SCANNER_LICHESS_AUDIT.md) and
+[hashed source manifest](lichess-board-scanner-reference.json) pin the reader,
+dialog, editor, analysis handoff, upstream tests and Android gallery dependency.
+Following that review, #305 also preserves the detected viewing side through
+editor and Analysis Board, keeps the photo/error dialog until Close or Back,
+allows Back to dismiss a read without applying late results, and uses the
+reference's Android gallery policy. Rounded previews match the reference.
+Full-FEN initialization now drops missing-rook castling rights before a later
+placement-only scan preserves selections. A scan still does not infer playing
+history, the side to move or move counters.
+
+Outside taps do not dismiss recognition. After Back, native work finishes and
+cleans up without changing the editor; the camera stays unavailable until that
+single worker releases its resources. Existing manual editing remains available.
+A failure before a photo dialog exists keeps the localized source-error snackbar.
+Model choice, bounded image pipeline, offline bundled delivery, session teardown,
+progress feedback, privacy limits and Maia continuation remain explicit,
+documented differences. No model, inference or geometry algorithm was changed.
+
 ### Follow-up validation — December 2, 2026
 
-167 focused Flutter host tests passed, including every progress stage in all ten
+289 focused Flutter host tests passed, including both viewing sides, scanner
+error/dismissal and analysis handoffs, and every progress stage in all ten
 languages at 200% text on compact phone, landscape and tablet layouts with
 accessibility enabled. They cover castling/metadata preservation, failure/retry,
 late disposal, bounded polling and diagnostic allowlists, plus editor/Home and
 localization regressions. Static analysis, formatting, localization/terminology
 contracts (555 messages per catalog) and 14 asset/catalog Python tests pass.
 
-65 JVM checks passed on Linux using the existing JDK/Kotlin cache: 17 timing and
-failure-boundary checks, 18 image-adapter checks with explicit Android/inference
+69 JVM checks passed on Linux using the existing JDK/Kotlin cache: 17 timing and
+failure-boundary checks, 22 image-adapter checks with explicit Android/inference
 substitutes, and 30 production-core checks using ONNX Runtime 1.24.3 and the
 three pinned generated fixtures. Placements, orientations and the existing
 corner tolerances are unchanged; the actual core reports stages in order.
 
 One opt-in Flutter render test captured and visually checked the actual dialog
-at three sizes with a synthetic preview and injected elapsed time. These are
+at three sizes in reading and failure states (six images), with a synthetic
+preview and injected elapsed time. These are
 host renders, not Android screenshots or a measured 47-second scan:
 
 [Phone](images/scanner-progress/progress-390-844.png) ·
 [Landscape](images/scanner-progress/progress-844-390.png) ·
 [Tablet](images/scanner-progress/progress-1024-768.png)
+
+Failure states: [Phone](images/scanner-progress/failure-390-844.png) ·
+[Landscape](images/scanner-progress/failure-844-390.png) ·
+[Tablet](images/scanner-progress/failure-1024-768.png)
 
 No APK build, installed Android qualification or physical-phone latency/peak-memory
 measurement was performed for this draft. The underlying image-processing work
@@ -176,7 +204,7 @@ No new permissions or network calls. Images use scoped URI grants and private
 temporary files, never gallery insertion, diagnostic capture or upload. Inputs
 are limited to 16 MiB, decoded to at most 1600 pixels on the longer side, and
 EXIF orientation is applied. Only a small re-encoded preview crosses to Flutter.
-Private temporary files are deleted after success, failure or cancellation; abandoned private files are cleaned at startup. External-camera grants are explicitly revoked. Selected-document access remains Android-task scoped; no persistable grant is taken. If Android recreates the activity
+Private temporary files are deleted after success, failure or cancellation; abandoned private files are cleaned at startup. External-camera grants are explicitly revoked. Selected-image access remains scoped; no persistable grant is taken. If Android recreates the activity
 during camera capture, a stale result is discarded rather than replacing a draft.
 Inference sessions close after each scan instead of remaining loaded alongside Maia.
 Both preparation and inference return an error and release their image/busy state

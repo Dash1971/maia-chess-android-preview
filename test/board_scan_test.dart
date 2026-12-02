@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:chessground/chessground.dart' as cg;
 import 'package:flutter/material.dart';
+import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
@@ -19,14 +20,17 @@ class FakeScanner extends BoardScanner {
     return pickResult.future;
   }
 
+  dc.Side orientation = dc.Side.white;
   ValueChanged<BoardScanProgress>? onProgress;
   @override
-  Future<String> recognize(
+  Future<BoardScanReading> recognize(
     BoardScanImage image, {
     ValueChanged<BoardScanProgress>? onProgress,
   }) {
     this.onProgress = onProgress;
-    return reading.future;
+    return reading.future.then(
+      (placement) => BoardScanReading(placement, orientation),
+    );
   }
 
   @override
@@ -203,7 +207,7 @@ void main() {
                   if (phase == 'recognize' && readings == 1) {
                     throw PlatformException(code: 'scan_read_failed');
                   }
-                  return {'placement': recognized};
+                  return {'placement': recognized, 'whiteAtBottom': true};
                 case 'discardBoardScanImage':
                   discards++;
               }
@@ -218,8 +222,15 @@ void main() {
         );
         await tester.pumpAndSettle();
         await select(tester);
-        expect(find.byType(AlertDialog), findsNothing);
-        expect(find.byType(SnackBar), findsOneWidget);
+        if (phase == 'recognize') {
+          expect(find.byType(AlertDialog), findsOneWidget);
+          expect(find.byType(SnackBar), findsNothing);
+          await tester.tap(find.byKey(const ValueKey('scan-error-close')));
+          await tester.pumpAndSettle();
+        } else {
+          expect(find.byType(AlertDialog), findsNothing);
+          expect(find.byType(SnackBar), findsOneWidget);
+        }
         await copyFen(tester);
         expect(clipboard, original);
         ScaffoldMessenger.of(tester.element(find.byType(BoardEditorPage)))
@@ -261,7 +272,7 @@ void main() {
     'scan_read_failed',
   ]) {
     testWidgets(
-      '$failure retains the original board and removes the progress route',
+      '$failure retains photo/error until Close and preserves the original board',
       (tester) async {
         await mount(tester);
         await select(tester);
@@ -270,8 +281,12 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
         scanner.reading.completeError(PlatformException(code: failure));
         await tester.pumpAndSettle();
-        expect(find.byType(AlertDialog), findsNothing);
-        expect(find.byType(SnackBar), findsOneWidget);
+        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(find.byType(LinearProgressIndicator), findsNothing);
+        expect(find.byType(SnackBar), findsNothing);
+        expect(find.byType(Image), findsWidgets);
+        await tester.tap(find.byKey(const ValueKey('scan-error-close')));
+        await tester.pumpAndSettle();
         expect(scanner.discarded, ['one-image']);
         await copyFen(tester);
         expect(clipboard, original);
@@ -287,6 +302,101 @@ void main() {
     scanner.pickResult.complete(photo());
     await tester.pump();
     scanner.reading.complete('not a FEN');
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('scan-error-close')));
+    await tester.pumpAndSettle();
+    await copyFen(tester);
+    expect(clipboard, original);
+  });
+
+  for (final orientation in dc.Side.values) {
+    testWidgets(
+      'scan uses detected $orientation view without changing FEN metadata',
+      (tester) async {
+        await mount(tester);
+        // The detected view replaces even a manually flipped editor view.
+        await tester.tap(find.byKey(const ValueKey('board-editor-flip')));
+        await tester.pumpAndSettle();
+        scanner.orientation = orientation;
+        await select(tester);
+        scanner.pickResult.complete(photo());
+        await tester.pump();
+        scanner.reading.complete(recognized);
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<cg.ChessboardEditor>(find.byType(cg.ChessboardEditor))
+              .orientation,
+          orientation,
+        );
+        await copyFen(tester);
+        expect(clipboard, '$recognized b - d6 17 42');
+      },
+    );
+  }
+
+  for (final fails in [false, true]) {
+    testWidgets(
+      'Back dismisses reading and ignores late ${fails ? 'failure' : 'success'}',
+      (tester) async {
+        await mount(tester);
+        await select(tester);
+        scanner.pickResult.complete(photo());
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        // Outside taps remain blocked, matching Lichess's photo dialog.
+        await tester.tapAt(const Offset(4, 4));
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsNothing);
+        await tester.tap(find.byKey(const ValueKey('editor-menu')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('editor-menu-clear')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('board-editor-flip')));
+        await tester.pumpAndSettle();
+        if (fails) {
+          scanner.reading.completeError(
+            PlatformException(code: 'scan_read_failed'),
+          );
+        } else {
+          scanner.reading.complete(recognized);
+        }
+        await tester.pumpAndSettle();
+        expect(find.byType(SnackBar), findsNothing);
+        expect(
+          tester
+              .widget<cg.ChessboardEditor>(find.byType(cg.ChessboardEditor))
+              .orientation,
+          dc.Side.black,
+        );
+        await copyFen(tester);
+        expect(clipboard, '8/8/8/8/8/8/8/8 b - - 17 42');
+        expect(scanner.discarded, ['one-image']);
+        expect(
+          tester
+              .widget<IconButton>(find.byKey(const ValueKey('editor-camera')))
+              .onPressed,
+          isNotNull,
+        );
+      },
+    );
+  }
+
+  testWidgets('Back closes a failed scan without changing its editor', (
+    tester,
+  ) async {
+    await mount(tester);
+    await select(tester);
+    scanner.pickResult.complete(photo());
+    await tester.pump();
+    scanner.reading.completeError(PlatformException(code: 'scan_no_board'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('scan-error-close')), findsOneWidget);
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
     await copyFen(tester);
@@ -396,7 +506,10 @@ void main() {
             calls.add(call);
             return switch (call.method) {
               'pickBoardScanImage' => {'token': 'selected', 'preview': preview},
-              'recognizeBoardScanImage' => {'placement': 'not/a/board'},
+              'recognizeBoardScanImage' => {
+                'placement': 'not/a/board',
+                'whiteAtBottom': true,
+              },
               _ => null,
             };
           });
@@ -471,8 +584,18 @@ void main() {
               expect(find.text(strings.scanStillProcessing), findsOneWidget);
               expect(tester.takeException(), isNull);
             }
-            scanner.reading.complete(recognized);
+            scanner.reading.completeError(
+              PlatformException(code: 'scan_read_failed'),
+            );
             await tester.pumpAndSettle();
+            expect(find.text(strings.scanReadFailed), findsOneWidget);
+            expect(find.text(strings.close), findsOneWidget);
+            await tester.ensureVisible(
+              find.byKey(const ValueKey('scan-error-close')),
+            );
+            await tester.tap(find.byKey(const ValueKey('scan-error-close')));
+            await tester.pumpAndSettle();
+            expect(find.byType(AlertDialog), findsNothing);
             expect(tester.takeException(), isNull);
           } finally {
             semantics.dispose();

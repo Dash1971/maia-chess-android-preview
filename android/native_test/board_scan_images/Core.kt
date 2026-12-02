@@ -5,7 +5,7 @@ import android.graphics.ScanFaults
 // Real geometry and model inference have separate BoardScanCoreTest coverage.
 object BoardScanCore {
     class Image(val width: Int, val height: Int, val pixels: IntArray)
-    class Reading(val placement: String)
+    class Reading(val placement: String, val whiteAtBottom: Boolean = false)
     fun scan(image: Image, finder: ByteArray, reader: ByteArray, onStage: (String) -> Unit = {}): Reading {
         for (stage in listOf("loading_scanner", "finding_board", "preparing_board", "reading_pieces")) onStage(stage)
         ScanFaults.hit("inference")

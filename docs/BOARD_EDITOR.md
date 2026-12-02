@@ -65,3 +65,12 @@ Preview evidence applies only to its recorded artifacts.
 ## Image scanning status
 
 The former Preview camera/image prototype was withdrawn in 2.6.0-beta.3. The manual editor and FEN import remain available. [Preview 2.7 beta.1](BOARD_SCANNER_27.md) adds Open Board Scanner with Home and Lichess-style Board Editor camera entry points after installed Android qualification. The scanner is [planned for Stable 2.7](decisions/2026-11-30-board-scanner-stable.md); see the [roadmap](../README.md#roadmap) and [historical prototype](BOARD_IMAGE_IMPORT.md).
+
+
+The [draft scanner reference audit](BOARD_SCANNER_LICHESS_AUDIT.md) records the
+Lichess partial/full-FEN distinction and preserves the detected viewing side
+through Analysis Board. Full-FEN loading derives castling selections with
+`Castles.fromSetup`; placement-only scans keep those selections, filtered on
+export by the king/rook starting squares. The scan failure dialog keeps its
+photo until Close/Back, and Back during recognition discards late results.
+These changes are not in published beta.5 or Stable 2.6.

@@ -24,6 +24,16 @@ research. Check that the requested language actually loaded. Follow
 context exceptions, and Maia-specific behavior. Never reuse a language-setting
 message for a theme setting just because their English labels match.
 
+## Board scanner reference
+
+Before changing scanner behavior, read `docs/BOARD_SCANNER_LICHESS_AUDIT.md` and
+`docs/lichess-board-scanner-reference.json`. Compare the pinned Lichess reader,
+source/dialog, editor controller and analysis handoff together, including
+orientation, partial/full-FEN metadata, errors, Back and late results. Keep
+intentional differences explicit in the comparison and cover changed contracts
+with regressions. Preserve the approved model/licensing basis and scoped offline
+image handling; a UI reference does not imply replacing the recognition model.
+
 ## Shared playing experience
 
 New play modes must reuse the normal game's board mechanics, piece and board

@@ -1837,7 +1837,10 @@ class _GamePageState extends State<GamePage>
     }
   }
 
-  Future<void> _openAnalysisBoard({String? initialFen}) async {
+  Future<void> _openAnalysisBoard({
+    String? initialFen,
+    bool initialFlipped = false,
+  }) async {
     if (_storageBlocked || _startingGame) return;
     try {
       await ActiveSessionStore.startNew();
@@ -1853,6 +1856,7 @@ class _GamePageState extends State<GamePage>
           initialSession: initialFen == null
               ? AnalysisSession.start()
               : AnalysisSession.fromFen(initialFen),
+          initialFlipped: initialFlipped,
           useMoveHistory: _useMoveHistory,
           maiaElo: _analysisElo,
           secondMaiaElo: _secondMaiaEnabled ? _secondMaiaElo : null,
@@ -1865,7 +1869,7 @@ class _GamePageState extends State<GamePage>
 
   Future<void> _scanBoardFromHome() async {
     if (!_initialized || _storageBlocked || _startingGame) return;
-    final fen = await Navigator.of(context).push<String>(
+    final position = await Navigator.of(context).push<BoardEditorResult>(
       MaterialPageRoute(
         builder: (_) => BoardEditorPage(
           initialFen: chess.Chess.DEFAULT_POSITION,
@@ -1880,8 +1884,11 @@ class _GamePageState extends State<GamePage>
         ),
       ),
     );
-    if (!mounted || fen == null) return;
-    await _openAnalysisBoard(initialFen: fen);
+    if (!mounted || position == null) return;
+    await _openAnalysisBoard(
+      initialFen: position.fen,
+      initialFlipped: position.flipped,
+    );
   }
 
   Future<void> _openHomeDrills() async {

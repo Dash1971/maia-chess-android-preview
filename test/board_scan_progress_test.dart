@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
+import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -61,7 +62,9 @@ void main() {
             return null;
           });
       addTearDown(() async {
-        if (!result.isCompleted) result.complete({'placement': placement});
+        if (!result.isCompleted) {
+          result.complete({'placement': placement, 'whiteAtBottom': true});
+        }
       });
       final updates = <BoardScanProgress>[];
       final reading = const BoardScanner().recognize(
@@ -81,10 +84,11 @@ void main() {
       expect(updates.last.elapsedMs, 60000);
       result.complete({
         'placement': placement,
+        'whiteAtBottom': true,
         'diagnostics': snapshot('reading_pieces', 60050),
       });
       await Future<void>.delayed(Duration.zero);
-      expect(await reading, placement);
+      expect((await reading).placement, placement);
       final count = polls;
       await Future<void>.delayed(const Duration(seconds: 1));
       expect(polls, count);
@@ -102,7 +106,9 @@ void main() {
     final poll = Completer<Object?>();
     addTearDown(() async {
       if (!poll.isCompleted) poll.complete(null);
-      if (!result.isCompleted) result.complete({'placement': placement});
+      if (!result.isCompleted) {
+        result.complete({'placement': placement, 'whiteAtBottom': true});
+      }
     });
     var polls = 0, updates = 0;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -121,9 +127,9 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 300));
     await Future<void>.delayed(const Duration(seconds: 2));
     expect(polls, 1);
-    result.complete({'placement': placement});
+    result.complete({'placement': placement, 'whiteAtBottom': true});
     await Future<void>.delayed(Duration.zero);
-    expect(await reading, placement);
+    expect((await reading).placement, placement);
     poll.complete(snapshot('reading_pieces', 1000));
     await Future<void>.delayed(Duration.zero);
     expect(updates, 0);
@@ -143,9 +149,9 @@ void main() {
           });
       final reading = const BoardScanner().recognize(image);
       await Future<void>.delayed(const Duration(milliseconds: 300));
-      result.complete({'placement': placement});
+      result.complete({'placement': placement, 'whiteAtBottom': true});
       await Future<void>.delayed(Duration.zero);
-      expect(await reading, placement);
+      expect((await reading).placement, placement);
       expect(await entries(), isNot(contains(secret)));
     });
   }
@@ -222,4 +228,31 @@ void main() {
       expect(logs, isNot(contains(secret)));
     },
   );
+
+  for (final direction in [true, false, null, 'false', 0]) {
+    test(
+      'native viewing side is required and independent of placement ($direction)',
+      () async {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(
+              maiaEngineChannel,
+              (call) async => {
+                'placement': placement,
+                'whiteAtBottom': direction,
+              },
+            );
+        final reading = const BoardScanner().recognize(image);
+        if (direction is bool) {
+          final result = await reading;
+          expect(result.placement, placement);
+          expect(result.orientation, direction ? dc.Side.white : dc.Side.black);
+        } else {
+          await expectLater(reading, throwsFormatException);
+        }
+        final logs = await entries();
+        expect(logs, isNot(contains(placement)));
+        expect(logs, isNot(contains('whiteAtBottom')));
+      },
+    );
+  }
 }
