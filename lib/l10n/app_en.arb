@@ -2595,12 +2595,8 @@
   "@never": {
     "description": "Clock tenths option: hide fractional seconds, matching Lichess"
   },
-  "exportRecoveryFiles": "Export recovery files",
-  "@exportRecoveryFiles": {
-    "description": "Explicit export of preserved original saved-game files for recovery; not PGN import or automatic sharing."
-  },
-  "savedGameRecoveryPreserved": "A saved game could not be restored. Its original files are preserved. You can continue playing. Export recovery files from Settings if you need help recovering the game.",
-  "@savedGameRecoveryPreserved": {
-    "description": "Known saved-tree conversion failed, original bytes verified and preserved, active slot released. User can continue and explicitly export originals from Settings for support."
+  "savedPositionRecoveryLimited": "A saved position could not be restored. Any available game is in Recent games for PGN export. Analysis, editable variations or drill progress may be lost. You can continue playing.",
+  "@savedPositionRecoveryLimited": {
+    "description": "Known legacy branch conversion failed: any selected logical game is retained in Recent for validated PGN export, but full files/generations and failed Analysis/Review/drill progress are not preserved. Normal play can continue."
   }
 }

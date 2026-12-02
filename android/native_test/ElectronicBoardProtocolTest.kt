@@ -4,7 +4,6 @@ private fun bytes(vararg values: Int) = values.map { it.toByte() }.toByteArray()
 private fun rejects(block: () -> Unit) { check(runCatching(block).isFailure) }
 
 fun main() {
-    recoveryArchiveTests()
     testDevTraceStore()
     sessionRecoveryPolicyTests()
     samplingShareFilesChecks()

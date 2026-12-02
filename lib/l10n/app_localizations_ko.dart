@@ -1899,9 +1899,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get never => '안 함';
 
   @override
-  String get exportRecoveryFiles => '복구 파일 내보내기';
-
-  @override
-  String get savedGameRecoveryPreserved =>
-      '저장된 대국을 복원할 수 없습니다. 원본 파일은 보존되어 있으며 계속 플레이할 수 있습니다. 대국 복구에 도움이 필요하면 설정에서 복구 파일을 내보내세요.';
+  String get savedPositionRecoveryLimited =>
+      '저장된 포지션을 복원하지 못했습니다. 보존 가능한 대국은 최근 대국에서 PGN으로 내보낼 수 있습니다. 분석, 편집 가능한 변화 수순 또는 드릴 진행 상황이 손실될 수 있습니다. 계속 플레이할 수 있습니다.';
 }

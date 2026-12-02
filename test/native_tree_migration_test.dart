@@ -210,7 +210,7 @@ void main() {
     },
   );
 
-  test('invalid active tails preserve every original generation and release the active slot', () async {
+  test('invalid active tails retain the selected logical game in Recent and release only the slot', () async {
     for (final invalid in [
       {
         ...cases[1]['legacyVariation'] as Map,
@@ -221,83 +221,68 @@ void main() {
         'sanMoves': ['Qh8'],
       },
     ]) {
-      final file = await write(
-        envelope({
-          ...oldGame(cases[1]),
-          'variations': [invalid],
-        }),
-      );
+      final data = {
+        ...oldGame(cases[1]),
+        'recentState': 'active',
+        'variations': [invalid],
+      };
+      final original = envelope(data);
+      final file = await write(original);
       await File('${file.path}.previous')
           .writeAsString('malformed previous original');
       await File('${file.path}.pending').writeAsBytes([0xe2, 0x82]);
-      final originals = <String, List<int>>{
-        for (final suffix in ['', '.previous', '.pending'])
-          'active.json$suffix': await File('${file.path}$suffix').readAsBytes(),
-      };
+      final before = await file.readAsBytes();
       final store = SessionRepository(directory);
-      final filesBeforeListing = await directory
-          .list(recursive: true)
-          .map((e) => e.path)
-          .toSet();
-      expect(await store.hasCheckpoint(), true);
       expect(
         (await store.recent(restoreBlocked: true)).single.id,
         'original-42',
       );
       expect(
-        await directory.list(recursive: true).map((e) => e.path).toSet(),
-        filesBeforeListing,
+        await file.readAsBytes(),
+        before,
+      ); // Listing never releases a slot.
+      await expectLater(
+        store.load(),
+        throwsA(
+          isA<SavedTreeConversionException>().having(
+            (e) => e.recovered,
+            'slot released',
+            true,
+          ),
+        ),
       );
-      SavedTreeConversionException? failure;
-      try {
-        await store.load();
-        fail('conversion must be reported');
-      } on SavedTreeConversionException catch (error) {
-        failure = error;
-      }
-      expect(failure.recovered, true);
-      final batch = Directory(
-        '${directory.path}/recovery/${failure.recoveryId}',
-      );
-      for (final original in originals.entries) {
-        expect(
-          await File('${batch.path}/${original.key}').readAsBytes(),
-          original.value,
-        );
-      }
-      final manifest = jsonDecode(
-        await File('${batch.path}/manifest.json').readAsString(),
-      ) as Map;
-      expect(manifest['originalId'], 'original-42');
-      expect((manifest['files'] as Map).keys.toSet(), originals.keys.toSet());
-      final once = await batch.list().length;
-      expect(await store.load(), isNull);
       expect(await SessionRepository(directory).load(), isNull);
-      expect(await batch.list().length, once);
-      await store.save({'type': 'game', 'pgn': '*'});
-      expect((await store.load())!['pgn'], '*');
-      for (final original in originals.entries) {
-        expect(
-          await File('${batch.path}/${original.key}').readAsBytes(),
-          original.value,
-        );
+      final archive = File('${directory.path}/games/original-42.json');
+      final archived = jsonDecode(await archive.readAsString()) as Map;
+      for (final key in ['id', 'updatedAt', 'gameHistory']) {
+        expect(archived[key], original[key]);
       }
+      expect(archived['data'], {
+        ...data,
+        'recentState': 'incomplete',
+        'clockPaused': true,
+      });
+      expect(await Directory('${directory.path}/recovery').exists(), false);
+      final archiveBefore = await archive.readAsBytes();
+      await expectLater(
+        store.open('original-42'),
+        throwsA(isA<SavedTreeConversionException>()),
+      );
+      expect(await archive.readAsBytes(), archiveBefore);
+      expect(await store.readPgnForExport('original-42'), data['pgn']);
+      expect(await archive.readAsBytes(), archiveBefore);
+      await store.save({'type': 'game', 'pgn': '1. d4 *'});
+      expect((await store.load())!['pgn'], '1. d4 *');
+      expect(
+        (await store.recent()).where((game) => game.id == 'original-42'),
+        hasLength(1),
+      );
+      expect(await archive.readAsBytes(), archiveBefore);
     }
   });
 
-  test('unfinished recovery copies are retained but not offered as a complete export', () async {
-    final partial = Directory('${directory.path}/recovery/unfinished');
-    await partial.create(recursive: true);
-    final raw = File('${partial.path}/.copy-active.json');
-    await raw.writeAsBytes([0xe2, 0x82]);
-    await File('${partial.path}/active.json').writeAsString('opaque original');
-    await File('${partial.path}/.manifest.pending').writeAsString('{partial');
-    expect(await SessionRepository(directory).hasRecoveryFiles(), false);
-    expect(await raw.readAsBytes(), [0xe2, 0x82]);
-  });
-
   test(
-    'a failed recovery copy leaves the original active record and can retry',
+    'failed logical archival leaves the active original available for retry',
     () async {
       final file = await write(
         envelope({
@@ -310,20 +295,21 @@ void main() {
           ],
         }),
       );
-      final original = await file.readAsBytes();
-      final obstruction = File('${directory.path}/recovery');
-      await obstruction.writeAsString('blocked directory');
+      final before = await file.readAsBytes();
+      final obstruction = Directory(
+        '${directory.path}/games/original-42.json.pending',
+      );
+      await obstruction.create(recursive: true);
       final store = SessionRepository(directory);
       await expectLater(store.load(), throwsA(isA<FileSystemException>()));
-      expect(await file.readAsBytes(), original);
-      expect(await File('${file.path}.previous').exists(), false);
+      expect(await file.readAsBytes(), before);
       await obstruction.delete();
       await expectLater(
         store.load(),
         throwsA(
           isA<SavedTreeConversionException>().having(
-            (error) => error.recovered,
-            'preserved recovery',
+            (e) => e.recovered,
+            'slot released',
             true,
           ),
         ),
@@ -332,8 +318,8 @@ void main() {
     },
   );
 
-  test('an unconvertible old preference is preserved exactly before its active slot is released', () async {
-    final payload = jsonEncode({
+  test('failed old preference keeps its logical game in Recent before removing the preference', () async {
+    final data = {
       ...oldGame(cases[1]),
       'variations': [
         {
@@ -341,30 +327,43 @@ void main() {
           'sanMoves': ['Qh8'],
         },
       ],
+    };
+    SharedPreferences.setMockInitialValues({
+      'activeSessionV1': '  ${jsonEncode(data)}\n',
     });
-    final original = '  $payload\n';
-    SharedPreferences.setMockInitialValues({'activeSessionV1': original});
     final preferences = await SharedPreferences.getInstance();
     final store = SessionRepository(directory);
-    SavedTreeConversionException? failure;
-    try {
-      await ActiveSessionStore.restoreOrMigrate(store, preferences);
-      fail('must report');
-    } on SavedTreeConversionException catch (error) {
-      failure = error;
-    }
-    expect(failure.recovered, true);
-    expect(
-      await File(
-        '${directory.path}/recovery/${failure.recoveryId}/activeSessionV1.json',
-      ).readAsBytes(),
-      utf8.encode(original),
+    await expectLater(
+      ActiveSessionStore.restoreOrMigrate(store, preferences),
+      throwsA(
+        isA<SavedTreeConversionException>().having(
+          (e) => e.recovered,
+          'slot released',
+          true,
+        ),
+      ),
     );
     expect(preferences.getString('activeSessionV1'), isNull);
+    final game = (await store.recent()).single;
+    expect(game.data, data);
+    expect(await store.readPgnForExport(game.id), data['pgn']);
     expect(
       await ActiveSessionStore.restoreOrMigrate(store, preferences),
       isNull,
     );
+  });
+
+  test('malformed source PGN is not a recoverable JSON-tail failure', () async {
+    final file = await write(
+      envelope({...oldGame(cases[1]), 'pgn': '1. Qh8 *'}),
+    );
+    final before = await file.readAsBytes();
+    await expectLater(
+      SessionRepository(directory).load(),
+      throwsA(isA<FormatException>()),
+    );
+    expect(await file.readAsBytes(), before);
+    expect(await Directory('${directory.path}/games').exists(), false);
   });
 
   for (final suffix in ['', '.previous', '.pending']) {

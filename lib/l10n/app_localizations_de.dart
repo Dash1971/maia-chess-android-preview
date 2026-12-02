@@ -2052,9 +2052,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get never => 'Nie';
 
   @override
-  String get exportRecoveryFiles => 'Wiederherstellungsdateien exportieren';
-
-  @override
-  String get savedGameRecoveryPreserved =>
-      'Eine gespeicherte Partie konnte nicht wiederhergestellt werden. Die Originaldateien bleiben erhalten. Du kannst weiterspielen. Exportiere die Wiederherstellungsdateien in den Einstellungen, wenn du Hilfe beim Wiederherstellen der Partie benötigst.';
+  String get savedPositionRecoveryLimited =>
+      'Eine gespeicherte Stellung konnte nicht wiederhergestellt werden. Verfügbare Partien können unter Letzte Partien als PGN exportiert werden. Analysen, bearbeitbare Varianten oder Übungsfortschritte können verloren sein. Du kannst weiterspielen.';
 }

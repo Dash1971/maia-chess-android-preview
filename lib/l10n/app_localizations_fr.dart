@@ -2049,9 +2049,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get never => 'Jamais';
 
   @override
-  String get exportRecoveryFiles => 'Exporter les fichiers de récupération';
-
-  @override
-  String get savedGameRecoveryPreserved =>
-      'Une partie enregistrée n’a pas pu être restaurée. Ses fichiers d’origine sont conservés. Vous pouvez continuer à jouer. Exportez les fichiers de récupération depuis les paramètres si vous avez besoin d’aide pour récupérer la partie.';
+  String get savedPositionRecoveryLimited =>
+      'Une position enregistrée n’a pas pu être restaurée. Les parties disponibles peuvent être exportées en PGN depuis les parties récentes. Des analyses, variantes modifiables ou progrès d’exercice peuvent être perdus. Vous pouvez continuer à jouer.';
 }

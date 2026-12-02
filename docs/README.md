@@ -64,5 +64,5 @@ Start with the [app README](../README.md), [Stable user guide](https://github.co
 - [Release records](releases/README.md)
 - [Historical audits, verification, decisions and proposals](history/README.md)
 
-- [Preserved saved-game recovery — draft proposal](SAVED_GAME_RECOVERY.md): verified originals, explicit export and complete additional maintenance cost.
+- [Saved-game recovery](SAVED_GAME_RECOVERY.md): adopted Recent-based recovery, accepted checkpoint loss and historical rejected full-file proposal.
 - [Native move tree migration](NATIVE_MOVE_TREE.md): pinned tree/path core, played-boundary semantics, approved one-time saved-tail conversion and schema guards.
