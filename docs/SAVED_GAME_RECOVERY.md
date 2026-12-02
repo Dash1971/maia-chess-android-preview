@@ -48,6 +48,12 @@ from the existing one-time converter (157 lines at `f21eef4`, plus its original
 eight-line exception). The converter now occupies 173 lines after 16 exact legacy-note cleanup lines.
 Current-feature ordinal paths/promotion/admission are counted separately; none are hidden as copied or
 generated code. The initial export-only 70-line estimate was not the all-in cost.
+
+Exclusive current maintained blocks are **reader 173 + exception 11 + other
+recovery 183 = 367 lines**, with 82 generated localization lines separately.
+The 186 incremental recovery total includes the exception's three-line growth;
+its remaining 183 lines are the writer/preference bridge/export/UI. Existing
+generic repository/schema infrastructure remains in the overall source totals.
 No automatic expiry, original deletion or perpetual second tree is introduced.
 
 Focused real-file/widget tests cover preserved bytes/identity, idempotent
