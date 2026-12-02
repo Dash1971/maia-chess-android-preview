@@ -176,3 +176,36 @@ removal must preserve the verified behavior and source ownership above. After me
 correction f8bc014, the maintained/runtime increase is559 lines relative to that
 foundation, with no generated/renderer delta from the controller. This remains
 an intermediate comparison until the final foundation is frozen.
+
+
+### Frozen foundation comparison
+
+Against review foundation `f56b4b6ec898882fc9dbb84cdc5cf1499c8f1c59`,
+tracked production Dart under `lib/` and `third_party/chessground/lib/` changes as
+follows. Counts are physical lines; tests/tools/assets/caches are excluded.
+
+| Ownership | Foundation | Controller | Delta |
+| --- | ---: | ---: | ---: |
+| App-owned (excluding the two named ports) | 32,800 | 32,197 | -603 |
+| App-maintained controller/clock ports | 0 | 1,147 | +1,147 |
+| Existing copied/adapted runtime, including local node adjunct | 966 | 978 | +12 |
+| Generated localization/Freezed | 23,873 | 23,873 | 0 |
+| Renderer | 7,367 | 7,367 | 0 |
+| Total runtime | 65,006 | 65,562 | +556 |
+
+All app-owned and copied/adapted runtime above is included in the maintained
+comparison: 33,766 → 34,322 lines, an increase of556 lines /20,074 bytes. Moving
+commands out of GamePage is not reported as a net reduction. The removed parallel
+move/FEN/clock-history arrays, duplicate position/result/header ownership and
+page command orchestration are the concrete consolidation; no second controller
+or provider framework is added.
+
+### Ancestor limitation
+
+Issue316 still has an unresolved standard-only castling boundary: dartchess can
+accept nonstandard king/rook castling-right setups that Maia's standard model
+and physical mapping do not support. The owner choice between rejecting these
+setups and clearing unsupported rights remains pending, including its saved-data
+impact. This controller does not introduce Chess960 support or a compatibility
+reader. That ancestor/release limitation is separate from the controller's
+source checks, and this draft does not authorize a release.
