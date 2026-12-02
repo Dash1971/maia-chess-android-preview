@@ -1,3 +1,5 @@
+import 'fixtures/pgn_annotations.dart' as pgn_fixture;
+
 import 'fixtures/pump_io.dart';
 
 import 'dart:async';
@@ -23,7 +25,7 @@ List<StockfishReview> scores(AnalysisSession session) => [
 ];
 String annotate(String source) {
   final session = AnalysisSession.fromPgn(source);
-  return PgnAnalysisAnnotations.write(
+  return pgn_fixture.write(
     source,
     scores: scores(session),
     positions: session.positions,
@@ -46,7 +48,7 @@ void main() {
   test('evaluations and all six standard glyphs survive a PGN round trip', () {
     final output = annotate(game);
     final session = AnalysisSession.fromPgn(game);
-    final restored = PgnAnalysisAnnotations.read(output);
+    final restored = pgn_fixture.read(output);
     expect(
       restored.scores!.map((s) => s.evaluation),
       scores(session).map((s) => s.evaluation),
@@ -72,7 +74,7 @@ void main() {
     () {
       final first = annotate(game);
       final session = AnalysisSession.fromPgn(first);
-      final second = PgnAnalysisAnnotations.write(
+      final second = pgn_fixture.write(
         first,
         scores: [
           for (final _ in session.positions) const StockfishReview(123, ''),
@@ -83,7 +85,7 @@ void main() {
           ClassifiedMove(ply: 2, classification: MoveClassification.blunder),
         ],
       );
-      final restored = PgnAnalysisAnnotations.read(second);
+      final restored = pgn_fixture.read(second);
       expect(restored.scores!.every((s) => s.evaluation == 123), isTrue);
       expect(restored.classifications, hasLength(1));
       expect(restored.classifications.single.ply, 2);
@@ -124,7 +126,7 @@ void main() {
         const StockfishReview(0, '', mate: -1),
         const StockfishReview(0, '', mate: -1),
       ];
-      final output = PgnAnalysisAnnotations.write(
+      final output = pgn_fixture.write(
         source,
         scores: values,
         positions: session.positions,
@@ -133,7 +135,7 @@ void main() {
       );
       expect(output, contains('[%eval #-1]'));
       expect(output, contains('[%eval #0]'));
-      final restored = PgnAnalysisAnnotations.read(output).scores!;
+      final restored = pgn_fixture.read(output).scores!;
       expect(restored.last.mate, -1);
       expect(restored[3].mate, -1);
     },
@@ -141,7 +143,7 @@ void main() {
   test('black-to-move setup restores the correct mover for marks', () {
     final fen = dc.kInitialFEN.replaceFirst(' w ', ' b ');
     final source = '[SetUp "1"]\n[FEN "$fen"]\n\n1... e5 2. e4 *';
-    final restored = PgnAnalysisAnnotations.read(annotate(source));
+    final restored = pgn_fixture.read(annotate(source));
     expect(restored.classifications.first.whiteMoved, isFalse);
     expect(restored.classifications[1].whiteMoved, isTrue);
     expect(restored.scores, hasLength(3));
@@ -151,23 +153,23 @@ void main() {
     () {
       final source = annotate(game)
           .replaceFirst('[%eval -0.70]', '[%eval bad]');
-      final restored = PgnAnalysisAnnotations.read(source);
+      final restored = pgn_fixture.read(source);
       expect(restored.scores, isNull);
       expect(restored.classifications, hasLength(6));
-      expect(PgnAnalysisAnnotations.read('1. e4 e5 *').scores, isNull);
+      expect(pgn_fixture.read('1. e4 e5 *').scores, isNull);
     },
   );
   test('common eval depths and decimal precision are accepted', () {
     const source = '{[%eval +0.25,18]} 1. e4 {[%eval -0.17, 12]} *';
-    expect(
-      PgnAnalysisAnnotations.read(source).scores!.map((s) => s.evaluation),
-      [25, -17],
-    );
+    expect(pgn_fixture.read(source).scores!.map((s) => s.evaluation), [
+      25,
+      -17,
+    ]);
   });
   test('an unrelated line cannot receive or restore saved annotations', () {
     final other = AnalysisSession.fromPgn('1. d4 d5 *');
     expect(
-      () => PgnAnalysisAnnotations.write(
+      () => pgn_fixture.write(
         '1. e4 e5 *',
         scores: scores(other),
         positions: other.positions,
@@ -176,17 +178,14 @@ void main() {
       throwsFormatException,
     );
     expect(
-      PgnAnalysisAnnotations.read(
-        annotate(game),
-        uciMoves: other.uciMoves,
-      ).scores,
+      pgn_fixture.read(annotate(game), uciMoves: other.uciMoves).scores,
       isNull,
     );
   });
   test('a played prefix retains its graph beside an unplayed continuation', () {
     const source = '1. e4 e5 2. Nf3 Nc6 *';
     final prefix = AnalysisSession.fromPgn('1. e4 e5 *');
-    final output = PgnAnalysisAnnotations.write(
+    final output = pgn_fixture.write(
       source,
       scores: scores(prefix),
       positions: prefix.positions,
@@ -194,10 +193,10 @@ void main() {
       classifications: const [],
     );
     expect(
-      PgnAnalysisAnnotations.read(output, uciMoves: prefix.uciMoves).scores,
+      pgn_fixture.read(output, uciMoves: prefix.uciMoves).scores,
       hasLength(3),
     );
-    expect(PgnAnalysisAnnotations.read(output).scores, isNull);
+    expect(pgn_fixture.read(output).scores, isNull);
   });
   test('annotation growth beyond the existing PGN limit fails without changing the source', () {
     const start = '1. e4 {';
@@ -206,7 +205,7 @@ void main() {
         '$start${'x' * (AnalysisSession.maxPgnBytes - start.length - end.length)}$end';
     final session = AnalysisSession.fromPgn(source);
     expect(
-      () => PgnAnalysisAnnotations.write(
+      () => pgn_fixture.write(
         source,
         scores: scores(session),
         positions: session.positions,
@@ -269,7 +268,7 @@ void main() {
         tester,
         () =>
             saved != null &&
-            PgnAnalysisAnnotations.read(saved!).classifications.length == 6,
+            pgn_fixture.read(saved!).classifications.length == 6,
       );
       final originalSaved = saved!;
       expect(fullCalls, session.positions.length);
@@ -340,10 +339,9 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('run-computer-analysis')));
       await pumpUntil(
         tester,
-        () =>
-            saved != null && PgnAnalysisAnnotations.read(saved!).scores != null,
+        () => saved != null && pgn_fixture.read(saved!).scores != null,
       );
-      expect(PgnAnalysisAnnotations.read(saved!).classifications, isEmpty);
+      expect(pgn_fixture.read(saved!).classifications, isEmpty);
       await tester.ensureVisible(
         find.byKey(const ValueKey('cancel-computer-analysis')),
       );
@@ -433,8 +431,7 @@ void main() {
           final activeGame = saved['activeGame'] as Map;
           expect(activeGame['pgn'], contains('[%eval'));
           expect(
-            PgnAnalysisAnnotations.read(activeGame['pgn'] as String)
-                .classifications,
+            pgn_fixture.read(activeGame['pgn'] as String).classifications,
             isNotEmpty,
           );
           await tester.pumpWidget(const SizedBox.shrink());
@@ -447,13 +444,10 @@ void main() {
             () => SessionRepository(dir).readPgnForExport(recent.id),
           ))!;
           expect(
-            PgnAnalysisAnnotations.read(exported).scores,
+            pgn_fixture.read(exported).scores,
             hasLength(session.positions.length),
           );
-          expect(
-            PgnAnalysisAnnotations.read(exported).classifications,
-            isNotEmpty,
-          );
+          expect(pgn_fixture.read(exported).classifications, isNotEmpty);
         } else {
           final restored = AnalysisSession.fromJson(
             Map<String, dynamic>.from(saved['session'] as Map),

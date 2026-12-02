@@ -1,3 +1,5 @@
+import 'fixtures/pgn_annotations.dart' as pgn_fixture;
+
 import 'fixtures/pump_io.dart';
 
 import 'package:dartchess/dartchess.dart' as dc;
@@ -52,7 +54,7 @@ void main() {
   test(
     'absent initial score retains all imported post-move scores and glyphs',
     () {
-      final saved = PgnAnalysisAnnotations.read(imported);
+      final saved = pgn_fixture.read(imported);
       expect(saved.scores, isNull);
       expect(saved.moveScores!.map((s) => s.evaluation), [22, -33]);
       expect(saved.classifications.map((m) => m.classification), [
@@ -71,7 +73,7 @@ void main() {
     test(
       'incomplete or explicitly malformed evaluations are not filled: $source',
       () {
-        final saved = PgnAnalysisAnnotations.read(source);
+        final saved = pgn_fixture.read(source);
         expect(saved.scores, isNull);
         expect(saved.moveScores, isNull);
       },

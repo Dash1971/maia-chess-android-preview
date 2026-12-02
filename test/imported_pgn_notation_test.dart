@@ -1,3 +1,5 @@
+import 'fixtures/pgn_annotations.dart' as pgn_fixture;
+
 import 'dart:async';
 
 import 'package:chessground/chessground.dart' as cg;
@@ -139,7 +141,7 @@ void main() {
     'reanalysis and analysis-free export preserve readable explanations',
     (tester) async {
       final session = AnalysisSession.fromPgn(source);
-      final annotated = PgnAnalysisAnnotations.write(
+      final annotated = pgn_fixture.write(
         source,
         scores: [
           for (final _ in session.positions) const StockfishReview(42, ''),
@@ -233,7 +235,8 @@ void main() {
     expect(tree.playedPath.size, 1);
     expect(
       NativeTree.fromJson((await ActiveSessionStore.load())!['tree'] as Map)
-          .playedPath.size,
+          .playedPath
+          .size,
       1,
     );
     await tester.pumpWidget(const SizedBox.shrink());
@@ -268,7 +271,8 @@ void main() {
     expect(tree.playedPath.isEmpty, isTrue);
     expect(
       NativeTree.fromJson((await ActiveSessionStore.load())!['tree'] as Map)
-          .playedPath.isEmpty,
+          .playedPath
+          .isEmpty,
       isTrue,
     );
     await tester.pumpWidget(const SizedBox.shrink());
