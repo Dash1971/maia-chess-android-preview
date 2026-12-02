@@ -11,7 +11,7 @@ This resumes in-memory progress while the same Review is open. Completed-report 
 ## Qualification
 
 - [Exact-source CI](https://github.com/Dash1971/maia-chess-android-preview/actions/runs/44670481582): 1,449 host tests passed with 4 expected skips; Android passed.
-- GitHub Linux and the independent Linux build are byte-identical. Established signing continuity, identity/version, model/artwork/licences, alignment and byte-identical signature reconstruction passed.
+- GitHub Linux and the independent Linux build are byte-identical. Established signing continuity, identity/version, model/artwork/licenses, alignment and byte-identical signature reconstruction passed.
 - Full ARM64 API36 real 79M native: 16 core tests plus score/continuation tests passed. Expanded oracles cover 3,000 positions and 512 variation trees; 27 promotion regressions passed.
 - A capacity preflight stopped the next native build before it started after the 16 core tests passed. Retained source/debug-APK/log hashes and checked cleanup retired only completed intermediates. The remaining native tests passed on the unchanged frozen source; disk reserves were preserved.
 - Actual production-signed beta.9 upgrade preserved UID, settings, saved games and captures, including timing off. Real 79M play and three saved-game/archive/restart fixtures passed.

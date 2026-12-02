@@ -12,7 +12,7 @@ algorithms, storage formats, limits and channel restrictions are unchanged.
 ## Qualification
 
 - [Exact-source CI](https://github.com/Dash1971/maia-chess-android-preview/actions/runs/43702696569): 1,397 passed, 4 expected skips; Android passed.
-- Independent Linux unsigned APK matches GitHub byte for byte. Production Preview signer continuity, identity/79M/artwork/licence checks and byte-identical signature reconstruction passed.
+- Independent Linux unsigned APK matches GitHub byte for byte. Production Preview signer continuity, identity/79M/artwork/license checks and byte-identical signature reconstruction passed.
 - Full ARM64 API36 real79M native: 16 tests plus score/continuation tests. Expanded oracles: 3,000 positions and 512 variation trees/four round trips; 27 promotion regressions.
 - 291 focused layout/analysis/storage/export tests, 16 Preview layout/channel tests, four Stable/unflavored exclusions plus one expected skip each, and 12 workspace tests in each repository passed. Static analysis and ordinary 468-message/catalog/terminology checks passed. No translation editorial review was repeated.
 - Initial native run hit a System UI ANR dialog that held focus. Android correctly denied clipboard access, causing three clipboard assertions and a cascading archive-count failure. Diagnostics were retained; normal focus was restored without disabling OS permissions, SELinux or clipboard policy. Checked cleanup reclaimed abandoned intermediates for the required disk budget; the unchanged full source then passed.

@@ -11,7 +11,7 @@ First/last and repeated holds reveal their destination without rotation, preserv
 ## Qualification
 
 - [Exact-source CI](https://github.com/Dash1971/maia-chess-android-preview/actions/runs/44079286467): 1,445 tests passed, 4 expected skips; Android passed.
-- Canonical GitHub Linux and independent Linux unsigned APKs are byte-identical. Production signer continuity, identity/version, real79M/artwork/licences/alignment and signature reconstruction passed.
+- Canonical GitHub Linux and independent Linux unsigned APKs are byte-identical. Production signer continuity, identity/version, real79M/artwork/licenses/alignment and signature reconstruction passed.
 - Full ARM64 API36 real79M native suite: 16 plus two feature tests passed. Expanded oracles: 3,000 positions and 512 variation trees; 27 promotion regressions passed.
 - 126 focused real-font checks, 46 score/channel checks, 24 default-font fixed-pane checks passed. Stable/unflavored exclusions each passed four tests plus one expected skip. Static analysis, catalogs and terminology contracts passed; no repeated translation editorial review.
 - Shared helpers match current Stable; 12 helper tests passed per repository. No tooling port applies to this app-only UI change.

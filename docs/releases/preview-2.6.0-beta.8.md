@@ -24,7 +24,7 @@ preference, dependency or storage format is added.
 ## Qualification
 
 - [Exact-source CI](https://github.com/Dash1971/maia-chess-android-preview/actions/runs/44061586139): 1,451 tests passed, 4 expected skips; Android passed.
-- Canonical GitHub Linux and independent Linux unsigned APKs match byte for byte. Production signer continuity, identity/version, real 79M/artwork/licences, alignment and byte-identical signature reconstruction passed.
+- Canonical GitHub Linux and independent Linux unsigned APKs match byte for byte. Production signer continuity, identity/version, real 79M/artwork/licenses, alignment and byte-identical signature reconstruction passed.
 - Full ARM64 API36 real 79M native suite: 16 plus score/continuation tests passed. Expanded oracles: 3,000 positions and 512 variation trees/four round trips; 27 promotion regressions passed.
 - 352 focused real-font checks, 72 score/variation checks, 30 default-font nested checks and 46 Analysis/adaptive/channel checks passed. Stable/unflavored exclusions each passed four tests plus one expected skip. Static analysis, ordinary catalogs and terminology contracts passed; translation editorial review was not repeated.
 - Current Stable shared helpers/docs are identical; 12 helper tests passed per repository. No tooling port applies to this app UI change; Stable promotion remains separate.

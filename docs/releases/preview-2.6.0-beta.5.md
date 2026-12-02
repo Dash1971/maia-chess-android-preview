@@ -16,7 +16,7 @@ then returns Home. Settings/list Back and Home exit retain their behavior.
 ## Qualification
 
 - [Exact-source CI](https://github.com/Dash1971/maia-chess-android-preview/actions/runs/43802181064): 1,406 passed, 4 expected skips; Android passed.
-- Canonical and independent Linux unsigned APKs match byte for byte. Production Preview signer continuity, package/version/79M/artwork/licences, payload alignment and byte-identical signature reconstruction passed.
+- Canonical and independent Linux unsigned APKs match byte for byte. Production Preview signer continuity, package/version/79M/artwork/licenses, payload alignment and byte-identical signature reconstruction passed.
 - Full ARM64 API36 real79M native: 16 plus score/continuation tests, all passed on the first exact-source attempt. Expanded oracles: 3,000 positions and 512 variation trees/four round trips; 27 promotion regressions passed.
 - 40 focused tests and 14 Back-navigation/channel tests passed, including nine new Back regressions. Stable/unflavored exclusions each passed four tests plus one expected skip. Shared workspace helpers match Stable; 12 helper tests passed in each repository. Static analysis and ordinary localization/terminology checks passed; no translation editorial review was repeated.
 - Actual production-signed beta.4 upgrade preserved UID, games/captures/preferences including timing off. Real79M sampling and three game/archive/restart fixtures passed.
