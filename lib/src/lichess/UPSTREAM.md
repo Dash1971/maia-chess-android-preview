@@ -30,6 +30,16 @@ introduces or updates it:
 | `model/common/{uci,san_move}.freezed.dart` | generated | Inputs are the two adapted files above, not copied upstream generated output. | Official Freezed 4.0.3 output; 224 physical lines combined. No handwritten immutable model or edited generated algorithm. build.yaml limits generation to those inputs. | `build_runner` 2.17.1, `freezed` 4.0.3, `freezed_annotation` 3.1.0, shared Dart 3.13.7. Reproduce with `flutter pub get --offline --enforce-lockfile` and `flutter pub run build_runner build` using the shared SDK/workspace procedure. | Same source provenance; generated-file markers preserved. |
 | `model/common/pgn.dart` | adapted parser slice + app wrapper | [dartchess `lib/src/pgn.dart`](https://github.com/lichess-org/dartchess/blob/a95e0bc430e81e352bd368eb105838278f313515/lib/src/pgn.dart), **v0.15.0**, commit `a95e0bc430e81e352bd368eb105838278f313515`; full-file SHA-256 `7e4fe80dbea08768dd4960f3dc8047f0359d058700cb79fada6a4d78c9b05102`; private source spans L688–698 and L738–971 | Native parser frames/state/token/comment/NAG semantics and native PgnGame/PgnNodeData outputs. Adds one-game visitor/raw spans, strict skipped-token/balance and 5MiB/64-depth/20k-move bounds, progress, no-move-node header mode, and fingerprint losslessness metadata. Removes unused chunk buffer; offset header matching avoids suffix allocation. Corrects the native draw-token trailing slash; `*` still preserves declared Result. Existing app scanners and raw fingerprint walk are deleted. No custom AST, schema or fallback public parser. Full adaptation/flow contract: [PGN parser port](../../../docs/PGN_PARSER_PORT.md). | Dart `convert` and existing `dartchess0.15.0`; no generated files/new packages. First48 lines are app-owned wrapper/bounds, remaining341 adapted native lines (including local changes); both counted explicitly. | Independently verified [dartchess license](https://github.com/lichess-org/dartchess/blob/a95e0bc430e81e352bd368eb105838278f313515/LICENSE), GPL-3.0, blob `f288702d2fa16d3cdf0035b15a9fcbc552cd88e7`; bytes equal bundled `LICENSE`. dartchess contributors; notice/About registration. |
 
+### Local Stockfish handoff
+
+The existing Stockfish row action in `lib/src/review.dart` is local Maia code
+following the first-PV-move handoff in pinned Lichess
+[`view/engine/engine_lines.dart`](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/view/engine/engine_lines.dart),
+SHA-256 `cb0643dd60336ec7007ddc281d073317801f8d32e6131e05569f6950e176b040`.
+No widget or controller is copied. D55 retains the existing rows/search behavior;
+D01/D06/D48 and local source/FEN/path/lifetime guards remain. This behavioral
+reference does not classify Review as upstream-maintained source.
+
 ### Mutable-tree slice and validation
 
 Direct graph: Node → dartchess/collection/FIC/logging + UCI/SanMove;

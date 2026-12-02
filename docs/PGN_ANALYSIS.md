@@ -100,3 +100,18 @@ publication. Installed checks and exact-source qualification are recorded with e
 See [Stable 2.6.0 qualification](https://github.com/Dash1971/maia-chess-android/blob/main/docs/release-notes/v2.6.0-verification.md) and
 [Preview beta.13 qualification](https://github.com/Dash1971/maia-chess-android-preview/blob/main/docs/releases/preview-2.6.0-beta.13.md)
 for installed save/share/copy, restoration, near-limit export and signed-upgrade results.
+
+## Stockfish line taps — Preview draft
+
+In the 2.7 source under review, tapping either existing Stockfish row plays only
+the first move of that principal variation through the normal board/variation
+handler. An existing continuation is reused; the whole displayed line is not
+inserted. Imported comments and the original parent analysis remain intact.
+
+The action requires current, legal output with engine assistance enabled. Empty,
+invalid or stale rows cannot play a move; navigation or a source change invalidates
+an old action. The existing two rows, search limits, Maia interactions, layouts
+and hold-arrow navigation remain unchanged. This is the owner's
+[tap-only scope](https://github.com/Dash1971/maia-chess-android-preview/issues/319),
+not new engine settings or a deeper-search feature. It is not yet published;
+the Stable app port accompanies the 2.7 app promotion.
