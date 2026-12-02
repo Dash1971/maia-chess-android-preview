@@ -73,7 +73,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get white => '백';
 
   @override
-  String get unlimited => '무제한';
+  String get unlimited => '제한 없음';
 
   @override
   String get custom => '사용자 지정';
@@ -924,7 +924,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get aboutReviewCredits =>
-      '수의 등급은 En Croissant를 기반으로 합니다. 훌륭한 수 판정에는 Open Brilly Finder를 사용합니다.';
+      '수의 등급은 En Croissant를 기반으로 합니다. 매우 좋은 수 판정에는 Open Brilly Finder를 사용합니다.';
 
   @override
   String get aboutLicence =>
@@ -1271,7 +1271,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get resetSettingsDefaultsScope =>
-      '이 설정과 엔드게임 연습 설정을 초기화합니다. 저장된 대국, 이어 할 수 있는 연습과 샘플링 데이터는 유지됩니다.';
+      '이 설정과 엔드게임 연습 설정을 초기화합니다. 저장된 대국, 이어 할 수 있는 연습과 수 선택 데이터는 유지됩니다.';
 
   @override
   String get settingsResetError => '일부 설정을 초기화하지 못했습니다. 다시 시도해 주세요.';
@@ -1280,7 +1280,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get resetSettingsConfirmation => '모든 설정을 기본값으로 되돌릴까요?';
 
   @override
-  String get resetSettingsKeepData => '저장된 대국, 이어 할 수 있는 연습과 샘플링 데이터는 유지됩니다.';
+  String get resetSettingsKeepData => '저장된 대국, 이어 할 수 있는 연습과 수 선택 데이터는 유지됩니다.';
 
   @override
   String get resetSettingsAction => '설정 초기화';
@@ -1394,7 +1394,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get boardTargetCircle => '원';
 
   @override
-  String get boardTargetSquare => '칸';
+  String get boardTargetSquare => '사각형';
 
   @override
   String get boardTargetNone => '없음';
@@ -1534,7 +1534,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get devDiagnosticsExportFailed => 'Dev 진단 정보를 저장하지 못했습니다.';
 
   @override
-  String get boardPromotionTitle => 'Maia의 승격 확인';
+  String get boardPromotionTitle => 'Maia의 승진 확인';
 
   @override
   String boardPromotionMove(String square, String piece) {
@@ -1549,7 +1549,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get boardPromotionReplaced => '모터가 멈췄고 폰을 교체했으며 모든 기물이 화면과 일치합니다.';
 
   @override
-  String get recentExportGames => '대국 저장하기';
+  String get recentExportGames => '대국 내보내기';
 
   @override
   String get recentExportTooLarge =>
@@ -1666,7 +1666,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get drillRookPawn => '룩과 폰 대 킹';
 
   @override
-  String get drillRookThreePawns => '룩과 연결된 폰 셋 대 룩';
+  String get drillRookThreePawns => '룩 + 서로 연결된 폰 세 개 대 룩';
 
   @override
   String get drillLucena => '루세나 포지션';
@@ -1678,7 +1678,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get drillCheckmateGoal => 'Maia 체크메이트하기';
 
   @override
-  String get drillWinGoal => '게임에서 승리하기';
+  String get drillWinGoal => '대국에서 승리하기';
 
   @override
   String get drillDrawGoal => '무승부 지키기';
@@ -1719,10 +1719,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get drillPositionUnavailable => '포지션을 준비할 수 없습니다. 현재 연습은 유지됩니다.';
 
   @override
-  String get drillSaveGame => '게임 저장';
+  String get drillSaveGame => '대국 저장';
 
   @override
-  String get drillSaved => '최근 게임에 저장했습니다';
+  String get drillSaved => '최근 대국에 저장했습니다';
 
   @override
   String get drillStorageError => '연습을 저장할 수 없습니다. 다시 시도한 후 계속하세요.';
@@ -1773,10 +1773,11 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get drillTechniquePawnWin =>
-      '킹과 오포지션으로 패스드 폰을 만들거나 호위하세요. 승격한 뒤 체크메이트하세요.';
+      '킹과 오포지션으로 패스드 폰을 만들거나 호위하세요. 승진한 뒤 체크메이트하세요.';
 
   @override
-  String get drillTechniquePawnDraw => '오포지션, 핵심 칸과 적극적인 킹으로 승격을 막고 무승부를 지키세요.';
+  String get drillTechniquePawnDraw =>
+      '오포지션, 중요한 칸과 적극적인 킹으로 승진을 막고 무승부를 지키세요.';
 
   @override
   String get drillTechniqueQueen =>
@@ -1788,15 +1789,15 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get drillTechniqueTwoQueens =>
-      '서로 보호하는 두 퀸으로 번갈아 사다리를 만드세요. 필요하면 마지막 체크 전에 퀸을 연결해 스테일메이트를 피하세요.';
+      '보호되는 두 퀸을 번갈아 전진시켜 사다리 메이트를 만드세요. 필요하면 마지막 연속 체크 전에 두 퀸이 서로 지키게 해 스테일메이트를 피하세요.';
 
   @override
   String get drillTechniqueTwoQueensPieces =>
-      '미리두기로 킹, 여분의 기물과 폰을 퀸의 길에서 치우세요. 보호되는 퀸 사다리를 만들고 마지막 체크 전에 퀸을 연결해 스테일메이트를 피하세요.';
+      '미리두기로 킹, 여분의 기물과 폰을 퀸의 길에서 치우세요. 보호되는 두 퀸으로 사다리 메이트를 만들고 마지막 연속 체크 전에 두 퀸이 서로 지키게 해 스테일메이트를 피하세요.';
 
   @override
   String get drillTechniqueTwoPawns =>
-      '폰을 연결한 채 킹의 지원으로 전진하세요. 승격을 이룬 뒤 메이트하세요.';
+      '폰을 연결한 채 킹의 지원으로 전진하세요. 승진을 이룬 뒤 메이트하세요.';
 
   @override
   String get drillTechniqueQueenRook =>
@@ -1812,11 +1813,11 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get drillTechniqueRookPawn =>
-      '서로 보호하는 킹–룩–폰 대형을 미리두기로 전진시키세요. 승격 후에는 퀸과 룩의 사다리를 사용하세요.';
+      '서로 보호하는 킹–룩–폰 대형을 미리두기로 전진시키세요. 승진 후에는 퀸과 룩의 사다리를 사용하세요.';
 
   @override
   String get drillTechniqueRookThreePawns =>
-      '킹과 룩으로 연결된 폰을 지원하며 전진하세요. 상대 룩 맞은편의 폰을 밀고 승격할 수 있도록 단순화하세요.';
+      '킹과 룩으로 연결된 폰을 지원하며 전진하세요. 상대 룩 맞은편의 폰을 밀고 승진할 수 있도록 단순화하세요.';
 
   @override
   String get drillTechniqueBishops =>
@@ -1828,7 +1829,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get drillTechniqueLucena =>
-      '룩으로 다리를 만들어 킹을 체크에서 보호하세요. 킹을 폰 앞에서 빼고 룩을 방패로 승격하세요.';
+      '룩으로 다리를 만들어 킹을 체크에서 보호하세요. 킹을 폰 앞에서 빼고 룩을 방패로 승진하세요.';
 
   @override
   String get drillTechniquePhilidor =>

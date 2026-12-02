@@ -214,7 +214,7 @@
   },
   "resetSettingsDefaults": "Reset settings to default",
   "@resetSettingsDefaults": {
-    "description": "Settings: Reset settings on this screen to their defaults"
+    "description": "Settings: Reset settings on this screen and endgame drill setup to their defaults; preserve saved games, resumable drills and sampling data."
   },
   "boardSounds": "Board sounds",
   "@boardSounds": {
@@ -785,7 +785,7 @@
       }
     }
   },
-  "materialDescription": "{side} material: {description}",
+  "materialDescription": "{side} material difference: {description}",
   "@materialDescription": {
     "description": "Spoken board label for this side's material difference relative to the opponent, not its entire remaining army. {side} is White/Black; {description} lists extra pieces and any material advantage score.",
     "placeholders": {
@@ -1996,35 +1996,35 @@
   },
   "editorMoveTool": "Move pieces",
   "@editorMoveTool": {
-    "description": "Standard-chess board editor: Move pieces. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning imports a new placement with fresh position metadata."
+    "description": "Standard-chess board editor: Move pieces. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning replaces piece placement and orientation while preserving editor position settings; castling rights are filtered by the king and rook squares."
   },
   "editorEraseTool": "Erase pieces",
   "@editorEraseTool": {
-    "description": "Standard-chess board editor: Erase pieces. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning imports a new placement with fresh position metadata."
+    "description": "Standard-chess board editor: Erase pieces. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning replaces piece placement and orientation while preserving editor position settings; castling rights are filtered by the king and rook squares."
   },
   "editorEmptySquare": "Empty square",
   "@editorEmptySquare": {
-    "description": "Standard-chess board editor: Empty square. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning imports a new placement with fresh position metadata."
+    "description": "Standard-chess board editor: Empty square. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning replaces piece placement and orientation while preserving editor position settings; castling rights are filtered by the king and rook squares."
   },
   "editorPositionSettings": "Position settings",
   "@editorPositionSettings": {
-    "description": "Standard-chess board editor: Position settings. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning imports a new placement with fresh position metadata."
+    "description": "Standard-chess board editor: Position settings. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning replaces piece placement and orientation while preserving editor position settings; castling rights are filtered by the king and rook squares."
   },
   "editorShareFen": "Share FEN",
   "@editorShareFen": {
-    "description": "Standard-chess board editor: Share FEN. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning imports a new placement with fresh position metadata."
+    "description": "Standard-chess board editor: Share FEN. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning replaces piece placement and orientation while preserving editor position settings; castling rights are filtered by the king and rook squares."
   },
   "editorFenMetadata": "FEN metadata",
   "@editorFenMetadata": {
-    "description": "Standard-chess board editor: FEN metadata. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning imports a new placement with fresh position metadata."
+    "description": "Standard-chess board editor: FEN metadata. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning replaces piece placement and orientation while preserving editor position settings; castling rights are filtered by the king and rook squares."
   },
   "editorHalfmoveClock": "Halfmove clock",
   "@editorHalfmoveClock": {
-    "description": "Standard-chess board editor: Halfmove clock. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning imports a new placement with fresh position metadata."
+    "description": "Standard-chess board editor: Halfmove clock. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning replaces piece placement and orientation while preserving editor position settings; castling rights are filtered by the king and rook squares."
   },
   "editorFullmoveNumber": "Move number",
   "@editorFullmoveNumber": {
-    "description": "Standard-chess board editor: Move number. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning imports a new placement with fresh position metadata."
+    "description": "Standard-chess board editor: Move number. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning replaces piece placement and orientation while preserving editor position settings; castling rights are filtered by the king and rook squares."
   },
   "editorWhitePawn": "White pawn",
   "@editorWhitePawn": {

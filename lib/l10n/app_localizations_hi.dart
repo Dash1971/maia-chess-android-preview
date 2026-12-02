@@ -1004,7 +1004,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get aboutReviewCredits =>
-      'चालों का वर्गीकरण En Croissant पर आधारित है। शानदार चालों की पहचान के लिए Open Brilly Finder का उपयोग होता है।';
+      'चालों का वर्गीकरण En Croissant पर आधारित है। अद्भुत चालों की पहचान के लिए Open Brilly Finder का उपयोग होता है।';
 
   @override
   String get aboutLicence =>
@@ -1367,7 +1367,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get resetSettingsDefaultsScope =>
-      'इन सेटिंग्स और एंडगेम अभ्यास की सेटिंग्स को रीसेट करता है। सहेजी गई बाज़ियाँ, फिर शुरू किए जा सकने वाले अभ्यास और सैंपलिंग डेटा सुरक्षित रहते हैं।';
+      'इन सेटिंग्स और एंडगेम अभ्यास की सेटिंग्स को रीसेट करता है। सहेजी गई बाज़ियाँ, फिर शुरू किए जा सकने वाले अभ्यास और चाल चयन का डेटा सुरक्षित रहते हैं।';
 
   @override
   String get settingsResetError =>
@@ -1379,7 +1379,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get resetSettingsKeepData =>
-      'सहेजी गई बाज़ियाँ, फिर शुरू किए जा सकने वाले अभ्यास और सैंपलिंग डेटा सुरक्षित रहते हैं।';
+      'सहेजी गई बाज़ियाँ, फिर शुरू किए जा सकने वाले अभ्यास और चाल चयन का डेटा सुरक्षित रहते हैं।';
 
   @override
   String get resetSettingsAction => 'सेटिंग्स रीसेट करें';
@@ -1486,7 +1486,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get boardAnimation => 'मोहरों का एनीमेशन';
 
   @override
-  String get boardMagnify => 'घसीटते वक्त पीस बड़ा दिखाएं';
+  String get boardMagnify => 'खींचे जा रहे मोहरे को बड़ा दिखाएँ';
 
   @override
   String get boardDragTarget => 'खींचे जा रहे मोहरे का लक्ष्य';
@@ -1529,7 +1529,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get maiaScoreInputsHelp =>
-      'यह अनुमान दोनों खिलाड़ियों के लिए चुनी हुई Maia विश्लेषण रेटिंग का उपयोग करता है। दो Maia चालू होने पर, हर Maia अपनी रेटिंग के अनुसार अपना अनुमान दिखाती है।';
+      'यह अनुमान दोनों खिलाड़ियों के लिए चुनी हुई Maia विश्लेषण रेटिंग का उपयोग करता है। दो Maia चालू होने पर, हर Maia अपनी रेटिंग के अनुसार अपना अनुमान दिखाता है।';
 
   @override
   String get maiaScorePreferenceError =>
@@ -1640,7 +1640,7 @@ class AppLocalizationsHi extends AppLocalizations {
       'Dev की निदान जानकारी सहेजी नहीं जा सकी।';
 
   @override
-  String get boardPromotionTitle => 'Maia के पदोन्नयन की पुष्टि करें';
+  String get boardPromotionTitle => 'Maia के प्यादे की पदोन्नति की पुष्टि करें';
 
   @override
   String boardPromotionMove(String square, String piece) {
@@ -1649,11 +1649,11 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get boardPromotionHelp =>
-      'मोटर रुकने तक प्रतीक्षा करें। प्यादे को बताई गई गोटी से बदलें और बिसात की पूरी स्थिति का स्क्रीन से मिलान करें। चाल अधूरी है या संदेह है तो ऐप में खेल जारी रखें।';
+      'मोटर रुकने तक प्रतीक्षा करें। प्यादे को बताए गए मोहरे से बदलें और बिसात की पूरी स्थिति का स्क्रीन से मिलान करें। चाल अधूरी है या संदेह है तो ऐप में खेल जारी रखें।';
 
   @override
   String get boardPromotionReplaced =>
-      'मोटर रुक गई है, मैंने प्यादा बदल दिया है और सभी गोटियाँ स्क्रीन से मेल खाती हैं।';
+      'सभी मोटर रुक गई हैं, मैंने प्यादा बदल दिया है और हर मोहरा स्क्रीन से मेल खाता है।';
 
   @override
   String get recentExportGames => 'खेल को निर्यात (एक्सपोर्ट) करें';
@@ -1664,7 +1664,14 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String pgnCollectionImported(int count) {
-    return 'हाल के खेलों में $count खेल जोड़े गए।';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'हाल के खेलों में $count खेल जोड़े गए।',
+      one: 'हाल के खेलों में $count खेल जोड़ा गया।',
+      zero: 'हाल के खेलों में $count खेल जोड़े गए।',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1697,12 +1704,14 @@ class AppLocalizationsHi extends AppLocalizations {
       locale: localeName,
       other: '$imported बाज़ियाँ आयात हुईं',
       one: '$imported बाज़ी आयात हुई',
+      zero: '$imported बाज़ियाँ आयात हुईं',
     );
     String _temp1 = intl.Intl.pluralLogic(
       duplicates,
       locale: localeName,
       other: '$duplicates डुप्लिकेट छोड़े गए',
       one: '$duplicates डुप्लिकेट छोड़ा गया',
+      zero: '$duplicates डुप्लिकेट छोड़े गए',
     );
     return '$_temp0 · $_temp1';
   }
@@ -1846,7 +1855,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get drillSaveGame => 'बाज़ी सहेजें';
 
   @override
-  String get drillSaved => 'हाल की बाज़ियों में सहेजा गया';
+  String get drillSaved => 'हाल के खेलों में सहेजा गया';
 
   @override
   String get drillStorageError =>
@@ -1905,11 +1914,11 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get drillTechniquePawnDraw =>
-      'ऑपोज़िशन, मुख्य घरों और सक्रिय राजा से पदोन्नति रोकें और ड्रॉ बचाएँ।';
+      'ऑपोज़िशन, महत्वपूर्ण खानों और सक्रिय राजा से पदोन्नति रोकें और ड्रॉ बचाएँ।';
 
   @override
   String get drillTechniqueQueen =>
-      'राजा और वज़ीर को साथ रखें; वज़ीर के छोड़े घर पर राजा लाएँ। विरोधी राजा को कोने में धकेलें और स्टेलमेट से बचकर मात दें।';
+      'राजा और वज़ीर को साथ रखें; वज़ीर के छोड़े हुए खाने पर राजा लाएँ। विरोधी राजा को कोने में धकेलें और स्टेलमेट से बचकर मात दें।';
 
   @override
   String get drillTechniqueQueenPieces =>
@@ -1970,6 +1979,7 @@ class AppLocalizationsHi extends AppLocalizations {
       locale: localeName,
       other: '$count चालें',
       one: '$count चाल',
+      zero: '$count चालें',
     );
     return '$_temp0';
   }

@@ -922,7 +922,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get aboutReviewCredits =>
-      '指し手の評価はEn Croissantを基にしています。ブリリアント判定にはOpen Brilly Finderを使用しています。';
+      '指し手の評価はEn Croissantを基にしています。妙手の判定にはOpen Brilly Finderを使用しています。';
 
   @override
   String get aboutLicence =>
@@ -1267,7 +1267,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get resetSettingsDefaultsScope =>
-      'この画面の設定とエンドゲーム練習の設定をリセットします。保存した対局、再開できる練習、サンプリングデータは保持されます。';
+      'この画面の設定と終盤練習の設定を初期値に戻します。保存した対局、再開できる練習、手の選択データは保持されます。';
 
   @override
   String get settingsResetError => '一部の設定を初期値に戻せませんでした。もう一度お試しください。';
@@ -1276,7 +1276,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get resetSettingsConfirmation => 'すべての設定を初期値に戻しますか？';
 
   @override
-  String get resetSettingsKeepData => '保存した対局、再開できる練習、サンプリングデータは保持されます。';
+  String get resetSettingsKeepData => '保存した対局、再開できる練習、手の選択データは保持されます。';
 
   @override
   String get resetSettingsAction => '設定を初期値に戻す';
@@ -1636,31 +1636,31 @@ class AppLocalizationsJa extends AppLocalizations {
   String get drillQueen => 'クイーン対キング';
 
   @override
-  String get drillTwoQueens => 'クイーン2枚対キング';
+  String get drillTwoQueens => 'クイーン2個対キング';
 
   @override
   String get drillQueenRook => 'クイーンとルーク対キング';
 
   @override
-  String get drillTwoRooks => 'ルーク2枚対キング';
+  String get drillTwoRooks => 'ルーク2個対キング';
 
   @override
   String get drillRook => 'ルーク対キング';
 
   @override
-  String get drillBishops => 'ビショップ2枚対キング';
+  String get drillBishops => 'ビショップ2個対キング';
 
   @override
   String get drillBishopKnight => 'ビショップとナイト対キング';
 
   @override
-  String get drillTwoPawns => 'つながったポーン2枚対キング';
+  String get drillTwoPawns => 'つながったポーン2個対キング';
 
   @override
   String get drillRookPawn => 'ルークとポーン対キング';
 
   @override
-  String get drillRookThreePawns => 'ルークとつながったポーン3枚対ルーク';
+  String get drillRookThreePawns => 'ルーク＋つながったポーン3個対ルーク';
 
   @override
   String get drillLucena => 'ルセナの形';
@@ -1669,7 +1669,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get drillPhilidor => 'フィリドールの形';
 
   @override
-  String get drillCheckmateGoal => 'Maiaをチェックメイト';
+  String get drillCheckmateGoal => 'Maiaをチェックメイトする';
 
   @override
   String get drillWinGoal => '勝ち切る';
@@ -1722,7 +1722,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get drillStorageError => '練習を保存できませんでした。再試行してから続けてください。';
 
   @override
-  String get drillTimeInvalid => '持ち時間は1～3600秒、加算時間は0～30秒にしてください。';
+  String get drillTimeInvalid => '持ち時間は1～3600秒、追加時間は0～30秒にしてください。';
 
   @override
   String get drillPawnWin => 'ポーンの終盤：勝つ';
@@ -1743,7 +1743,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get drillQueenPieces => 'クイーンとキング＋追加の駒';
 
   @override
-  String get drillTwoQueensPieces => 'クイーン2枚＋追加の駒';
+  String get drillTwoQueensPieces => 'クイーン2個＋追加の駒';
 
   @override
   String get drillReturnToMenu => '練習メニュー';
@@ -1755,7 +1755,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get drillPracticeTips => '練習のヒント';
 
   @override
-  String get drillPracticeMaster => '時間切迫のエンドゲームを得意にしよう！';
+  String get drillPracticeMaster => '持ち時間が少ない終盤の達人を目指しましょう！';
 
   @override
   String get drillPracticeRepetition => '目隠しでも、寝ていてもできるほど、形を繰り返し練習しましょう。';
@@ -1774,7 +1774,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get drillTechniqueQueen =>
-      'クイーンが離れたマスにキングを進め、2枚を協力させます。相手キングを隅へ追い込み、ステイルメイトを避けてメイトしましょう。';
+      'クイーンが離れたマスにキングを進め、キングとクイーンを協力させます。相手キングを隅へ追い込み、ステイルメイトを避けてメイトしましょう。';
 
   @override
   String get drillTechniqueQueenPieces =>
@@ -1782,11 +1782,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get drillTechniqueTwoQueens =>
-      '互いに守り合うクイーンを交互に動かす階段メイトです。必要なら最後のチェック前に連結し、ステイルメイトを避けましょう。';
+      'クイーンを守りながら交互に動かし、階段状に追い詰めます。必要なら最後の連続チェック前にクイーン同士が守り合う形にし、ステイルメイトを避けましょう。';
 
   @override
   String get drillTechniqueTwoQueensPieces =>
-      'キング、余分な駒とポーンをプリムーブでクイーンの進路からどけます。クイーン同士を守り合う階段メイトを使い、最後のチェック前に連結してステイルメイトを避けましょう。';
+      'キング、余分な駒とポーンをプリムーブでクイーンの進路からどけます。クイーンを守りながら階段メイトを進め、最後の連続チェック前にクイーン同士が守り合う形にしてステイルメイトを避けましょう。';
 
   @override
   String get drillTechniqueTwoPawns =>
@@ -1794,11 +1794,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get drillTechniqueQueenRook =>
-      'ルークを相手キングの近くに置き、その後ろからクイーンで支えます。2枚を交互に進めて階段メイトを狙いましょう。';
+      'ルークを相手キングの近くに置き、その後ろからクイーンで支えます。ルークとクイーンを交互に進めて階段メイトを狙いましょう。';
 
   @override
   String get drillTechniqueTwoRooks =>
-      'ルーク2枚で階段メイトを狙い、攻撃されたルークは安全な側へ移します。キングも参加させ、ルーク・キング・ルークの形を練習しましょう。';
+      'ルーク2個で階段メイトを狙い、攻撃されたルークは安全な側へ移します。キングも参加させ、ルーク・キング・ルークの形を練習しましょう。';
 
   @override
   String get drillTechniqueRook =>
@@ -1818,7 +1818,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get drillTechniqueBishopKnight =>
-      'ナイトのW字移動と3枚の協力で、ビショップと同じ色の隅へ相手キングを追い込みましょう。';
+      'ナイトのW字移動と3個の駒の協力で、ビショップと同じ色の隅へ相手キングを追い込みましょう。';
 
   @override
   String get drillTechniqueLucena =>

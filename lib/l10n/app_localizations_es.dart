@@ -1369,7 +1369,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get resetSettingsDefaultsScope =>
-      'Restablece estas preferencias y las de los ejercicios de finales. Se conservan las partidas guardadas, los ejercicios reanudables y los datos de muestreo.';
+      'Restablece estas preferencias y las de los ejercicios de finales. Se conservan las partidas guardadas, los ejercicios reanudables y los datos de selección de jugadas.';
 
   @override
   String get settingsResetError =>
@@ -1381,7 +1381,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get resetSettingsKeepData =>
-      'Se conservan las partidas guardadas, los ejercicios reanudables y los datos de muestreo.';
+      'Se conservan las partidas guardadas, los ejercicios reanudables y los datos de selección de jugadas.';
 
   @override
   String get resetSettingsAction => 'Restablecer ajustes';
@@ -1906,15 +1906,15 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get drillPracticePremoves =>
-      'Recomendamos activar las varios movimientos anticipados en Preferencias, usarlos tanto como puedas en los ejercicios y reducir gradualmente tu tiempo a unos pocos segundos.';
+      'Recomendamos activar «Permitir varios movimientos anticipados» en Preferencias, usarlos tanto como puedas en los ejercicios y reducir gradualmente tu tiempo a unos pocos segundos.';
 
   @override
   String get drillTechniquePawnWin =>
-      'Usa el rey y la oposición para crear o escoltar un peón pasado. Corona y después da mate.';
+      'Usa el rey y la oposición para crear o escoltar un peón pasado. Promociona el peón y después da mate.';
 
   @override
   String get drillTechniquePawnDraw =>
-      'Usa la oposición, las casillas clave y un rey activo para impedir la coronación y mantener las tablas.';
+      'Usa la oposición, las casillas clave y un rey activo para impedir la promoción y mantener las tablas.';
 
   @override
   String get drillTechniqueQueen =>
@@ -1922,7 +1922,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get drillTechniqueQueenPieces =>
-      'Delimita una zona segura con la dama. Aparta las piezas y peones sobrantes con movimientos anticipados, bloquea las diagonales de los alfiles sobrantes y da mate con rey y dama.';
+      'Delimita una zona segura con la dama. Mueve las piezas y peones sobrantes detrás de ella con movimientos anticipados, bloquea las diagonales de los alfiles sobrantes y da mate con rey y dama.';
 
   @override
   String get drillTechniqueTwoQueens =>
@@ -1934,7 +1934,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get drillTechniqueTwoPawns =>
-      'Mantén los peones unidos y avanza con apoyo del rey. Fuerza la coronación y después da mate.';
+      'Mantén los peones unidos y avanza con apoyo del rey. Fuerza la promoción y después da mate.';
 
   @override
   String get drillTechniqueQueenRook =>
@@ -1950,11 +1950,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get drillTechniqueRookPawn =>
-      'Avanza una formación protegida de rey, torre y peón con movimientos anticipados. Tras coronar, usa la escalera de dama y torre.';
+      'Avanza una formación protegida de rey, torre y peón con movimientos anticipados. Tras promocionar, usa la escalera de dama y torre.';
 
   @override
   String get drillTechniqueRookThreePawns =>
-      'Avanza los peones unidos con apoyo del rey y la torre. Empuja el peón frente a la torre rival y simplifica para coronar.';
+      'Avanza los peones unidos con apoyo del rey y la torre. Empuja el peón frente a la torre rival y simplifica para promocionar.';
 
   @override
   String get drillTechniqueBishops =>
@@ -1966,7 +1966,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get drillTechniqueLucena =>
-      'Construye un puente con la torre para proteger al rey de los jaques. Aparta el rey del peón y usa la torre como refugio para coronar.';
+      'Construye un puente con la torre para proteger al rey de los jaques. Aparta el rey del camino del peón y usa la torre como refugio para promocionar.';
 
   @override
   String get drillTechniquePhilidor =>

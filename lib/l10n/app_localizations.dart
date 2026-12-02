@@ -432,7 +432,7 @@ abstract class AppLocalizations {
   /// **'Game analysis quality'**
   String get gameAnalysisQuality;
 
-  /// Settings: Reset settings on this screen to their defaults
+  /// Settings: Reset settings on this screen and endgame drill setup to their defaults; preserve saved games, resumable drills and sampling data.
   ///
   /// In en, this message translates to:
   /// **'Reset settings to default'**
@@ -1155,7 +1155,7 @@ abstract class AppLocalizations {
   /// Spoken board label for this side's material difference relative to the opponent, not its entire remaining army. {side} is White/Black; {description} lists extra pieces and any material advantage score.
   ///
   /// In en, this message translates to:
-  /// **'{side} material: {description}'**
+  /// **'{side} material difference: {description}'**
   String materialDescription(String side, String description);
 
   /// Analysis and review UI: Previous move
@@ -2668,49 +2668,49 @@ abstract class AppLocalizations {
   /// **'It can be useful to contrast with Stockfish evaluation. Just because Stockfish thinks one side is better, does not mean that it is easy for a human to find the right moves to convert!'**
   String get maiaScoreStockfishHelp;
 
-  /// Standard-chess board editor: Move pieces. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning imports a new placement with fresh position metadata.
+  /// Standard-chess board editor: Move pieces. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning replaces piece placement and orientation while preserving editor position settings; castling rights are filtered by the king and rook squares.
   ///
   /// In en, this message translates to:
   /// **'Move pieces'**
   String get editorMoveTool;
 
-  /// Standard-chess board editor: Erase pieces. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning imports a new placement with fresh position metadata.
+  /// Standard-chess board editor: Erase pieces. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning replaces piece placement and orientation while preserving editor position settings; castling rights are filtered by the king and rook squares.
   ///
   /// In en, this message translates to:
   /// **'Erase pieces'**
   String get editorEraseTool;
 
-  /// Standard-chess board editor: Empty square. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning imports a new placement with fresh position metadata.
+  /// Standard-chess board editor: Empty square. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning replaces piece placement and orientation while preserving editor position settings; castling rights are filtered by the king and rook squares.
   ///
   /// In en, this message translates to:
   /// **'Empty square'**
   String get editorEmptySquare;
 
-  /// Standard-chess board editor: Position settings. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning imports a new placement with fresh position metadata.
+  /// Standard-chess board editor: Position settings. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning replaces piece placement and orientation while preserving editor position settings; castling rights are filtered by the king and rook squares.
   ///
   /// In en, this message translates to:
   /// **'Position settings'**
   String get editorPositionSettings;
 
-  /// Standard-chess board editor: Share FEN. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning imports a new placement with fresh position metadata.
+  /// Standard-chess board editor: Share FEN. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning replaces piece placement and orientation while preserving editor position settings; castling rights are filtered by the king and rook squares.
   ///
   /// In en, this message translates to:
   /// **'Share FEN'**
   String get editorShareFen;
 
-  /// Standard-chess board editor: FEN metadata. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning imports a new placement with fresh position metadata.
+  /// Standard-chess board editor: FEN metadata. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning replaces piece placement and orientation while preserving editor position settings; castling rights are filtered by the king and rook squares.
   ///
   /// In en, this message translates to:
   /// **'FEN metadata'**
   String get editorFenMetadata;
 
-  /// Standard-chess board editor: Halfmove clock. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning imports a new placement with fresh position metadata.
+  /// Standard-chess board editor: Halfmove clock. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning replaces piece placement and orientation while preserving editor position settings; castling rights are filtered by the king and rook squares.
   ///
   /// In en, this message translates to:
   /// **'Halfmove clock'**
   String get editorHalfmoveClock;
 
-  /// Standard-chess board editor: Move number. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning imports a new placement with fresh position metadata.
+  /// Standard-chess board editor: Move number. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning replaces piece placement and orientation while preserving editor position settings; castling rights are filtered by the king and rook squares.
   ///
   /// In en, this message translates to:
   /// **'Move number'**

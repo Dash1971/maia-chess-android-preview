@@ -1325,7 +1325,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String samplingAlmostCertain(String move) {
-    return '$move wurde mit nahezu vollständiger Sicherheit ausgewählt.';
+    return '$move hatte eine Wahrscheinlichkeit von nahezu 100 %, ausgewählt zu werden.';
   }
 
   @override
@@ -1374,7 +1374,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get resetSettingsDefaultsScope =>
-      'Setzt diese Einstellungen und die Einstellungen der Endspielübungen zurück. Gespeicherte Partien, fortsetzbare Übungen und Sampling-Daten bleiben erhalten.';
+      'Setzt diese Einstellungen und die Einstellungen der Endspielübungen zurück. Gespeicherte Partien, fortsetzbare Übungen und Zugauswahldaten bleiben erhalten.';
 
   @override
   String get settingsResetError =>
@@ -1385,7 +1385,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get resetSettingsKeepData =>
-      'Gespeicherte Partien, fortsetzbare Übungen und Sampling-Daten bleiben erhalten.';
+      'Gespeicherte Partien, fortsetzbare Übungen und Zugauswahldaten bleiben erhalten.';
 
   @override
   String get resetSettingsAction => 'Einstellungen zurücksetzen';
@@ -1673,8 +1673,8 @@ class AppLocalizationsDe extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count Partien zu Letzte Partien hinzugefügt.',
-      one: '$count Partie zu Letzte Partien hinzugefügt.',
+      other: '$count Partien zu „Neueste Partien“ hinzugefügt.',
+      one: '$count Partie zu „Neueste Partien“ hinzugefügt.',
     );
     return '$_temp0';
   }
@@ -1861,7 +1861,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get drillSaveGame => 'Partie speichern';
 
   @override
-  String get drillSaved => 'In den letzten Partien gespeichert';
+  String get drillSaved => 'Unter „Neueste Partien“ gespeichert';
 
   @override
   String get drillStorageError =>
@@ -1869,7 +1869,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get drillTimeInvalid =>
-      'Wähle 1–3600 Sekunden und einen Zuschlag von 0–30 Sekunden.';
+      'Wähle 1–3600 Sekunden und ein Inkrement von 0–30 Sekunden.';
 
   @override
   String get drillPawnWin => 'Bauernendspiele: gewinnen';
@@ -1889,10 +1889,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Die letzten Züge konnten nicht gespeichert werden. Trotzdem verlassen?';
 
   @override
-  String get drillQueenPieces => 'König und Dame mit Figuren';
+  String get drillQueenPieces => 'König und Dame mit Zusatzfiguren';
 
   @override
-  String get drillTwoQueensPieces => 'Zwei Damen mit Figuren';
+  String get drillTwoQueensPieces => 'Zwei Damen mit Zusatzfiguren';
 
   @override
   String get drillReturnToMenu => 'Übungsmenü';
@@ -1972,7 +1972,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get drillTechniqueLucena =>
-      'Baue eine Turmbrücke als Schutz vor Schachs. Führe den König vor dem Bauern heraus und nutze den Turm als Deckung zur Umwandlung.';
+      'Baue eine Turmbrücke als Schutz vor Schachs. Führe den König aus dem Weg des Bauern und nutze den Turm als Deckung zur Umwandlung.';
 
   @override
   String get drillTechniquePhilidor =>

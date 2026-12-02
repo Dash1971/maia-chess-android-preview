@@ -914,7 +914,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get aboutReviewCredits =>
-      '着法评级基于 En Croissant，精彩着法判定使用 Open Brilly Finder。';
+      '着法评级基于 En Croissant，妙着判定使用 Open Brilly Finder。';
 
   @override
   String get aboutLicence =>
@@ -1161,7 +1161,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get samplingReportExplanation =>
-      '百分比表示应用当时的 温度 和 Top-P 设置后，每步棋被选中的概率，并非获胜概率或走法质量评分。';
+      '百分比表示应用当时的温度和 Top-P 设置后，每步棋被选中的概率，并非获胜概率或走法质量评分。';
 
   @override
   String get samplingReportPartial =>
@@ -1255,7 +1255,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get resetSettingsDefaultsScope =>
-      '重置此处设置和残局练习设置。保留已保存的对局、可继续的练习及采样数据。';
+      '重置此处设置和残局练习设置。保留已保存的对局、可继续的练习及选招数据。';
 
   @override
   String get settingsResetError => '部分设置未能重置，请重试。';
@@ -1264,7 +1264,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get resetSettingsConfirmation => '将所有设置恢复为默认值？';
 
   @override
-  String get resetSettingsKeepData => '保留已保存的对局、可继续的练习及采样数据。';
+  String get resetSettingsKeepData => '保留已保存的对局、可继续的练习及选招数据。';
 
   @override
   String get resetSettingsAction => '重置设置';
@@ -1291,7 +1291,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get samplingHelpTopP =>
-      '我们建议保持“开局多样性最大化”开启，温度保持为1.0，Top-P保持为0.95。这就像一位富有创造力的棋手肩上有个天使，至少能劝它放弃那些特别离谱的走法——也就是概率最低、合计概率不超过5%的那些走法。它们可能是妙招，没错，但也可能是愚蠢的败着。因此，这应该能在开局的多样性、中局的创造力，以及通过排除部分极低概率的败着所获得的更强表现之间，取得良好的平衡。\n\n如果你勇于挑战，温度0在我们的测试中表现最强。祝你好运！';
+      '我们建议保持“开局多样性最大化”开启，温度保持为1.0，Top-P保持为0.95。这就像一位富有创造力的棋手肩上有个天使，至少能劝它放弃那些特别离谱的走法——也就是概率最低、合计概率不超过5%的那些走法。它们可能是妙着，没错，但也可能是愚蠢的败着。因此，这应该能在开局的多样性、中局的创造力，以及通过排除部分极低概率的败着所获得的更强表现之间，取得良好的平衡。\n\n如果你勇于挑战，温度0在我们的测试中表现最强。祝你好运！';
 
   @override
   String get samplingHelpResearchIntro => '查看图解指南，了解这些选择背后的研究，并访问完整结果。';
@@ -1650,7 +1650,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get drillPhilidor => '菲利多尔局面';
 
   @override
-  String get drillCheckmateGoal => '将死 Maia';
+  String get drillCheckmateGoal => '将杀 Maia';
 
   @override
   String get drillWinGoal => '赢下对局';
@@ -1682,7 +1682,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get drillCheckmate => '将杀';
 
   @override
-  String get drillCheckmated => '被将死';
+  String get drillCheckmated => '被将杀';
 
   @override
   String get drillDrawHeld => '守和成功';
@@ -1703,7 +1703,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get drillStorageError => '无法保存练习，请重试后继续。';
 
   @override
-  String get drillTimeInvalid => '用时须为 1–3600 秒，每步加时须为 0–30 秒。';
+  String get drillTimeInvalid => '用时须为 1–3600 秒，每步加秒须为 0–30 秒。';
 
   @override
   String get drillPawnWin => '兵残局：争胜';
@@ -1736,7 +1736,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get drillPracticeTips => '练习提示';
 
   @override
-  String get drillPracticeMaster => '成为残局时间争夺战的高手！';
+  String get drillPracticeMaster => '成为时间紧迫时的残局高手！';
 
   @override
   String get drillPracticeRepetition => '反复练习，直到闭着眼睛、睡梦中都能完成这些模式。';
@@ -1758,11 +1758,12 @@ class AppLocalizationsZh extends AppLocalizations {
       '用后划出安全区域，用预走棋把多余棋子和兵移到区域内，挡住多余象的斜线，再用王后将杀。';
 
   @override
-  String get drillTechniqueTwoQueens => '用互相保护的双后交替推进阶梯。必要时在最后的将军前连接双后，避免逼和。';
+  String get drillTechniqueTwoQueens =>
+      '用受到保护的双后交替推进，形成阶梯式将杀。必要时在最后的连续将军前，让双后互相保护，避免逼和。';
 
   @override
   String get drillTechniqueTwoQueensPieces =>
-      '用预走棋将王、多余棋子和兵移出双后的路线。使用互相保护的双后阶梯，并在最后的将军前连接双后，避免逼和。';
+      '用预走棋将王、多余棋子和兵移出双后的路线。用受到保护的双后形成阶梯式将杀，并在最后的连续将军前让双后互相保护，避免逼和。';
 
   @override
   String get drillTechniqueTwoPawns => '保持双兵相连，用王支援推进。确保升变后完成将杀。';
