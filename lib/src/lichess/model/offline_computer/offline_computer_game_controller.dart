@@ -879,6 +879,8 @@ class GameController extends ChangeNotifier {
     if (!drawClaimAvailable || _physicalMoveInProgress || _pendingPhysicalMaiaMove != null) {
       return false;
     }
+    clock.checkFlag();
+    if (finished) return false;
     clearPremoves();
     clock.pause();
     _invalidate();

@@ -253,4 +253,32 @@ void main() {
       controller.dispose();
     },
   );
+  testWidgets('claim command checks deadline before presentation tick', (
+    tester,
+  ) async {
+    late ManualTurnWatch watch;
+    final controller = GameController(
+      clockFactory: () => watch = ManualTurnWatch(0),
+    );
+    addTearDown(controller.dispose);
+    controller.startNewGame(
+      initialPosition: dc.Chess.fromSetup(
+        dc.Setup.parseFen('4k2r/8/8/8/8/8/8/R3K3 w - - 100 1'),
+      ),
+      headers: {'Result': '*'},
+      playerSide: dc.Side.white,
+      whiteMillis: 1000,
+      blackMillis: 7000,
+      incrementMillis: 2000,
+      timed: true,
+    );
+    controller.resume(activated: true);
+    expect(controller.drawClaimAvailable, isTrue);
+    watch.millis = 1000;
+    expect(await controller.claimDraw(), isFalse);
+    expect(controller.result, '0-1');
+    expect(controller.tree.headers['Termination'], 'Time forfeit');
+    expect(controller.ply, 0);
+    expect(pair(controller.clock.value), [0, 7000]);
+  });
 }

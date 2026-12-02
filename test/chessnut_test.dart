@@ -741,6 +741,106 @@ void main() {
     },
   );
 
+  testWidgets(
+    'pausing during a human check alert releases committed board input',
+    (tester) async {
+      setImmediateMaiaPreferences({});
+      const pgn = '[Result "*"]\n\n1. e4 e5 2. Bc4 Nc6 *';
+      final session = AnalysisSession.fromPgn(pgn);
+      await ActiveSessionStore.save({
+        'type': 'game',
+        'pgn': pgn,
+        'playerIsWhite': true,
+        'timePreset': 'unlimited',
+        'clockPaused': false,
+        'electronicBoard': 'chessnut-go',
+      });
+      final alert = Completer<void>();
+      final board = _FakeElectronicBoard()..beepGate = alert;
+      var replies = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: GamePage(
+            electronicBoardTransport: board,
+            maiaEvaluator: (positions, _) async {
+              final uci = replies++ == 0 ? 'e8f7' : 'g8f6';
+              final position = dc.Chess.fromSetup(
+                dc.Setup.parseFen(positions.last),
+              );
+              expect(position.isLegal(dc.Move.parse(uci)!), isTrue);
+              return Float32List(4352)
+                ..fillRange(0, 4352, -1000)
+                ..[MaiaEncoding.moveIndex(uci, true)] = 1000;
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      dc.Position physical = dc.Chess.fromSetup(
+        dc.Setup.parseFen(session.positions.last),
+      );
+      board.ready(ChessnutProtocol.pieceMapFromFen(physical.fen));
+      await tester.pumpAndSettle();
+      physical = physical.play(physical.parseSan('Bxf7+')!);
+      board.position(ChessnutProtocol.pieceMapFromFen(physical.fen));
+      await tester.pump();
+      expect(board.beepCommands, hasLength(1));
+      expect(replies, 0);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      expect((await ActiveSessionStore.load())!['uciMoves'], [
+        'e2e4',
+        'e7e5',
+        'f1c4',
+        'b8c6',
+        'c4f7',
+      ]);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(replies, 1);
+      expect(
+        (await ActiveSessionStore.load())!['pendingPhysicalMaiaMove'],
+        'e8f7',
+      );
+      alert.complete();
+      board.beepGate = null;
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.pumpAndSettle();
+      physical = physical.play(physical.parseSan('Kxf7')!);
+      board.position(ChessnutProtocol.pieceMapFromFen(physical.fen));
+      await tester.pumpAndSettle();
+      expect(
+        (await ActiveSessionStore.load())!['pendingPhysicalMaiaMove'],
+        isNull,
+      );
+      physical = physical.play(physical.parseSan('d3')!);
+      board.position(ChessnutProtocol.pieceMapFromFen(physical.fen));
+      await tester.pumpAndSettle();
+      final afterSecondHuman = await ActiveSessionStore.load();
+      final finalReplies = replies;
+      await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
+      await tester.pumpAndSettle();
+      final takebackEnabled = tester
+          .widget<ListTile>(find.widgetWithText(ListTile, 'Takeback'))
+          .enabled;
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+      await board.close();
+      expect(afterSecondHuman!['uciMoves'], [
+        'e2e4',
+        'e7e5',
+        'f1c4',
+        'b8c6',
+        'c4f7',
+        'e8f7',
+        'd2d3',
+        'g8f6',
+      ]);
+      expect(finalReplies, 2);
+      expect(takebackEnabled, isTrue);
+    },
+  );
+
   testWidgets('a delayed check alert cannot update a disposed game', (
     tester,
   ) async {

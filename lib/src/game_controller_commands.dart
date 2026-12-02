@@ -56,6 +56,8 @@ extension GameControllerCommands on GameController {
 
     var generation = _generation;
     if (!makeMove(chosen)) return;
+    // The physical input is committed before the asynchronous check alert.
+    if (fromChessnut) _physicalMoveInProgress = false;
     final naturalResult = finished ? _resultText : null;
     presentation?.acceptedMoveFeedback();
     await _soundChessnutCheckAlert();
@@ -70,8 +72,6 @@ extension GameControllerCommands on GameController {
     presentation?.syncBoard();
     unawaited(saveGame());
     if (!finished) {
-      // The physical human move has already been observed and committed.
-      if (fromChessnut) _physicalMoveInProgress = false;
       final claim = await promptDrawClaim();
       if (claim == true) return;
       if (claim == false) generation = _generation;
