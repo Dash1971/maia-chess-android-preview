@@ -10,10 +10,54 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fixtures/electronic_board.dart';
+
 const _pgn =
     '[Result "1/2-1/2"]\n[Date "2001.02.03"]\n[White "Original"]\n[Black "Opponent"]\n\n'
     '1. e4 {Keep this note [%clk 0:04:59]} e5 '
     r'(1... c5 2. Nf3 (2. Nc3 $5) d6) 2. Nf3 Nc6 1/2-1/2';
+
+enum _StartupStage { beforeIdentity, afterIdentity, saving }
+
+class _HeldContinuationRepository extends SessionRepository {
+  _HeldContinuationRepository(super.directory, this.stage, {this.fail = false});
+  final _StartupStage stage;
+  final bool fail;
+  bool armed = false;
+  final entered = Completer<void>();
+  final release = Completer<void>();
+  Future<void> hold() async {
+    armed = false;
+    entered.complete();
+    await release.future;
+    if (fail) {
+      throw const FileSystemException('Synthetic child startup failure');
+    }
+  }
+
+  @override
+  Future<void> startNew({DateTime? gameStartedAt}) async {
+    if (armed &&
+        gameStartedAt != null &&
+        stage == _StartupStage.beforeIdentity) {
+      await hold();
+    }
+    await super.startNew(gameStartedAt: gameStartedAt);
+    if (armed &&
+        gameStartedAt != null &&
+        stage == _StartupStage.afterIdentity) {
+      await hold();
+    }
+  }
+
+  @override
+  Future<void> save(Map<String, dynamic> data) async {
+    if (armed && stage == _StartupStage.saving && data['type'] == 'game') {
+      await hold();
+    }
+    await super.save(data);
+  }
+}
 
 void main() {
   late Directory directory;
@@ -266,6 +310,183 @@ void main() {
       await settle(tester);
     });
   }
+
+  testWidgets(
+    'cancel continuation from running Review leaves Recent games unchanged',
+    (tester) async {
+      await screen(tester, 'fresh-live');
+      final source = envelope();
+      final before = (await storage(
+        tester,
+        repository.recent,
+      )).map((g) => g.id).toList();
+      await action(tester, 'Continue from here');
+      expect(envelope(), source);
+      await tester.tap(find.text('Cancel'));
+      await settle(tester);
+      expect(envelope(), source);
+      expect(
+        (await storage(tester, repository.recent)).map((g) => g.id).toList(),
+        before,
+      );
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await settle(tester);
+    },
+  );
+
+  for (final stage in _StartupStage.values) {
+    testWidgets(
+      'Back cannot restore source during child startup (${stage.name})',
+      (tester) async {
+        final delayed = _HeldContinuationRepository(directory, stage);
+        repository = delayed;
+        ActiveSessionStore.setTestRepository(repository);
+        await screen(tester, 'fresh-live');
+        final source = envelope();
+        await action(tester, 'Continue from here');
+        delayed.armed = true;
+        await tester.tap(find.byKey(const ValueKey('continuation-start-game')));
+        for (var i = 0; i < 400 && !delayed.entered.isCompleted; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 10)),
+          );
+          await tester.pump(const Duration(milliseconds: 20));
+        }
+        expect(delayed.entered.isCompleted, isTrue);
+        final child = tester.state(find.byType(GamePage));
+        await tester.binding.handlePopRoute();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(tester.state(find.byType(GamePage)), same(child));
+        expect(
+          ModalRoute.of(tester.element(find.byType(GamePage)))!.isCurrent,
+          isTrue,
+        );
+        if (stage == _StartupStage.beforeIdentity) expect(envelope(), source);
+        delayed.release.complete();
+        await settle(tester);
+        expect(envelope()['id'], isNot(source['id']));
+        if (stage == _StartupStage.saving) {
+          final childId = envelope()['id'];
+          await tester.tap(find.byKey(const ValueKey('game-home-button')));
+          await settle(tester);
+          await tester.tap(find.text('Cancel'));
+          await settle(tester);
+          expect(tester.state(find.byType(GamePage)), same(child));
+          expect(envelope()['id'], childId);
+        }
+        await tester.binding.handlePopRoute();
+        await settle(tester);
+        await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
+        await settle(tester);
+        expect(find.byType(ReviewPage), findsOneWidget);
+        expect(envelope(), source);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await settle(tester);
+      },
+    );
+  }
+
+  testWidgets('failed child startup allows Back and preserves the source', (
+    tester,
+  ) async {
+    final delayed = _HeldContinuationRepository(
+      directory,
+      _StartupStage.saving,
+      fail: true,
+    );
+    repository = delayed;
+    ActiveSessionStore.setTestRepository(repository);
+    await screen(tester, 'fresh-live');
+    final source = envelope();
+    await action(tester, 'Continue from here');
+    delayed.armed = true;
+    await tester.tap(find.byKey(const ValueKey('continuation-start-game')));
+    for (var i = 0; i < 400 && !delayed.entered.isCompleted; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    expect(delayed.entered.isCompleted, isTrue);
+    delayed.release.complete();
+    await settle(tester);
+    expect(
+      find.text(l10n(tester.element(find.byType(GamePage))).gameStorageFailed),
+      findsOneWidget,
+    );
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(find.byType(ReviewPage), findsOneWidget);
+    expect(envelope(), source);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await settle(tester);
+  });
+
+  testWidgets('continued Chessnut game returns the live source lease on Back', (
+    tester,
+  ) async {
+    final board = SimulatedElectronicBoard();
+    final sourceLease = BoardConnectionSession.forTransport(board).lease();
+    await sourceLease.connect();
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorObservers: [maiaRouteObserver],
+        home: GamePage(
+          startingFen: chess.Chess.DEFAULT_POSITION,
+          startingSide: PlayerSide.white,
+          startingTimePreset: TimePreset.unlimited,
+          startingBoardLease: sourceLease,
+          reviewEvaluator: (_) async => const StockfishReview(0, ''),
+        ),
+      ),
+    );
+    await settle(tester);
+    board.position(chess.Chess.DEFAULT_POSITION);
+    await settle(tester);
+    expect(sourceLease.isOwner, isTrue);
+    await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
+    await settle(tester);
+    await tester.tap(find.text('Analysis Board'));
+    await settle(tester);
+    final source = envelope();
+    await action(tester, 'Continue from here');
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('continuation-use-board')),
+    );
+    await tester.tap(find.byKey(const ValueKey('continuation-use-board')));
+    await settle(tester);
+    expect(sourceLease.isOwner, isFalse);
+    expect(board.connects, 1);
+    await tester.tap(find.byKey(const ValueKey('continuation-start-game')));
+    await settle(tester);
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
+    await settle(tester);
+    expect(find.byType(ReviewPage), findsOneWidget);
+    expect(envelope(), source);
+    expect(sourceLease.isOwner, isTrue);
+    expect(sourceLease.ready, isTrue);
+    expect(board.disconnects, 0);
+    await tester.tap(find.byTooltip('Back to game'));
+    await settle(tester);
+    expect(find.text('Reconnect'), findsNothing);
+    final moved = chess.Chess()..move('e4');
+    board.position(moved.fen);
+    await settle(tester);
+    expect(
+      (await storage(tester, ActiveSessionStore.load))!['uciMoves'],
+      contains('e2e4'),
+    );
+    expect(board.connects, 1);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await settle(tester);
+    await board.close();
+  });
 
   for (final exit in ['back', 'home']) {
     testWidgets('nested Review continuation preserves both games ($exit)', (

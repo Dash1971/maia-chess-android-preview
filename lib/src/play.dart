@@ -5274,10 +5274,19 @@ class _GamePageState extends State<GamePage>
             )
           : null,
     );
+    final starting =
+        _startingGame ||
+        (widget.returnToPrevious &&
+            widget.startingFen != null &&
+            !_started &&
+            !_storageFailed);
     return PopScope<void>(
-      canPop: !showingSettings && !_started,
+      canPop:
+          !showingSettings &&
+          !starting &&
+          (!_started || (widget.returnToPrevious && _storageFailed)),
       onPopInvokedWithResult: (didPop, _) async {
-        if (didPop) return;
+        if (didPop || starting) return;
         if (showingSettings) {
           setState(() => _settingsOpen = false);
         } else if (_started) {
@@ -6562,7 +6571,10 @@ class _GamePageState extends State<GamePage>
     unawaited(_chessnutSubscription?.cancel());
     _boardLease.onSuspended = null;
     unawaited(
-      _boardLease.release(disconnect: widget.startingBoardLease != null),
+      _boardLease.release(
+        disconnect: widget.startingBoardLease != null,
+        restorePrevious: widget.returnToPrevious,
+      ),
     );
     _gameBoardController.premoveNotifier.removeListener(_onPremoveChanged);
     _gameBoardController.dispose();
