@@ -29,6 +29,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'l10n/app_localizations.dart';
 import 'src/brilliant_exchange.dart';
+import 'src/lichess/widgets/clock.dart';
 
 import 'src/endgame_positions.dart';
 export 'src/endgame_positions.dart';
@@ -99,6 +100,9 @@ Future<void> main() async {
     yield LicenseEntryWithLineBreaks([
       'Mobile Maia third-party notices',
     ], await rootBundle.loadString('THIRD_PARTY_NOTICES.md'));
+    yield LicenseEntryWithLineBreaks([
+      'Lichess Mobile offline code',
+    ], await rootBundle.loadString('lib/src/lichess/LICENSE'));
   });
   LicenseRegistry.addLicense(() async* {
     for (final file in [

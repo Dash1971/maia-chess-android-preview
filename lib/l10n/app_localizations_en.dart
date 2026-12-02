@@ -2006,4 +2006,17 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get tenthsOfSeconds => 'Tenths of seconds';
+
+  @override
+  String get whenTimeRemainingLessThanTenSeconds =>
+      'When time remaining < 10 seconds';
+
+  @override
+  String get always => 'Always';
+
+  @override
+  String get never => 'Never';
 }

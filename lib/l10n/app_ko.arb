@@ -558,5 +558,9 @@
   "claimADraw": "무승부 처리",
   "threefoldRepetition": "3회 동형반복",
   "fiftyMovesWithoutProgress": "진전 없이 50수 소모",
-  "pgnGameCount": "{count, plural, other{{count}개의 대국}}"
+  "pgnGameCount": "{count, plural, other{{count}개의 대국}}",
+  "tenthsOfSeconds": "남은 시간을 0.1초 단위로 표시",
+  "whenTimeRemainingLessThanTenSeconds": "남은 시간이 10초 미만일 때",
+  "always": "항상",
+  "never": "안 함"
 }

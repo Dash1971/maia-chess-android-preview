@@ -3471,6 +3471,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{{count} game} other{{count} games}}'**
   String pgnGameCount(int count);
+
+  /// Game Settings: clock fractional-seconds display preference, matching Lichess
+  ///
+  /// In en, this message translates to:
+  /// **'Tenths of seconds'**
+  String get tenthsOfSeconds;
+
+  /// Clock tenths option: show below ten seconds, matching Lichess
+  ///
+  /// In en, this message translates to:
+  /// **'When time remaining < 10 seconds'**
+  String get whenTimeRemainingLessThanTenSeconds;
+
+  /// Clock tenths option: always show when less than one hour, matching Lichess
+  ///
+  /// In en, this message translates to:
+  /// **'Always'**
+  String get always;
+
+  /// Clock tenths option: hide fractional seconds, matching Lichess
+  ///
+  /// In en, this message translates to:
+  /// **'Never'**
+  String get never;
 }
 
 class _AppLocalizationsDelegate

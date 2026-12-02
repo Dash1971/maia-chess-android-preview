@@ -2813,6 +2813,70 @@
         "pt": "{count, plural, =1{{count} partida} other{{count} partidas}}"
       },
       "adaptations": {}
+    },
+    "tenthsOfSeconds": {
+      "upstream_key": "preferencesTenthsOfSeconds",
+      "upstream": {
+        "en": "Tenths of seconds",
+        "ja": "0.1秒単位で時間表示",
+        "zh": "显示十分之一秒",
+        "ko": "남은 시간을 0.1초 단위로 표시",
+        "es": "Décimas de segundo",
+        "de": "Zehntelsekunden",
+        "fr": "Dixièmes de seconde",
+        "ru": "Десятые доли секунд",
+        "hi": "सेकेंड का दसवाँ हिस्सा",
+        "pt": "Décimos de segundo"
+      },
+      "adaptations": {}
+    },
+    "whenTimeRemainingLessThanTenSeconds": {
+      "upstream_key": "preferencesWhenTimeRemainingLessThanTenSeconds",
+      "upstream": {
+        "en": "When time remaining < 10 seconds",
+        "ja": "持時間が残り10秒以下の場合",
+        "zh": "当剩余时间小于 10 秒时",
+        "ko": "남은 시간이 10초 미만일 때",
+        "es": "Cuando queden menos de 10 segundos",
+        "de": "Wenn Restzeit < 10 Sekunden",
+        "fr": "Quand il reste moins de 10 secondes",
+        "ru": "Когда остаётся меньше 10 секунд",
+        "hi": "जब बचा हुआ समय < 10 सेकेंड",
+        "pt": "Quando o tempo restante < 10 segundos"
+      },
+      "adaptations": {}
+    },
+    "always": {
+      "upstream_key": "always",
+      "upstream": {
+        "en": "Always",
+        "ja": "常に有効",
+        "zh": "总是",
+        "ko": "항상",
+        "es": "Siempre",
+        "de": "Immer",
+        "fr": "Toujours",
+        "ru": "Всегда",
+        "hi": "हमेशा",
+        "pt": "Sempre"
+      },
+      "adaptations": {}
+    },
+    "never": {
+      "upstream_key": "never",
+      "upstream": {
+        "en": "Never",
+        "ja": "無効",
+        "zh": "从不",
+        "ko": "안 함",
+        "es": "Nunca",
+        "de": "Nie",
+        "fr": "Jamais",
+        "ru": "Никогда",
+        "hi": "कभी नहीं",
+        "pt": "Nunca"
+      },
+      "adaptations": {}
     }
   }
 }

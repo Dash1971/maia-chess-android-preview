@@ -558,5 +558,9 @@
   "claimADraw": "Revendiquer la partie nulle",
   "threefoldRepetition": "Triple répétition",
   "fiftyMovesWithoutProgress": "Cinquante coups joués sans progrès",
-  "pgnGameCount": "{count, plural, =1{{count} partie} other{{count} parties}}"
+  "pgnGameCount": "{count, plural, =1{{count} partie} other{{count} parties}}",
+  "tenthsOfSeconds": "Dixièmes de seconde",
+  "whenTimeRemainingLessThanTenSeconds": "Quand il reste moins de 10 secondes",
+  "always": "Toujours",
+  "never": "Jamais"
 }

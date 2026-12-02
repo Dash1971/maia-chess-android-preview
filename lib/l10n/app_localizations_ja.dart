@@ -1878,4 +1878,16 @@ class AppLocalizationsJa extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get tenthsOfSeconds => '0.1秒単位で時間表示';
+
+  @override
+  String get whenTimeRemainingLessThanTenSeconds => '持時間が残り10秒以下の場合';
+
+  @override
+  String get always => '常に有効';
+
+  @override
+  String get never => '無効';
 }

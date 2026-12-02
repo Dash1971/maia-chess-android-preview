@@ -2578,5 +2578,21 @@
         "type": "int"
       }
     }
+  },
+  "tenthsOfSeconds": "Tenths of seconds",
+  "whenTimeRemainingLessThanTenSeconds": "When time remaining < 10 seconds",
+  "always": "Always",
+  "never": "Never",
+  "@tenthsOfSeconds": {
+    "description": "Game Settings: clock fractional-seconds display preference, matching Lichess"
+  },
+  "@whenTimeRemainingLessThanTenSeconds": {
+    "description": "Clock tenths option: show below ten seconds, matching Lichess"
+  },
+  "@always": {
+    "description": "Clock tenths option: always show when less than one hour, matching Lichess"
+  },
+  "@never": {
+    "description": "Clock tenths option: hide fractional seconds, matching Lichess"
   }
 }

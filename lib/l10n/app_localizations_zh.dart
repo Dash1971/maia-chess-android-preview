@@ -1845,4 +1845,16 @@ class AppLocalizationsZh extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get tenthsOfSeconds => '显示十分之一秒';
+
+  @override
+  String get whenTimeRemainingLessThanTenSeconds => '当剩余时间小于 10 秒时';
+
+  @override
+  String get always => '总是';
+
+  @override
+  String get never => '从不';
 }

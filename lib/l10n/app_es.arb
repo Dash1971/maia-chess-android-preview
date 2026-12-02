@@ -558,5 +558,9 @@
   "claimADraw": "Reclamar tablas",
   "threefoldRepetition": "Triple repetición",
   "fiftyMovesWithoutProgress": "Cincuenta movimientos sin ningún progreso",
-  "pgnGameCount": "{count, plural, =1{{count} Partida} other{{count} Partidas}}"
+  "pgnGameCount": "{count, plural, =1{{count} Partida} other{{count} Partidas}}",
+  "tenthsOfSeconds": "Décimas de segundo",
+  "whenTimeRemainingLessThanTenSeconds": "Cuando queden menos de 10 segundos",
+  "always": "Siempre",
+  "never": "Nunca"
 }

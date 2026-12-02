@@ -2037,4 +2037,17 @@ class AppLocalizationsDe extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get tenthsOfSeconds => 'Zehntelsekunden';
+
+  @override
+  String get whenTimeRemainingLessThanTenSeconds =>
+      'Wenn Restzeit < 10 Sekunden';
+
+  @override
+  String get always => 'Immer';
+
+  @override
+  String get never => 'Nie';
 }

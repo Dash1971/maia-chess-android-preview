@@ -558,5 +558,9 @@
   "claimADraw": "बराबरी का दावा करें",
   "threefoldRepetition": "तीन बार दोहराव",
   "fiftyMovesWithoutProgress": "पचास चालें बिना किसी प्रगति के",
-  "pgnGameCount": "{count, plural, =1{{count} खेल} other{{count} खेल}}"
+  "pgnGameCount": "{count, plural, =1{{count} खेल} other{{count} खेल}}",
+  "tenthsOfSeconds": "सेकेंड का दसवाँ हिस्सा",
+  "whenTimeRemainingLessThanTenSeconds": "जब बचा हुआ समय < 10 सेकेंड",
+  "always": "हमेशा",
+  "never": "कभी नहीं"
 }

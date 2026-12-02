@@ -558,5 +558,9 @@
   "claimADraw": "Reivindicar empate",
   "threefoldRepetition": "Tripla repetição",
   "fiftyMovesWithoutProgress": "Cinquenta jogadas sem progresso",
-  "pgnGameCount": "{count, plural, =1{{count} partida} other{{count} partidas}}"
+  "pgnGameCount": "{count, plural, =1{{count} partida} other{{count} partidas}}",
+  "tenthsOfSeconds": "Décimos de segundo",
+  "whenTimeRemainingLessThanTenSeconds": "Quando o tempo restante < 10 segundos",
+  "always": "Sempre",
+  "never": "Nunca"
 }

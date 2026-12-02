@@ -558,5 +558,9 @@
   "claimADraw": "引き分けを申し立てる",
   "threefoldRepetition": "同形三復",
   "fiftyMovesWithoutProgress": "50 手中駒取りもポーンの手もなし",
-  "pgnGameCount": "{count, plural, other{{count} 局}}"
+  "pgnGameCount": "{count, plural, other{{count} 局}}",
+  "tenthsOfSeconds": "0.1秒単位で時間表示",
+  "whenTimeRemainingLessThanTenSeconds": "持時間が残り10秒以下の場合",
+  "always": "常に有効",
+  "never": "無効"
 }

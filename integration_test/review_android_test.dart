@@ -786,11 +786,27 @@ void main() {
         await tester.pumpAndSettle();
         if (session.uciMoves.isNotEmpty) {
           expect(
-            tester.widget<Text>(find.byKey(const ValueKey('white-clock'))).data,
+            tester
+                .widget<Text>(
+                  find.descendant(
+                    of: find.byKey(const ValueKey('white-clock')),
+                    matching: find.byType(Text),
+                  ),
+                )
+                .textSpan!
+                .toPlainText(),
             '1:00',
           );
           expect(
-            tester.widget<Text>(find.byKey(const ValueKey('black-clock'))).data,
+            tester
+                .widget<Text>(
+                  find.descendant(
+                    of: find.byKey(const ValueKey('black-clock')),
+                    matching: find.byType(Text),
+                  ),
+                )
+                .textSpan!
+                .toPlainText(),
             '1:00',
           );
         }
@@ -799,7 +815,15 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(
-          tester.widget<Text>(find.byKey(const ValueKey('black-clock'))).data,
+          tester
+              .widget<Text>(
+                find.descendant(
+                  of: find.byKey(const ValueKey('black-clock')),
+                  matching: find.byType(Text),
+                ),
+              )
+              .textSpan!
+              .toPlainText(),
           name == 'timeout' ? '0:00.0' : '0:56',
         );
         await tester.tap(find.byKey(const ValueKey('game-share-menu')));

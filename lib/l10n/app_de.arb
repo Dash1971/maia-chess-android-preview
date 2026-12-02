@@ -558,5 +558,9 @@
   "claimADraw": "Remis beanspruchen",
   "threefoldRepetition": "Dreifache Stellungswiederholung",
   "fiftyMovesWithoutProgress": "50 Züge ohne Spielfortschritt",
-  "pgnGameCount": "{count, plural, =1{{count} Partie} other{{count} Partien}}"
+  "pgnGameCount": "{count, plural, =1{{count} Partie} other{{count} Partien}}",
+  "tenthsOfSeconds": "Zehntelsekunden",
+  "whenTimeRemainingLessThanTenSeconds": "Wenn Restzeit < 10 Sekunden",
+  "always": "Immer",
+  "never": "Nie"
 }

@@ -130,7 +130,7 @@ void main() {
   });
 
   testWidgets(
-    'clock tenths follow locale without changing saved milliseconds',
+    'upstream clock display survives locale changes without altering saved milliseconds',
     (tester) async {
       SharedPreferences.setMockInitialValues({});
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -163,14 +163,30 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(
-        tester.widget<Text>(find.byKey(const ValueKey('white-clock'))).data,
+        tester
+            .widget<Text>(
+              find.descendant(
+                of: find.byKey(const ValueKey('white-clock')),
+                matching: find.byType(Text),
+              ),
+            )
+            .textSpan!
+            .toPlainText(),
         '0:09.5',
       );
       locale.value = const Locale('es');
       await tester.pumpAndSettle();
       expect(
-        tester.widget<Text>(find.byKey(const ValueKey('white-clock'))).data,
-        '0:09,5',
+        tester
+            .widget<Text>(
+              find.descendant(
+                of: find.byKey(const ValueKey('white-clock')),
+                matching: find.byType(Text),
+              ),
+            )
+            .textSpan!
+            .toPlainText(),
+        '0:09.5',
       );
       expect((await ActiveSessionStore.load())!['whiteMillis'], 9500);
       expect(tester.takeException(), isNull);
