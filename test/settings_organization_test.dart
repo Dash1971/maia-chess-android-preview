@@ -253,6 +253,31 @@ void main() {
       expect(recovered.remainingMillis, 12000);
       expect(recovered.paused, true);
       recovered.dispose();
+      final convertedDrill = prefs.getString('endgameDrillSessionV1');
+      final converted = jsonDecode(convertedDrill!) as Map;
+      final original =
+          jsonDecode(before['endgameDrillSessionV1']! as String) as Map;
+      expect(converted['version'], 3);
+      expect(converted['schema'], 2);
+      for (final field in [
+        'config',
+        'root',
+        'seedId',
+        'playerWhite',
+        'attemptId',
+        'startedAt',
+        'remainingMillis',
+        'timedOut',
+        'moves',
+        'recent',
+      ]) {
+        expect(converted[field], original[field], reason: field);
+      }
+      final convertedTree = NativeTree.fromJson(
+        (converted['game'] as Map)['tree'] as Map,
+      );
+      expect(convertedTree.playedPath.size, 2);
+      expect(convertedTree.root.position.fen, queenRoot);
       expect(capture.records, 24);
       expect(capture.enabled, isFalse);
       expect(language.selectedCode, isNull);
@@ -311,10 +336,7 @@ void main() {
         tester.element(find.byType(EndgameDrillsPage)),
       )!;
       expect(find.text(s.drillResume), findsOneWidget);
-      expect(
-        prefs.getString('endgameDrillSessionV1'),
-        before['endgameDrillSessionV1'],
-      );
+      expect(prefs.getString('endgameDrillSessionV1'), convertedDrill);
       await tester.pumpWidget(const SizedBox());
       await tester.pumpAndSettle();
     },

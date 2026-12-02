@@ -6,6 +6,7 @@ import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
+import 'package:maia_chess/src/lichess/model/common/uci.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 StockfishReview pv(List<String> moves, [List<String> second = const []]) =>
@@ -76,7 +77,7 @@ void main() {
               initialCurrentFen: black ? session.positions[1] : null,
               playerIsWhite: true,
               onHome: () => true,
-              onSessionChanged: (_, _, _, pgn) async {
+              onSessionChanged: (_, _, _, pgn, _) async {
                 exported = pgn;
               },
               evaluator: (_) async => black
@@ -135,7 +136,7 @@ void main() {
           pgn: '*',
           playerIsWhite: true,
           onHome: () => true,
-          onSessionChanged: (_, _, _, _) async {},
+          onSessionChanged: (_, _, _, _, _) async {},
           evaluator: (fen) async =>
               dc.Chess.fromSetup(dc.Setup.parseFen(fen)).turn == dc.Side.white
               ? pv(['a2a3'])
@@ -184,7 +185,7 @@ void main() {
             playerIsWhite: true,
             pgn: '[Event "$event"]\n\n*',
             onHome: () => true,
-            onSessionChanged: (_, _, _, pgn) async {
+            onSessionChanged: (_, _, _, pgn, _) async {
               saved = pgn;
             },
             evaluator: evaluator,
@@ -225,6 +226,52 @@ void main() {
     );
   }
 
+  testWidgets('source selection replacement rejects a same-FEN sibling action', (
+    tester,
+  ) async {
+    const pgn = '1. e4 {First} (1. e4 {Second}) *';
+    final session = AnalysisSession.fromPgn(pgn);
+    final tree = NativeTree.fromPgn(pgn);
+    final first = tree.mainline.end;
+    final second = tree.lines[1].end;
+    expect(first, isNot(second));
+    UciPath? saved;
+    Future<StockfishReview> evaluate(String _) async => pv(['e7e5']);
+    Widget page(UciPath path) => MaterialApp(
+      home: ReviewPage(
+        positions: session.positions,
+        uciMoves: session.uciMoves,
+        sanMoves: session.sanMoves,
+        pgn: pgn,
+        initialTree: tree,
+        initialPath: path,
+        initialCurrentFen: dc.kInitialFEN,
+        playerIsWhite: true,
+        onHome: () => true,
+        onSessionChanged: (_, _, _, _, path) async { saved = path; },
+        evaluator: evaluate,
+      ),
+    );
+    await tester.pumpWidget(page(first));
+    await tester.pumpAndSettle();
+    final state = tester.state(find.byType(ReviewPage));
+    final fen = board(tester).controller.fen;
+    final stale = sfAction(tester).onTap!;
+    await tester.pumpWidget(page(second));
+    await tester.pumpAndSettle();
+    expect(tester.state(find.byType(ReviewPage)), same(state));
+    expect(saved, second);
+    expect(board(tester).controller.fen, fen);
+    stale();
+    await tester.pumpAndSettle();
+    expect(saved, second);
+    expect(board(tester).controller.fen, fen);
+    await tester.tap(sfRow());
+    await tester.pumpAndSettle();
+    expect(board(tester).controller.fen, isNot(fen));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('engine-off and invalid/empty PV rows never play a move', (
     tester,
   ) async {
@@ -263,7 +310,7 @@ void main() {
           pgn: '*',
           playerIsWhite: true,
           onHome: () => true,
-          onSessionChanged: (_, _, _, _) async {},
+          onSessionChanged: (_, _, _, _, _) async {},
           evaluator: (_) async => pv(['e2e4']),
         ),
       ),
@@ -300,7 +347,7 @@ void main() {
             pgn: session.pgn,
             playerIsWhite: true,
             onHome: () => true,
-            onSessionChanged: (_, _, _, _) async {},
+            onSessionChanged: (_, _, _, _, _) async {},
             evaluator: (_) async => pv([entry.$2]),
           ),
         ),
