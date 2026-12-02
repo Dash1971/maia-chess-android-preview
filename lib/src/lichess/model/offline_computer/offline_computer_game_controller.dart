@@ -133,6 +133,7 @@ class GameController extends ChangeNotifier {
   String? lastDrawOfferFen;
   bool savedAsIncomplete = false, importedPgn = false;
   bool storageConversionFailed = false;
+  bool storageRecovered = false;
   String? drillAttemptId;
   bool get clockEnabled =>
       drill == null ? timePreset != TimePreset.unlimited : drill!.config!.seconds != 0;
@@ -487,7 +488,7 @@ class GameController extends ChangeNotifier {
       saved['timePreset'] as String? ?? TimePreset.unlimited.name,
     );
     // Chessnut games never run a clock. Repair older or interrupted records
-    // before applying wall-clock correction so stale timed metadata cannot
+    // so stale timed metadata cannot
     // turn a physical-board game into a timeout loss.
     final savedBoard = saved['electronicBoard'];
     final isBoardSave =
@@ -701,9 +702,10 @@ class GameController extends ChangeNotifier {
     _storageBlocked =
         _storageBlocked ||
         error is UnsupportedSessionFormatException ||
-        error is SavedTreeConversionException;
+        (error is SavedTreeConversionException && !error.recovered);
     _storageFailed = true;
     storageConversionFailed = error is SavedTreeConversionException;
+    storageRecovered = error is SavedTreeConversionException && error.recovered;
     _changed();
   }
 

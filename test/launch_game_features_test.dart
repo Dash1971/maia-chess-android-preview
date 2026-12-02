@@ -952,9 +952,9 @@ void main() {
       boardOf(tester).onMove!(dc.NormalMove.fromUci('f1c4'));
       await tester.pumpAndSettle();
       final continued = (await ActiveSessionStore.load())!['pgn'] as String;
-      // Native continuation retains the original annotation once, without
-      // synthesizing the old exporter's duplicated unplayed-line prose.
-      expect(continued, contains('2. Nf3'));
+      // The native root owns author prose. Played-PGN summaries are generated
+      // export descriptions and must not be imported back as author comments.
+      expect(continued, isNot(contains('Unplayed takeback line after ply 2')));
       expect(RegExp('Keep knight note').allMatches(continued), hasLength(1));
       expect(TreeFixture.parseTree(continued).single.children.single.sanMoves, [
         'Nf3',

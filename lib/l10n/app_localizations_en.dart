@@ -2019,4 +2019,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get never => 'Never';
+
+  @override
+  String get exportRecoveryFiles => 'Export recovery files';
+
+  @override
+  String get savedGameRecoveryPreserved =>
+      'A saved game could not be restored. Its original files are preserved. You can continue playing. Export recovery files from Settings if you need help recovering the game.';
 }

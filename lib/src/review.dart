@@ -473,7 +473,7 @@ class _ReviewPageState extends State<ReviewPage>
     final source = widget.initialTree ?? NativeTree.fromPgn(widget.pgn);
     final initialPath = widget.initialPath == null
         ? null
-        : source.readPath(widget.initialPath!.value);
+        : source.readPath(widget.initialPath!);
     _tree = source.copy();
     _boardPosition = dc.Chess.fromSetup(dc.Setup.parseFen(widget.positions[0]));
     _boardController = cg.ChessboardController(game: _boardGameData());
@@ -561,7 +561,7 @@ class _ReviewPageState extends State<ReviewPage>
         _showMainPly(0);
         final initialPath = widget.initialPath == null
             ? null
-            : _tree.readPath(widget.initialPath!.value);
+            : _tree.readPath(widget.initialPath!);
         if (initialPath != null) {
           _openNativePath(initialPath);
         } else if (widget.initialCurrentFen case final fen?) {
@@ -700,12 +700,16 @@ class _ReviewPageState extends State<ReviewPage>
 
   void _onAnalysisMove(dc.Move move, {bool? viaDragAndDrop}) {
     if (_positionActionOpen || !_boardPosition.isLegal(move)) return;
+    final path = _selectedPath;
+    if (!_tree.canAddMoveAt(path, move)) {
+      _showAnalysisSaveFailed();
+      return;
+    }
     _cancelSelectedWork();
     final analysisMovesBefore = widget.onSessionChanged == null
         ? null
         : List<String>.of(_computerAnalysisLine.uciMoves);
-    final path = _selectedPath;
-    final (newPath, _) = _tree.root.addMoveAt(path, move);
+    final (newPath, _) = _tree.addMoveAt(path, move);
     if (widget.editableMainline && path == _tree.playedPath) {
       _tree.playedPath = newPath!;
     }
@@ -1181,12 +1185,18 @@ class _ReviewPageState extends State<ReviewPage>
           }
           break;
         case 'promote':
-          _tree.root.promoteAt(line.pathAt(moveIndex), toMainline: false);
-          _tree.playedPath = _tree.root.mainlinePath;
+          _tree.promote(
+            line.pathAt(moveIndex),
+            toMainline: false,
+            editable: widget.editableMainline,
+          );
           break;
         case 'mainline':
-          _tree.root.promoteAt(line.pathAt(moveIndex), toMainline: true);
-          _tree.playedPath = _tree.root.mainlinePath;
+          _tree.promote(
+            line.pathAt(moveIndex),
+            toMainline: true,
+            editable: widget.editableMainline,
+          );
           break;
       }
       if (action != 'collapse') {

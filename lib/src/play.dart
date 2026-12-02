@@ -310,7 +310,10 @@ class _GamePageState extends State<GamePage>
       );
     } else {
       await _restoreActiveSession();
-      if (!mounted || _controller._storageFailed) return;
+      if (!mounted ||
+          (_controller._storageFailed && !_controller.storageRecovered)) {
+        return;
+      }
       setState(() => _controller.initialized = true);
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => unawaited(_checkIncomingPgn()),
@@ -617,13 +620,12 @@ class _GamePageState extends State<GamePage>
         'activeGame': _controller.snapshot(),
         'sourcePath': _reviewSourcePath == null || _reviewSourcePath!.isEmpty
             ? null
-            : tree.canonicalPath(_reviewSourcePath!).value,
+            : tree.writePath(_reviewSourcePath!),
       },
       'session': {...session.toJson(), 'pgn': pgn ?? session.pgn},
       'tree': tree.toJson(),
       'currentFen': currentFen,
-      if (currentPath != null)
-        'currentPath': tree.canonicalPath(currentPath).value,
+      if (currentPath != null) 'currentPath': tree.writePath(currentPath),
       'flipped': flipped,
       'playerIsWhite': playerIsWhite,
       'maiaElo': _analysisElo,
@@ -1261,6 +1263,18 @@ class _GamePageState extends State<GamePage>
 
   bool _importing = false;
 
+  Future<void> _exportRecoveryFiles() async {
+    try {
+      await maiaEngineChannel.invokeMethod<bool>('saveRecoveryFiles');
+    } catch (error, stack) {
+      await AppDiagnostics.record('session-recovery-export', error, stack);
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n(context).gameStorageFailed)));
+    }
+  }
+
   Widget _storageWarning() => Semantics(
     liveRegion: true,
     child: Padding(
@@ -1269,10 +1283,19 @@ class _GamePageState extends State<GamePage>
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            _controller._storageBlocked && !_controller.storageConversionFailed
+            _controller.storageRecovered
+                ? l10n(context).savedGameRecoveryPreserved
+                : _controller._storageBlocked &&
+                      !_controller.storageConversionFailed
                 ? l10n(context).savedGameVersionUnsupported
                 : l10n(context).gameStorageFailed,
           ),
+          if (_controller.storageRecovered)
+            TextButton.icon(
+              onPressed: _exportRecoveryFiles,
+              icon: const Icon(Icons.save_alt),
+              label: Text(l10n(context).exportRecoveryFiles),
+            ),
           if (!_controller._storageBlocked &&
               (!_controller.initialized || _drill != null) &&
               !_controller._startingGame)
@@ -3874,6 +3897,17 @@ class _GamePageState extends State<GamePage>
               ),
               const SizedBox(height: 8),
             ],
+            FutureBuilder<bool>(
+              future: ActiveSessionStore.hasRecoveryFiles(),
+              builder: (context, snapshot) => snapshot.data == true
+                  ? OutlinedButton.icon(
+                      key: const ValueKey('export-recovery-files'),
+                      onPressed: _exportRecoveryFiles,
+                      icon: const Icon(Icons.save_alt),
+                      label: Text(l10n(context).exportRecoveryFiles),
+                    )
+                  : const SizedBox.shrink(),
+            ),
             OutlinedButton.icon(
               key: const ValueKey('copy-diagnostics'),
               style: OutlinedButton.styleFrom(

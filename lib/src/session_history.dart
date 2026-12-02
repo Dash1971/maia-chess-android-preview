@@ -117,7 +117,7 @@ void validateSessionSchema(Object? data) {
     throw UnsupportedSessionFormatException('session', data['schema']);
   }
   if (data['tree'] case final Map tree) {
-    if (tree['version'] != 1) {
+    if (tree['version'] != 2) {
       throw UnsupportedSessionFormatException('tree', tree['version']);
     }
   }

@@ -562,5 +562,13 @@
   "tenthsOfSeconds": "0.1秒単位で時間表示",
   "whenTimeRemainingLessThanTenSeconds": "持時間が残り10秒以下の場合",
   "always": "常に有効",
-  "never": "無効"
+  "never": "無効",
+  "exportRecoveryFiles": "復旧用ファイルをエクスポート",
+  "@exportRecoveryFiles": {
+    "description": "Explicit export of preserved original saved-game files for recovery; not PGN import or automatic sharing."
+  },
+  "savedGameRecoveryPreserved": "保存した対局を復元できませんでした。元のファイルは保持されています。引き続きプレイできます。対局の復旧についてサポートが必要な場合は、設定から復旧用ファイルをエクスポートしてください。",
+  "@savedGameRecoveryPreserved": {
+    "description": "Known saved-tree conversion failed, original bytes verified and preserved, active slot released. User can continue and explicitly export originals from Settings for support."
+  }
 }

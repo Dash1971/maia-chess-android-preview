@@ -2044,4 +2044,11 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get never => 'कभी नहीं';
+
+  @override
+  String get exportRecoveryFiles => 'पुनर्प्राप्ति फ़ाइलें निर्यात करें';
+
+  @override
+  String get savedGameRecoveryPreserved =>
+      'सहेजी गई बाज़ी बहाल नहीं की जा सकी। उसकी मूल फ़ाइलें सुरक्षित हैं। आप खेलना जारी रख सकते हैं। बाज़ी वापस पाने में मदद चाहिए तो सेटिंग्स से पुनर्प्राप्ति फ़ाइलें निर्यात करें।';
 }
