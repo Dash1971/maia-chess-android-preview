@@ -424,7 +424,7 @@ extension _GameControllerBoard on GameController {
               ? _PlayMessage.takebackCompleteYourMove
               : _PlayMessage.takebackCompleteThinking;
         });
-        unawaited(saveGame(flipped: _boardFlipped));
+        unawaited(saveGame());
         if (!isPlayerTurn && !_thinking) {
           unawaited(playMaiaMove());
         }
@@ -462,7 +462,7 @@ extension _GameControllerBoard on GameController {
         }
       });
       if (confirmedMaiaMove) {
-        unawaited(saveGame(flipped: _boardFlipped));
+        unawaited(saveGame());
         if (finished) presentation?.conclusion();
       }
       if (!finished && await presentation?.promptClaim() == true) return;
@@ -773,7 +773,7 @@ extension _GameControllerBoard on GameController {
         _status = finished ? _resultText : _PlayMessage.yourMoveChessnut;
       });
       presentation?.syncBoard(animate: false, resetPremove: true);
-      await saveGame(flipped: _boardFlipped);
+      await saveGame();
       if (!_disposed && finished) presentation?.conclusion();
       return;
     }
@@ -1043,7 +1043,7 @@ extension _GameControllerBoard on GameController {
     _motorMoveDelivered = null;
     // Checkpoints precede physical side effects. An uncertain command is never
     // resent automatically after reconnect/restart.
-    await saveGame(flipped: _boardFlipped);
+    await saveGame();
     if (_disposed ||
         !_chessnutGameActive ||
         !_chessnutReady ||

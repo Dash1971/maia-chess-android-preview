@@ -177,8 +177,6 @@ class _GamePageState extends State<GamePage>
       !_controller.isPlayerTurn;
 
   bool _maxOpeningVariety = defaultMaxOpeningVariety;
-  double _temperature = defaultMaiaTemperature;
-  double _topP = defaultMaiaTopP;
   TimePreset _preferredTimePreset = TimePreset.unlimited;
   int _preferredCustomMinutes = 10;
   int _preferredCustomIncrement = 0;
@@ -239,7 +237,6 @@ class _GamePageState extends State<GamePage>
       cancelFeedback: _cancelGameFeedback,
       updateBoard: () =>
           _gameBoardController.updatePosition(_gameBoardData(), animate: false),
-      storageFailure: _handleStorageFailure,
       foreground: () => _feedbackForeground,
       routeVisible: () => _feedbackRouteVisible,
       boardDialogOpen: () => _boardDialogContext != null,
@@ -247,6 +244,16 @@ class _GamePageState extends State<GamePage>
       chooseMove: _presentChooseMove,
       confirmMotor: _presentConfirmMotor,
       cancelBoardDialog: _cancelBoardDialog,
+      cancelClaim: _cancelDrawClaim,
+      resetGameView: () {
+        _resultDialogShown = false;
+        _viewedPly = null;
+      },
+      promptRestoredClaim: () => WidgetsBinding.instance.addPostFrameCallback((
+        _,
+      ) {
+        if (mounted) unawaited(_promptDrawClaim(requestEngineOnResume: true));
+      }),
       disarmReset: _disarmBoardReset,
       syncBoard: _syncGameBoard,
       promptClaim: _promptDrawClaim,
@@ -349,7 +356,7 @@ class _GamePageState extends State<GamePage>
       _controller._cancelBoardInteractions();
       _gameEndFeedbackTimer?.cancel();
       _controller.pause();
-      if (!_controller._reviewOpen) unawaited(_saveGameState());
+      if (!_controller._reviewOpen) unawaited(_controller.saveGame());
     }
     if (state == AppLifecycleState.resumed) {
       _controller.resume();
@@ -377,7 +384,7 @@ class _GamePageState extends State<GamePage>
     try {
       loaded = selected ?? await ActiveSessionStore.load();
     } catch (error, stackTrace) {
-      _handleStorageFailure(error, stackTrace);
+      _controller.handleStorageFailure(error, stackTrace);
       return;
     }
     final saved = loaded;
@@ -389,7 +396,7 @@ class _GamePageState extends State<GamePage>
           return;
         }
       } catch (error, stack) {
-        _handleStorageFailure(error, stack);
+        _controller.handleStorageFailure(error, stack);
         return;
       }
       if (!mounted) return;
@@ -533,7 +540,7 @@ class _GamePageState extends State<GamePage>
               .whenComplete(() {
                 _controller._reviewOpen = false;
                 _controller.resume();
-                unawaited(_saveGameState());
+                unawaited(_controller.saveGame());
               });
         });
       } catch (error, stackTrace) {
@@ -555,201 +562,7 @@ class _GamePageState extends State<GamePage>
     bool paused = false,
   }) async {
     try {
-      final savedPgn = saved['pgn'] as String;
-      final restoredSession = AnalysisSession.fromPgn(savedPgn);
-      final restored = AnalysisSession.validateFen(
-        restoredSession.positions.last,
-      );
-      final parsedPgn = pg.readPgnGame(savedPgn).game;
-      final headers = parsedPgn.headers;
-      final parsedTree = readSessionTree(saved, savedPgn);
-      final storedResult = headers['Result'];
-      const finalResults = ['1-0', '0-1', '1/2-1/2'];
-      final explicitlyUnfinished = const [
-        'active',
-        'incomplete',
-      ].contains(saved['recentState']);
-      final recordedResult =
-          !explicitlyUnfinished && finalResults.contains(storedResult)
-          ? storedResult
-          : null;
-      final repairedNaturalResult = recordedResult == null
-          ? naturalGameResult(
-              restored,
-              positions: positionsFromFens(restoredSession.positions),
-            )
-          : null;
-      final restoredForcedResult =
-          recordedResult ??
-          (repairedNaturalResult == null
-              ? saved['forcedResult'] as String?
-              : null);
-      final savedAt = DateTime.tryParse(saved['savedAt'] as String? ?? '');
-      var whiteMillis = saved['whiteMillis'] as int? ?? 0;
-      var blackMillis = saved['blackMillis'] as int? ?? 0;
-      final storedPreset = TimePreset.values.byName(
-        saved['timePreset'] as String? ?? TimePreset.unlimited.name,
-      );
-      // Chessnut games never run a clock. Repair older or interrupted records
-      // before applying wall-clock correction so stale timed metadata cannot
-      // turn a physical-board game into a timeout loss.
-      final savedBoard = saved['electronicBoard'];
-      final isBoardSave =
-          savedBoard == 'chessnut-go' ||
-          (savedBoard == 'squareOff' &&
-              BoardChannelPolicy.supports(appFlavor, BoardKind.squareOff));
-      // Removed Dev adapters still restore their saved game on the phone,
-      // without reviving a physical connection or a stale board clock.
-      final wasPhysicalBoardSave = isBoardSave || savedBoard == 'pegasus';
-      final preset = wasPhysicalBoardSave ? TimePreset.unlimited : storedPreset;
-      if (savedAt != null &&
-          preset != TimePreset.unlimited &&
-          saved['clockPaused'] != true &&
-          restoredForcedResult == null &&
-          repairedNaturalResult == null &&
-          !restored.isGameOver) {
-        // Wall-clock corrections must never add time to a saved clock.
-        final elapsed = max(
-          0,
-          DateTime.now().difference(savedAt).inMilliseconds,
-        );
-        if (restored.turn == dc.Side.white) {
-          whiteMillis = max(0, whiteMillis - elapsed);
-        } else {
-          blackMillis = max(0, blackMillis - elapsed);
-        }
-      }
-      final wasUsingChessnut = _controller._useChessnutGo;
-      _cancelDrawClaim();
-      _controller._generation++;
-      _controller.inferenceScope.invalidate();
-      _controller.clock.stop();
-      _controller._stopChessnutLedRefresh();
-      setState(() {
-        final captureId = saved['samplingGameId'];
-        _controller.samplingGameId =
-            captureId is String && RegExp(r'^\d+-\d+$').hasMatch(captureId)
-            ? captureId
-            : SamplingCapture.newId();
-        final startedAt = saved['samplingStartedAt'];
-        _controller.samplingStartedAt = startedAt is String
-            ? DateTime.tryParse(startedAt)?.toUtc()
-            : null;
-        _controller.useMoveHistory = saved['maiaUseMoveHistory'] == true;
-        _controller.sampling = MaiaPlaySettings.restore(
-          saved['maiaSampling'],
-          fallbackTemperature: _temperature,
-          fallbackTopP: _topP,
-        );
-        _controller.historyPrefix = restoreMaiaHistoryPrefix(
-          saved['historyPrefix'],
-          restoredSession.positions.first,
-        );
-        _controller._playerColor = saved['playerIsWhite'] as bool? ?? true
-            ? dc.Side.white
-            : dc.Side.black;
-        _controller.elo = saved['elo'] as int? ?? 1500;
-        _controller.timePreset = preset;
-        _controller.customMinutes = saved['customMinutes'] as int? ?? 10;
-        _controller.customIncrement = saved['customIncrement'] as int? ?? 0;
-        _controller.lastDrawOfferFen = saved['lastDrawOfferFen'] as String?;
-        _controller.drawOfferEvaluating = false;
-        _controller.loadGame(
-          tree: parsedTree,
-          clockHistory: saved['clockHistory'],
-          playerSide: _controller._playerColor,
-          whiteMillis: whiteMillis,
-          blackMillis: blackMillis,
-          incrementMillis: _controller.incrementSeconds * 1000,
-          timed: _controller.clockEnabled,
-          paused:
-              paused ||
-              saved['maiaFailed'] == true ||
-              saved['chessnutResetPending'] == true,
-          activated: _controller.clocksActivated,
-          savedStatus: saved['statusCode'] ?? saved['status'],
-          recordedResult: recordedResult,
-          forcedResult: restoredForcedResult,
-          maiaFailed: saved['maiaFailed'] == true,
-        );
-        _controller._boardFlipped = saved['flipped'] as bool? ?? false;
-        _controller.importedPgn = saved['importedPgn'] == true;
-        _controller.savedAsIncomplete =
-            !_controller.finished &&
-            (saved['recentState'] == 'incomplete' ||
-                (saved['recentState'] == null &&
-                    saved['forcedResult'] == null &&
-                    !restored.isGameOver));
-        _viewedPly = null;
-        // Unfinished games need board input. A terminal motor promotion also
-        // retains its physical checkpoint until explicit phone continuation.
-        final unfinishedMotorPromotion =
-            savedBoard == 'squareOff' &&
-            saved['pendingPhysicalMaiaMove'] is String &&
-            RegExp(r'^[a-h][27][a-h][18][qrbn]$')
-                .hasMatch(saved['pendingPhysicalMaiaMove'] as String);
-        _controller._chessnutGameActive =
-            isBoardSave && (!_controller.finished || unfinishedMotorPromotion);
-        _controller._boardKind = savedBoard == 'squareOff'
-            ? BoardKind.squareOff
-            : BoardKind.chessnut;
-        _controller._selectedBoardId = saved['electronicBoardId'] is String
-            ? saved['electronicBoardId'] as String
-            : null;
-        _controller._resetBoardProtocol();
-        _controller._useChessnutGo = _controller._chessnutGameActive;
-        if (_controller._chessnutGameActive) {
-          _controller.timePreset = TimePreset.unlimited;
-        }
-        _controller._pendingPhysicalMaiaMove = _controller._chessnutGameActive
-            ? saved['pendingPhysicalMaiaMove'] as String?
-            : null;
-        _controller._chessnutTakebackRestoreActive =
-            _controller._chessnutGameActive &&
-            saved['chessnutTakebackRestore'] == true;
-        _controller._chessnutResetPending =
-            _controller._chessnutGameActive &&
-            saved['chessnutResetPending'] == true;
-        if (_controller._chessnutResetPending) _controller.clock.pause();
-        _controller._queuedChessnutPosition = null;
-        _controller._physicalMoveInProgress = false;
-        _controller._lastChessnutIllegalPosition = null;
-        if (_controller._chessnutGameActive) {
-          _controller._status = _PlayMessage.reconnectChessnut;
-        }
-        _controller._started = true;
-      });
-      if (_controller._chessnutGameActive) {
-        _controller._ensureChessnutListening();
-        if (_controller._genericBoards) {
-          _controller._chessnutState =
-              ElectronicBoardConnectionState.disconnected;
-          _controller._chessnutPosition = null;
-          unawaited(_controller._disconnectChessnut());
-        }
-      }
-      if (wasUsingChessnut && !_controller._useChessnutGo) {
-        unawaited(_controller._disconnectChessnut());
-      }
-      _syncGameBoard(animate: false, resetPremove: true);
-      if (_controller.drawClaimAvailable && !_controller._chessnutGameActive) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) unawaited(_promptDrawClaim(requestEngineOnResume: true));
-        });
-      } else if (!_controller.clock.paused &&
-          !_controller.finished &&
-          !_controller.isPlayerTurn &&
-          !_controller._chessnutGameActive) {
-        unawaited(_controller.playMaiaMove());
-      }
-      if (_controller.finished &&
-          (!_controller._chessnutGameActive ||
-              _controller._pendingPhysicalMaiaMove == null)) {
-        if (storedResult != repairedNaturalResult && !_controller._reviewOpen) {
-          await _saveGameState();
-        }
-        _scheduleGameConclusion(playFeedback: false);
-      }
+      await _controller.restoreGameRecord(saved, paused: paused);
       return true;
     } catch (error, stackTrace) {
       if (_drill == null) {
@@ -758,7 +571,7 @@ class _GamePageState extends State<GamePage>
         _showSessionRecovery();
       } else {
         await _drill!._failedRestore(error, stackTrace);
-        _handleStorageFailure(error, stackTrace);
+        _controller.handleStorageFailure(error, stackTrace);
       }
       return false;
     }
@@ -810,7 +623,7 @@ class _GamePageState extends State<GamePage>
       ),
     );
     _claimRoute = route;
-    unawaited(_saveGameState());
+    unawaited(_controller.saveGame());
     final claim = await Navigator.of(context).push(route);
     if (_claimRoute != route) return true;
     _claimRoute = null;
@@ -825,7 +638,7 @@ class _GamePageState extends State<GamePage>
       _controller.clearPremoves();
       _controller.claimDraw();
       _syncGameBoard();
-      await _saveGameState();
+      await _controller.saveGame();
       if (mounted) _scheduleGameConclusion();
       return true;
     }
@@ -851,29 +664,6 @@ class _GamePageState extends State<GamePage>
     if (route != null && route.isActive) route.navigator?.removeRoute(route);
   }
 
-  Future<void> _saveGameState({bool allowDuringStart = false}) async {
-    if (!_controller._started ||
-        _controller._reviewOpen ||
-        _controller._clearingGameSession ||
-        (_controller._startingGame && !allowDuringStart)) {
-      return;
-    }
-    if (!await _controller.saveGame(
-          flipped: _controller._boardFlipped,
-          allowDuringStart: allowDuringStart,
-        ) &&
-        mounted) {
-      _controller.pause();
-      _handleStorageFailure(
-        const FileSystemException('Drill checkpoint unavailable'),
-        StackTrace.current,
-      );
-    }
-  }
-
-  Map<String, Object?> _gameSnapshot({String? recentState}) => _controller
-      .snapshot(recentState: recentState, flipped: _controller._boardFlipped);
-
   Future<void> _saveReviewState(
     AnalysisSession session,
     bool playerIsWhite,
@@ -883,13 +673,13 @@ class _GamePageState extends State<GamePage>
     String? pgn,
     UciPath? currentPath,
   ]) {
-    if (_drill != null) return _persistDrillGame();
+    if (_drill != null) return _controller.persistDrillGame();
     return ActiveSessionStore.save({
       'schema': 2,
       'type': 'review',
 
       if (_controller._started) ...{
-        'activeGame': _gameSnapshot(),
+        'activeGame': _controller.snapshot(),
         'sourcePath': _reviewSourcePath == null || _reviewSourcePath!.isEmpty
             ? null
             : tree.canonicalPath(_reviewSourcePath!).value,
@@ -1107,8 +897,8 @@ class _GamePageState extends State<GamePage>
       _controller._premovesEnabled = premovesEnabled;
       _controller._premovePenalty = premovePenalty;
       _controller._multiplePremoves = multiplePremoves;
-      _temperature = temperature;
-      _topP = topP;
+      _controller.temperature = temperature;
+      _controller.topP = topP;
       _maxOpeningVariety =
           maxOpeningVariety && (temperature != 1.0 || topP != 1.0);
       _analysisElo = analysisElo;
@@ -1167,8 +957,8 @@ class _GamePageState extends State<GamePage>
       preferences.setBool('premovePenalty', _controller._premovePenalty),
       preferences.setBool('multiplePremoves', _controller._multiplePremoves),
       preferences.setBool('maiaUseMoveHistoryV1', _useMoveHistory),
-      preferences.setDouble('temperatureV2', _temperature),
-      preferences.setDouble('topPV2', _topP),
+      preferences.setDouble('temperatureV2', _controller.temperature),
+      preferences.setDouble('topPV2', _controller.topP),
       preferences.setBool('maxOpeningVarietyV1', _maxOpeningVariety),
       preferences.setInt('analysisElo', _analysisElo),
       preferences.setBool(secondMaiaEnabledPreferenceKey, _secondMaiaEnabled),
@@ -1256,8 +1046,8 @@ class _GamePageState extends State<GamePage>
       _controller._premovesEnabled = true;
       _controller._premovePenalty = false;
       _controller._multiplePremoves = false;
-      _temperature = defaultMaiaTemperature;
-      _topP = defaultMaiaTopP;
+      _controller.temperature = defaultMaiaTemperature;
+      _controller.topP = defaultMaiaTopP;
       _maxOpeningVariety = defaultMaxOpeningVariety;
       _analysisElo = defaultMaiaAnalysisElo;
       _secondMaiaEnabled = false;
@@ -1532,20 +1322,6 @@ class _GamePageState extends State<GamePage>
 
   bool _importing = false;
   bool _initialized = false;
-  bool _storageConversionFailed = false;
-
-  void _handleStorageFailure(Object error, StackTrace stackTrace) {
-    unawaited(AppDiagnostics.record('game-storage', error, stackTrace));
-    if (!mounted) return;
-    setState(() {
-      _controller._storageBlocked =
-          _controller._storageBlocked ||
-          error is UnsupportedSessionFormatException ||
-          error is SavedTreeConversionException;
-      _controller._storageFailed = true;
-      _storageConversionFailed = error is SavedTreeConversionException;
-    });
-  }
 
   Widget _storageWarning() => Semantics(
     liveRegion: true,
@@ -1555,7 +1331,7 @@ class _GamePageState extends State<GamePage>
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            _controller._storageBlocked && !_storageConversionFailed
+            _controller._storageBlocked && !_controller.storageConversionFailed
                 ? l10n(context).savedGameVersionUnsupported
                 : l10n(context).gameStorageFailed,
           ),
@@ -1629,10 +1405,10 @@ class _GamePageState extends State<GamePage>
         !_controller.finished;
     _controller.pause();
     try {
-      await _saveGameState();
+      await _controller.saveGame();
       await ActiveSessionStore.startNew();
     } catch (error, stackTrace) {
-      _handleStorageFailure(error, stackTrace);
+      _controller.handleStorageFailure(error, stackTrace);
       if (wasRunning) _controller.resume();
       return;
     }
@@ -1688,7 +1464,7 @@ class _GamePageState extends State<GamePage>
     try {
       await ActiveSessionStore.startNew();
     } catch (error, stackTrace) {
-      _handleStorageFailure(error, stackTrace);
+      _controller.handleStorageFailure(error, stackTrace);
       return false;
     }
     if (!mounted) return false;
@@ -1754,14 +1530,14 @@ class _GamePageState extends State<GamePage>
 
   Future<void> _openHomeDrills() async {
     try {
-      await _saveGameState();
+      await _controller.saveGame();
       await ActiveSessionStore.startNew();
       if (!mounted) return;
       await Navigator.of(context).push(
         MaterialPageRoute<void>(builder: (_) => const EndgameDrillsPage()),
       );
     } catch (error, stack) {
-      _handleStorageFailure(error, stack);
+      _controller.handleStorageFailure(error, stack);
     }
   }
 
@@ -2465,7 +2241,7 @@ class _GamePageState extends State<GamePage>
     try {
       // A reset has already discarded its checkpoint. Saving it again here
       // would resurrect the discarded game before the new one starts.
-      if (archiveCurrent) await _saveGameState(allowDuringStart: true);
+      if (archiveCurrent) await _controller.saveGame(allowDuringStart: true);
       if (!mounted || generation != _controller._generation) return;
       await ActiveSessionStore.startNew(gameStartedAt: gameStartedAt);
       // Storage has committed the new identity. Finish this transition even
@@ -2496,8 +2272,8 @@ class _GamePageState extends State<GamePage>
             : dc.Chess.fromSetup(dc.Setup.parseFen(widget.startingFen!));
         if (!resetChessnutBoard) {
           _controller.sampling = MaiaPlaySettings(
-            temperature: _temperature,
-            topP: _topP,
+            temperature: _controller.temperature,
+            topP: _controller.topP,
             maxOpeningVariety: _maxOpeningVariety,
           );
           _controller.useMoveHistory =
@@ -2572,10 +2348,10 @@ class _GamePageState extends State<GamePage>
             : _PlayMessage.gameInProgress;
       });
       _syncGameBoard(animate: false, resetPremove: true);
-      await _saveGameState(allowDuringStart: true);
+      await _controller.saveGame(allowDuringStart: true);
       if (!await _controller._startSquareOffGame()) return;
     } catch (error, stackTrace) {
-      _handleStorageFailure(error, stackTrace);
+      _controller.handleStorageFailure(error, stackTrace);
       if (wasRunning &&
           mounted &&
           generation == _controller._generation &&
@@ -2697,7 +2473,7 @@ class _GamePageState extends State<GamePage>
       _controller.lastDrawOfferFen = fen;
       _controller._status = _PlayMessage.consideringDraw;
     });
-    unawaited(_saveGameState());
+    unawaited(_controller.saveGame());
 
     try {
       final review = widget.drawEvaluator != null
@@ -2717,7 +2493,7 @@ class _GamePageState extends State<GamePage>
             _controller.lastDrawOfferFen = null;
           }
         });
-        unawaited(_saveGameState());
+        unawaited(_controller.saveGame());
         return;
       }
       final accepted = shouldMaiaAcceptDraw(
@@ -2731,7 +2507,7 @@ class _GamePageState extends State<GamePage>
           _controller.drawOfferEvaluating = false;
           _controller._status = _PlayMessage.maiaDeclinedDraw;
         });
-        unawaited(_saveGameState());
+        unawaited(_controller.saveGame());
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text(l10n(context).maiaDeclinedDraw)));
@@ -2753,7 +2529,7 @@ class _GamePageState extends State<GamePage>
       if (_controller._chessnutGameActive) {
         unawaited(_controller._setChessnutLeds(const []));
       }
-      unawaited(_saveGameState());
+      unawaited(_controller.saveGame());
       _scheduleGameConclusion();
     } catch (error, stackTrace) {
       if (!mounted || !identical(request, _controller.drawOfferRequest)) return;
@@ -2766,7 +2542,7 @@ class _GamePageState extends State<GamePage>
             _controller.lastDrawOfferFen = null;
           }
         });
-        unawaited(_saveGameState());
+        unawaited(_controller.saveGame());
         return;
       }
       unawaited(
@@ -2777,7 +2553,7 @@ class _GamePageState extends State<GamePage>
         _controller.lastDrawOfferFen = null;
         _controller._status = _PlayMessage.couldNotEvaluateDraw;
       });
-      unawaited(_saveGameState());
+      unawaited(_controller.saveGame());
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(l10n(context).couldNotEvaluateDraw)),
       );
@@ -2826,7 +2602,7 @@ class _GamePageState extends State<GamePage>
     if (_controller._chessnutGameActive) {
       unawaited(_controller._setChessnutLeds(const []));
     }
-    unawaited(_saveGameState());
+    unawaited(_controller.saveGame());
     _scheduleGameConclusion();
   }
 
@@ -2849,7 +2625,7 @@ class _GamePageState extends State<GamePage>
       _controller.pause();
       _controller.savedAsIncomplete = !_controller.finished;
       _controller.updateSamplingGame();
-      final snapshot = _gameSnapshot();
+      final snapshot = _controller.snapshot();
       await ActiveSessionStore.save(snapshot);
       await ActiveSessionStore.clear();
       if (!mounted) return false;
@@ -2939,7 +2715,7 @@ class _GamePageState extends State<GamePage>
         unawaited(_showRecentGames(position: recentPosition));
       }
     } catch (error, stackTrace) {
-      _handleStorageFailure(error, stackTrace);
+      _controller.handleStorageFailure(error, stackTrace);
     } finally {
       _controller._leavingGame = false;
     }
@@ -3105,7 +2881,7 @@ class _GamePageState extends State<GamePage>
     try {
       // A game can finish while the confirmation is open. Never erase a result.
       if (_controller.finished) {
-        await _saveGameState(allowDuringStart: true);
+        await _controller.saveGame(allowDuringStart: true);
         // The in-place Chessnut start below archives this completed checkpoint
         // while creating the new identity. Avoid archiving/clearing it twice.
         if (!_controller._chessnutGameActive ||
@@ -3116,7 +2892,7 @@ class _GamePageState extends State<GamePage>
         await ActiveSessionStore.discardActive();
       }
     } catch (error, stackTrace) {
-      _handleStorageFailure(error, stackTrace);
+      _controller.handleStorageFailure(error, stackTrace);
       if (wasRunning && mounted && _gameCanRun) {
         setState(() => _controller._startingGame = false);
         _controller.resume();
@@ -3232,7 +3008,7 @@ class _GamePageState extends State<GamePage>
         _controller._startChessnutLedRefresh();
       }
     }
-    unawaited(_saveGameState());
+    unawaited(_controller.saveGame());
   }
 
   Future<void> _copyPgn() async {
@@ -3349,7 +3125,7 @@ class _GamePageState extends State<GamePage>
         await _saveDrillToRecent();
       case 'flip':
         setState(() => _controller._boardFlipped = !_controller._boardFlipped);
-        unawaited(_saveGameState());
+        unawaited(_controller.saveGame());
       case 'analysis':
         await _analyzeGame();
       case 'claim':
@@ -3502,7 +3278,7 @@ class _GamePageState extends State<GamePage>
     );
     _controller._reviewOpen = false;
     _controller.resume();
-    unawaited(_saveGameState());
+    unawaited(_controller.saveGame());
   }
 
   @override
@@ -4485,18 +4261,26 @@ class _GamePageState extends State<GamePage>
             key: const ValueKey('temperature-setting'),
             title: Text(
               l10n(context).temperatureValue(
-                displayNumber(context, _temperature, decimalDigits: 2),
+                displayNumber(
+                  context,
+                  _controller.temperature,
+                  decimalDigits: 2,
+                ),
               ),
             ),
             subtitle: Slider(
               min: 0.00,
               max: 1.00,
               divisions: 20,
-              value: _temperature,
-              label: displayNumber(context, _temperature, decimalDigits: 2),
+              value: _controller.temperature,
+              label: displayNumber(
+                context,
+                _controller.temperature,
+                decimalDigits: 2,
+              ),
               onChanged: (value) => setState(() {
-                _temperature = value;
-                if (_temperature == 1.0 && _topP == 1.0) {
+                _controller.temperature = value;
+                if (_controller.temperature == 1.0 && _controller.topP == 1.0) {
                   _maxOpeningVariety = false;
                 }
               }),
@@ -4506,13 +4290,17 @@ class _GamePageState extends State<GamePage>
           ListTile(
             key: const ValueKey('top-p-setting'),
             title: Text(
-              _temperature == 0
+              _controller.temperature == 0
                   ? l10n(context).topPNotUsed
                   : l10n(context).topPValue(
-                      displayNumber(context, _topP, decimalDigits: 2),
+                      displayNumber(
+                        context,
+                        _controller.topP,
+                        decimalDigits: 2,
+                      ),
                     ),
             ),
-            trailing: _temperature == 0
+            trailing: _controller.temperature == 0
                 ? IconButton(
                     key: const ValueKey('top-p-unused-help'),
                     tooltip: l10n(context).topPNotUsedTitle,
@@ -4537,13 +4325,14 @@ class _GamePageState extends State<GamePage>
               min: 0.00,
               max: 1.00,
               divisions: 20,
-              value: _topP,
-              label: displayNumber(context, _topP, decimalDigits: 2),
-              onChanged: _temperature == 0
+              value: _controller.topP,
+              label: displayNumber(context, _controller.topP, decimalDigits: 2),
+              onChanged: _controller.temperature == 0
                   ? null
                   : (value) => setState(() {
-                      _topP = value;
-                      if (_temperature == 1.0 && _topP == 1.0) {
+                      _controller.topP = value;
+                      if (_controller.temperature == 1.0 &&
+                          _controller.topP == 1.0) {
                         _maxOpeningVariety = false;
                       }
                     }),
@@ -4552,8 +4341,8 @@ class _GamePageState extends State<GamePage>
           ),
           if (samplingSettingsNotices(
             l10n(context),
-            temperature: _temperature,
-            topP: _topP,
+            temperature: _controller.temperature,
+            topP: _controller.topP,
             openingVariety: _maxOpeningVariety,
           ).isNotEmpty)
             Padding(
@@ -4561,8 +4350,8 @@ class _GamePageState extends State<GamePage>
               child: Text(
                 samplingSettingsNotices(
                   l10n(context),
-                  temperature: _temperature,
-                  topP: _topP,
+                  temperature: _controller.temperature,
+                  topP: _controller.topP,
                   openingVariety: _maxOpeningVariety,
                 ).join('\n\n'),
                 key: const ValueKey('sampling-recommendation-warning'),
@@ -4577,7 +4366,7 @@ class _GamePageState extends State<GamePage>
             title: l10n(context).maxOpeningVariety,
             helpKey: const ValueKey('opening-variety-help'),
             onHelp: _showOpeningVarietyHelp,
-            onChanged: _temperature == 1.0 && _topP == 1.0
+            onChanged: _controller.temperature == 1.0 && _controller.topP == 1.0
                 ? null
                 : (value) {
                     setState(() => _maxOpeningVariety = value);
@@ -5108,8 +4897,8 @@ class _GamePageState extends State<GamePage>
     saved.putIfAbsent(
       'maiaSampling',
       () => MaiaPlaySettings(
-        temperature: _temperature,
-        topP: _topP,
+        temperature: _controller.temperature,
+        topP: _controller.topP,
         maxOpeningVariety: _maxOpeningVariety,
       ).toJson(),
     );
@@ -5138,34 +4927,6 @@ class _GamePageState extends State<GamePage>
     if (_gameCanRun) _controller.resume();
   }
 
-  Map<String, dynamic> _drillGameRecord() => {
-    ..._gameSnapshot(),
-    'result': _controller.result,
-    'termination': _controller.tree.headers['Termination'],
-  };
-
-  Future<void> _persistDrillGame() async {
-    final drill = _drill!;
-    final owner = _controller.drillAttemptId;
-    if (!_controller._started || owner == null || owner != drill.attemptId) {
-      return;
-    }
-    final saved = await _controller.saveGame(
-      flipped: _controller._boardFlipped,
-    );
-    if (saved && mounted && owner == drill.attemptId) {
-      if (_controller._storageFailed && drill.problem == null) {
-        setState(() => _controller._storageFailed = false);
-      }
-    } else if (!saved && mounted && owner == drill.attemptId) {
-      _controller.pause();
-      _handleStorageFailure(
-        const FileSystemException('Drill checkpoint unavailable'),
-        StackTrace.current,
-      );
-    }
-  }
-
   Future<void> _retryDrillSave() async {
     if (!_controller._started) {
       await _drill!.restore();
@@ -5175,7 +4936,7 @@ class _GamePageState extends State<GamePage>
     if (_drill!._archiveRequested) {
       await _saveDrillToRecent();
     } else {
-      await _persistDrillGame();
+      await _controller.persistDrillGame();
     }
     if (!mounted || _drill!.problem != null) return;
     setState(() => _controller._storageFailed = false);
@@ -5188,7 +4949,7 @@ class _GamePageState extends State<GamePage>
     try {
       if (_controller._started) {
         _controller.pause();
-        await _persistDrillGame();
+        await _controller.persistDrillGame();
         if (!mounted) return false;
       }
       if (home && !await _confirmUnsavedDrillExit(context, _drill!)) {
@@ -5208,7 +4969,7 @@ class _GamePageState extends State<GamePage>
     setState(() => _controller._startingGame = true);
     try {
       _controller.pause();
-      await _persistDrillGame();
+      await _controller.persistDrillGame();
       if (!mounted ||
           _controller._storageFailed ||
           _drillExitAfterPreparation != null) {
@@ -5219,7 +4980,7 @@ class _GamePageState extends State<GamePage>
       if (prepared) {
         await _restoreDrillGame();
       } else if (_drill!.problem == DrillProblem.storage) {
-        _handleStorageFailure(
+        _controller.handleStorageFailure(
           const FileSystemException('Drill preparation could not be saved'),
           StackTrace.current,
         );
@@ -5249,13 +5010,14 @@ class _GamePageState extends State<GamePage>
   }
 
   Future<void> _saveDrillToRecent() async {
-    if (await _drill!.saveGame(game: _drillGameRecord()) && mounted) {
+    if (await _drill!.saveGame(game: _controller.drillGameRecord()) &&
+        mounted) {
       setState(() => _controller._storageFailed = false);
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(l10n(context).drillSaved)));
     } else if (mounted) {
       _controller.pause();
-      _handleStorageFailure(
+      _controller.handleStorageFailure(
         const FileSystemException('Drill archive unavailable'),
         StackTrace.current,
       );

@@ -67,7 +67,7 @@ extension GameControllerCommands on GameController {
               : _PlayMessage.gameInProgress);
     });
     presentation?.syncBoard();
-    unawaited(saveGame(flipped: _boardFlipped));
+    unawaited(saveGame());
     if (!finished) {
       // The physical human move has already been observed and committed.
       if (fromChessnut) _physicalMoveInProgress = false;
@@ -102,14 +102,10 @@ extension GameControllerCommands on GameController {
       return;
     }
     var generation = _generation;
-    final maiaUci = await playEngineMove(
-      timingRandom: _timingRandom,
-      responseDelay: drill?.responseDelay ?? Future<void>.delayed,
-      evaluator: maiaEvaluator,
-    );
+    final maiaUci = await _playEngineMove();
     if (_disposed || generation != _generation) return;
     if (maiaUci == null) {
-      if (maiaFailed) unawaited(saveGame(flipped: _boardFlipped));
+      if (maiaFailed) unawaited(saveGame());
       return;
     }
     final naturalResult = finished ? _resultText : null;
@@ -141,7 +137,7 @@ extension GameControllerCommands on GameController {
       if (_disposed || generation != _generation) return;
       _startChessnutLedRefresh();
       if (_disposed || generation != _generation) return;
-      unawaited(saveGame(flipped: _boardFlipped));
+      unawaited(saveGame());
       final observed = _chessnutPosition;
       if (observed != null) _queueChessnutPosition(observed);
       return;
@@ -165,7 +161,7 @@ extension GameControllerCommands on GameController {
           (finished ? _resultText : naturalResult) ??
           (premovePlayed ? _PlayMessage.gameInProgress : _PlayMessage.yourMove);
     });
-    unawaited(saveGame(flipped: _boardFlipped));
+    unawaited(saveGame());
     if (finished) presentation?.conclusion();
     if (shouldRequestMaiaReply(
       premovePlayed: premovePlayed,
@@ -245,7 +241,7 @@ extension GameControllerCommands on GameController {
       _resumeStartedGameWhenVisible = true;
       resume();
     }
-    unawaited(saveGame(flipped: _boardFlipped));
+    unawaited(saveGame());
     if (finished) {
       presentation?.conclusion(playFeedback: false);
     } else if (drawClaimAvailable && !_claimPromptSuppressed) {
@@ -274,7 +270,9 @@ extension GameControllerCommands on GameController {
         _chessnutResetPending ||
         _storageBlocked ||
         (drill != null && _storageFailed) ||
-        (presentation != null && !_gameCanRun) ||
+        (presentation != null &&
+            (!_feedbackForeground ||
+                (_resumeStartedGameWhenVisible && !_gameCanRun))) ||
         _reviewOpen ||
         _claimDialogOpen ||
         finished ||
@@ -297,11 +295,9 @@ extension GameControllerCommands on GameController {
     _changed();
     if (resumedNewGame) {
       unawaited(
-        saveGame(flipped: _boardFlipped)
-            .catchError((Object error, StackTrace stackTrace) {
-              presentation?.storageFailure(error, stackTrace);
-              return false;
-            }),
+        saveGame().catchError((Object error, StackTrace stackTrace) {
+          handleStorageFailure(error, stackTrace);
+        }),
       );
     }
     if (requestEngineMove && !isPlayerTurn && !finished) {

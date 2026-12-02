@@ -102,6 +102,7 @@ class GameController extends ChangeNotifier {
   final Random _timingRandom;
   final Future<Float32List> Function(List<String>, int)? maiaEvaluator;
   final EndgameDrillController? drill;
+  double temperature = defaultMaiaTemperature, topP = defaultMaiaTopP;
   int elo = defaultMaiaPlayElo;
   bool humanTiming = defaultHumanMoveTiming;
   TimePreset timePreset = TimePreset.unlimited;
@@ -110,6 +111,7 @@ class GameController extends ChangeNotifier {
   Object? drawOfferRequest;
   String? lastDrawOfferFen;
   bool savedAsIncomplete = false, importedPgn = false;
+  bool storageConversionFailed = false;
   String? drillAttemptId;
   bool get clockEnabled =>
       drill == null ? timePreset != TimePreset.unlimited : drill!.config!.seconds != 0;
@@ -342,11 +344,9 @@ class GameController extends ChangeNotifier {
     _changed();
   }
 
-  Future<String?> playEngineMove({
-    required Random timingRandom,
-    required Future<void> Function(Duration) responseDelay,
-    Future<Float32List> Function(List<String>, int)? evaluator,
-  }) async {
+  Future<String?> _playEngineMove() async {
+    final evaluator = maiaEvaluator;
+
     if (_disposed || !_started || finished || isPlayerTurn || clock.paused || _thinking) {
       return null;
     }
@@ -407,13 +407,13 @@ class GameController extends ChangeNotifier {
       );
       if (humanTiming) {
         final target = sampleHumanMoveTime(
-          timingRandom,
+          _timingRandom,
           baseSeconds: maiaTimingSeconds,
           incrementSeconds: clock.incrementMillis ~/ 1000,
         );
         final remaining = target - thinkingTimer.elapsed;
         if (remaining > Duration.zero) {
-          await responseDelay(remaining);
+          await (drill?.responseDelay ?? Future<void>.delayed)(remaining);
         }
       }
       if (_disposed || generation != _generation || finished) return null;
@@ -436,18 +436,175 @@ class GameController extends ChangeNotifier {
       _status = _PlayMessage.maiaErrorPleaseRetry;
       pause();
       _changed();
-      if (presentation != null) unawaited(saveGame(flipped: _boardFlipped));
+      if (presentation != null) unawaited(saveGame());
       return null;
     } finally {
       capture?.finish('cancelled-or-stale');
     }
   }
 
-  Map<String, Object?> snapshot({
-    String? recentState,
-    required bool flipped,
-    Map<String, Object?> board = const {},
-  }) => {
+  Future<void> restoreGameRecord(Map<String, dynamic> saved, {bool paused = false}) async {
+    final savedPgn = saved['pgn'] as String;
+    final parsedTree = readSessionTree(saved, savedPgn);
+    final restored = parsedTree.root.nodeAt(parsedTree.playedPath).position;
+    final headers = parsedTree.headers;
+    final storedResult = headers['Result'];
+    const finalResults = ['1-0', '0-1', '1/2-1/2'];
+    final explicitlyUnfinished = const ['active', 'incomplete'].contains(saved['recentState']);
+    final recordedResult = !explicitlyUnfinished && finalResults.contains(storedResult)
+        ? storedResult
+        : null;
+    final repairedNaturalResult = recordedResult == null
+        ? naturalGameResult(
+            restored,
+            positions: parsedTree.root.nodesOn(parsedTree.playedPath).map((node) => node.position),
+          )
+        : null;
+    final restoredForcedResult =
+        recordedResult ?? (repairedNaturalResult == null ? saved['forcedResult'] as String? : null);
+    final savedAt = DateTime.tryParse(saved['savedAt'] as String? ?? '');
+    var whiteMillis = saved['whiteMillis'] as int? ?? 0;
+    var blackMillis = saved['blackMillis'] as int? ?? 0;
+    final storedPreset = TimePreset.values.byName(
+      saved['timePreset'] as String? ?? TimePreset.unlimited.name,
+    );
+    // Chessnut games never run a clock. Repair older or interrupted records
+    // before applying wall-clock correction so stale timed metadata cannot
+    // turn a physical-board game into a timeout loss.
+    final savedBoard = saved['electronicBoard'];
+    final isBoardSave =
+        savedBoard == 'chessnut-go' ||
+        (savedBoard == 'squareOff' && BoardChannelPolicy.supports(appFlavor, BoardKind.squareOff));
+    // Removed Dev adapters still restore their saved game on the phone,
+    // without reviving a physical connection or a stale board clock.
+    final wasPhysicalBoardSave = isBoardSave || savedBoard == 'pegasus';
+    final preset = wasPhysicalBoardSave ? TimePreset.unlimited : storedPreset;
+    if (savedAt != null &&
+        preset != TimePreset.unlimited &&
+        saved['clockPaused'] != true &&
+        restoredForcedResult == null &&
+        repairedNaturalResult == null &&
+        !restored.isGameOver) {
+      // Wall-clock corrections must never add time to a saved clock.
+      final elapsed = max(0, DateTime.now().difference(savedAt).inMilliseconds);
+      if (restored.turn == dc.Side.white) {
+        whiteMillis = max(0, whiteMillis - elapsed);
+      } else {
+        blackMillis = max(0, blackMillis - elapsed);
+      }
+    }
+    final wasUsingChessnut = _useChessnutGo;
+    presentation?.cancelClaim();
+    presentation?.resetGameView();
+    _generation++;
+    inferenceScope.invalidate();
+    clock.stop();
+    _stopChessnutLedRefresh();
+    _updateBoardUi(() {
+      final captureId = saved['samplingGameId'];
+      samplingGameId = captureId is String && RegExp(r'^\d+-\d+$').hasMatch(captureId)
+          ? captureId
+          : SamplingCapture.newId();
+      final startedAt = saved['samplingStartedAt'];
+      samplingStartedAt = startedAt is String ? DateTime.tryParse(startedAt)?.toUtc() : null;
+      useMoveHistory = saved['maiaUseMoveHistory'] == true;
+      sampling = MaiaPlaySettings.restore(
+        saved['maiaSampling'],
+        fallbackTemperature: temperature,
+        fallbackTopP: topP,
+      );
+      historyPrefix = restoreMaiaHistoryPrefix(
+        saved['historyPrefix'],
+        parsedTree.root.position.fen,
+      );
+      _playerColor = saved['playerIsWhite'] as bool? ?? true ? dc.Side.white : dc.Side.black;
+      elo = saved['elo'] as int? ?? 1500;
+      timePreset = preset;
+      customMinutes = saved['customMinutes'] as int? ?? 10;
+      customIncrement = saved['customIncrement'] as int? ?? 0;
+      lastDrawOfferFen = saved['lastDrawOfferFen'] as String?;
+      drawOfferEvaluating = false;
+      loadGame(
+        tree: parsedTree,
+        clockHistory: saved['clockHistory'],
+        playerSide: _playerColor,
+        whiteMillis: whiteMillis,
+        blackMillis: blackMillis,
+        incrementMillis: incrementSeconds * 1000,
+        timed: clockEnabled,
+        paused: paused || saved['maiaFailed'] == true || saved['chessnutResetPending'] == true,
+        activated: clocksActivated,
+        savedStatus: saved['statusCode'] ?? saved['status'],
+        recordedResult: recordedResult,
+        forcedResult: restoredForcedResult,
+        maiaFailed: saved['maiaFailed'] == true,
+      );
+      _boardFlipped = saved['flipped'] as bool? ?? false;
+      importedPgn = saved['importedPgn'] == true;
+      savedAsIncomplete =
+          !finished &&
+          (saved['recentState'] == 'incomplete' ||
+              (saved['recentState'] == null &&
+                  saved['forcedResult'] == null &&
+                  !restored.isGameOver));
+      // Unfinished games need board input. A terminal motor promotion also
+      // retains its physical checkpoint until explicit phone continuation.
+      final unfinishedMotorPromotion =
+          savedBoard == 'squareOff' &&
+          saved['pendingPhysicalMaiaMove'] is String &&
+          RegExp(r'^[a-h][27][a-h][18][qrbn]$')
+              .hasMatch(saved['pendingPhysicalMaiaMove'] as String);
+      _chessnutGameActive = isBoardSave && (!finished || unfinishedMotorPromotion);
+      _boardKind = savedBoard == 'squareOff' ? BoardKind.squareOff : BoardKind.chessnut;
+      _selectedBoardId = saved['electronicBoardId'] is String
+          ? saved['electronicBoardId'] as String
+          : null;
+      _resetBoardProtocol();
+      _useChessnutGo = _chessnutGameActive;
+      if (_chessnutGameActive) {
+        timePreset = TimePreset.unlimited;
+      }
+      _pendingPhysicalMaiaMove = _chessnutGameActive
+          ? saved['pendingPhysicalMaiaMove'] as String?
+          : null;
+      _chessnutTakebackRestoreActive =
+          _chessnutGameActive && saved['chessnutTakebackRestore'] == true;
+      _chessnutResetPending = _chessnutGameActive && saved['chessnutResetPending'] == true;
+      if (_chessnutResetPending) clock.pause();
+      _queuedChessnutPosition = null;
+      _physicalMoveInProgress = false;
+      _lastChessnutIllegalPosition = null;
+      if (_chessnutGameActive) {
+        _status = _PlayMessage.reconnectChessnut;
+      }
+      _started = true;
+    });
+    if (_chessnutGameActive) {
+      _ensureChessnutListening();
+      if (_genericBoards) {
+        _chessnutState = ElectronicBoardConnectionState.disconnected;
+        _chessnutPosition = null;
+        unawaited(_disconnectChessnut());
+      }
+    }
+    if (wasUsingChessnut && !_useChessnutGo) {
+      unawaited(_disconnectChessnut());
+    }
+    presentation?.syncBoard(animate: false, resetPremove: true);
+    if (drawClaimAvailable && !_chessnutGameActive) {
+      presentation?.promptRestoredClaim();
+    } else if (!clock.paused && !finished && !isPlayerTurn && !_chessnutGameActive) {
+      unawaited(playMaiaMove());
+    }
+    if (finished && (!_chessnutGameActive || _pendingPhysicalMaiaMove == null)) {
+      if (storedResult != repairedNaturalResult && !_reviewOpen) {
+        await saveGame();
+      }
+      presentation?.conclusion(playFeedback: false);
+    }
+  }
+
+  Map<String, Object?> snapshot({String? recentState}) => {
     'schema': 2,
     'type': 'game',
     'recentState':
@@ -465,7 +622,7 @@ class GameController extends ChangeNotifier {
     },
     'positions': positionFens.toList(),
     'uciMoves': uciMoves.toList(),
-    'tree': annotatedTree().toJson(),
+    'tree': tree.toJson(),
     'playerIsWhite': playerIsWhite,
     'elo': elo,
     'samplingGameId': samplingGameId,
@@ -488,37 +645,62 @@ class GameController extends ChangeNotifier {
     'statusCode': _status.name,
     'clockPaused': clock.paused,
     'maiaFailed': _maiaFailed,
-    'flipped': flipped,
+    'flipped': _boardFlipped,
     if (_chessnutGameActive)
       'electronicBoard': _boardKind == BoardKind.chessnut ? 'chessnut-go' : _boardKind.name,
     if (_chessnutGameActive && _selectedBoardId != null) 'electronicBoardId': _selectedBoardId,
     if (_pendingPhysicalMaiaMove != null) 'pendingPhysicalMaiaMove': _pendingPhysicalMaiaMove,
     if (_chessnutTakebackRestoreActive) 'chessnutTakebackRestore': true,
     if (_chessnutResetPending) 'chessnutResetPending': true,
-    ...board,
   };
 
-  Future<bool> saveGame({
-    required bool flipped,
-    bool allowDuringStart = false,
-    Map<String, Object?> board = const {},
-  }) async {
+  Future<void> saveGame({bool allowDuringStart = false}) async {
     if (!_started || _reviewOpen || _clearingGameSession || (_startingGame && !allowDuringStart)) {
-      return true;
+      return;
     }
     updateSamplingGame();
-    final saved = snapshot(flipped: flipped, board: board);
-    if (drill == null) {
-      await ActiveSessionStore.save(saved);
-      return true;
+    if (drill != null) {
+      await persistDrillGame();
+    } else {
+      await ActiveSessionStore.save(snapshot());
     }
+  }
+
+  Map<String, dynamic> drillGameRecord() => {
+    ...snapshot(),
+    'result': result,
+    'termination': tree.headers['Termination'],
+  };
+
+  Future<void> persistDrillGame() async {
     final owner = drillAttemptId;
-    if (owner == null || owner != drill!.attemptId) return true;
-    return drill!.persistGame({
-      ...saved,
-      'result': result,
-      'termination': tree.headers['Termination'],
-    }, owner);
+    if (!_started || owner == null || owner != drill!.attemptId) return;
+    final saved = await drill!.persistGame(drillGameRecord(), owner);
+    if (_disposed || owner != drill!.attemptId) return;
+    if (saved) {
+      if (_storageFailed && drill!.problem == null) {
+        _storageFailed = false;
+        _changed();
+      }
+    } else {
+      pause();
+      handleStorageFailure(
+        const FileSystemException('Drill checkpoint unavailable'),
+        StackTrace.current,
+      );
+    }
+  }
+
+  void handleStorageFailure(Object error, StackTrace stackTrace) {
+    unawaited(AppDiagnostics.record('game-storage', error, stackTrace));
+    if (_disposed) return;
+    _storageBlocked =
+        _storageBlocked ||
+        error is UnsupportedSessionFormatException ||
+        error is SavedTreeConversionException;
+    _storageFailed = true;
+    storageConversionFailed = error is SavedTreeConversionException;
+    _changed();
   }
 
   void updateSamplingGame() {
@@ -587,6 +769,9 @@ class GameController extends ChangeNotifier {
   void acceptAnnotations(NativeTree edited, UciPath anchor) {
     final source = _tree;
     _tree = edited.copy()..restorePlayedLine(source, anchor);
+    _tree.headers
+      ..clear()
+      ..addAll(source.headers);
     final before = source.root.nodesOn(source.playedPath).iterator;
     for (final node in _tree.root.nodesOn(_tree.playedPath)) {
       if (!before.moveNext()) break;
@@ -597,7 +782,10 @@ class GameController extends ChangeNotifier {
   NativeTree annotateClocks({required int? baseSeconds, required int incrementSeconds}) {
     PgnClockExporter.annotate(
       _tree,
-      history: [for (var i = 0; i <= ply; i++) clockAt(i)],
+      history: _tree.root.nodesOn(_tree.playedPath).map((node) {
+        final reading = node.localClockCheckpoint?.reading;
+        return reading == null ? null : ClockSnapshot(reading.whiteMillis, reading.blackMillis);
+      }).toList(),
       baseSeconds: baseSeconds,
       incrementSeconds: incrementSeconds,
     );
@@ -730,7 +918,7 @@ class GameController extends ChangeNotifier {
     _changed();
     if (presentation != null) {
       presentation!.syncBoard(animate: false, resetPremove: true);
-      unawaited(saveGame(flipped: _boardFlipped));
+      unawaited(saveGame());
       presentation!.conclusion();
     }
   }

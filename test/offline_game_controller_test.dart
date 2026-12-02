@@ -205,4 +205,52 @@ void main() {
       controller.dispose();
     },
   );
+  testWidgets(
+    'Review annotations retain source headers and local clock pairs',
+    (tester) async {
+      final source = NativeTree.fromPgn(
+        '[White "Original Player"]\n[Date "2026.12.01"]\n\n1. e4 {[%clk 0:00:09]} e5 *',
+      );
+      final controller = GameController(
+        clockFactory: () => ManualTurnWatch(17),
+      );
+      controller.timePreset = TimePreset.custom;
+      controller.customMinutes = 1;
+      controller.loadGame(
+        tree: source,
+        clockHistory: [
+          [60000, 60000],
+          null,
+          [61001, 61002],
+        ],
+        playerSide: dc.Side.white,
+        whiteMillis: 61001,
+        blackMillis: 61002,
+        incrementMillis: 0,
+        timed: true,
+        paused: true,
+        activated: true,
+        savedStatus: 'gameInProgress',
+      );
+      final edited = source.copy();
+      edited.headers['White'] = 'Annotation import';
+      edited.headers['Date'] = '2026.12.03';
+      controller.acceptAnnotations(edited, source.playedPath);
+      final saved = controller.snapshot();
+      expect(controller.tree.headers['White'], 'Original Player');
+      expect(controller.tree.headers['Date'], '2026.12.01');
+      expect(saved['clockHistory'], [
+        [60000, 60000],
+        null,
+        [61001, 61002],
+      ]);
+      expect(
+        controller.tree.mainline.branches.first.clock,
+        const Duration(seconds: 9),
+      );
+      expect(controller.clockAt(1), isNull);
+      expect(controller.tree.export(), contains('[%clk 0:00:09]'));
+      controller.dispose();
+    },
+  );
 }
