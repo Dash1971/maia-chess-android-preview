@@ -1275,40 +1275,52 @@ class _GamePageState extends State<GamePage>
     }
   }
 
-  Widget _storageWarning() => Semantics(
-    liveRegion: true,
-    child: Padding(
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            _controller.storageRecovered
-                ? l10n(context).savedGameRecoveryPreserved
-                : _controller._storageBlocked &&
-                      !_controller.storageConversionFailed
-                ? l10n(context).savedGameVersionUnsupported
-                : l10n(context).gameStorageFailed,
+  Widget _storageWarning() {
+    final media = MediaQuery.of(context);
+    final usableHeight =
+        media.size.height - media.viewInsets.vertical - media.padding.vertical;
+    return Semantics(
+      liveRegion: true,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: max(0, usableHeight) * .25),
+        child: SingleChildScrollView(
+          primary: false,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  _controller.storageRecovered
+                      ? l10n(context).savedGameRecoveryPreserved
+                      : _controller._storageBlocked &&
+                            !_controller.storageConversionFailed
+                      ? l10n(context).savedGameVersionUnsupported
+                      : l10n(context).gameStorageFailed,
+                ),
+                if (_controller.storageRecovered)
+                  TextButton.icon(
+                    onPressed: _exportRecoveryFiles,
+                    icon: const Icon(Icons.save_alt),
+                    label: Text(l10n(context).exportRecoveryFiles),
+                  ),
+                if (!_controller._storageBlocked &&
+                    (!_controller.initialized || _drill != null) &&
+                    !_controller._startingGame)
+                  TextButton(
+                    onPressed: _drill == null
+                        ? _initialize
+                        : _controller.retryDrillSave,
+                    child: Text(l10n(context).retry),
+                  ),
+              ],
+            ),
           ),
-          if (_controller.storageRecovered)
-            TextButton.icon(
-              onPressed: _exportRecoveryFiles,
-              icon: const Icon(Icons.save_alt),
-              label: Text(l10n(context).exportRecoveryFiles),
-            ),
-          if (!_controller._storageBlocked &&
-              (!_controller.initialized || _drill != null) &&
-              !_controller._startingGame)
-            TextButton(
-              onPressed: _drill == null
-                  ? _initialize
-                  : _controller.retryDrillSave,
-              child: Text(l10n(context).retry),
-            ),
-        ],
+        ),
       ),
-    ),
-  );
+    );
+  }
+
   bool _incomingPgnCheckRequested = false;
   Future<void> _checkIncomingPgn() async {
     if (!_controller.initialized ||
