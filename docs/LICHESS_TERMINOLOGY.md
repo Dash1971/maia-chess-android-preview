@@ -1,5 +1,9 @@
 # Lichess terminology baseline — 2026-10-06
 
+Current source precedence, pinned app/website revisions and the all-language
+[2 December 2026 scrub](TRANSLATION_SCRUB_2026_12_02.md) supersede the older
+baseline below. The earlier review is retained as dated history.
+
 The draft PGN analysis chooser uses the pinned baseline's `nbGames` plural
 message in all ten catalogs (`pgnGameCount`). Its search field and Back control
 use Flutter's localized platform labels. The chooser changes selection only;
@@ -94,7 +98,11 @@ The final pre-publication pass also aligned English Touch feedback and Takeback,
 and English/French turn announcements. Existing punctuation, screen titles,
 piece-picker articles and compact category headings have explicit context reasons
 in the reference. Chinese turn messages retain the app’s consistent 你 form, and
-Korean status messages address the player rather than copying a first-person label.
+Korean status messages addressed the player rather than copying a first-person
+label in that review. **Superseded by the 2 December scrub follow-up:** current
+Korean turn statuses use Lichess 내 차례 in sentence form, 내 차례입니다.; win
+announcements omit the unnecessary 당신 pronoun. The current reference records
+this correction instead of retaining the earlier second-person adaptation.
 
 The Temperature/Top-P explanations were reviewed and retained. No gameplay,
 engine behavior, saved-data formats, language selection or analysis logic changed.

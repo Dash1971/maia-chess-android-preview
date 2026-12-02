@@ -64,6 +64,12 @@ recovery. Preserve the established Lichess-based playing experience. Cover
 equivalent tap/drag and premove behavior in the normal game and the new mode
 with regression tests.
 
+For translation reviews, compare Lichess app and website wording in context.
+Favor natural Lichess equivalents. For Japanese chess terms that are absent or
+awkward, consult the Japan Shogi Association chess introduction
+(https://www.shogi.or.jp/history/world/chess.php). Document source and context
+reasons for adaptations; this fallback is Japanese-specific.
+
 ## Research publication
 
 Publish research reports, datasets and reproduction tools in the separate

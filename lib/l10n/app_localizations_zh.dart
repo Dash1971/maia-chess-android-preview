@@ -153,7 +153,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get maxOpeningVarietyHelp =>
-      '默认开启。双方前五步使用温度和Top-P 1.0 / 1.0，从第六步开始使用您配置的设置。这样可保留广泛的开局选择，同时在之后去掉部分低概率走法。恢复对局或从某局面继续时，也按该局面的回合数执行。\n\n在1.0 / 1.0时无需此选项：这些设置已在全局保留完整多样性，因此开关显示为关闭且不可选。';
+      '默认开启。双方前五步使用温度和Top-P 1.0 / 1.0，从第六步开始使用你配置的设置。这样可保留广泛的开局选择，同时在之后去掉部分低概率走法。恢复对局或从某局面继续时，也按该局面的回合数执行。\n\n在1.0 / 1.0时无需此选项：这些设置已在全局保留完整多样性，因此开关显示为关闭且不可选。';
 
   @override
   String get maiaAnalysisRating => 'Maia 分析等级分';
@@ -914,7 +914,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get aboutReviewCredits =>
-      '着法评级基于 En Croissant，精彩着法判定使用 Open Brilly Finder。';
+      '着法评级基于 En Croissant，妙着判定使用 Open Brilly Finder。';
 
   @override
   String get aboutLicence =>
@@ -1128,7 +1128,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get samplingDataHelp =>
-      '将 Maia 的走法概率、设置和所选走法保存在此设备上，以便研究它如何下棋。\n\n导出的文件包含棋盘局面、走法历史，以及模型的输入和决策。\n\n最近 10 局有记录的对局数据会被保存，并按从新到旧的顺序呈现。如果达到存储上限，较早的对局数据可能会提前删除。这些数据与“最近对局”分开保存。\n\n如果您想研究 Maia 工作原理的技术细节，可以使用此功能。数据无法在应用内查看。您可以导出包含部分数据、便于查看的 HTML 文件，或包含所有已记录数据的 JSONL 文件。\n\n此功能默认关闭。除非您想研究 Maia 的工作原理，否则我们建议保持关闭。';
+      '将 Maia 的走法概率、设置和所选走法保存在此设备上，以便研究它如何下棋。\n\n导出的文件包含棋盘局面、走法历史，以及模型的输入和决策。\n\n最近 10 局有记录的对局数据会被保存，并按从新到旧的顺序呈现。如果达到存储上限，较早的对局数据可能会提前删除。这些数据与“最近对局”分开保存。\n\n如果你想研究 Maia 工作原理的技术细节，可以使用此功能。数据无法在应用内查看。你可以导出包含部分数据、便于查看的 HTML 文件，或包含所有已记录数据的 JSONL 文件。\n\n此功能默认关闭。除非你想研究 Maia 的工作原理，否则我们建议保持关闭。';
 
   @override
   String get clearSamplingData => '清除选招数据';
@@ -1161,7 +1161,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get samplingReportExplanation =>
-      '百分比表示应用当时的 温度 和 Top-P 设置后，每步棋被选中的概率，并非获胜概率或走法质量评分。';
+      '百分比表示应用当时的温度和 Top-P 设置后，每步棋被选中的概率，并非获胜概率或走法质量评分。';
 
   @override
   String get samplingReportPartial =>
@@ -1255,7 +1255,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get resetSettingsDefaultsScope =>
-      '重置此处设置和残局练习设置。保留已保存的对局、可继续的练习及采样数据。';
+      '重置此处设置和残局练习设置。保留已保存的对局、可继续的练习及选招数据。';
 
   @override
   String get settingsResetError => '部分设置未能重置，请重试。';
@@ -1264,7 +1264,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get resetSettingsConfirmation => '将所有设置恢复为默认值？';
 
   @override
-  String get resetSettingsKeepData => '保留已保存的对局、可继续的练习及采样数据。';
+  String get resetSettingsKeepData => '保留已保存的对局、可继续的练习及选招数据。';
 
   @override
   String get resetSettingsAction => '重置设置';
@@ -1291,7 +1291,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get samplingHelpTopP =>
-      '我们建议保持“开局多样性最大化”开启，温度保持为1.0，Top-P保持为0.95。这就像一位富有创造力的棋手肩上有个天使，至少能劝它放弃那些特别离谱的走法——也就是概率最低、合计概率不超过5%的那些走法。它们可能是妙招，没错，但也可能是愚蠢的败着。因此，这应该能在开局的多样性、中局的创造力，以及通过排除部分极低概率的败着所获得的更强表现之间，取得良好的平衡。\n\n如果你勇于挑战，温度0在我们的测试中表现最强。祝你好运！';
+      '我们建议保持“开局多样性最大化”开启，温度保持为1.0，Top-P保持为0.95。这就像一位富有创造力的棋手肩上有个天使，至少能劝它放弃那些特别离谱的走法——也就是概率最低、合计概率不超过5%的那些走法。它们可能是妙着，没错，但也可能是愚蠢的败着。因此，这应该能在开局的多样性、中局的创造力，以及通过排除部分极低概率的败着所获得的更强表现之间，取得良好的平衡。\n\n如果你勇于挑战，温度0在我们的测试中表现最强。祝你好运！';
 
   @override
   String get samplingHelpResearchIntro => '查看图解指南，了解这些选择背后的研究，并访问完整结果。';
@@ -1301,7 +1301,7 @@ class AppLocalizationsZh extends AppLocalizations {
       '温度和Top-P为1.0 / 1.0时，Maia可能走出更多不寻常的败着。';
 
   @override
-  String get samplingArgmaxNotice => '温度或Top-P为0时，Maia可能更强。祝您好运！';
+  String get samplingArgmaxNotice => '温度或Top-P为0时，Maia可能更强。祝你好运！';
 
   @override
   String get topPNotUsed => 'Top-P：不使用';
@@ -1311,7 +1311,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get topPNotUsedHelp =>
-      '温度为0时，Maia总是选择一个概率最高的走法，因此Top-P不起作用。您的Top-P值会保留，提高温度后可再次使用。如果开启开局多样性，双方的前五步仍使用1.0 / 1.0。';
+      '温度为0时，Maia总是选择一个概率最高的走法，因此Top-P不起作用。你的Top-P值会保留，提高温度后可再次使用。如果开启开局多样性，双方的前五步仍使用1.0 / 1.0。';
 
   @override
   String get samplingLowerNotice => '降低温度或Top-P后，Maia可能会下得更强。';
@@ -1647,7 +1647,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get drillPhilidor => '菲利多尔局面';
 
   @override
-  String get drillCheckmateGoal => '将死 Maia';
+  String get drillCheckmateGoal => '将杀 Maia';
 
   @override
   String get drillWinGoal => '赢下对局';
@@ -1679,7 +1679,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get drillCheckmate => '将杀';
 
   @override
-  String get drillCheckmated => '被将死';
+  String get drillCheckmated => '被将杀';
 
   @override
   String get drillDrawHeld => '守和成功';
@@ -1700,7 +1700,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get drillStorageError => '无法保存练习，请重试后继续。';
 
   @override
-  String get drillTimeInvalid => '用时须为 1–3600 秒，每步加时须为 0–30 秒。';
+  String get drillTimeInvalid => '用时须为 1–3600 秒，每步加秒须为 0–30 秒。';
 
   @override
   String get drillPawnWin => '兵残局：争胜';
@@ -1733,7 +1733,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get drillPracticeTips => '练习提示';
 
   @override
-  String get drillPracticeMaster => '成为残局时间争夺战的高手！';
+  String get drillPracticeMaster => '成为时间紧迫时的残局高手！';
 
   @override
   String get drillPracticeRepetition => '反复练习，直到闭着眼睛、睡梦中都能完成这些模式。';
@@ -1755,11 +1755,12 @@ class AppLocalizationsZh extends AppLocalizations {
       '用后划出安全区域，用预走棋把多余棋子和兵移到区域内，挡住多余象的斜线，再用王后将杀。';
 
   @override
-  String get drillTechniqueTwoQueens => '用互相保护的双后交替推进阶梯。必要时在最后的将军前连接双后，避免逼和。';
+  String get drillTechniqueTwoQueens =>
+      '用受到保护的双后交替推进，形成阶梯式将杀。必要时在最后的连续将军前，让双后互相保护，避免逼和。';
 
   @override
   String get drillTechniqueTwoQueensPieces =>
-      '用预走棋将王、多余棋子和兵移出双后的路线。使用互相保护的双后阶梯，并在最后的将军前连接双后，避免逼和。';
+      '用预走棋将王、多余棋子和兵移出双后的路线。用受到保护的双后形成阶梯式将杀，并在最后的连续将军前让双后互相保护，避免逼和。';
 
   @override
   String get drillTechniqueTwoPawns => '保持双兵相连，用王支援推进。确保升变后完成将杀。';
@@ -1822,7 +1823,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get scanStillProcessing => '仍在您的设备上处理…';
+  String get scanStillProcessing => '仍在你的设备上处理…';
 
   @override
   String get scanFinishingPrevious => '正在完成上一次扫描。请稍后重试。';

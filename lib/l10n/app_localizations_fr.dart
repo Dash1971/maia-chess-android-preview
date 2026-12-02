@@ -1003,7 +1003,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get aboutReviewCredits =>
-      'La classification des coups repose sur En Croissant. Les coups brillants sont détectés avec Open Brilly Finder.';
+      'La classification des coups repose sur En Croissant. Les excellents coups sont détectés avec Open Brilly Finder.';
 
   @override
   String get aboutLicence =>
@@ -1136,7 +1136,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get boardStartingPosition =>
-      'Placez la position de départ standard sur votre échiquier.';
+      'Disposez les pièces dans la position de départ standard sur votre échiquier.';
 
   @override
   String get boardReady => 'Échiquier prêt';
@@ -1146,7 +1146,8 @@ class AppLocalizationsFr extends AppLocalizations {
       'Les parties sur échiquier électronique sont sans limite de temps.';
 
   @override
-  String get boardConfirmSetup => 'J’ai placé la position de départ';
+  String get boardConfirmSetup =>
+      'J’ai disposé les pièces dans la position de départ';
 
   @override
   String get boardConfirmSetupHelp =>
@@ -1314,12 +1315,12 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String samplingCertain(String move) {
-    return '$move serait sélectionné à coup sûr (100 %).';
+    return '$move avait 100 % de chances d’être sélectionné.';
   }
 
   @override
   String samplingAlmostCertain(String move) {
-    return '$move avait une probabilité presque certaine d’être sélectionné.';
+    return '$move avait une probabilité de sélection proche de 100 %.';
   }
 
   @override
@@ -1368,7 +1369,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get resetSettingsDefaultsScope =>
-      'Réinitialise ces paramètres et ceux des exercices de finales. Les parties sauvegardées, les exercices reprenables et les données d’échantillonnage sont conservés.';
+      'Réinitialise ces paramètres et ceux des exercices de finales. Les parties sauvegardées, les exercices reprenables et les données de choix de coups sont conservés.';
 
   @override
   String get settingsResetError =>
@@ -1380,7 +1381,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get resetSettingsKeepData =>
-      'Les parties sauvegardées, les exercices reprenables et les données d’échantillonnage sont conservés.';
+      'Les parties sauvegardées, les exercices reprenables et les données de choix de coups sont conservés.';
 
   @override
   String get resetSettingsAction => 'Rétablir les réglages';
@@ -1635,7 +1636,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get devDiagnosticsHelp =>
-      'Dev enregistre sur cet appareil les événements récents de l’application ainsi que les détails des coups et des messages du plateau Grand Kingdom. Les anciennes données sont supprimées automatiquement. Les photos et les adresses Bluetooth ne sont pas enregistrées. Aucun envoi automatique n’est effectué. N’exportez les données que si vous souhaitez les partager.';
+      'Dev enregistre sur cet appareil les événements récents de l’application ainsi que les détails des coups et des messages de l’échiquier Grand Kingdom. Les anciennes données sont supprimées automatiquement. Les photos et les adresses Bluetooth ne sont pas enregistrées. Aucun envoi automatique n’est effectué. N’exportez les données que si vous souhaitez les partager.';
 
   @override
   String get devDiagnosticsExportFailed =>
@@ -1880,10 +1881,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Les derniers coups n’ont pas pu être enregistrés. Quitter quand même ?';
 
   @override
-  String get drillQueenPieces => 'Roi et dame avec pièces';
+  String get drillQueenPieces => 'Roi et dame avec d’autres pièces';
 
   @override
-  String get drillTwoQueensPieces => 'Deux dames avec pièces';
+  String get drillTwoQueensPieces => 'Deux dames avec d’autres pièces';
 
   @override
   String get drillReturnToMenu => 'Menu des exercices';
@@ -1908,7 +1909,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get drillTechniquePawnWin =>
-      'Utilisez le roi et l’opposition pour créer ou escorter un pion passé. Faites promotion, puis matez.';
+      'Utilisez le roi et l’opposition pour créer ou escorter un pion passé. Promouvez le pion, puis matez.';
 
   @override
   String get drillTechniquePawnDraw =>
@@ -1928,7 +1929,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get drillTechniqueTwoQueensPieces =>
-      'Dégagez le passage des dames en anticipant les déplacements du roi, des pièces et des pions supplémentaires. Formez un escalier protégé et reliez les dames avant les derniers échecs pour éviter le pat.';
+      'Dégagez le passage des dames en déplaçant votre roi, les pièces et les pions supplémentaires avec des pré-coups. Formez un escalier de dames protégées et reliez les dames avant les derniers échecs pour éviter le pat.';
 
   @override
   String get drillTechniqueTwoPawns =>
@@ -1964,7 +1965,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get drillTechniqueLucena =>
-      'Construisez un pont avec la tour pour abriter le roi des échecs. Dégagez le roi devant le pion et utilisez la tour pour couvrir la promotion.';
+      'Construisez un pont avec la tour pour abriter le roi des échecs. Écartez le roi du chemin du pion et utilisez la tour pour couvrir la promotion.';
 
   @override
   String get drillTechniquePhilidor =>

@@ -439,7 +439,7 @@ class AppLocalizationsRu extends AppLocalizations {
       'Выполните компьютерный анализ, чтобы построить график оценки и узнать точность игры белых и чёрных.';
 
   @override
-  String get pgnCopied => 'PGN скопирован';
+  String get pgnCopied => 'PGN скопирован.';
 
   @override
   String get fenCopied => 'FEN скопирован';
@@ -898,10 +898,10 @@ class AppLocalizationsRu extends AppLocalizations {
       'Ничья — время истекло, но у соперника недостаточно материала для мата.';
 
   @override
-  String get whiteOutOfTime => 'Белые просрочили время';
+  String get whiteOutOfTime => 'У белых закончилось время';
 
   @override
-  String get blackOutOfTime => 'У черных закончилось время';
+  String get blackOutOfTime => 'У чёрных закончилось время';
 
   @override
   String get makeMaiaLitMove =>
@@ -1026,7 +1026,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get aboutReviewCredits =>
-      'Оценки ходов основаны на En Croissant. Для определения блестящих ходов используется Open Brilly Finder.';
+      'Оценки ходов основаны на En Croissant. Для определения отличных ходов используется Open Brilly Finder.';
 
   @override
   String get aboutLicence =>
@@ -1389,7 +1389,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get resetSettingsDefaultsScope =>
-      'Сбрасывает эти настройки и настройки эндшпильных упражнений. Сохранённые партии, незавершённые упражнения и данные сэмплирования сохраняются.';
+      'Сбрасывает эти настройки и настройки эндшпильных упражнений. Сохранённые партии, незавершённые упражнения и данные о выборе ходов сохраняются.';
 
   @override
   String get settingsResetError =>
@@ -1401,7 +1401,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get resetSettingsKeepData =>
-      'Сохранённые партии, незавершённые упражнения и данные сэмплирования сохраняются.';
+      'Сохранённые партии, незавершённые упражнения и данные о выборе ходов сохраняются.';
 
   @override
   String get resetSettingsAction => 'Сбросить настройки';
@@ -1691,10 +1691,10 @@ class AppLocalizationsRu extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count партии добавлено в недавние игры.',
-      many: '$count партий добавлено в недавние игры.',
-      few: '$count партии добавлены в недавние игры.',
-      one: '$count партия добавлена в недавние игры.',
+      other: '$count партии добавлено в раздел «Недавние игры».',
+      many: '$count партий добавлено в раздел «Недавние игры».',
+      few: '$count партии добавлены в раздел «Недавние игры».',
+      one: '$count партия добавлена в раздел «Недавние игры».',
     );
     return '$_temp0';
   }
@@ -1878,15 +1878,14 @@ class AppLocalizationsRu extends AppLocalizations {
   String get drillSaveGame => 'Сохранить партию';
 
   @override
-  String get drillSaved => 'Сохранено в недавних партиях';
+  String get drillSaved => 'Сохранено в разделе «Недавние игры»';
 
   @override
   String get drillStorageError =>
       'Не удалось сохранить упражнение. Повторите попытку перед продолжением.';
 
   @override
-  String get drillTimeInvalid =>
-      'Укажите 1–3600 секунд и добавление 0–30 секунд.';
+  String get drillTimeInvalid => 'Укажите 1–3600 секунд и добавку 0–30 секунд.';
 
   @override
   String get drillPawnWin => 'Пешечные эндшпили: победа';
@@ -1989,7 +1988,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get drillTechniqueLucena =>
-      'Постройте мост ладьёй для защиты короля от шахов. Выведите короля из-под пешки и прикройте его ладьёй для превращения.';
+      'Постройте мост ладьёй для защиты короля от шахов. Уведите короля с пути пешки и прикройте его ладьёй, чтобы превратить пешку.';
 
   @override
   String get drillTechniquePhilidor =>

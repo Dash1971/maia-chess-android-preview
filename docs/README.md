@@ -9,6 +9,7 @@ Start with the [app README](../README.md), [Stable user guide](https://github.co
 - [Private security reporting](../SECURITY.md)
 - [Architecture map](ARCHITECTURE.md)
 - [Localization review](L10N_REVIEW.md) and [native chess-player review](NATIVE_REVIEW.md)
+- [All-language translation scrub — 2 December 2026](TRANSLATION_SCRUB_2026_12_02.md)
 - [Model provenance](../MODEL_PROVENANCE.md)
 - [Testing Preview and promotion to Stable](TESTING_PREVIEW.md)
 

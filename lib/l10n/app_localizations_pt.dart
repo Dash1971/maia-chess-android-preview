@@ -1014,7 +1014,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get aboutReviewCredits =>
-      'A classificação dos lances se baseia no En Croissant. Os lances brilhantes usam o Open Brilly Finder.';
+      'A classificação dos lances se baseia no En Croissant. As jogadas excelentes são identificadas com o Open Brilly Finder.';
 
   @override
   String get aboutLicence =>
@@ -1026,7 +1026,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get samplingRecommendationWarning =>
-      'O repertório de aberturas de Maia pode ficar mais limitado com a variedade máxima na abertura desativada.';
+      'O repertório de aberturas do Maia pode ficar mais limitado com a variedade máxima na abertura desativada.';
 
   @override
   String get couldNotOpenPgn => 'Não foi possível abrir o PGN.';
@@ -1377,7 +1377,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get resetSettingsDefaultsScope =>
-      'Redefine estas configurações e as dos exercícios de finais. Partidas salvas, exercícios retomáveis e dados de amostragem são mantidos.';
+      'Redefine estas configurações e as dos exercícios de finais. Partidas salvas, exercícios retomáveis e dados de seleção de jogadas são mantidos.';
 
   @override
   String get settingsResetError =>
@@ -1389,7 +1389,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get resetSettingsKeepData =>
-      'Partidas salvas, exercícios retomáveis e dados de amostragem são mantidos.';
+      'Partidas salvas, exercícios retomáveis e dados de seleção de jogadas são mantidos.';
 
   @override
   String get resetSettingsAction => 'Restaurar configurações';
@@ -1504,7 +1504,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get boardTargetCircle => 'Círculo';
 
   @override
-  String get boardTargetSquare => 'Casa';
+  String get boardTargetSquare => 'Quadrado';
 
   @override
   String get boardTargetNone => 'Nenhum';
@@ -1520,7 +1520,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get boardPieceSet => 'Estilo das peças';
 
   @override
-  String get showMaiaScore => 'Mostrar vitória (pontuação) da Maia em %';
+  String get showMaiaScore => 'Mostrar vitória (pontuação) do Maia em %';
 
   @override
   String get maiaScore => 'Pontuação Maia';
@@ -1530,15 +1530,15 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get maiaScoreHelp =>
-      'Mostra no topo da tela a avaliação da Maia sobre as chances de vencer (pontuar).\nO ponto branco ou preto indica a qual lado a porcentagem se refere.';
+      'Mostra no topo da tela a avaliação do Maia sobre as chances de vencer (pontuar).\nO ponto branco ou preto indica a qual lado a porcentagem se refere.';
 
   @override
   String get maiaScoreExpectedHelp =>
-      'Por exemplo, Brancas 60% significa que a Maia estima que as brancas fariam cerca de 60 pontos em 100 partidas a partir desta posição. Uma vitória vale 1 ponto; um empate, ½.';
+      'Por exemplo, Brancas 60% significa que o Maia estima que as brancas fariam cerca de 60 pontos em 100 partidas a partir desta posição. Uma vitória vale 1 ponto; um empate, ½.';
 
   @override
   String get maiaScoreInputsHelp =>
-      'A estimativa usa a classificação de análise selecionada para a Maia nos dois jogadores. Com duas Maias ativadas, cada uma mostra sua própria estimativa na sua própria classificação.';
+      'A estimativa considera ambos os jogadores com o rating de análise selecionado para o Maia. Com dois motores Maia ativados, cada um mostra sua própria estimativa com seu próprio rating.';
 
   @override
   String get maiaScorePreferenceError =>
@@ -1546,7 +1546,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get maiaScoreResearchLink =>
-      'Qual é a confiabilidade da pontuação da Maia? (em inglês)';
+      'Qual é a confiabilidade da pontuação do Maia? (em inglês)';
 
   @override
   String get maiaScoreStockfishHelp =>
@@ -1649,7 +1649,7 @@ class AppLocalizationsPt extends AppLocalizations {
       'Não foi possível salvar o diagnóstico do Dev.';
 
   @override
-  String get boardPromotionTitle => 'Confirmar promoção de Maia';
+  String get boardPromotionTitle => 'Confirmar promoção do Maia';
 
   @override
   String boardPromotionMove(String square, String piece) {
@@ -1678,6 +1678,7 @@ class AppLocalizationsPt extends AppLocalizations {
       locale: localeName,
       other: '$count partidas adicionadas às partidas recentes.',
       one: '$count partida adicionada às partidas recentes.',
+      zero: '$count partidas adicionadas às partidas recentes.',
     );
     return '$_temp0';
   }
@@ -1712,12 +1713,14 @@ class AppLocalizationsPt extends AppLocalizations {
       locale: localeName,
       other: '$imported partidas importadas',
       one: '$imported partida importada',
+      zero: '$imported partidas importadas',
     );
     String _temp1 = intl.Intl.pluralLogic(
       duplicates,
       locale: localeName,
       other: '$duplicates duplicatas ignoradas',
       one: '$duplicates duplicata ignorada',
+      zero: '$duplicates duplicatas ignoradas',
     );
     return '$_temp0 · $_temp1';
   }
@@ -1810,7 +1813,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get drillPhilidor => 'Posição de Philidor';
 
   @override
-  String get drillCheckmateGoal => 'Dar xeque-mate em Maia';
+  String get drillCheckmateGoal => 'Dar xeque-mate no Maia';
 
   @override
   String get drillWinGoal => 'Vencer a partida';
@@ -1886,10 +1889,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Não foi possível salvar os últimos lances. Sair mesmo assim?';
 
   @override
-  String get drillQueenPieces => 'Rei e dama com peças';
+  String get drillQueenPieces => 'Rei e dama com peças extras';
 
   @override
-  String get drillTwoQueensPieces => 'Duas damas com peças';
+  String get drillTwoQueensPieces => 'Duas damas com peças extras';
 
   @override
   String get drillReturnToMenu => 'Menu de exercícios';
@@ -1909,7 +1912,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get drillPracticePremoves =>
-      'Recomendamos ativar os vários pré-movimentos nas Configurações, usá-los o máximo possível nos exercícios e reduzir gradualmente seu tempo para poucos segundos.';
+      'Recomendamos ativar “Permitir vários pré-movimentos” em Configurações, usá-los o máximo possível nos exercícios e reduzir gradualmente seu tempo para poucos segundos.';
 
   @override
   String get drillTechniquePawnWin =>
@@ -1925,7 +1928,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get drillTechniqueQueenPieces =>
-      'Delimite uma área segura com a dama. Use pré-movimentos para retirar as peças e peões extras, bloqueie as diagonais dos bispos extras e dê mate com rei e dama.';
+      'Delimite uma área segura com a dama. Use pré-movimentos para mover as peças e os peões extras para trás dela, bloqueie as diagonais dos bispos extras e dê mate com rei e dama.';
 
   @override
   String get drillTechniqueTwoQueens =>
@@ -1982,6 +1985,7 @@ class AppLocalizationsPt extends AppLocalizations {
       locale: localeName,
       other: '$count lances',
       one: '$count lance',
+      zero: '$count lances',
     );
     return '$_temp0';
   }
