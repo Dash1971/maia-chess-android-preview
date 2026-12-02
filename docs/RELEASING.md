@@ -41,7 +41,7 @@ release evidence; this supplements the complete dependency/security review.
    from the preceding Preview release and preservation of games/settings, plus
    changed features. Use an Apple Silicon Mac or another suitable host; a Mac
    integration-test build does not replace the qualified Linux release APK.
-8. Run `python3 tool/review_chess_upstream.py --validate-publication /absolute/evidence/chess-upstream-review.json`
+8. Run `"$MAIA_OPERATOR_PYTHON" tool/review_chess_upstream.py --validate-publication /absolute/evidence/chess-upstream-review.json`
    immediately before publication; require success (exact clean source, review
    within 24 hours and reasons for behind packages). Publish the signed APK,
    release notes, `SHA256SUMS.txt` and compact verification
