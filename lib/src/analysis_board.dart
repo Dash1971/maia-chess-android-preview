@@ -8,6 +8,8 @@ Future<void> _continueFromPosition(
   List<String> positions, {
   required bool useMoveHistory,
   required ElectronicBoardTransport? transport,
+  FutureOr<bool> Function()? onHome,
+  Future<StockfishReview> Function(String fen)? reviewEvaluator,
 }) async {
   final preferences = await SharedPreferences.getInstance();
   if (!context.mounted) return;
@@ -65,6 +67,9 @@ Future<void> _continueFromPosition(
   await Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (_) => GamePage(
+        returnToPrevious: true,
+        onHome: onHome,
+        reviewEvaluator: reviewEvaluator,
         startingFen: fen,
         startingBoardLease: selection.boardLease,
         startingUseMoveHistory: useMoveHistory,
@@ -622,6 +627,7 @@ class AnalysisBoardPage extends StatefulWidget {
     this.initialCurrentFen,
     this.initialFlipped = false,
     this.returnToPrevious = false,
+    this.onHome,
     this.gameAnalysisQuality = GameAnalysisQuality.fast,
     this.evaluator,
     this.maiaEvaluator,
@@ -641,6 +647,7 @@ class AnalysisBoardPage extends StatefulWidget {
   final String? initialCurrentFen;
   final bool initialFlipped;
   final bool returnToPrevious;
+  final FutureOr<bool> Function()? onHome;
   final GameAnalysisQuality gameAnalysisQuality;
   final Future<StockfishReview> Function(String fen)? evaluator;
   final Future<String?> Function(List<String> positions, int elo)?
@@ -796,6 +803,7 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
           initialSession: session,
           initialFlipped: flipped,
           returnToPrevious: true,
+          onHome: widget.onHome,
           maiaElo: widget.maiaElo,
           secondMaiaElo: widget.secondMaiaElo,
           useMoveHistory: widget.useMoveHistory,
@@ -808,28 +816,6 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
       ),
     );
     await _restoreCheckpoint();
-  }
-
-  Future<void> _editBoard(String fen, bool flipped) async {
-    _checkpointSuspended = true;
-    try {
-      await Navigator.of(context).push<void>(
-        MaterialPageRoute(
-          builder: (_) => BoardEditorPage(
-            initialFen: fen,
-            initialFlipped: flipped,
-            onContinue: (edited) => _playFrom(edited, [edited]),
-            onAnalyze: (position) => _openChildAnalysis(
-              AnalysisSession.fromFen(position.fen),
-              flipped: position.flipped,
-            ),
-          ),
-        ),
-      );
-    } finally {
-      _checkpointSuspended = false;
-      await _restoreCheckpoint();
-    }
   }
 
   Future<void> _restoreCheckpoint() async {
@@ -849,16 +835,6 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
         }
       }
     }
-  }
-
-  Future<void> _playFrom(String fen, List<String> positions) async {
-    await _continueFromPosition(
-      context,
-      fen,
-      positions,
-      useMoveHistory: widget.useMoveHistory,
-      transport: widget.electronicBoardTransport,
-    );
   }
 
   Future<void> _clearMoves() async {
@@ -883,6 +859,7 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
       initialCurrentFen: _initialCurrentFen,
       initialFlipped: _initialFlipped,
       returnToPrevious: widget.returnToPrevious,
+      electronicBoardTransport: widget.electronicBoardTransport,
       gameAnalysisQuality: widget.gameAnalysisQuality,
       onSessionChanged: _saveAnalysisState,
       maiaElo: widget.maiaElo,
@@ -893,16 +870,16 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
       maiaEvaluator: widget.maiaEvaluator,
       maiaPolicyEvaluator: widget.maiaPolicyEvaluator,
       title: l10n(context).analysisBoard,
-      onHome: () async {
-        await ActiveSessionStore.clear();
-        return true;
-      },
+      onHome:
+          widget.onHome ??
+          () async {
+            await ActiveSessionStore.clear();
+            return true;
+          },
       onLoadFen: _loadFen,
       onLoadPgn: _loadPgn,
       onLoadPgnFile: _loadPgnFile,
       onClearMoves: _clearMoves,
-      onEditBoard: _editBoard,
-      onPlayFromHistory: _playFrom,
     ),
   );
 }

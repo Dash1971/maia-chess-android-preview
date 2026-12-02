@@ -91,6 +91,8 @@ List<String> restoreMaiaHistoryPrefix(Object? value, String initialFen) {
 
 class GamePage extends StatefulWidget {
   const GamePage({
+    this.returnToPrevious = false,
+    this.onHome,
     this.startingFen,
     this.drill,
     this.onDrillExit,
@@ -104,6 +106,7 @@ class GamePage extends StatefulWidget {
     this.startingCustomIncrement,
     this.maiaEvaluator,
     this.drawEvaluator,
+    this.reviewEvaluator,
     this.electronicBoardTransport,
     this.clockFactory,
     this.boardResetElapsed,
@@ -114,6 +117,8 @@ class GamePage extends StatefulWidget {
   });
 
   final GameFeedbackService? gameFeedbackService;
+  final bool returnToPrevious;
+  final FutureOr<bool> Function()? onHome;
   final Stopwatch Function()? clockFactory;
   // Test seam: use the same clock as simulated widget timers. Production uses
   // BoardResetConfirmation's monotonic stopwatch.
@@ -134,6 +139,7 @@ class GamePage extends StatefulWidget {
   final Future<Float32List> Function(List<String> positions, int elo)?
   maiaEvaluator;
   final Future<StockfishReview> Function(String fen)? drawEvaluator;
+  final Future<StockfishReview> Function(String fen)? reviewEvaluator;
   final ElectronicBoardTransport? electronicBoardTransport;
   final Future<void> Function(
     GameFeedbackEvent event,
@@ -606,6 +612,8 @@ class _GamePageState extends State<GamePage>
               .push(
                 MaterialPageRoute<void>(
                   builder: (_) => ReviewPage(
+                    evaluator: widget.reviewEvaluator,
+                    electronicBoardTransport: _boardLease.rawTransport,
                     positions: session.positions,
                     useMoveHistory: _reviewUseMoveHistory,
                     historyPrefix: _reviewHistoryPrefix,
@@ -637,7 +645,7 @@ class _GamePageState extends State<GamePage>
                           pgn,
                         ),
                     onHome: _started
-                        ? _goHome
+                        ? _goHomeWithSource
                         : () async {
                             await ActiveSessionStore.clear();
                             return true;
@@ -4042,6 +4050,11 @@ class _GamePageState extends State<GamePage>
     _scheduleGameConclusion();
   }
 
+  Future<bool> _goHomeWithSource() async {
+    if (!await _goHome()) return false;
+    return await widget.onHome?.call() ?? true;
+  }
+
   Future<bool> _goHome() async {
     if (_drill != null) return _exitDrill(home: true);
     if (_startingGame || _clearingGameSession) return false;
@@ -4128,8 +4141,15 @@ class _GamePageState extends State<GamePage>
       }
       if (!mounted) return;
       final recentPosition = returnToRecentGames ? _recentGamesPosition : null;
-      await _goHome();
-      if (!mounted) return;
+      final returnToSource = returnToRecentGames && widget.returnToPrevious;
+      final leave = returnToSource
+          ? await _goHome()
+          : await _goHomeWithSource();
+      if (!leave || !mounted) return;
+      if (returnToSource) {
+        Navigator.of(context).pop();
+        return;
+      }
       Navigator.of(context).popUntil((route) => route.isFirst);
       if (recentPosition != null) {
         unawaited(_showRecentGames(position: recentPosition));
@@ -4712,6 +4732,8 @@ class _GamePageState extends State<GamePage>
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (context) => ReviewPage(
+          evaluator: widget.reviewEvaluator,
+          electronicBoardTransport: _boardLease.rawTransport,
           positions: session.positions,
           useMoveHistory: _reviewUseMoveHistory,
           historyPrefix: _reviewHistoryPrefix,
@@ -4735,7 +4757,7 @@ class _GamePageState extends State<GamePage>
                 variations,
                 pgn,
               ),
-          onHome: _goHome,
+          onHome: _goHomeWithSource,
         ),
       ),
     );
