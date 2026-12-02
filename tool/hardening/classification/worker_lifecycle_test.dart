@@ -124,15 +124,9 @@ void main() {
                           'Bxc6',
                         )).fen,
                       ],
-                initialVariations: action == 'graph-invalidation'
-                    ? const [
-                        RecordedVariation(
-                          basePly: 0,
-                          baseFen: heavyFen,
-                          sanMoves: ['Bxc6'],
-                        ),
-                      ]
-                    : const [],
+                initialTree: action == 'graph-invalidation'
+                    ? NativeTree.fromPgn('[FEN "$heavyFen"]\n\n1. Bxc6 *')
+                    : null,
                 uciMoves: action == 'graph-invalidation'
                     ? const []
                     : const ['d5c6'],

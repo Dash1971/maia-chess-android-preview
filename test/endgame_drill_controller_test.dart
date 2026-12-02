@@ -193,7 +193,7 @@ void main() {
     },
   );
   test('newer records are not overwritten', () async {
-    store.data = {'version': 3};
+    store.data = {'version': 4};
     await c.restore();
     final before = jsonEncode(store.data);
     expect(c.unsupportedCheckpoint, true);

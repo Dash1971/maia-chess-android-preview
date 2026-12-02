@@ -1,0 +1,130 @@
+# Native move tree migration
+
+Source implementation for [#317](https://github.com/Dash1971/maia-chess-android-preview/issues/317),
+stacked on the dartchess rules migration (#316) and Review position handoffs (#332).
+This document describes source behavior, not a publication or permission to merge.
+
+## Upstream boundary
+
+The mutable `Node`, `Root`, `Branch`, compact `UciPath`/`UciCharPair` and `SanMove`
+come from Lichess Mobile at
+[`d675ab834b246d1fffdb8b4e7ee770738929533d`](https://github.com/lichess-org/mobile/tree/d675ab834b246d1fffdb8b4e7ee770738929533d).
+The [file inventory](../lib/src/lichess/UPSTREAM.md) records exact sources,
+adaptations, generated parts, dependencies and GPL attribution.
+
+Native insertion, path lookup, common-prefix handling, deletion, promotion,
+traversal and annotated PGN export replace `RecordedVariation`, `VariationTree`,
+`PgnVariationExporter` and the recursive Review mutation implementation.
+There is one editable tree. `ReviewLine` is a computed span of native branches
+for the existing fixed move panes; it owns no moves or stored annotations and
+implements no tree mutation, merge or serialization.
+
+The full upstream immutable Riverpod views, client-engine/opening attachments,
+variants/UI labels and general JSON converters are unused by these screens and
+are excluded. Official Freezed generates equality/value storage for the three
+required immutable types. Unused copyWith, JSON and callback-pattern APIs are
+disabled through its supported configuration. They are not handwritten replacements.
+A small metadata fix compares complete serialized PGN comments during native
+merging, preserving distinct evaluation/clock-only comments with no prose.
+
+## Retained behavior and source ownership
+
+The existing board, fixed panes, move rows, Maia probability/score rows, split
+arrows, engine/classification gates, orientation and e-board policy stay in place.
+No whole upstream analysis screen or second game controller is added.
+
+The tree retains a native recorded-played path separately from its structural
+first-child mainline. A takeback can leave editable first children beyond the
+actual played endpoint. Appending those children never claims they were played.
+Lichess's own analysis controller similarly records `gameMainlinePath` before
+adding continuations and exposes `pathToLiveMove`.
+
+D01 remains exact: tap steps a ply on the actual line and Back at a branch start
+reaches its real parent. Hold Back escapes any nested side line to its outermost
+recorded-line divergence; hold Forward advances one recorded-line ply from that
+point and clamps at the endpoint. Mainline holds reach/reveal start/end; repeated
+holds do not reset the board or restart engines. The recorded boundary also keeps
+terminal unplayed tails out of the actual-game graph and PGN played line.
+
+Review editor/Continue callbacks retain #332's captured source identity/date and
+Back/Home ownership. Review gets its own tree snapshot. A child analysis cannot
+mutate the source game. A continued game is archived independently before the
+parent checkpoint returns. Home removing the source does not restore it.
+Regular Game Review may edit its analysis tree without rewriting the source's
+actual played moves; surviving annotations and alternatives still return to play.
+
+## Approved saved-data conversion
+
+On December 2, 2026, after reviewing actual 0/1/3-played-ply exports, the owner
+selected **A: convert old JSON-only editable takeback tails once**. The owner also
+requested the maintenance/retirement note in
+[technical-debt issue #77](https://github.com/Dash1971/maia-chess-android-preview/issues/77).
+D50 in the [owner register PR](https://github.com/Dash1971/maia-chess-android-preview/pull/328)
+records that explicit choice. This approves no reset, dropped branches, indefinite
+second model or promise to retain the reader forever.
+
+Previously, a terminal unplayed continuation had readable PGN prose such as
+`Unplayed takeback line after ply 1: ...`, while editable moves and structured
+notes lived only in `variations` JSON. A terminal RAV has no played sibling.
+Rebuilding just the old PGN loses those editable nodes. Extending its mainline
+incorrectly marks them played. The committed synthetic fixtures reproduce the
+old production exporter; they are not a survey of the owner's device records.
+
+The bounded reader consumes old descriptor fields directly into native insertion.
+It validates SAN, parent path, FEN, depth and move budget. Existing PGN nodes and
+annotations are authoritative over stale JSON; missing native nodes recover their
+JSON prose, NAGs and other native PGN metadata. Equivalent prefixes merge natively.
+PGN parsing may normalize prose before a mainline move onto the adjacent root or
+move comment; its structured text survives. The reader never parses the readable
+`Unplayed takeback line` comment as an alternate chess language.
+
+Conversion covers archived games, active games, standalone Analysis, Review and
+its separate `activeGame`, and the existing drill checkpoint/ordinary-game path.
+The repository serializes conversion and uses its existing atomic write/previous
+checkpoint primitives. It preserves envelope identity, dates/history, actual PGN,
+results and clocks. Conversion of nested payloads completes before any write.
+An invalid or ambiguous legacy record is reported and left untouched; no fallback
+silently deletes it. A write failure leaves the source available for retry.
+
+The canonical payload uses `schema: 2` and:
+
+```json
+{"tree":{"version":1,"pgn":"complete native editable PGN","playedPath":"native compact path"}}
+```
+
+`pgn` on an ordinary game remains the actual played PGN, including its readable
+terminal-tail description. The tree's PGN retains every editable node. Envelope
+and history schemas remain version 1. New readers accept legacy payload schema 1
+and native schema 2, and reject unsupported newer payload/tree formats before
+writing or rotating any primary/previous/pending generation. Old readers at
+published Preview `v2.7.0-beta.6` already reject explicit payload `schema != 1`.
+Thus they preserve native records rather than ignoring their tree field.
+
+Drill checkpoints also use type-specific `version: 3` once they contain native
+state: the released preference-based drill reader checks that field, separately
+from file payload schema. New drill readers accept old versions 1/2 and native 3.
+Old apps cannot read native records; downgrades are not promised. Portable PGN
+export remains available. Legacy selected FEN restoration keeps the existing
+first-match behavior when repeated positions have no saved unique identity.
+
+## Verification and maintenance
+
+Tests cover copied mutable-tree operations, duplicate branches, castling path
+normalization, nested hold destinations, played boundaries, annotated promote/
+delete/merge and precise clocks. The independent python-chess fixture oracle
+checks 32 trees through four round trips. Real-file conversion regressions cover
+active/archive 0/1/3-ply tails, metadata/identity, nested source trees, idempotent
+reads, invalid/ambiguous records, newer pending files and interrupted writes.
+Existing Review, source/child handoff, takeback, PGN, drill and storage tests remain
+required. Host tests are not APK, physical-board or installed-device migration
+qualification.
+
+Final measured app-owned, copied, generated and test source counts and exact host
+results belong in this PR's evidence; none may be omitted as "free" generated code.
+The reader's actual maintained size and later retirement are reviewed under #77,
+with affected records and failure handling considered before removing it.
+
+This is a Preview application migration. Stable needs the coherent rules/tree/
+handoff feature promotion and its own channel checks; copying only the generator
+configuration would introduce unused infrastructure. Shared build/cleanup wrappers
+are unchanged. This work authorizes no Stable publication or APK build.

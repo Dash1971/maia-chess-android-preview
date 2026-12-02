@@ -426,7 +426,7 @@ void main() {
             .onSessionChanged!(
               session.positions.last,
               false,
-              PgnVariationExporter.parseTree(output),
+              NativeTree.fromPgn(output),
               output,
             )
             .then((_) => committed = true);

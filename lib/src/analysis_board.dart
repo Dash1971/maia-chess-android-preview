@@ -622,8 +622,8 @@ class AnalysisBoardPage extends StatefulWidget {
     this.secondMaiaElo,
     this.useMoveHistory = false,
     this.historyPrefix = const [],
-    this.initialVariations = const [],
-    this.initialTreeIsAuthoritative = false,
+    this.initialTree,
+
     this.initialCurrentFen,
     this.initialFlipped = false,
     this.returnToPrevious = false,
@@ -642,8 +642,8 @@ class AnalysisBoardPage extends StatefulWidget {
   final int? secondMaiaElo;
   final bool useMoveHistory;
   final List<String> historyPrefix;
-  final List<RecordedVariation> initialVariations;
-  final bool initialTreeIsAuthoritative;
+  final NativeTree? initialTree;
+
   final String? initialCurrentFen;
   final bool initialFlipped;
   final bool returnToPrevious;
@@ -661,7 +661,7 @@ class AnalysisBoardPage extends StatefulWidget {
 
 class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
   late AnalysisSession _session = widget.initialSession;
-  late List<RecordedVariation> _initialVariations = widget.initialVariations;
+  late NativeTree _initialTree;
   late String? _initialCurrentFen = widget.initialCurrentFen;
   late bool _initialFlipped = widget.initialFlipped;
   int _revision = 0;
@@ -669,14 +669,13 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
   @override
   void initState() {
     super.initState();
-    if (!widget.initialTreeIsAuthoritative && _initialVariations.isEmpty) {
-      _initialVariations = PgnVariationExporter.parseTree(_session.pgn);
-    }
+    _initialTree =
+        widget.initialTree?.copy() ?? NativeTree.fromPgn(_session.pgn);
     unawaited(
       _saveAnalysisState(
         _initialCurrentFen ?? widget.initialSession.positions.first,
         _initialFlipped,
-        _initialVariations,
+        _initialTree,
       ),
     );
   }
@@ -688,15 +687,16 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
   Future<void> _saveAnalysisState(
     String currentFen,
     bool flipped,
-    List<RecordedVariation> variations, [
+    NativeTree tree, [
     String? pgn,
   ]) {
     if (pgn != null) _persistedPgn = pgn;
     _checkpoint = {
+      'schema': 2,
       'type': 'analysis',
-      'treeIsAuthoritative': true,
+
       'session': {..._session.toJson(), 'pgn': _persistedPgn ?? _session.pgn},
-      'variations': variations.map((item) => item.toJson()).toList(),
+      'tree': tree.toJson(),
       'currentFen': currentFen,
       'flipped': flipped,
       'maiaElo': widget.maiaElo,
@@ -713,13 +713,13 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
     setState(() {
       _session = session;
       _persistedPgn = null;
-      _initialVariations = PgnVariationExporter.parseTree(session.pgn);
+      _initialTree = NativeTree.fromPgn(session.pgn);
       _initialCurrentFen = session.positions.first;
       _initialFlipped = flipped;
       _revision++;
     });
     unawaited(
-      _saveAnalysisState(session.positions.first, flipped, _initialVariations),
+      _saveAnalysisState(session.positions.first, flipped, _initialTree),
     );
   }
 
@@ -853,9 +853,8 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
       sanMoves: _session.sanMoves,
       playerIsWhite: true,
       pgn: _session.pgn,
-      initialVariations: _initialVariations,
-      initialTreeIsAuthoritative:
-          _revision == 0 && widget.initialTreeIsAuthoritative,
+      initialTree: _initialTree,
+
       initialCurrentFen: _initialCurrentFen,
       initialFlipped: _initialFlipped,
       returnToPrevious: widget.returnToPrevious,

@@ -1,3 +1,5 @@
+import 'support/legacy_tree_fixture.dart';
+
 import 'dart:math';
 
 import 'package:dartchess/dartchess.dart' as dc;
@@ -28,14 +30,12 @@ void main() {
     'legacy game variation survives equivalent en-passant FEN notation',
     (tester) async {
       final session = AnalysisSession.fromPgn('1. e4 e5 1-0');
-      final legacyFen = dc.Chess.fromSetup(
-        dc.Setup.parseFen(session.positions[1]),
-      ).fen;
+      final legacyFen = session.positions[1].replaceFirst(' - ', ' e3 ');
       expect(legacyFen, isNot(session.positions[1]));
       await ActiveSessionStore.save({
         ...gameRecord(pgn: session.pgn, result: '1-0'),
         'variations': [
-          RecordedVariation(
+          LegacyVariation(
             basePly: 1,
             baseFen: legacyFen,
             sanMoves: const ['c5', 'Nf3'],
@@ -52,7 +52,7 @@ void main() {
       final saved = (await ActiveSessionStore.load())!;
       final pgn = saved['pgn'] as String;
       expect(pgn, contains('Keep Sicilian note'));
-      final root = PgnVariationExporter.parseTree(pgn).single;
+      final root = TreeFixture.parseTree(pgn).single;
       expect(root.sanMoves, ['e4', 'e5']);
       expect(root.children.single.sanMoves, ['c5', 'Nf3']);
       await disposeGame(tester);
@@ -66,7 +66,7 @@ void main() {
       await ActiveSessionStore.save({
         ...gameRecord(pgn: session.pgn),
         'variations': [
-          RecordedVariation(
+          LegacyVariation(
             basePly: 3,
             baseFen: dc.Chess.fromSetup(dc.Setup.parseFen(session.positions[3]))
                 .fen,
@@ -86,9 +86,9 @@ void main() {
       await tester.tap(find.text('Takeback'));
       await tester.pumpAndSettle();
       final saved = (await ActiveSessionStore.load())!;
-      final lines = (saved['variations'] as List)
+      final lines = fixtureJson(saved)
           .map(
-            (value) => RecordedVariation.fromJson(
+            (value) => LegacyVariation.fromJson(
               Map<String, dynamic>.from(value as Map),
             ),
           )
@@ -115,50 +115,41 @@ void main() {
         'd6',
       );
       final withoutCapture = fen.replaceFirst(' d6 ', ' - ');
-      final exported = PgnVariationExporter.export(
-        session.pgn,
-        session.sanMoves,
-        [
-          RecordedVariation(
-            basePly: 4,
-            baseFen: withoutCapture,
-            sanMoves: const ['Nc3'],
-            annotations: const [
-              {
-                'comments': ['Different legal position'],
-              },
-            ],
-          ),
-        ],
-        mainPositions: session.positions,
-        preserveEmptyMainline: true,
-      );
-      expect(exported, isNot(contains('Different legal position')));
-    },
-  );
-
-  test(
-    'invalid orphan variation positions do not break a valid game export',
-    () {
-      final session = AnalysisSession.fromPgn('1. e4 e5 *');
-      for (final invalid in ['invalid', '8/8/8/8/8/8/8/8 b - - 0 1']) {
-        final exported = PgnVariationExporter.export(
+      expect(
+        () => TreeFixture.export(
           session.pgn,
           session.sanMoves,
           [
-            RecordedVariation(
-              basePly: 1,
-              baseFen: invalid,
-              sanMoves: const ['c5'],
+            LegacyVariation(
+              basePly: 4,
+              baseFen: withoutCapture,
+              sanMoves: const ['Nc3'],
+              annotations: const [
+                {
+                  'comments': ['Different legal position'],
+                },
+              ],
             ),
           ],
           mainPositions: session.positions,
-        );
-        expect(AnalysisSession.fromPgn(exported).uciMoves, session.uciMoves);
-        expect(exported, isNot(contains('c5')));
-      }
+          preserveEmptyMainline: true,
+        ),
+        throwsFormatException,
+      );
     },
   );
+
+  test('invalid orphan positions fail conversion instead of silently losing saved data', () {
+    final session = AnalysisSession.fromPgn('1. e4 e5 *');
+    for (final invalid in ['invalid', '8/8/8/8/8/8/8/8 b - - 0 1']) {
+      expect(
+        () => TreeFixture.export(session.pgn, session.sanMoves, [
+          LegacyVariation(basePly: 1, baseFen: invalid, sanMoves: const ['c5']),
+        ], mainPositions: session.positions),
+        throwsFormatException,
+      );
+    }
+  });
 
   for (final seed in [20260910, 20260911, 20260912]) {
     testWidgets(
@@ -229,7 +220,7 @@ void main() {
             dc.Chess.fromSetup(dc.Setup.parseFen(expected.fen)).fen,
           );
           // Validate all exported branches, not only the played main line.
-          PgnVariationExporter.parseTree(pgn);
+          TreeFixture.parseTree(pgn);
           final leaves = <String>{};
           void visit(dc.PgnNode<dc.PgnNodeData> node, List<String> path) {
             if (node.children.isEmpty) {

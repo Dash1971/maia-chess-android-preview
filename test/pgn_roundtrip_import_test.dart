@@ -1,3 +1,4 @@
+import 'support/legacy_tree_fixture.dart';
 import 'package:dartchess/dartchess.dart' as dc;
 
 import 'dart:convert';
@@ -61,7 +62,7 @@ void main() {
         final game = playSan(dc.Chess.initial, move);
         await store.save({
           'type': 'game',
-          'pgn': PgnVariationExporter.export(
+          'pgn': TreeFixture.export(
             '*',
             [move],
             const [],

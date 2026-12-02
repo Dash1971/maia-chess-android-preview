@@ -1,3 +1,4 @@
+import 'support/legacy_tree_fixture.dart';
 import 'dart:async';
 
 import 'package:chessground/chessground.dart' as cg;
@@ -15,7 +16,7 @@ final _next = find.byKey(const ValueKey('next-move-button'));
 
 String _canonical(String fen) => dc.Chess.fromSetup(dc.Setup.parseFen(fen)).fen;
 
-String _fen(RecordedVariation line, int index) {
+String _fen(LegacyVariation line, int index) {
   dc.Position board = dc.Chess.fromSetup(dc.Setup.parseFen(line.baseFen));
   for (final san in line.sanMoves.take(index)) {
     expect(board.isLegal(board.parseSan(san)!), isTrue);
@@ -77,9 +78,9 @@ Future<void> _open(
               uciMoves: session.uciMoves,
               pgn: session.pgn,
               playerIsWhite: true,
-              initialVariations: PgnVariationExporter.parseTree(session.pgn)
+              initialTree: TreeFixture.native(session.pgn, TreeFixture.parseTree(session.pgn)
                   .single
-                  .children,
+                  .children),
               initialCurrentFen: fen,
               onHome: () => true,
               evaluator: (_) async => const StockfishReview(0, ''),
@@ -99,7 +100,7 @@ void main() {
       'move 16 Back returns to highlighted main line (saved=$persistent)',
       (tester) async {
         final session = AnalysisSession.fromPgn(variationNavigationPgn);
-        final root = PgnVariationExporter.parseTree(session.pgn).single;
+        final root = TreeFixture.parseTree(session.pgn).single;
         final line = root.children.singleWhere((v) => v.basePly == 30);
         await _open(tester, session, _fen(line, 2), persistent: persistent);
         _expectSelection(tester, _move('Qf6'), _fen(line, 2));
@@ -136,16 +137,16 @@ void main() {
 
         if (persistent) {
           final saved = (await ActiveSessionStore.load())!;
-          final tree = (saved['variations'] as List)
+          final tree = fixtureJson(saved)
               .map(
-                (v) => RecordedVariation.fromJson(
+                (v) => LegacyVariation.fromJson(
                   Map<String, dynamic>.from(v as Map),
                 ),
               )
               .toList();
           expect(
-            PgnVariationExporter.export(session.pgn, const [], tree),
-            PgnVariationExporter.export(session.pgn, const [], [root]),
+            TreeFixture.export(session.pgn, const [], tree),
+            TreeFixture.export(session.pgn, const [], [root]),
           );
         }
       },
@@ -156,7 +157,7 @@ void main() {
     tester,
   ) async {
     final session = AnalysisSession.fromPgn(variationNavigationPgn);
-    final root = PgnVariationExporter.parseTree(session.pgn).single;
+    final root = TreeFixture.parseTree(session.pgn).single;
     final parent = root.children.singleWhere((v) => v.basePly == 16);
     final nested = parent.children.single;
     await _open(tester, session, _fen(nested, 1));
@@ -183,7 +184,7 @@ void main() {
     'root alternative exits at the start and Forward follows main line',
     (tester) async {
       final session = AnalysisSession.fromPgn('1. e4 (1. d4 d5) e5 *');
-      final lines = PgnVariationExporter.parseTree(session.pgn);
+      final lines = TreeFixture.parseTree(session.pgn);
       await _open(tester, session, _fen(lines[1], 1));
       await _tap(tester, _back);
       expect(tester.widget<InkResponse>(_back).onTap, isNull);
@@ -210,7 +211,7 @@ void main() {
 
 42... e5 43. e4 (43. d4 d5) Nc6 *
 ''');
-    final root = PgnVariationExporter.parseTree(session.pgn).single;
+    final root = TreeFixture.parseTree(session.pgn).single;
     final branch = root.children.single;
     await _open(tester, session, _fen(branch, 1));
     await _tap(tester, _back);
@@ -234,16 +235,16 @@ void main() {
     tester,
   ) async {
     final session = AnalysisSession.fromPgn(variationNavigationPgn);
-    final root = PgnVariationExporter.parseTree(session.pgn).single;
+    final root = TreeFixture.parseTree(session.pgn).single;
     final branch = root.children.singleWhere((v) => v.basePly == 30);
     await _open(tester, session, _fen(branch, 1));
     await _tap(tester, _back);
     await _tap(tester, find.byTooltip('Flip board'));
     final saved = (await ActiveSessionStore.load())!;
-    final tree = (saved['variations'] as List)
+    final tree = fixtureJson(saved)
         .map(
           (v) =>
-              RecordedVariation.fromJson(Map<String, dynamic>.from(v as Map)),
+              LegacyVariation.fromJson(Map<String, dynamic>.from(v as Map)),
         )
         .toList();
     await tester.pumpWidget(const SizedBox.shrink());
@@ -254,8 +255,8 @@ void main() {
           initialSession: AnalysisSession.fromJson(
             Map<String, dynamic>.from(saved['session'] as Map),
           ),
-          initialVariations: tree,
-          initialTreeIsAuthoritative: true,
+          initialTree: TreeFixture.native((saved['session'] as Map)['pgn'] as String, tree),
+
           initialCurrentFen: saved['currentFen'] as String,
           initialFlipped: saved['flipped'] as bool,
           maiaElo: 1600,
@@ -331,7 +332,7 @@ void main() {
       final session = AnalysisSession.fromPgn(
         '1. e4 {Main note} e5 (1... c5 {Branch note} 2. Nf3) 2. Nc3 *',
       );
-      final root = PgnVariationExporter.parseTree(session.pgn).single;
+      final root = TreeFixture.parseTree(session.pgn).single;
       final branch = root.children.single;
       await _open(tester, session, _fen(branch, 2));
       for (var attempt = 0; attempt < 40; attempt++) {
@@ -351,9 +352,9 @@ void main() {
         );
       }
       final saved = (await ActiveSessionStore.load())!;
-      final tree = (saved['variations'] as List).single as Map;
+      final tree = fixtureJson(saved).single as Map;
       expect(
-        RecordedVariation.fromJson(Map<String, dynamic>.from(tree)).toJson(),
+        LegacyVariation.fromJson(Map<String, dynamic>.from(tree)).toJson(),
         root.toJson(),
       );
     },
@@ -363,7 +364,7 @@ void main() {
     'late analysis from an exited branch cannot replace parent results',
     (tester) async {
       final session = AnalysisSession.fromPgn('1. e4 e5 (1... c5 2. Nf3) *');
-      final root = PgnVariationExporter.parseTree(session.pgn).single;
+      final root = TreeFixture.parseTree(session.pgn).single;
       final branch = root.children.single;
       final delayed = Completer<StockfishReview>();
       await tester.pumpWidget(
@@ -449,7 +450,7 @@ void main() {
             final session = AnalysisSession.fromPgn(
               '1. e4 e5 (1... c5 2. Nf3 (2. Nc3 Nc6) d6) 2. Bc4 Nf6 *',
             );
-            final root = PgnVariationExporter.parseTree(session.pgn).single;
+            final root = TreeFixture.parseTree(session.pgn).single;
             final parent = root.children.single;
             final branch = nested ? parent.children.single : parent;
             await _open(
@@ -502,9 +503,9 @@ void main() {
             expect(tester.widget<InkResponse>(_back).onTap, isNull);
             if (persistent) {
               final saved = (await ActiveSessionStore.load())!;
-              final tree = (saved['variations'] as List).single as Map;
+              final tree = fixtureJson(saved).single as Map;
               expect(
-                RecordedVariation.fromJson(Map<String, dynamic>.from(tree))
+                LegacyVariation.fromJson(Map<String, dynamic>.from(tree))
                     .toJson(),
                 root.toJson(),
               );
@@ -519,7 +520,7 @@ void main() {
     'hold exits a root alternative even when it is longer than the main line',
     (tester) async {
       final session = AnalysisSession.fromPgn('1. e4 (1. d4 d5 2. c4 e6) *');
-      final alternative = PgnVariationExporter.parseTree(session.pgn)[1];
+      final alternative = TreeFixture.parseTree(session.pgn)[1];
       await _open(tester, session, _fen(alternative, 4));
       await tester.longPress(_next);
       await tester.pumpAndSettle();
@@ -542,7 +543,7 @@ void main() {
       final session = AnalysisSession.fromPgn(
         '1. e4 e5 2. Nf3 (2. Bc4 Nc6) Nc6 *',
       );
-      final branch = PgnVariationExporter.parseTree(session.pgn)
+      final branch = TreeFixture.parseTree(session.pgn)
           .single
           .children
           .single;
@@ -563,7 +564,7 @@ void main() {
       final session = AnalysisSession.fromPgn(
         '1. e4 e5 (1... c5 2. Nf3) 2. Nc3 *',
       );
-      final branch = PgnVariationExporter.parseTree(session.pgn)
+      final branch = TreeFixture.parseTree(session.pgn)
           .single
           .children
           .single;
@@ -658,7 +659,7 @@ void main() {
                 ? '1. e4 e5 2. Nf3 (2. $moves) Nc6 3. Bb5 a6 *'
                 : '1. e4 e5 (1... $moves) 2. Nf3 Nc6 3. Bb5 a6 *';
             final session = AnalysisSession.fromPgn(pgn);
-            final branch = PgnVariationExporter.parseTree(pgn)
+            final branch = TreeFixture.parseTree(pgn)
                 .single
                 .children
                 .single;

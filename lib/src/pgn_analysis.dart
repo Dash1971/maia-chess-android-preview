@@ -70,7 +70,7 @@ class PgnAnalysisAnnotations {
           uciMoves,
         ) ||
         positions.length != uciMoves.length + 1 ||
-        !PgnVariationExporter._samePosition(
+        !sameChessPosition(
           session.positions.first,
           positions.first,
         ) ||

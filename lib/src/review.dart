@@ -105,8 +105,9 @@ class ReviewPage extends StatefulWidget {
     required this.sanMoves,
     required this.playerIsWhite,
     required this.pgn,
-    this.initialVariations = const [],
-    this.initialTreeIsAuthoritative = false,
+    this.initialTree,
+    this.editableMainline = true,
+
     this.maiaElo = defaultMaiaAnalysisElo,
     this.secondMaiaElo,
     this.useMoveHistory = false,
@@ -139,8 +140,9 @@ class ReviewPage extends StatefulWidget {
   final List<String> sanMoves;
   final bool playerIsWhite;
   final String pgn;
-  final List<RecordedVariation> initialVariations;
-  final bool initialTreeIsAuthoritative;
+  final NativeTree? initialTree;
+  final bool editableMainline;
+
   final int maiaElo;
   final int? secondMaiaElo;
   final bool useMoveHistory;
@@ -174,7 +176,7 @@ class ReviewPage extends StatefulWidget {
   final Future<void> Function(
     String currentFen,
     bool flipped,
-    List<RecordedVariation> variations,
+    NativeTree tree,
     String pgn,
   )?
   onSessionChanged;
@@ -191,8 +193,6 @@ class _ReviewPageState extends State<ReviewPage>
   int _ply = 0;
   bool _showGraph = false;
   bool _includePgnAnalysis = true;
-  List<String>? _analysisRootComments;
-  List<Map<String, dynamic>>? _analysisMainlineNotes;
   bool _engineEnabled = true;
   final Map<int, StockfishReview> _reviews = {};
   final Set<int> _loading = {};
@@ -219,8 +219,11 @@ class _ReviewPageState extends State<ReviewPage>
   late final cg.ChessboardController _boardController;
   int _boardNavigationRevision = 0;
   late dc.Chess _boardPosition;
-  late final List<RecordedVariation> _variations;
-  RecordedVariation? _openedVariation;
+  late final NativeTree _tree;
+  List<ReviewLine> get _variations => _rootMainline == null
+      ? [..._tree.lines.skip(1), ..._tree.mainline.children]
+      : _tree.lines;
+  ReviewLine? _openedVariation;
   int? _variationBasePly;
   int _variationIndex = 0;
   final List<String> _variationSan = [];
@@ -398,30 +401,22 @@ class _ReviewPageState extends State<ReviewPage>
     ),
   );
 
-  RecordedVariation? get _rootMainline => _maximumPly == 0
-      ? _variations.where((variation) => variation.basePly == 0).firstOrNull
-      : widget.onSessionChanged != null
-      ? _variations.where((variation) => variation.basePly == 0).firstOrNull
+  ReviewLine? get _rootMainline =>
+      widget.onSessionChanged != null || _maximumPly == 0
+      ? _tree.mainline
       : null;
 
-  final Expando<ComputerAnalysisLine> _lineCache = Expando();
-
-  ComputerAnalysisLine _replayLine(RecordedVariation line) {
-    final cached = _lineCache[line];
-    if (cached != null) return cached;
-    dc.Position game = dc.Chess.fromSetup(dc.Setup.parseFen(line.baseFen));
-    final positions = <String>[game.fen];
-    final moves = <String>[];
-    for (final san in line.sanMoves) {
-      final move = game.parseSan(san);
-      if (move == null) throw FormatException('Illegal variation move: $san');
-      moves.add(standardUci(game, move));
-      game = game.playUnchecked(move);
-      positions.add(game.fen);
-    }
-    return _lineCache[line] = ComputerAnalysisLine(
-      positions: List.unmodifiable(positions),
-      uciMoves: List.unmodifiable(moves),
+  ComputerAnalysisLine _replayLine(ReviewLine line) {
+    final nodes = _tree.root.nodesOn(line.end).skip(line.base.size).toList();
+    return ComputerAnalysisLine(
+      positions: nodes.map((node) => node.position.fen).toList(),
+      uciMoves: [
+        for (var i = 1; i < nodes.length; i++)
+          standardUci(
+            nodes[i - 1].position,
+            (nodes[i] as nt.Branch).sanMove.move,
+          ),
+      ],
     );
   }
 
@@ -454,68 +449,7 @@ class _ReviewPageState extends State<ReviewPage>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _flipped = widget.initialFlipped;
-    bool sameLine(RecordedVariation line) =>
-        line.basePly == 0 && _sameMoves(line.sanMoves, widget.sanMoves);
-    final initialVariations = VariationTree.normalize(
-      widget.initialVariations,
-      preserveFirst:
-          widget.initialTreeIsAuthoritative ||
-          (widget.initialVariations.isNotEmpty &&
-              sameLine(widget.initialVariations.first)),
-    );
-    _variations = List.of(initialVariations);
-    if (widget.onSessionChanged != null &&
-        !widget.initialTreeIsAuthoritative &&
-        widget.sanMoves.isNotEmpty) {
-      final parsed = PgnVariationExporter.parseTree(widget.pgn);
-      if (parsed.isNotEmpty && sameLine(parsed.first)) {
-        // PGN flattens terminal children created by successive takebacks.
-        // Merge equivalent paths and their notes instead of comparing only
-        // each saved segment's immediate SAN list.
-        final root = parsed.first;
-        _variations
-          ..clear()
-          ..addAll(
-            VariationTree.normalize([
-              RecordedVariation(
-                basePly: root.basePly,
-                baseFen: root.baseFen,
-                sanMoves: root.sanMoves,
-                annotations: root.annotations,
-                children: [
-                  ...root.children,
-                  ...initialVariations.where((line) => line.basePly > 0),
-                ],
-              ),
-              ...parsed.skip(1),
-              ...initialVariations.where((line) => line.basePly == 0),
-            ], preserveFirst: true),
-          );
-      } else if (!_variations.any(sameLine)) {
-        final attached = _variations.where((line) => line.basePly > 0).toList();
-        _variations.removeWhere((line) => line.basePly > 0);
-        _variations.insert(
-          0,
-          RecordedVariation(
-            basePly: 0,
-            baseFen: widget.positions.first,
-            sanMoves: widget.sanMoves,
-            children: attached,
-          ),
-        );
-      }
-    }
-    if (widget.onSessionChanged != null &&
-        widget.initialTreeIsAuthoritative &&
-        _variations.isEmpty) {
-      _variations.add(
-        RecordedVariation(
-          basePly: 0,
-          baseFen: widget.positions.first,
-          sanMoves: const [],
-        ),
-      );
-    }
+    _tree = widget.initialTree?.copy() ?? NativeTree.fromPgn(widget.pgn);
     _boardPosition = dc.Chess.fromSetup(dc.Setup.parseFen(widget.positions[0]));
     _boardController = cg.ChessboardController(game: _boardGameData());
     final initialFen = widget.initialCurrentFen;
@@ -581,12 +515,10 @@ class _ReviewPageState extends State<ReviewPage>
       _sessionNotificationScheduled = false;
       if (!mounted || _positionActionOpen) return;
       unawaited(
-        callback(
-          _currentFen,
-          _flipped,
-          List.unmodifiable(_variations),
-          _exportReviewPgn(),
-        ).catchError((Object error, StackTrace stack) {
+        callback(_currentFen, _flipped, _tree, _exportReviewPgn()).catchError((
+          Object error,
+          StackTrace stack,
+        ) {
           unawaited(AppDiagnostics.recordEvent('analysis-pgn-save-failed'));
           _showAnalysisSaveFailed();
         }),
@@ -634,10 +566,6 @@ class _ReviewPageState extends State<ReviewPage>
     }
     return dc.NormalMove.fromUci(uci);
   }
-
-  static bool _sameMoves(List<String> a, List<String> b) =>
-      a.length == b.length &&
-      List.generate(a.length, (i) => a[i] == b[i]).every((v) => v);
 
   static String? _canonicalFen(String value) {
     try {
@@ -694,170 +622,16 @@ class _ReviewPageState extends State<ReviewPage>
     final analysisMovesBefore = widget.onSessionChanged == null
         ? null
         : List<String>.of(_computerAnalysisLine.uciMoves);
-    final fenBefore = _currentFen;
-    final uci = standardUci(_boardPosition, move);
-    final (nextPosition, san) = _boardPosition.makeSan(move);
-    final opened = _openedVariation;
-    final selectedPly = _inVariation
-        ? (_variationBasePly! + _variationIndex)
-        : _ply;
-    if (opened != null &&
-        _variationIndex < opened.sanMoves.length &&
-        opened.sanMoves[_variationIndex] == san) {
-      _openVariation(opened, _variationIndex + 1);
-      return;
+    final path =
+        _openedVariation?.pathAt(_variationIndex) ??
+        _tree.playedPath.truncate(_ply);
+    final (newPath, _) = _tree.root.addMoveAt(path, move);
+    if (widget.editableMainline && path == _tree.playedPath) {
+      _tree.playedPath = newPath!;
     }
-    final path = opened == null ? null : _pathToVariation(opened);
-    final candidates = <RecordedVariation>[
-      if (opened != null) ...opened.children,
-      if (opened != null && _variationIndex == 0)
-        ...(path != null && path.length > 1
-            ? path[path.length - 2].children
-            : _variations),
-      if (opened == null) ..._variations,
-    ];
-    final existing = candidates
-        .where(
-          (line) =>
-              line.basePly == selectedPly &&
-              line.sanMoves.firstOrNull == san &&
-              (line.baseFen == fenBefore ||
-                  _canonicalFen(line.baseFen) == _boardPosition.fen),
-        )
-        .firstOrNull;
-    if (existing != null) {
-      _openVariation(existing, 1);
-      return;
-    }
-    final branchingInsideVariation =
-        opened != null && _variationIndex < _variationSan.length;
-    final basePly = branchingInsideVariation
-        ? opened.basePly + _variationIndex
-        : _variationBasePly ?? _ply;
-    _boardPosition = nextPosition as dc.Chess;
-    if (branchingInsideVariation) {
-      final child = RecordedVariation(
-        basePly: basePly,
-        baseFen: fenBefore,
-        sanMoves: [san],
-      );
-      if (_variationIndex == 0) {
-        // A move from the branch's starting position is a sibling RAV, not a
-        // child of the branch's first move. Keeping this distinction is what
-        // makes the exported PGN tree round-trip correctly.
-        _insertSiblingVariation(opened, child);
-      } else {
-        final siblings = List<RecordedVariation>.of(opened.children)
-          ..removeWhere(
-            (item) =>
-                item.basePly == basePly &&
-                item.sanMoves.isNotEmpty &&
-                item.sanMoves.first == san,
-          )
-          ..add(child);
-        final updatedParent = RecordedVariation(
-          basePly: opened.basePly,
-          baseFen: opened.baseFen,
-          sanMoves: opened.sanMoves,
-          annotations: opened.annotations,
-          children: siblings,
-        );
-        _replaceVariation(_variations, opened, updatedParent);
-      }
-      _openedVariation = child;
-      _variationBasePly = basePly;
-      _variationSan
-        ..clear()
-        ..add(san);
-      _variationUci
-        ..clear()
-        ..add(uci);
-      _variationPositions
-        ..clear()
-        ..add(fenBefore)
-        ..add(nextPosition.fen);
-      _variationIndex = 1;
-      _boardController.updatePosition(_boardGameData());
-      setState(() {
-        _invalidateGraphAnalysisIfLineChanged(analysisMovesBefore);
-        _variationReview = null;
-        _variationMaiaAnalysis = null;
-        _secondVariationMaiaAnalysis = null;
-      });
-      unawaited(_analyzeVariation());
-      _notifySessionChanged();
-      return;
-    }
-    if (_variationBasePly == null) {
-      _variationBasePly = basePly;
-      _variationSan.clear();
-      _variationUci.clear();
-      _variationPositions
-        ..clear()
-        ..add(fenBefore);
-    }
-    _variationSan.add(san);
-    _variationUci.add(uci);
-    _variationPositions.add(nextPosition.fen);
-    _variationIndex = _variationSan.length;
-    final updated = RecordedVariation(
-      basePly: basePly,
-      baseFen: _variationPositions.first,
-      sanMoves: List.unmodifiable(_variationSan),
-      annotations: _openedVariation?.annotations ?? const [],
-      children: _openedVariation?.children ?? const [],
-    );
-    if (opened != null) {
-      _replaceVariation(_variations, opened, updated);
-      _openedVariation = updated;
-    } else {
-      final rootMainline = _rootMainline;
-      if (rootMainline != null && basePly > rootMainline.basePly) {
-        final children = List<RecordedVariation>.of(rootMainline.children)
-          ..removeWhere(
-            (item) =>
-                item.basePly == basePly &&
-                item.sanMoves.isNotEmpty &&
-                item.sanMoves.first == _variationSan.first,
-          )
-          ..add(updated);
-        _replaceVariation(
-          _variations,
-          rootMainline,
-          RecordedVariation(
-            basePly: rootMainline.basePly,
-            baseFen: rootMainline.baseFen,
-            sanMoves: rootMainline.sanMoves,
-            annotations: rootMainline.annotations,
-            children: children,
-          ),
-        );
-        _openedVariation = updated;
-      } else {
-        _variations.removeWhere(
-          (item) =>
-              item.basePly == basePly &&
-              item.sanMoves.isNotEmpty &&
-              item.sanMoves.first == _variationSan.first,
-        );
-        _variations.add(updated);
-        // A line authored directly from the Analysis Board is still the
-        // currently opened line. Without this reference, stepping backward
-        // and playing a different move appends that move to the end of the
-        // root SAN list, shifting White moves into Black's column instead of
-        // creating a sibling variation at the selected ply.
-        _openedVariation = updated;
-      }
-    }
-    _boardController.updatePosition(_boardGameData());
-    setState(() {
-      _invalidateGraphAnalysisIfLineChanged(analysisMovesBefore);
-      _variationReview = null;
-      _variationMaiaAnalysis = null;
-      _secondVariationMaiaAnalysis = null;
-    });
-    unawaited(_analyzeVariation());
-    _notifySessionChanged();
+    _openNativePath(newPath!);
+    setState(() => _invalidateGraphAnalysisIfLineChanged(analysisMovesBefore));
+    return;
   }
 
   Future<void> _analyzeConfiguredMaiaPosition(int ply) async {
@@ -1000,14 +774,14 @@ class _ReviewPageState extends State<ReviewPage>
     return operation;
   }
 
-  List<RecordedVariation>? _pathToVariation(RecordedVariation target) {
-    List<RecordedVariation>? visit(
-      List<RecordedVariation> lines,
-      List<RecordedVariation> ancestors,
+  List<ReviewLine>? _pathToVariation(ReviewLine target) {
+    List<ReviewLine>? visit(
+      List<ReviewLine> lines,
+      List<ReviewLine> ancestors,
     ) {
       for (final line in lines) {
         final path = [...ancestors, line];
-        if (identical(line, target)) return path;
+        if (line == target) return path;
         final nested = visit(line.children, path);
         if (nested != null) return nested;
       }
@@ -1017,38 +791,12 @@ class _ReviewPageState extends State<ReviewPage>
     return visit(_variations, const []);
   }
 
-  List<String> _variationHistory() {
-    final target = _openedVariation;
-    final path = target == null ? null : _pathToVariation(target);
-    if (path == null || path.isEmpty) {
-      return [
-        ...widget.historyPrefix,
-        ...widget.positions.take((_variationBasePly ?? 0) + 1),
-        ..._variationPositions.skip(1).take(_variationIndex),
-      ];
-    }
-
-    final first = path.first;
-    final history = first.basePly == 0
-        ? <String>[first.baseFen]
-        : widget.positions.take(first.basePly + 1).toList();
-    for (var depth = 0; depth < path.length - 1; depth++) {
-      final line = path[depth];
-      final next = path[depth + 1];
-      dc.Position game = dc.Chess.fromSetup(dc.Setup.parseFen(line.baseFen));
-      for (var offset = 0; offset < line.sanMoves.length; offset++) {
-        final move = game.parseSan(line.sanMoves[offset]);
-        if (move == null) break;
-        game = game.playUnchecked(move);
-        final plyAfterMove = line.basePly + offset + 1;
-        if (plyAfterMove <= next.basePly) history.add(game.fen);
-        if (plyAfterMove >= next.basePly) break;
-      }
-    }
-    history.insertAll(0, widget.historyPrefix);
-    history.addAll(_variationPositions.skip(1).take(_variationIndex));
-    return history;
-  }
+  List<String> _variationHistory() => [
+    ...widget.historyPrefix,
+    ..._tree.root
+        .nodesOn(_openedVariation!.pathAt(_variationIndex))
+        .map((node) => node.position.fen),
+  ];
 
   String _variationHistoryKey(List<String> positions) =>
       MaiaEncoding.historyKey(positions, useMoveHistory: widget.useMoveHistory);
@@ -1255,217 +1003,34 @@ class _ReviewPageState extends State<ReviewPage>
     ]);
   }
 
-  bool _replaceVariation(
-    List<RecordedVariation> variations,
-    RecordedVariation target,
-    RecordedVariation replacement,
-  ) {
-    for (var index = 0; index < variations.length; index++) {
-      final current = variations[index];
-      if (identical(current, target)) {
-        variations[index] = replacement;
-        return true;
+  String _variationKey(ReviewLine line) =>
+      line.pathAt(min(1, line.sanMoves.length)).value;
+  String _fenAt(ReviewLine line, int moveIndex) =>
+      _tree.root.nodeAt(line.pathAt(moveIndex)).position.fen;
+
+  void _openNativePath(UciPath path) {
+    ReviewLine? find(Iterable<ReviewLine> lines) {
+      for (final line in lines) {
+        final nested = find(line.children);
+        if (nested != null) return nested;
+        if (line.end.contains(path) &&
+            (path.size > line.base.size || line == _rootMainline)) {
+          return line;
+        }
       }
-      final children = List<RecordedVariation>.of(current.children);
-      if (_replaceVariation(children, target, replacement)) {
-        variations[index] = RecordedVariation(
-          basePly: current.basePly,
-          baseFen: current.baseFen,
-          sanMoves: current.sanMoves,
-          annotations: current.annotations,
-          children: children,
-        );
-        return true;
-      }
+      return null;
     }
-    return false;
+
+    final line = find(_variations);
+    if (line != null) {
+      _openVariation(line, path.size - line.base.size);
+    } else {
+      setState(() => _showMainPly(path.size));
+    }
   }
-
-  void _insertSiblingVariation(
-    RecordedVariation target,
-    RecordedVariation sibling,
-  ) {
-    bool insert(List<RecordedVariation> lines) {
-      for (var index = 0; index < lines.length; index++) {
-        final current = lines[index];
-        if (identical(current, target)) {
-          lines.removeWhere(
-            (item) =>
-                item.basePly == sibling.basePly &&
-                item.sanMoves.isNotEmpty &&
-                item.sanMoves.first == sibling.sanMoves.first,
-          );
-          lines.add(sibling);
-          return true;
-        }
-        final children = List<RecordedVariation>.of(current.children);
-        if (insert(children)) {
-          lines[index] = RecordedVariation(
-            basePly: current.basePly,
-            baseFen: current.baseFen,
-            sanMoves: current.sanMoves,
-            annotations: current.annotations,
-            children: children,
-          );
-          return true;
-        }
-      }
-      return false;
-    }
-
-    if (!insert(_variations)) _variations.add(sibling);
-  }
-
-  String _variationKey(RecordedVariation line) =>
-      '${line.baseFen}|${line.sanMoves.firstOrNull ?? ''}';
-
-  String _fenAt(RecordedVariation line, int moveIndex) {
-    dc.Position game = dc.Chess.fromSetup(dc.Setup.parseFen(line.baseFen));
-    for (final san in line.sanMoves.take(moveIndex)) {
-      final move = game.parseSan(san);
-      if (move == null) break;
-      game = game.playUnchecked(move);
-    }
-    return game.fen;
-  }
-
-  RecordedVariation? _deleteVariationFrom(
-    RecordedVariation target,
-    int moveIndex,
-  ) {
-    RecordedVariation? replacement;
-    bool removeFrom(List<RecordedVariation> lines) {
-      for (var index = 0; index < lines.length; index++) {
-        final current = lines[index];
-        if (identical(current, target)) {
-          if (moveIndex <= 1) {
-            if (identical(current, _rootMainline)) {
-              lines[index] = RecordedVariation(
-                basePly: 0,
-                baseFen: current.baseFen,
-                sanMoves: const [],
-              );
-            } else {
-              lines.removeAt(index);
-            }
-          } else {
-            final deletedPly = current.basePly + moveIndex - 1;
-            replacement = RecordedVariation(
-              basePly: current.basePly,
-              baseFen: current.baseFen,
-              sanMoves: List.unmodifiable(current.sanMoves.take(moveIndex - 1)),
-              annotations: current.annotations.take(moveIndex - 1).toList(),
-              children: current.children
-                  .where((child) => child.basePly < deletedPly)
-                  .toList(growable: false),
-            );
-            lines[index] = replacement!;
-          }
-          return true;
-        }
-        final children = List<RecordedVariation>.of(current.children);
-        if (removeFrom(children)) {
-          lines[index] = RecordedVariation(
-            basePly: current.basePly,
-            baseFen: current.baseFen,
-            sanMoves: current.sanMoves,
-            annotations: current.annotations,
-            children: children,
-          );
-          return true;
-        }
-      }
-      return false;
-    }
-
-    removeFrom(_variations);
-    return replacement;
-  }
-
-  RecordedVariation _promoteVariationOnce(RecordedVariation target) {
-    final topIndex = _variations.indexWhere((line) => identical(line, target));
-    if (topIndex >= 0) {
-      if (topIndex > 0) {
-        _variations
-          ..removeAt(topIndex)
-          ..insert(0, target);
-      }
-      return target;
-    }
-
-    RecordedVariation? promoted;
-    bool promoteIn(List<RecordedVariation> lines) {
-      for (var index = 0; index < lines.length; index++) {
-        final parent = lines[index];
-        final directIndex = parent.children.indexWhere(
-          (line) => identical(line, target),
-        );
-        if (directIndex >= 0) {
-          final branchPly = target.basePly;
-          final offset = (branchPly - parent.basePly).clamp(
-            0,
-            parent.sanMoves.length,
-          );
-          final oldTail = parent.sanMoves.skip(offset).toList(growable: false);
-          final siblings = parent.children
-              .where(
-                (line) => !identical(line, target) && line.basePly <= branchPly,
-              )
-              .toList();
-          if (oldTail.isNotEmpty) {
-            siblings.add(
-              RecordedVariation(
-                basePly: branchPly,
-                baseFen: target.baseFen,
-                sanMoves: oldTail,
-                annotations: parent.annotations.skip(offset).toList(),
-                children: parent.children
-                    .where((line) => line.basePly > branchPly)
-                    .toList(growable: false),
-              ),
-            );
-          }
-          siblings.addAll(target.children);
-          promoted = RecordedVariation(
-            basePly: parent.basePly,
-            baseFen: parent.baseFen,
-            sanMoves: [...parent.sanMoves.take(offset), ...target.sanMoves],
-            annotations: [
-              for (var i = 0; i < offset; i++)
-                i < parent.annotations.length
-                    ? parent.annotations[i]
-                    : <String, dynamic>{},
-              ...target.annotations,
-            ],
-            children: siblings,
-          );
-          lines[index] = promoted!;
-          return true;
-        }
-        final children = List<RecordedVariation>.of(parent.children);
-        if (promoteIn(children)) {
-          lines[index] = RecordedVariation(
-            basePly: parent.basePly,
-            baseFen: parent.baseFen,
-            sanMoves: parent.sanMoves,
-            annotations: parent.annotations,
-            children: children,
-          );
-          return true;
-        }
-      }
-      return false;
-    }
-
-    promoteIn(_variations);
-    return promoted ?? target;
-  }
-
-  bool _isTopLevelVariation(RecordedVariation target) =>
-      _variations.any((line) => identical(line, target));
 
   Future<void> _showMoveActions(
-    RecordedVariation line,
+    ReviewLine line,
     int moveIndex, {
     required bool variation,
   }) async {
@@ -1527,21 +1092,19 @@ class _ReviewPageState extends State<ReviewPage>
           }
           break;
         case 'delete':
-          _deleteVariationFrom(line, moveIndex);
+          final deleted = line.pathAt(moveIndex);
+          _tree.root.deleteAt(deleted);
+          if (_tree.playedPath.contains(deleted)) {
+            _tree.playedPath = deleted.penultimate;
+          }
           break;
         case 'promote':
-          _promoteVariationOnce(line);
+          _tree.root.promoteAt(line.pathAt(moveIndex), toMainline: false);
+          _tree.playedPath = _tree.root.mainlinePath;
           break;
         case 'mainline':
-          var promoted = line;
-          while (!_isTopLevelVariation(promoted) ||
-              _variations.indexOf(promoted) > 0) {
-            final next = _promoteVariationOnce(promoted);
-            if (identical(next, promoted) && _variations.indexOf(next) == 0) {
-              break;
-            }
-            promoted = next;
-          }
+          _tree.root.promoteAt(line.pathAt(moveIndex), toMainline: true);
+          _tree.playedPath = _tree.root.mainlinePath;
           break;
       }
       if (action != 'collapse') {
@@ -1556,7 +1119,7 @@ class _ReviewPageState extends State<ReviewPage>
     _notifySessionChanged();
   }
 
-  void _openVariation(RecordedVariation variation, [int? selectedIndex]) {
+  void _openVariation(ReviewLine variation, [int? selectedIndex]) {
     _cancelSelectedWork();
     final replay = _replayLine(variation);
     final positions = replay.positions;
@@ -1596,7 +1159,7 @@ class _ReviewPageState extends State<ReviewPage>
     bool matches(String value) =>
         value == fen ||
         (canonical != null && _canonicalFen(value) == canonical);
-    bool visit(RecordedVariation variation) {
+    bool visit(ReviewLine variation) {
       dc.Position game = dc.Chess.fromSetup(
         dc.Setup.parseFen(variation.baseFen),
       );
@@ -1801,23 +1364,19 @@ class _ReviewPageState extends State<ReviewPage>
             if (node.nags != null) 'nags': node.nags,
           },
       ];
-      final root = _rootMainline;
       setState(() {
-        _analysisRootComments = parsed.comments;
-        if (root == null) {
-          _analysisMainlineNotes = notes;
-        } else {
-          final updated = RecordedVariation(
-            basePly: root.basePly,
-            baseFen: root.baseFen,
-            sanMoves: root.sanMoves,
-            children: root.children,
-            annotations: notes,
-          );
-          _variations[_variations.indexOf(root)] = updated;
-          if (identical(_openedVariation, root)) {
-            _openedVariation = updated;
-          }
+        _tree.comments = parsed.comments.map(dc.PgnComment.fromPgn).toList();
+        final branches = _tree.root.branchesOn(_tree.playedPath).toList();
+        for (var i = 0; i < min(notes.length, branches.length); i++) {
+          branches[i].comments = (notes[i]['comments'] as List?)
+              ?.cast<String>()
+              .map(dc.PgnComment.fromPgn)
+              .toList();
+          branches[i].startingComments = (notes[i]['startingComments'] as List?)
+              ?.cast<String>()
+              .map(dc.PgnComment.fromPgn)
+              .toList();
+          branches[i].nags = (notes[i]['nags'] as List?)?.cast<int>();
         }
       });
       _notifySessionChanged();
@@ -2117,7 +1676,7 @@ class _ReviewPageState extends State<ReviewPage>
 
   int get _selectedComputerAnalysisPly {
     if (!_inVariation) return _ply;
-    if (identical(_openedVariation, _rootMainline)) return _variationIndex;
+    if (_openedVariation == _rootMainline) return _variationIndex;
     // A side variation does not have a one-to-one graph position. Keep the
     // cursor at the branch point on the analysed root line.
     return _variationBasePly ?? 0;
@@ -2125,7 +1684,7 @@ class _ReviewPageState extends State<ReviewPage>
 
   ({String square, MoveClassification classification})?
   get _currentBoardAnnotation {
-    if (_inVariation && !identical(_openedVariation, _rootMainline)) {
+    if (_inVariation && _openedVariation != _rootMainline) {
       return null;
     }
     final graphPly = _inVariation ? _variationIndex : _ply;
@@ -2869,10 +2428,7 @@ class _ReviewPageState extends State<ReviewPage>
         relative;
   }
 
-  Widget _variationLine(
-    RecordedVariation variation, [
-    int depth = 0,
-  ]) => Container(
+  Widget _variationLine(ReviewLine variation, [int depth = 0]) => Container(
     width: double.infinity,
     margin: EdgeInsets.only(left: 34 + depth * 14.0),
     padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
@@ -2913,7 +2469,7 @@ class _ReviewPageState extends State<ReviewPage>
                 san: variation.sanMoves[index],
                 variation: true,
                 selected:
-                    identical(_openedVariation, variation) &&
+                    _openedVariation == variation &&
                     _variationIndex == index + 1,
                 onTap: () => _openVariation(variation, index + 1),
                 onLongPress: () =>
@@ -2938,12 +2494,12 @@ class _ReviewPageState extends State<ReviewPage>
   Widget _movesNotation({bool scrollable = true}) {
     final rootMainline = _rootMainline;
     final mainlineMoves = rootMainline?.sanMoves ?? widget.sanMoves;
-    final variationsByBase = <int, List<RecordedVariation>>{};
+    final variationsByBase = <int, List<ReviewLine>>{};
     for (final variation in _variations) {
-      if (identical(variation, rootMainline)) continue;
+      if (variation == rootMainline) continue;
       variationsByBase.putIfAbsent(variation.basePly, () => []).add(variation);
     }
-    final renderedVariations = <RecordedVariation>{};
+    final renderedVariations = <ReviewLine>{};
     final rows = <Widget>[];
     final mainlineLength = rootMainline == null
         ? min(_maximumPly, mainlineMoves.length)
@@ -2990,7 +2546,7 @@ class _ReviewPageState extends State<ReviewPage>
         ),
       );
       for (final basePly in [whiteIndex, whiteIndex + 1]) {
-        final attachedVariations = <RecordedVariation>[
+        final attachedVariations = <ReviewLine>[
           ...variationsByBase[basePly] ?? const [],
           if (rootMainline != null)
             ...rootMainline.children.where((child) => child.basePly == basePly),
@@ -3004,7 +2560,7 @@ class _ReviewPageState extends State<ReviewPage>
     // A review may begin from a terminal or deliberately truncated main line.
     // Keep analysis branches visible even when there is no corresponding row.
     for (final variation in _variations) {
-      if (identical(variation, rootMainline)) continue;
+      if (variation == rootMainline) continue;
       if (renderedVariations.add(variation)) {
         rows.add(_variationLine(variation));
       }
@@ -3053,7 +2609,7 @@ class _ReviewPageState extends State<ReviewPage>
   }
 
   Widget _mainlineNotationMove({
-    required RecordedVariation? rootMainline,
+    required ReviewLine? rootMainline,
     required List<String> moves,
     required int index,
   }) {
@@ -3062,8 +2618,7 @@ class _ReviewPageState extends State<ReviewPage>
       san: moves[index],
       classification: _classificationAt(index + 1),
       selected: rootMainline != null
-          ? identical(_openedVariation, rootMainline) &&
-                _variationIndex == index + 1
+          ? _openedVariation == rootMainline && _variationIndex == index + 1
           : !_inVariation && _ply == index + 1,
       onTap: rootMainline != null
           ? () => _openVariation(rootMainline, index + 1)
@@ -3079,7 +2634,7 @@ class _ReviewPageState extends State<ReviewPage>
 
   bool get _inSideVariation =>
       _inVariation &&
-      (_rootMainline == null || !identical(_openedVariation, _rootMainline));
+      (_rootMainline == null || _openedVariation != _rootMainline);
 
   void _returnToMainline({bool advance = false}) {
     if (!_inSideVariation) return;
@@ -3088,7 +2643,7 @@ class _ReviewPageState extends State<ReviewPage>
     // A nested variation shares its immediate branch point only with its
     // parent. Return to the first divergence from the actual main line.
     final root = _rootMainline;
-    final branch = path?.where((line) => !identical(line, root)).firstOrNull;
+    final branch = path?.where((line) => line != root).firstOrNull;
     final ply = branch?.basePly ?? _variationBasePly!;
     // Right advances one main-line ply from the branch point, never from the
     // variation's current position or end. _showMainPly clamps at the game end.
@@ -3104,7 +2659,7 @@ class _ReviewPageState extends State<ReviewPage>
       final root = _rootMainline;
       if (delta < 0 &&
           _variationIndex <= 1 &&
-          (root == null || !identical(_openedVariation, root))) {
+          (root == null || _openedVariation != root)) {
         // A branch's index zero is a position on its parent line. Select
         // that actual node so its move stays highlighted and Back/Next
         // continue along the parent instead of stopping on an invisible node.
@@ -3115,14 +2670,14 @@ class _ReviewPageState extends State<ReviewPage>
           for (var depth = path.length - 2; depth >= 0; depth--) {
             final parent = path[depth];
             final index = basePly - parent.basePly;
-            if (index > 0 || identical(parent, root)) {
+            if (index > 0 || parent == root) {
               _openVariation(parent, index);
               return;
             }
           }
         }
         // Top-level alternatives in a Game Review attach directly to its
-        // original moves, rather than to another RecordedVariation.
+        // original moves, rather than to another ReviewLine.
         setState(() => _showMainPly(basePly));
         return;
       }
@@ -3176,23 +2731,14 @@ class _ReviewPageState extends State<ReviewPage>
   bool get _atAnalysisStart {
     if (!_inVariation) return _ply == 0;
     final root = _rootMainline;
-    return root != null &&
-        identical(_openedVariation, root) &&
-        _variationIndex == 0;
+    return root != null && _openedVariation == root && _variationIndex == 0;
   }
 
   bool get _atAnalysisEnd => _inVariation
       ? _variationIndex == _variationSan.length
       : _ply == _maximumPly;
 
-  String _exportReviewPgn() => PgnVariationExporter.export(
-    widget.pgn,
-    _rootMainline == null ? widget.sanMoves : const [],
-    _variations,
-    mainPositions: _rootMainline == null ? widget.positions : null,
-    mainAnnotations: _rootMainline == null ? _analysisMainlineNotes : null,
-    startingComments: _analysisRootComments,
-  );
+  String _exportReviewPgn() => _tree.export();
 
   Future<void> _copyPgn() async {
     await Clipboard.setData(

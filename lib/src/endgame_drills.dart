@@ -158,9 +158,8 @@ class EndgameDrillController extends ChangeNotifier {
       (_gameRecord['uciMoves'] as List? ?? const []).cast<String>();
   List<String> get history =>
       (_gameRecord['positions'] as List? ?? const []).cast<String>();
-  String get fen => history.isEmpty
-      ? start?.fen ?? dc.kInitialFEN
-      : history.last;
+  String get fen =>
+      history.isEmpty ? start?.fen ?? dc.kInitialFEN : history.last;
   String? get result {
     final value = _gameRecord['forcedResult'] ?? _gameRecord['result'];
     return value is String && value != '*' ? value : null;
@@ -200,6 +199,7 @@ class EndgameDrillController extends ChangeNotifier {
   Future<void> restore() async {
     try {
       final saved = await store.load();
+      validateSessionSchema(saved);
       if (_disposed) return;
       if (saved == null) {
         problem = null;
@@ -208,7 +208,7 @@ class EndgameDrillController extends ChangeNotifier {
         return;
       }
       final version = saved['version'];
-      if (version != 1 && version != 2) {
+      if (version != 1 && version != 2 && version != 3) {
         throw UnsupportedSessionFormatException('endgame-drill', version);
       }
       if (saved['type'] != 'endgame-drill') {
@@ -237,7 +237,7 @@ class EndgameDrillController extends ChangeNotifier {
           ? _legacyGame(saved, cfg, root, white)
           : Map<String, dynamic>.from(saved['game'] as Map);
       final session = AnalysisSession.fromPgn(record['pgn'] as String);
-      if (!PgnVariationExporter._samePosition(session.positions.first, root) ||
+      if (!sameChessPosition(session.positions.first, root) ||
           session.uciMoves.length > 20000 ||
           record['playerIsWhite'] != white) {
         throw const FormatException('Invalid drill game');
@@ -292,6 +292,17 @@ class EndgameDrillController extends ChangeNotifier {
         'uciMoves': session.uciMoves,
         'clockPaused': true,
       };
+      if (version < 3 && record['tree'] is Map) {
+        await store.save(
+          {
+            ...saved,
+            'schema': 2,
+            'version': 3,
+            'game': restoredRecord,
+            'clockActivated': active,
+          }..remove('variations'),
+        );
+      }
       config = cfg;
       start = restoredStart;
       attemptId = id;
@@ -328,7 +339,9 @@ class EndgameDrillController extends ChangeNotifier {
         throw const FormatException('Move after terminal position');
       }
       final move = dc.Move.parse(uci);
-      if (move == null || !game.isLegal(move)) throw const FormatException('Invalid drill move');
+      if (move == null || !game.isLegal(move)) {
+        throw const FormatException('Invalid drill move');
+      }
       final next = game.makeSan(move);
       game = next.$1;
       sanMoves.add(next.$2);
@@ -353,24 +366,34 @@ class EndgameDrillController extends ChangeNotifier {
         saved['maiaRemainingMillis'] ??
         saved['maiaInitialMillis'] ??
         cfg.seconds * 1000;
-    final tree = (saved['variations'] as List? ?? const [])
-        .map(
-          (v) =>
-              RecordedVariation.fromJson(Map<String, dynamic>.from(v as Map)),
-        )
-        .toList();
-    final pgn = PgnVariationExporter.export(
-      dc.PgnGame(headers: headers, moves: dc.PgnNode<dc.PgnNodeData>(), comments: const []).makePgn(),
+    var tree = saved['tree'] is Map
+        ? NativeTree.fromJson(saved['tree'] as Map)
+        : NativeTree.fromPgn(
+            dc.PgnGame(
+              headers: headers,
+              moves: dc.PgnNode<dc.PgnNodeData>(),
+              comments: const [],
+            ).makePgn(),
+          );
+    tree.headers
+      ..clear()
+      ..addAll(headers);
+    tree.recordLine(
       sanMoves,
-      tree,
-      mainPositions: roots,
-      mainAnnotations: (saved['annotations'] as List? ?? const [])
+      (saved['annotations'] as List? ?? const [])
           .map((n) => Map<String, dynamic>.from(n as Map))
           .toList(),
-      startingComments: (saved['comments'] as List? ?? const []).cast<String>(),
-      preserveEmptyMainline: true,
     );
+    tree.comments = (saved['comments'] as List? ?? const [])
+        .cast<String>()
+        .map(dc.PgnComment.fromPgn)
+        .toList();
+    if (saved['variations'] is List) {
+      tree = readSessionTree(saved, tree.export());
+    }
+    final pgn = tree.exportPlayed();
     return {
+      'schema': 2,
       'type': 'game',
       'pgn': pgn,
       'positions': roots,
@@ -388,12 +411,13 @@ class EndgameDrillController extends ChangeNotifier {
       'result': naturalGameResult(game) ?? forced,
       'maiaUseMoveHistory': saved['useMoveHistory'] == true,
       'maiaSampling': saved['sampling'],
-      'variations': saved['variations'] ?? [],
+      'tree': tree.toJson(),
     };
   }
 
   Map<String, Object?> _snapshot({Map<String, dynamic>? game}) => {
-    'version': 2,
+    'schema': (game ?? _gameRecord)['tree'] is Map ? 2 : 1,
+    'version': (game ?? _gameRecord)['tree'] is Map ? 3 : 2,
     'type': 'endgame-drill',
     'config': config!.toJson(),
     'root': start!.fen,
@@ -492,7 +516,11 @@ class EndgameDrillController extends ChangeNotifier {
       final human = cfg.seconds * 1000, maia = cfg.maiaSeconds * 1000;
       final record = <String, dynamic>{
         'type': 'game',
-        'pgn': dc.PgnGame(headers: headers, moves: dc.PgnNode<dc.PgnNodeData>(), comments: const []).makePgn(),
+        'pgn': dc.PgnGame(
+          headers: headers,
+          moves: dc.PgnNode<dc.PgnNodeData>(),
+          comments: const [],
+        ).makePgn(),
         'positions': [root.fen],
         'uciMoves': <String>[],
         'playerIsWhite': root.playerWhite,
@@ -586,7 +614,7 @@ class EndgameDrillController extends ChangeNotifier {
       if (owner != attemptId || _disposed) return false;
       await store.archive(owner, {
         ...record,
-        'schema': 1,
+        'schema': record['tree'] is Map ? 2 : 1,
         'type': 'game',
         'recentState': completed ? 'completed' : 'incomplete',
         // A saved copy opens as an ordinary untimed game, not a drill.

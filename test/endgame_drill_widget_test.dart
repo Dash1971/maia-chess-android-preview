@@ -517,7 +517,13 @@ void main() {
       expect(controller.problem, isNull);
       expect(controller.attemptId, 'drill-1-1');
       expect(find.text('Resume drill'), findsOneWidget);
-      expect(store.writes, 0);
+      expect(
+        store.writes,
+        1,
+      ); // One-time native conversion, without a gameplay move.
+      expect(store.data!['version'], 3);
+      await controller.restore();
+      expect(store.writes, 1);
       await unmount(tester);
 
       fresh();
@@ -539,7 +545,13 @@ void main() {
       expect(find.byType(cg.Chessboard), findsNothing);
       expect(find.byKey(const ValueKey('start-drill')), findsOneWidget);
       expect(find.text('Resume drill'), findsNothing);
-      expect(store.writes, 0);
+      expect(
+        store.writes,
+        1,
+      ); // One-time native conversion, without a gameplay move.
+      expect(store.data!['version'], 3);
+      await controller.restore();
+      expect(store.writes, 1);
       await unmount(tester);
 
       fresh();

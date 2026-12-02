@@ -16,15 +16,6 @@ List<ClockSnapshot?> restoreClockHistory(Object? saved, int positions) {
 class PgnClockExporter {
   static final RegExp _clockTag = RegExp(r'\s*\[%clk\s+[^\]]+\]');
 
-  static String format(int milliseconds) {
-    final value = max(0, milliseconds);
-    final hours = value ~/ 3600000;
-    final minutes = (value ~/ 60000 % 60).toString().padLeft(2, '0');
-    final seconds = (value ~/ 1000 % 60).toString().padLeft(2, '0');
-    final millis = (value % 1000).toString().padLeft(3, '0');
-    return '$hours:$minutes:$seconds.$millis';
-  }
-
   /// Clock tags belong only to the played main line. If a played move becomes
   /// a takeback variation, retain its human annotations but remove clock data.
   static Map<String, dynamic> withoutClockTags(
@@ -55,27 +46,39 @@ class PgnClockExporter {
     int incrementSeconds = 0,
   }) {
     if (baseSeconds == null) return pgn;
-    final game = dc.PgnGame.parsePgn(pgn, initHeaders: dc.PgnGame.emptyHeaders);
-    game.headers.putIfAbsent(
+    final tree = NativeTree.fromPgn(pgn);
+    annotate(
+      tree,
+      history: history,
+      baseSeconds: baseSeconds,
+      incrementSeconds: incrementSeconds,
+    );
+    return tree.export();
+  }
+
+  static void annotate(
+    NativeTree tree, {
+    required List<ClockSnapshot?> history,
+    int? baseSeconds,
+    int incrementSeconds = 0,
+  }) {
+    if (baseSeconds == null) return;
+    tree.headers.putIfAbsent(
       'TimeControl',
       () => '$baseSeconds+$incrementSeconds',
     );
-    var side = dc.Setup.parseFen(
-      game.headers['FEN'] ?? dc.kInitialFEN,
-    ).turn;
     var ply = 0;
-    for (final move in game.moves.mainline()) {
-      ply++;
-      final snapshot = ply < history.length ? history[ply] : null;
-      if (snapshot != null &&
-          !(move.comments ?? const []).any((text) => text.contains('[%clk '))) {
-        final millis = side == dc.Side.white
+    for (final branch in tree.root.branchesOn(tree.playedPath)) {
+      final snapshot = ++ply < history.length ? history[ply] : null;
+      if (snapshot != null && branch.clock == null) {
+        final millis = branch.position.turn == dc.Side.black
             ? snapshot.whiteMillis
             : snapshot.blackMillis;
-        move.comments = [...?move.comments, '[%clk ${format(millis)}]'];
+        branch.comments = [
+          ...?branch.comments,
+          dc.PgnComment(clock: Duration(milliseconds: max(0, millis))),
+        ];
       }
-      side = side.opposite;
     }
-    return game.makePgn().trim();
   }
 }

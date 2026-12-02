@@ -327,7 +327,7 @@ void main() {
           AnalysisSession.fromPgn(review.pgn).positions,
           session.positions,
         );
-        expect(review.initialTreeIsAuthoritative, isTrue);
+        expect(review.initialTree, isNotNull);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpAndSettle();

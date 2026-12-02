@@ -1,3 +1,4 @@
+import '../test/support/legacy_tree_fixture.dart';
 import 'dart:typed_data';
 import 'dart:async';
 import 'dart:io';
@@ -149,7 +150,7 @@ void main() {
     tester,
   ) async {
     final session = AnalysisSession.fromPgn(variationNavigationPgn);
-    final root = PgnVariationExporter.parseTree(session.pgn).single;
+    final root = TreeFixture.parseTree(session.pgn).single;
     final branch = root.children.singleWhere((v) => v.basePly == 30);
     dc.Position position = dc.Chess.fromSetup(
       dc.Setup.parseFen(branch.baseFen),
@@ -609,7 +610,7 @@ void main() {
     await ActiveSessionStore.save({
       ...gameRecord(pgn: session.pgn, result: '1-0'),
       'variations': [
-        RecordedVariation(
+        LegacyVariation(
           basePly: 1,
           baseFen: dc.Chess.fromSetup(dc.Setup.parseFen(session.positions[1]))
               .fen,
@@ -628,7 +629,7 @@ void main() {
     await tester.pumpAndSettle();
     final saved = (await ActiveSessionStore.load())!;
     expect(saved['pgn'], contains('Android legacy note'));
-    final root = PgnVariationExporter.parseTree(saved['pgn'] as String).single;
+    final root = TreeFixture.parseTree(saved['pgn'] as String).single;
     expect(root.sanMoves, ['e4', 'e5']);
     expect(root.children.single.sanMoves, ['c5', 'Nf3']);
     await tester.tap(find.byKey(const ValueKey('game-share-menu')));

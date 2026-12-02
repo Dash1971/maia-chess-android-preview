@@ -1,3 +1,4 @@
+import 'support/legacy_tree_fixture.dart';
 import 'dart:convert';
 import 'dart:async';
 import 'dart:io';
@@ -51,13 +52,13 @@ void main() {
     final restored = AnalysisSession.fromJson(
       jsonDecode(jsonEncode(session.toJson())),
     );
-    final tree = PgnVariationExporter.parseTree(restored.pgn)
+    final tree = TreeFixture.parseTree(restored.pgn)
         .map(
           (line) =>
-              RecordedVariation.fromJson(jsonDecode(jsonEncode(line.toJson()))),
+              LegacyVariation.fromJson(jsonDecode(jsonEncode(line.toJson()))),
         )
         .toList();
-    final output = PgnVariationExporter.export(restored.pgn, [], tree);
+    final output = TreeFixture.export(restored.pgn, [], tree);
     final parsed = dc.PgnGame.parsePgn(output);
     expect(parsed.moves.children.map((node) => node.data.san), ['e4', 'd4']);
     expect(parsed.moves.children.first.children.map((node) => node.data.san), [
@@ -255,7 +256,7 @@ void main() {
       'type': 'review',
       'session': session.toJson(),
       'treeIsAuthoritative': true,
-      'variations': PgnVariationExporter.parseTree(session.pgn)
+      'variations': TreeFixture.parseTree(session.pgn)
           .map((v) => v.toJson())
           .toList(),
       'currentFen': session.positions.last,

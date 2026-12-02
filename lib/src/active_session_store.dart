@@ -152,19 +152,29 @@ class ActiveSessionStore {
     try {
       final decoded = Map<String, dynamic>.from(jsonDecode(source) as Map);
       validateSessionSchema(decoded);
-      if (decoded['schema'] != 1) {
+      if (decoded['schema'] != 1 && decoded['schema'] != 2) {
         await AppDiagnostics.recordEvent(
           'active-session-unsupported-schema:${decoded['schema']}',
         );
         await clear();
         return null;
       }
-      return decoded;
+      final converted = safelyConvertLegacySessionTrees(decoded);
+      if (!mapEquals(converted, decoded)) {
+        final preferences = await SharedPreferences.getInstance();
+        if (!await preferences.setString(_key, jsonEncode(converted))) {
+          throw const FileSystemException('Could not save converted tree');
+        }
+      }
+      return converted;
     } on UnsupportedSessionFormatException {
+      rethrow;
+    } on SavedTreeConversionException {
+      rethrow;
+    } on FileSystemException {
       rethrow;
     } catch (error, stackTrace) {
       await AppDiagnostics.record('active-session-load', error, stackTrace);
-      // Do not retry a permanently malformed session on every app launch.
       await clear();
       return null;
     }
@@ -188,16 +198,17 @@ class ActiveSessionStore {
     try {
       decoded = Map<String, dynamic>.from(jsonDecode(legacy) as Map);
       validateSessionSchema(decoded);
-      if (decoded['schema'] != 1) return null;
+      if (decoded['schema'] != 1 && decoded['schema'] != 2) return null;
     } on UnsupportedSessionFormatException {
       rethrow;
     } catch (error, stack) {
       await AppDiagnostics.record('legacy-session-load', error, stack);
       return null;
     }
-    await store.save(decoded);
+    final converted = safelyConvertLegacySessionTrees(decoded);
+    await store.save(converted);
     await preferences.remove(_key);
-    return decoded;
+    return converted;
   }
 
   static Future<void> save(Map<String, Object?> value) async {

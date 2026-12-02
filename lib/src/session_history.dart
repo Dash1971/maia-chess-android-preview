@@ -111,13 +111,21 @@ class UnsupportedSessionFormatException implements Exception {
 /// is not corruption and must not be rewritten by an older reader.
 void validateSessionSchema(Object? data) {
   if (data is! Map) return;
-  if (data.containsKey('schema') && data['schema'] != 1) {
+  if (data.containsKey('schema') &&
+      data['schema'] != 1 &&
+      data['schema'] != 2) {
     throw UnsupportedSessionFormatException('session', data['schema']);
   }
-  if (data['type'] == 'review') {
-    final game = data['activeGame'];
-    if (game is Map && game.containsKey('schema') && game['schema'] != 1) {
-      throw UnsupportedSessionFormatException('activeGame', game['schema']);
+  if (data['tree'] case final Map tree) {
+    if (tree['version'] != 1) {
+      throw UnsupportedSessionFormatException('tree', tree['version']);
     }
+  }
+  if (data['type'] == 'review') validateSessionSchema(data['activeGame']);
+  if (data['type'] == 'endgame-drill') {
+    if (data['version'] != 1 && data['version'] != 2 && data['version'] != 3) {
+      throw UnsupportedSessionFormatException('endgame-drill', data['version']);
+    }
+    validateSessionSchema(data['game']);
   }
 }

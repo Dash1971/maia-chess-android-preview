@@ -1,3 +1,4 @@
+import 'support/legacy_tree_fixture.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -134,7 +135,7 @@ void main() {
           'type': 'review',
           'session': session.toJson(),
           'treeIsAuthoritative': true,
-          'variations': PgnVariationExporter.parseTree(session.pgn)
+          'variations': TreeFixture.parseTree(session.pgn)
               .map((line) => line.toJson())
               .toList(),
           'currentFen': branch.fen,

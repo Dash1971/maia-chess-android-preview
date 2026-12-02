@@ -1,3 +1,5 @@
+import 'support/legacy_tree_fixture.dart';
+
 import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -34,11 +36,11 @@ void main() {
   });
 
   test('root analysis line exports as playable PGN mainline', () {
-    final exported = PgnVariationExporter.export(
+    final exported = TreeFixture.export(
       '[Event "Analysis"]\n[Result "*"]\n\n*',
       const [],
       const [
-        RecordedVariation(
+        LegacyVariation(
           basePly: 0,
           baseFen: dc.kInitialFEN,
           sanMoves: ['e4', 'e5'],
@@ -49,16 +51,16 @@ void main() {
   });
 
   test('root alternatives persist as sibling PGN variations', () {
-    final exported = PgnVariationExporter.export(
+    final exported = TreeFixture.export(
       '[Event "Analysis"]\n[Result "*"]\n\n*',
       const [],
       const [
-        RecordedVariation(
+        LegacyVariation(
           basePly: 0,
           baseFen: dc.kInitialFEN,
           sanMoves: ['e4', 'e5'],
         ),
-        RecordedVariation(
+        LegacyVariation(
           basePly: 0,
           baseFen: dc.kInitialFEN,
           sanMoves: ['d4', 'd5'],
@@ -71,16 +73,16 @@ void main() {
 
   test('recovered top-level branches are not dropped from analysis PGN', () {
     final afterE4 = playSan(dc.Chess.initial, 'e4');
-    final exported = PgnVariationExporter.export(
+    final exported = TreeFixture.export(
       '[Event "Analysis"]\n[Result "*"]\n\n*',
       const [],
       [
-        const RecordedVariation(
+        const LegacyVariation(
           basePly: 0,
           baseFen: dc.kInitialFEN,
           sanMoves: ['e4', 'c5', 'Nf3'],
         ),
-        RecordedVariation(
+        LegacyVariation(
           basePly: 1,
           baseFen: afterE4.fen,
           sanMoves: const ['e5', 'Nf3'],
@@ -107,12 +109,12 @@ void main() {
 
   test('analysis tree survives persistent JSON round trip', () async {
     setImmediateMaiaPreferences({});
-    const variation = RecordedVariation(
+    const variation = LegacyVariation(
       basePly: 0,
       baseFen: dc.kInitialFEN,
       sanMoves: ['e4', 'e5'],
       children: [
-        RecordedVariation(
+        LegacyVariation(
           basePly: 1,
           baseFen: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1',
           sanMoves: ['c5'],
@@ -128,10 +130,8 @@ void main() {
     });
 
     final restored = await ActiveSessionStore.load();
-    final tree = RecordedVariation.fromJson(
-      Map<String, dynamic>.from(
-        (restored!['variations'] as List).single as Map,
-      ),
+    final tree = LegacyVariation.fromJson(
+      Map<String, dynamic>.from(fixtureJson(restored!).single as Map),
     );
     expect(restored['type'], 'analysis');
     expect(restored['flipped'], isTrue);
@@ -242,13 +242,13 @@ void main() {
         home: AnalysisBoardPage(
           initialSession: AnalysisSession.start(),
           maiaElo: 1600,
-          initialVariations: const [
-            RecordedVariation(
+          initialTree: TreeFixture.native(AnalysisSession.start().pgn, const [
+            LegacyVariation(
               basePly: 0,
               baseFen: dc.kInitialFEN,
               sanMoves: ['e4'],
             ),
-          ],
+          ]),
           initialCurrentFen: afterE4,
           initialFlipped: true,
           evaluator: (_) async => const StockfishReview(0, 'e2e4'),
@@ -279,7 +279,7 @@ void main() {
     );
     final saved = await ActiveSessionStore.load();
     expect(saved?['currentFen'], dc.kInitialFEN);
-    expect(saved?['variations'], isEmpty);
+    expect(NativeTree.fromJson(saved!['tree'] as Map).root.children, isEmpty);
   });
 
   testWidgets('board editor uses selected piece as a Lichess-style toggle', (
@@ -375,15 +375,11 @@ void main() {
     const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
     const afterE4 =
         'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
-    final exported = PgnVariationExporter.export(
+    final exported = TreeFixture.export(
       source,
       const ['e4', 'c5', 'Nf3'],
       const [
-        RecordedVariation(
-          basePly: 1,
-          baseFen: afterE4,
-          sanMoves: ['e5', 'Nf3'],
-        ),
+        LegacyVariation(basePly: 1, baseFen: afterE4, sanMoves: ['e5', 'Nf3']),
       ],
       mainPositions: const [start, afterE4],
     );
@@ -398,20 +394,16 @@ void main() {
         'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
     const afterE4E5 =
         'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';
-    final exported = PgnVariationExporter.export(
+    final exported = TreeFixture.export(
       '[Result "*"]\n\n*',
       const ['e4', 'd5'],
       const [
-        RecordedVariation(
+        LegacyVariation(
           basePly: 1,
           baseFen: afterE4,
           sanMoves: ['e5', 'Nf3'],
           children: [
-            RecordedVariation(
-              basePly: 2,
-              baseFen: afterE4E5,
-              sanMoves: ['Nc3'],
-            ),
+            LegacyVariation(basePly: 2, baseFen: afterE4E5, sanMoves: ['Nc3']),
           ],
         ),
       ],
@@ -424,15 +416,15 @@ void main() {
   test('post-game review annotations return to the game PGN exporter', () {
     const start = dc.kInitialFEN;
     final afterE4 = playSan(dc.Chess.initial, 'e4');
-    final annotations = PgnVariationExporter.annotationsForMainline(
+    final annotations = TreeFixture.annotationsForMainline(
       const ['e4', 'e5'],
       [
-        RecordedVariation(
+        LegacyVariation(
           basePly: 0,
           baseFen: start,
           sanMoves: const ['e4', 'e5'],
           children: [
-            RecordedVariation(
+            LegacyVariation(
               basePly: 1,
               baseFen: afterE4.fen,
               sanMoves: const ['c5'],
@@ -441,7 +433,7 @@ void main() {
         ),
       ],
     );
-    final exported = PgnVariationExporter.export(
+    final exported = TreeFixture.export(
       '[Result "*"]\n\n1. e4 e5 *',
       const ['e4', 'e5'],
       annotations,
@@ -1846,9 +1838,9 @@ void main() {
             sanMoves: const [],
             playerIsWhite: true,
             pgn: '*',
-            initialVariations: const [
-              RecordedVariation(basePly: 0, baseFen: start, sanMoves: moves),
-            ],
+            initialTree: TreeFixture.native('*', const [
+              LegacyVariation(basePly: 0, baseFen: start, sanMoves: moves),
+            ]),
             onHome: () => true,
             evaluator: (fen) async {
               evaluated.add(fen);
@@ -1895,13 +1887,13 @@ void main() {
           sanMoves: const [],
           playerIsWhite: true,
           pgn: '*',
-          initialVariations: const [
-            RecordedVariation(
+          initialTree: TreeFixture.native('*', const [
+            LegacyVariation(
               basePly: 0,
               baseFen: dc.kInitialFEN,
               sanMoves: ['f3'],
             ),
-          ],
+          ]),
           onHome: () => true,
           onSessionChanged: (_, _, _, _) async {},
           evaluator: (fen) async => fen == afterF3
@@ -1943,7 +1935,7 @@ void main() {
       replay = replay.play(move);
       positions.add(replay.fen);
     }
-    List<RecordedVariation> savedTree = const [];
+    List<LegacyVariation> savedTree = const [];
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
@@ -1954,7 +1946,7 @@ void main() {
           pgn: '[Result "*"]\n\n1. e4 e5 *',
           onHome: () => true,
           onSessionChanged: (_, _, variations, _) async {
-            savedTree = variations;
+            savedTree = fixtureLines(variations);
           },
           evaluator: (_) async => const StockfishReview(0, 'g1f3'),
         ),
@@ -1969,7 +1961,7 @@ void main() {
 
     expect(savedTree, hasLength(1));
     expect(savedTree.single.children.single.sanMoves, ['c5']);
-    final copied = PgnVariationExporter.export(
+    final copied = TreeFixture.export(
       '[Result "*"]\n\n1. e4 e5 *',
       const [],
       savedTree,
@@ -1987,7 +1979,7 @@ void main() {
       game = game.play(game.parseSan(san)!);
       positions.add(game.fen);
     }
-    final root = RecordedVariation(
+    final root = LegacyVariation(
       basePly: 0,
       baseFen: positions.first,
       sanMoves: const ['e4', 'e5', 'Nf3'],
@@ -2000,8 +1992,8 @@ void main() {
           sanMoves: const [],
           playerIsWhite: true,
           pgn: '[Result "*"]\n\n*',
-          initialVariations: [root],
-          initialTreeIsAuthoritative: true,
+          initialTree: TreeFixture.native('*', [root]),
+
           initialCurrentFen: positions[1],
           onHome: () => true,
           onSessionChanged: (_, _, _, _) async {},
@@ -2251,18 +2243,18 @@ void main() {
           sanMoves: const [],
           playerIsWhite: true,
           pgn: '*',
-          initialVariations: [
-            RecordedVariation(
+          initialTree: TreeFixture.native('*', [
+            LegacyVariation(
               basePly: 0,
               baseFen: dc.kInitialFEN,
               sanMoves: const ['e4', 'e5'],
               children: [
-                RecordedVariation(
+                LegacyVariation(
                   basePly: 1,
                   baseFen: expectedHistory[1],
                   sanMoves: const ['c5', 'Nf3'],
                   children: [
-                    RecordedVariation(
+                    LegacyVariation(
                       basePly: 2,
                       baseFen: expectedHistory[2],
                       sanMoves: const ['Nc3'],
@@ -2271,7 +2263,7 @@ void main() {
                 ),
               ],
             ),
-          ],
+          ]),
           initialCurrentFen: expectedHistory.last,
           onHome: () => true,
           onSessionChanged: (_, _, _, _) async {},
@@ -2947,7 +2939,7 @@ void main() {
   testWidgets(
     'stepping back from a directly authored root creates a variation',
     (tester) async {
-      List<RecordedVariation> saved = const [];
+      List<LegacyVariation> saved = const [];
       await tester.pumpWidget(
         MaterialApp(
           home: ReviewPage(
@@ -2958,7 +2950,7 @@ void main() {
             pgn: '[Result "*"]\n\n*',
             onHome: () => true,
             onSessionChanged: (_, _, variations, _) async {
-              saved = variations;
+              saved = fixtureLines(variations);
             },
             evaluator: (_) async => const StockfishReview(0, 'a2a3'),
           ),
@@ -3044,7 +3036,7 @@ void main() {
       '[Event "Analysis"]\n[Result "*"]\n\n1. e4 e5 2. Nf3 *',
     );
     final afterE4 = session.positions[1];
-    List<RecordedVariation> saved = const [];
+    List<LegacyVariation> saved = const [];
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
@@ -3053,17 +3045,17 @@ void main() {
           sanMoves: session.sanMoves,
           playerIsWhite: true,
           pgn: session.pgn,
-          initialVariations: [
-            RecordedVariation(
+          initialTree: TreeFixture.native(session.pgn, [
+            LegacyVariation(
               basePly: 1,
               baseFen: afterE4,
               sanMoves: const ['c5', 'Nf3'],
             ),
-          ],
+          ]),
           onHome: () => true,
           evaluator: (_) async => const StockfishReview(0, 'a2a3'),
           onSessionChanged: (_, _, variations, _) async {
-            saved = variations;
+            saved = fixtureLines(variations);
           },
         ),
       ),
@@ -3081,7 +3073,7 @@ void main() {
 
     expect(saved.first.sanMoves, ['e4', 'c5', 'Nf3']);
     expect(saved.first.children.single.sanMoves, ['e5', 'Nf3']);
-    final exported = PgnVariationExporter.export(session.pgn, const [], saved);
+    final exported = TreeFixture.export(session.pgn, const [], saved);
     expect(exported, contains('1. e4 c5 ( 1... e5 2. Nf3 ) 2. Nf3 *'));
   });
 
@@ -3091,7 +3083,7 @@ void main() {
     final session = AnalysisSession.fromPgn(
       '[Result "*"]\n\n1. e4 e5 2. Nf3 *',
     );
-    List<RecordedVariation> saved = const [];
+    List<LegacyVariation> saved = const [];
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
@@ -3103,7 +3095,7 @@ void main() {
           onHome: () => true,
           evaluator: (_) async => const StockfishReview(0, 'a2a3'),
           onSessionChanged: (_, _, variations, _) async {
-            saved = variations;
+            saved = fixtureLines(variations);
           },
         ),
       ),
@@ -3131,10 +3123,10 @@ void main() {
       MaterialApp(
         home: ReviewPage(
           positions: const [start, after],
-          uciMoves: const ['e7e5'],
-          sanMoves: const ['e5'],
+          uciMoves: const ['e2e4'],
+          sanMoves: const ['e4'],
           playerIsWhite: true,
-          pgn: '1... e5',
+          pgn: '1. e4 *',
           onHome: () => true,
           evaluator: (fen) {
             if (fen == start) {

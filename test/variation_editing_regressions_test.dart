@@ -1,3 +1,4 @@
+import 'support/legacy_tree_fixture.dart';
 import 'dart:convert';
 
 import 'package:chessground/chessground.dart' as cg;
@@ -48,7 +49,7 @@ void main() {
       (tester) async {
         final original = AnalysisSession.fromPgn(_pgn);
         var session = original;
-        var tree = PgnVariationExporter.parseTree(_pgn);
+        var tree = TreeFixture.parseTree(_pgn);
         var currentFen = original.positions.first;
         var revision = 0;
 
@@ -62,15 +63,15 @@ void main() {
                 sanMoves: session.sanMoves,
                 pgn: session.pgn,
                 playerIsWhite: true,
-                initialVariations: tree,
-                initialTreeIsAuthoritative: true,
+                initialTree: TreeFixture.native(session.pgn, tree),
+
                 initialCurrentFen: currentFen,
                 onHome: () => true,
                 evaluator: (_) async => const StockfishReview(0, ''),
                 maiaEvaluator: (_, _) async => null,
                 onSessionChanged: (fen, flipped, variations, _) async {
                   currentFen = fen;
-                  tree = variations;
+                  tree = fixtureLines(variations);
                 },
               ),
             ),
@@ -93,7 +94,7 @@ void main() {
         }
 
         String export() =>
-            PgnVariationExporter.export(session.pgn, const [], tree);
+            TreeFixture.export(session.pgn, const [], tree);
 
         await open();
         await edit('Nc3', action);
@@ -133,7 +134,7 @@ void main() {
               (jsonDecode(jsonEncode(tree.map((v) => v.toJson()).toList()))
                       as List)
                   .map(
-                    (v) => RecordedVariation.fromJson(
+                    (v) => LegacyVariation.fromJson(
                       Map<String, dynamic>.from(v as Map),
                     ),
                   )

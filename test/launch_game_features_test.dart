@@ -1,3 +1,4 @@
+import 'support/legacy_tree_fixture.dart';
 import 'dart:typed_data';
 
 import 'package:dartchess/dartchess.dart' as dc;
@@ -699,7 +700,7 @@ void main() {
           AnalysisSession.fromPgn(saved['pgn'] as String).uciMoves,
           isEmpty,
         );
-        expect(saved['variations'], isNotEmpty);
+        expect(NativeTree.fromJson(saved['tree'] as Map).root.children, isNotEmpty);
         // This checkpoint must restore the actual starting position, not the unplayed line.
         await disposeGame(tester);
         await tester.pumpWidget(
@@ -847,7 +848,7 @@ void main() {
       expect(moves.map((move) => move.san), ['e4', 'e5', 'Bc4']);
       expect(moves.last.comments, ['[%clk 0:01:02.984]']);
       expect(saved['pgn'], contains('Keep knight note'));
-      final branches = PgnVariationExporter.parseTree(saved['pgn'] as String)
+      final branches = TreeFixture.parseTree(saved['pgn'] as String)
           .single
           .children;
       expect(branches.single.sanMoves, ['Nf3', 'Nc6']);
@@ -896,9 +897,9 @@ void main() {
       expect(exported, contains('Unplayed takeback line after ply 2'));
       expect(exported, contains('Keep knight note'));
       expect(exported, contains(r'$1'));
-      final branch = (saved['variations'] as List)
+      final branch = fixtureJson(saved)
           .map(
-            (item) => RecordedVariation.fromJson(
+            (item) => LegacyVariation.fromJson(
               Map<String, dynamic>.from(item as Map),
             ),
           )
@@ -925,7 +926,7 @@ void main() {
       final continued = (await ActiveSessionStore.load())!['pgn'] as String;
       expect(continued, isNot(contains('Unplayed takeback line')));
       expect(
-        PgnVariationExporter.parseTree(continued)
+        TreeFixture.parseTree(continued)
             .single
             .children
             .single

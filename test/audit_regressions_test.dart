@@ -1,3 +1,4 @@
+import 'support/legacy_tree_fixture.dart';
 // Audit regressions: these assert intended behavior and expose current defects.
 import 'dart:async';
 
@@ -18,16 +19,16 @@ void main() {
   });
 
   test('audit: root PGN siblings attach to the initial position', () {
-    final exported = PgnVariationExporter.export(
+    final exported = TreeFixture.export(
       '[Result "*"]\n\n*',
       const [],
       const [
-        RecordedVariation(
+        LegacyVariation(
           basePly: 0,
           baseFen: dc.kInitialFEN,
           sanMoves: ['e4', 'e5'],
         ),
-        RecordedVariation(
+        LegacyVariation(
           basePly: 0,
           baseFen: dc.kInitialFEN,
           sanMoves: ['d4', 'd5'],
@@ -41,8 +42,8 @@ void main() {
   test('audit: custom black-to-move FEN preserves PGN move numbering', () {
     const fen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 17';
     final session = AnalysisSession.fromFen(fen);
-    final exported = PgnVariationExporter.export(session.pgn, const [], const [
-      RecordedVariation(basePly: 0, baseFen: fen, sanMoves: ['e5']),
+    final exported = TreeFixture.export(session.pgn, const [], const [
+      LegacyVariation(basePly: 0, baseFen: fen, sanMoves: ['e5']),
     ]);
     expect(exported, contains('17... e5'));
   });
@@ -50,8 +51,8 @@ void main() {
   test('audit: a FEN analysis retains its setup headers on export', () {
     const fen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 17';
     final session = AnalysisSession.fromFen(fen);
-    final exported = PgnVariationExporter.export(session.pgn, const [], const [
-      RecordedVariation(basePly: 0, baseFen: fen, sanMoves: ['e5']),
+    final exported = TreeFixture.export(session.pgn, const [], const [
+      LegacyVariation(basePly: 0, baseFen: fen, sanMoves: ['e5']),
     ]);
     expect(exported, contains('[FEN "$fen"]'));
   });
@@ -88,13 +89,13 @@ void main() {
           sanMoves: session.sanMoves,
           pgn: session.pgn,
           playerIsWhite: true,
-          initialVariations: const [
-            RecordedVariation(
+          initialTree: TreeFixture.native(session.pgn, const [
+            LegacyVariation(
               basePly: 0,
               baseFen: dc.kInitialFEN,
               sanMoves: ['e4', 'e5'],
             ),
-          ],
+          ]),
           onHome: () => true,
           onSessionChanged: (_, _, _, _) async {},
           evaluator: (_) async => const StockfishReview(0, 'e2e4'),

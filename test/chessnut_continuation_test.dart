@@ -1,3 +1,4 @@
+import 'support/legacy_tree_fixture.dart';
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -384,7 +385,7 @@ void main() {
               if (takeback) 'chessnutTakebackRestore': true,
               if (!takeback) 'pendingPhysicalMaiaMove': 'e7e5',
               'variations': [
-                RecordedVariation(
+                LegacyVariation(
                   basePly: 0,
                   baseFen: AnalysisSession.start().positions.first,
                   sanMoves: ['d4'],

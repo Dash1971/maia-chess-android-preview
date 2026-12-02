@@ -41,11 +41,16 @@ void main() {
         );
         final pgn = dc.PgnGame.parsePgn(result);
         expect(pgn.headers['TimeControl'], '${control.$1}+${control.$2}');
-        expect(pgn.moves.mainline().map((move) => move.comments!.single), [
-          '[%clk 0:04:59.800]',
-          '[%clk 0:04:58.650]',
-          '[%clk 0:05:01.001]',
-        ]);
+        expect(
+          pgn.moves.mainline().map(
+            (move) => dc.PgnComment.fromPgn(move.comments!.single).clock,
+          ),
+          [
+            const Duration(milliseconds: 299800),
+            const Duration(milliseconds: 298650),
+            const Duration(milliseconds: 301001),
+          ],
+        );
         expect(
           PgnClockExporter.export(
             result,
@@ -80,6 +85,34 @@ void main() {
     expect(output, contains('[%clk 0:09:58.001]'));
     expect(output, contains('[%clk 0:09:57.432]'));
     expect(RegExp(r'\[%clk ').allMatches(output).length, 3);
+  });
+
+  test('native save retains precise played clocks without annotating an unplayed tail', () {
+    final tree = NativeTree.fromPgn('1. e4 c5 *');
+    tree.playedPath = tree.playedPath.truncate(1);
+    PgnClockExporter.annotate(
+      tree,
+      baseSeconds: 60,
+      history: const [
+        ClockSnapshot(60000, 60000),
+        ClockSnapshot(59123, 60000),
+        ClockSnapshot(59123, 57987),
+      ],
+    );
+    final saved = NativeTree.fromJson(tree.toJson());
+    expect(saved.playedPath.size, 1);
+    expect(
+      saved.root.mainline.first.clock,
+      const Duration(milliseconds: 59123),
+    );
+    expect(saved.root.mainline.last.clock, isNull);
+    expect(saved.headers['TimeControl'], '60+0');
+    final exported = dc.PgnGame.parsePgn(saved.exportPlayed());
+    expect(exported.moves.mainline().length, 1);
+    expect(
+      exported.moves.mainline().single.comments!.single,
+      '[%clk 0:00:59.123]',
+    );
   });
 
   test('Black-to-move custom FEN clocks use the mover, not odd/even ply', () {
@@ -118,9 +151,22 @@ void main() {
     );
     expect(output, isNot(contains('[%clk')));
     expect(output, contains('[TimeControl "60+0"]'));
-    expect(PgnClockExporter.format(3599999), '0:59:59.999');
-    expect(PgnClockExporter.format(3600000), '1:00:00.000');
-    expect(PgnClockExporter.format(1), '0:00:00.001');
+    for (final millis in [0, 1, 3599999, 3600000]) {
+      final precise = PgnClockExporter.export(
+        '1. e4 *',
+        baseSeconds: 60,
+        history: [null, ClockSnapshot(millis, 0)],
+      );
+      final comment = dc.PgnGame.parsePgn(precise).moves
+          .mainline()
+          .single
+          .comments!
+          .single;
+      expect(
+        dc.PgnComment.fromPgn(comment).clock,
+        Duration(milliseconds: millis),
+      );
+    }
   });
 
   test('multiple premoves project repeated pieces, captures and overlapping squares', () {

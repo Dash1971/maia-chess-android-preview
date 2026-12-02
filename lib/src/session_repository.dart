@@ -288,7 +288,24 @@ class SessionRepository {
     final primary = await _readFile(file);
     final previous = await _readFile(File('${file.path}.previous'));
     await _readFile(File('${file.path}.pending'));
-    return primary ?? previous;
+    final envelope = primary ?? previous;
+    if (envelope?['data'] case final Map data) {
+      Map<String, dynamic> converted;
+      try {
+        converted = safelyConvertLegacySessionTrees(
+          Map<String, dynamic>.from(data),
+        );
+      } catch (error, stack) {
+        await AppDiagnostics.record('saved-tree-conversion', error, stack);
+        rethrow;
+      }
+      if (!mapEquals(converted, data)) {
+        final upgraded = {...envelope!, 'data': converted};
+        await _write(file, upgraded);
+        return upgraded;
+      }
+    }
+    return envelope;
   }
 
   Future<void> _write(File file, Map<String, Object?> envelope) async {

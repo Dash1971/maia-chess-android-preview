@@ -72,10 +72,7 @@ List<String> restoreMaiaHistoryPrefix(Object? value, String initialFen) {
       var connected = false;
       for (final move in legal) {
         final candidate = game.playUnchecked(move);
-        if (PgnVariationExporter._samePosition(
-          candidate.fen,
-          chain[index + 1],
-        )) {
+        if (sameChessPosition(candidate.fen, chain[index + 1])) {
           connected = true;
           break;
         }
@@ -168,7 +165,7 @@ class _GamePageState extends State<GamePage>
   final List<String> _sanMoves = [];
   final Map<String, String> _pgnHeaders = {};
   List<String> _liveSanMoves = const [];
-  final List<RecordedVariation> _takebackVariations = [];
+  NativeTree? _gameTree;
   PlayerSide _sideChoice = PlayerSide.white;
   dc.Side _playerColor = dc.Side.white;
   int _elo = defaultMaiaPlayElo;
@@ -228,7 +225,6 @@ class _GamePageState extends State<GamePage>
   bool _includePgnAnalysis = true;
   int _gameGeneration = 0;
   bool _reviewOpen = false;
-  List<RecordedVariation>? _reviewVariationSnapshot;
   bool _settingsOpen = false;
   // Only retain the browsing position until this game returns Home.
   PageStorageBucket? _recentGamesPosition;
@@ -530,16 +526,11 @@ class _GamePageState extends State<GamePage>
         if (saved['currentFen'] != null) {
           AnalysisSession.validateFen(saved['currentFen'] as String);
         }
-        final session = AnalysisSession.fromJson(
-          Map<String, dynamic>.from(saved['session'] as Map),
+        final tree = readSessionTree(
+          saved,
+          (saved['session'] as Map)['pgn'] as String,
         );
-        final variations = (saved['variations'] as List? ?? const [])
-            .map(
-              (item) => RecordedVariation.fromJson(
-                Map<String, dynamic>.from(item as Map),
-              ),
-            )
-            .toList(growable: false);
+        final session = AnalysisSession.fromTree(tree);
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
           Navigator.of(context).push(
@@ -560,9 +551,8 @@ class _GamePageState extends State<GamePage>
                                 _secondMaiaElo)
                     : (_secondMaiaEnabled ? _secondMaiaElo : null),
                 gameAnalysisQuality: _gameAnalysisQuality,
-                initialVariations: variations,
-                initialTreeIsAuthoritative:
-                    saved['treeIsAuthoritative'] == true,
+                initialTree: tree,
+
                 initialCurrentFen: saved['currentFen'] as String?,
                 initialFlipped: saved['flipped'] as bool? ?? false,
               ),
@@ -586,20 +576,15 @@ class _GamePageState extends State<GamePage>
           AnalysisSession.validateFen(saved['currentFen'] as String);
         }
         _reviewUseMoveHistory = saved['maiaUseMoveHistory'] == true;
-        final session = AnalysisSession.fromJson(
-          Map<String, dynamic>.from(saved['session'] as Map),
+        final tree = readSessionTree(
+          saved,
+          (saved['session'] as Map)['pgn'] as String,
         );
+        final session = AnalysisSession.fromTree(tree);
         _reviewHistoryPrefix = restoreMaiaHistoryPrefix(
           saved['historyPrefix'],
           session.positions.first,
         );
-        final variations = (saved['variations'] as List? ?? const [])
-            .map(
-              (item) => RecordedVariation.fromJson(
-                Map<String, dynamic>.from(item as Map),
-              ),
-            )
-            .toList(growable: false);
         if (saved['activeGame'] case final Map game) {
           _reviewOpen = true;
           if (!await _restoreGame(
@@ -626,9 +611,9 @@ class _GamePageState extends State<GamePage>
                     sanMoves: session.sanMoves,
                     playerIsWhite: saved['playerIsWhite'] as bool? ?? true,
                     pgn: session.pgn,
-                    initialVariations: variations,
-                    initialTreeIsAuthoritative:
-                        saved['treeIsAuthoritative'] == true,
+                    initialTree: tree,
+                    editableMainline: saved['activeGame'] == null,
+
                     maiaElo:
                         _decodeMaiaRating(saved['maiaElo']) ?? _analysisElo,
                     secondMaiaElo: saved.containsKey('secondMaiaElo')
@@ -694,9 +679,7 @@ class _GamePageState extends State<GamePage>
         initHeaders: dc.PgnGame.emptyHeaders,
       );
       final headers = parsedPgn.headers;
-      final parsedTree = saved['variations'] is List
-          ? const <RecordedVariation>[]
-          : PgnVariationExporter.parseTree(savedPgn);
+      final parsedTree = readSessionTree(saved, savedPgn);
       final storedResult = headers['Result'];
       const finalResults = ['1-0', '0-1', '1/2-1/2'];
       final explicitlyUnfinished = const [
@@ -811,20 +794,7 @@ class _GamePageState extends State<GamePage>
             ),
           );
         _pgnComments = parsedPgn.comments;
-        _takebackVariations
-          ..clear()
-          ..addAll(
-            (saved['variations'] as List? ??
-                    PgnVariationExporter.annotationsForMainline(
-                      restoredSession.sanMoves,
-                      parsedTree,
-                    ).map((line) => line.toJson()).toList())
-                .map(
-                  (item) => RecordedVariation.fromJson(
-                    Map<String, dynamic>.from(item as Map),
-                  ),
-                ),
-          );
+        _gameTree = parsedTree;
         _playerColor = saved['playerIsWhite'] as bool? ?? true
             ? dc.Side.white
             : dc.Side.black;
@@ -1117,6 +1087,7 @@ class _GamePageState extends State<GamePage>
   }
 
   Map<String, Object?> _gameSnapshot({String? recentState}) => {
+    'schema': 2,
     'type': 'game',
     'recentState':
         recentState ??
@@ -1133,7 +1104,7 @@ class _GamePageState extends State<GamePage>
     },
     'positions': List<String>.of(_positionHistory),
     'uciMoves': List<String>.of(_uciMoves),
-    'variations': _takebackVariations.map((item) => item.toJson()).toList(),
+    'tree': _synchronizeGameTree().toJson(),
     'playerIsWhite': _playerIsWhite,
     'elo': _elo,
     'samplingGameId': _samplingGameId,
@@ -1178,16 +1149,17 @@ class _GamePageState extends State<GamePage>
     bool playerIsWhite,
     String currentFen,
     bool flipped,
-    List<RecordedVariation> variations, [
+    NativeTree tree, [
     String? pgn,
   ]) {
     if (_drill != null) return _persistDrillGame();
     return ActiveSessionStore.save({
+      'schema': 2,
       'type': 'review',
-      'treeIsAuthoritative': true,
+
       if (_started) 'activeGame': _gameSnapshot(),
       'session': {...session.toJson(), 'pgn': pgn ?? session.pgn},
-      'variations': variations.map((item) => item.toJson()).toList(),
+      'tree': tree.toJson(),
       'currentFen': currentFen,
       'flipped': flipped,
       'playerIsWhite': playerIsWhite,
@@ -1203,7 +1175,7 @@ class _GamePageState extends State<GamePage>
     bool playerIsWhite,
     String currentFen,
     bool flipped,
-    List<RecordedVariation> variations, [
+    NativeTree tree, [
     String? pgn,
   ]) {
     if (pgn != null) {
@@ -1212,45 +1184,23 @@ class _GamePageState extends State<GamePage>
         initHeaders: dc.PgnGame.emptyHeaders,
       ).comments;
     }
-    final previous = _reviewVariationSnapshot;
-    var variationsChanged =
-        previous == null || previous.length != variations.length;
-    if (!variationsChanged) {
-      for (var index = 0; index < variations.length; index++) {
-        if (!identical(previous[index], variations[index])) {
-          variationsChanged = true;
-          break;
-        }
-      }
-    }
-    if (variationsChanged) {
-      final annotations = PgnVariationExporter.annotationsForMainline(
-        session.sanMoves,
-        variations,
+    if (_started) {
+      _gameTree = tree.copy();
+      _gameTree!.recordLine(
+        _sanMoves,
+        _mainlineAnnotations,
+        onlyNewAnnotations: true,
       );
-      final mainline = variations
-          .where(
-            (line) =>
-                line.basePly == 0 &&
-                listEquals(line.sanMoves, session.sanMoves),
-          )
-          .firstOrNull;
-      if (mainline != null) {
-        _mainlineAnnotations
-          ..clear()
-          ..addAll(mainline.annotations);
-      }
-      _takebackVariations
+      _mainlineAnnotations
         ..clear()
-        ..addAll(annotations);
-      _reviewVariationSnapshot = List.unmodifiable(variations);
+        ..addAll(_gameTree!.mainline.annotations);
     }
     return _saveReviewState(
       session,
       playerIsWhite,
       currentFen,
       flipped,
-      variations,
+      tree,
       pgn,
     );
   }
@@ -1835,14 +1785,18 @@ class _GamePageState extends State<GamePage>
   bool _resumeStartedGameWhenVisible = false;
   bool _storageBlocked = false;
   bool _storageFailed = false;
+  bool _storageConversionFailed = false;
 
   void _handleStorageFailure(Object error, StackTrace stackTrace) {
     unawaited(AppDiagnostics.record('game-storage', error, stackTrace));
     if (!mounted) return;
     setState(() {
       _storageBlocked =
-          _storageBlocked || error is UnsupportedSessionFormatException;
+          _storageBlocked ||
+          error is UnsupportedSessionFormatException ||
+          error is SavedTreeConversionException;
       _storageFailed = true;
+      _storageConversionFailed = error is SavedTreeConversionException;
     });
   }
 
@@ -1854,7 +1808,7 @@ class _GamePageState extends State<GamePage>
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            _storageBlocked
+            _storageBlocked && !_storageConversionFailed
                 ? l10n(context).savedGameVersionUnsupported
                 : l10n(context).gameStorageFailed,
           ),
@@ -3432,10 +3386,7 @@ class _GamePageState extends State<GamePage>
             !resetChessnutBoard &&
                 startingHistory != null &&
                 startingHistory.isNotEmpty &&
-                PgnVariationExporter._samePosition(
-                  startingHistory.last,
-                  _game.fen,
-                )
+                sameChessPosition(startingHistory.last, _game.fen)
             ? restoreMaiaHistoryPrefix(
                 startingHistory.sublist(
                   max(0, startingHistory.length - 8),
@@ -3448,10 +3399,9 @@ class _GamePageState extends State<GamePage>
           ..clear()
           ..add(_game.fen);
         _uciMoves.clear();
-        _takebackVariations.clear();
+        _gameTree = null;
         _mainlineAnnotations.clear();
         _pgnComments = null;
-        _reviewVariationSnapshot = null;
         _forcedResult = null;
         _naturalGameOver = false;
         _engineThinking = false;
@@ -4505,10 +4455,9 @@ class _GamePageState extends State<GamePage>
           ..clear()
           ..add(_game.fen);
         _uciMoves.clear();
-        _takebackVariations.clear();
+        _gameTree = null;
         _mainlineAnnotations.clear();
         _pgnComments = null;
-        _reviewVariationSnapshot = null;
         _forcedResult = null;
         _naturalGameOver = false;
         _savedAsIncomplete = false;
@@ -4577,30 +4526,16 @@ class _GamePageState extends State<GamePage>
     final basePly = max(0, history.length - plies);
     final removedSan = history.skip(basePly).toList(growable: false);
     if (removedSan.isNotEmpty) {
-      final nested = _takebackVariations
-          .where(
-            (variation) =>
-                variation.basePly > basePly &&
-                variation.basePly < _positionHistory.length &&
-                PgnVariationExporter._samePosition(
-                  variation.baseFen,
-                  _positionHistory[variation.basePly],
-                ),
-          )
-          .toList(growable: false);
-      _takebackVariations.removeWhere(nested.contains);
-      _takebackVariations.add(
-        RecordedVariation(
-          basePly: basePly,
-          baseFen: _positionHistory[basePly],
-          sanMoves: removedSan,
-          annotations: _mainlineAnnotations
-              .skip(basePly)
-              .map(PgnClockExporter.withoutClockTags)
-              .toList(),
-          children: nested,
-        ),
-      );
+      final tree = _synchronizeGameTree();
+      final notes = tree.mainline.annotations;
+      final branches = tree.root.branchesOn(tree.playedPath).toList();
+      for (var i = basePly; i < branches.length; i++) {
+        applyNativeNote(
+          branches[i],
+          PgnClockExporter.withoutClockTags(notes[i]),
+        );
+      }
+      tree.playedPath = tree.playedPath.truncate(basePly);
     }
     for (var i = 0; i < plies; i++) {
       _sanMoves.removeLast();
@@ -4865,9 +4800,7 @@ class _GamePageState extends State<GamePage>
       sanMoves: List.unmodifiable(moves.take(plyCount)),
       pgn: _exportPgn(),
     );
-    final initialVariations = List<RecordedVariation>.unmodifiable(
-      _takebackVariations,
-    );
+    final initialTree = _synchronizeGameTree().copy();
     _reviewUseMoveHistory = _gameUseMoveHistory;
     _reviewHistoryPrefix = _gameHistoryPrefix;
     await _saveReviewState(
@@ -4875,7 +4808,7 @@ class _GamePageState extends State<GamePage>
       _playerIsWhite,
       session.positions.last,
       false,
-      PgnVariationExporter.parseTree(session.pgn),
+      initialTree,
     );
     if (!mounted) return;
     _reviewOpen = true;
@@ -4891,20 +4824,21 @@ class _GamePageState extends State<GamePage>
           sanMoves: session.sanMoves,
           playerIsWhite: _playerIsWhite,
           pgn: session.pgn,
-          initialVariations: initialVariations,
+          initialTree: initialTree,
+          editableMainline: false,
           maiaElo: _analysisElo,
           secondMaiaElo: _secondMaiaEnabled ? _secondMaiaElo : null,
           gameAnalysisQuality: _gameAnalysisQuality,
           initialCurrentFen: session.positions.last,
           title: l10n(context).analysisBoard,
           returnToGame: !_gameFinished,
-          onSessionChanged: (fen, flipped, variations, pgn) =>
+          onSessionChanged: (fen, flipped, tree, pgn) =>
               _handleReviewSessionChanged(
                 session,
                 _playerIsWhite,
                 fen,
                 flipped,
-                variations,
+                tree,
                 pgn,
               ),
           onHome: _goHomeWithSource,
@@ -4916,30 +4850,39 @@ class _GamePageState extends State<GamePage>
     unawaited(_saveGameState());
   }
 
-  String _exportPgn() {
-    final moves = List<String>.of(_sanMoves);
-    if (_drill != null) _setDrillPgnHeaders();
-    final pgn = PgnVariationExporter.export(
+  NativeTree _synchronizeGameTree() {
+    final tree = _gameTree ??= NativeTree.fromPgn(
       dc.PgnGame(
-        headers: Map.of(_pgnHeaders),
+        headers: {
+          ..._pgnHeaders,
+          if (_positionHistory.first != dc.kInitialFEN)
+            'FEN': _positionHistory.first,
+        },
         moves: dc.PgnNode<dc.PgnNodeData>(),
         comments: const [],
       ).makePgn(),
-      moves,
-      _takebackVariations,
-      mainPositions: _positionHistory,
-      mainAnnotations: _mainlineAnnotations,
-      startingComments: _pgnComments,
-      preserveEmptyMainline: true,
     );
-    return PgnClockExporter.export(
-      pgn,
+    tree.headers
+      ..clear()
+      ..addAll(_pgnHeaders);
+    tree.comments = (_pgnComments ?? const <String>[])
+        .map(dc.PgnComment.fromPgn)
+        .toList();
+    tree.recordLine(_sanMoves, _mainlineAnnotations);
+    PgnClockExporter.annotate(
+      tree,
       history: _clockHistory,
       baseSeconds: !_clockEnabled
           ? null
           : _drill?.config?.seconds ?? _baseMinutes * 60,
       incrementSeconds: _incrementSeconds,
     );
+    return tree;
+  }
+
+  String _exportPgn() {
+    if (_drill != null) _setDrillPgnHeaders();
+    return _synchronizeGameTree().exportPlayed();
   }
 
   @override

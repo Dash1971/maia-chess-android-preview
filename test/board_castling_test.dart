@@ -1,3 +1,4 @@
+import 'support/legacy_tree_fixture.dart';
 import 'package:chessground/chessground.dart' as cg;
 import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
@@ -135,7 +136,7 @@ void main() {
                 );
                 expect(board(tester).controller.fen, expected.fen);
                 if (flow == 'review') {
-                  final tree = PgnVariationExporter.parseTree(reviewPgn!);
+                  final tree = TreeFixture.parseTree(reviewPgn!);
                   expect(tree, hasLength(2));
                   expect(tree.first.sanMoves, ['Rb${white ? '1' : '8'}']);
                   final line = tree.singleWhere(

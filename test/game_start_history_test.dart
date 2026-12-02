@@ -124,7 +124,7 @@ void main() {
     'future inner schema shows persistent warning without changing preferences',
     (tester) async {
       final future = jsonEncode({
-        'schema': 2,
+        'schema': 3,
         'type': 'game',
         'pgn': '1. e4 *',
       });
@@ -186,7 +186,7 @@ void main() {
       ActiveSessionStore.setTestRepository(null);
       await tester.runAsync(() => directory.delete(recursive: true));
     });
-    final future = jsonEncode({'schema': 2, 'type': 'game', 'pgn': '1. e4 *'});
+    final future = jsonEncode({'schema': 3, 'type': 'game', 'pgn': '1. e4 *'});
     SharedPreferences.setMockInitialValues({'activeSessionV1': future});
     await tester.runAsync(() async {
       await expectLater(
