@@ -587,3 +587,19 @@ combined first-move/30-second clock caption and Maia rating line are app-specifi
 messages with no direct pinned Lichess equivalent. All ten catalogs use the
 existing pawn, rating, move and clock terminology; translations remain
 provisional pending native review. Resume drill keeps its existing label.
+
+## Scanner progress — December 2, 2026
+
+The five scanner stage labels, stage count, elapsed-time label and local-processing
+reassurance describe Mobile Maia's offline native pipeline. The pinned Lichess
+catalogs have no equivalent stage/timing messages. All ten ARBs use contextual
+native wording and existing board/piece terminology; the same labels describe
+the progress bar to accessibility services. They count processing stages, not
+estimated remaining time. Translations remain provisional pending native review.
+
+
+The scanner's `scanFinishingPrevious` message explains native single-job ownership
+when the user returns through Home before the previous read has released its
+image. The pinned Lichess catalogs have no equivalent. All ten catalogs use
+context-specific wording and no estimated finish time. Translations remain
+provisional pending native review.

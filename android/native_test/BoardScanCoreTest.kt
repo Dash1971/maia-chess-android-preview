@@ -59,7 +59,10 @@ fun main(args: Array<String>) {
             Triple("book-photo-sideways.png", "r3k3/2p1p1Br/pp6/3n1P1p/P4n2/5N1P/R2K2B1/4R3", 3))) {
             val png = ImageIO.read(File(fixtures, name))
             val pixels = png.getRGB(0, 0, png.width, png.height, null, 0, png.width)
-            val result = BoardScanCore.scan(BoardScanCore.Image(png.width, png.height, pixels), finder, reader)
+            val stages = mutableListOf<String>()
+            val result = BoardScanCore.scan(BoardScanCore.Image(png.width, png.height, pixels), finder, reader, stages::add)
+            verify(stages == listOf("loading_scanner", "finding_board", "preparing_board", "reading_pieces"),
+                "$name reports actual model/geometry stages in order")
             println("$name: ${result.placement}, turns=${result.turns}, White-bottom=${result.whiteAtBottom}, corners=${result.corners}")
             verify(result.placement == fen, "$name exact-board result")
             verify(result.turns == turn && result.whiteAtBottom, "$name orientation")

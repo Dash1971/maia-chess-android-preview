@@ -546,5 +546,14 @@
   "drillTechniqueBishopKnight": "Используйте W-образный маршрут коня и взаимодействие трёх фигур, чтобы загнать короля в угол цвета вашего слона.",
   "drillTechniqueLucena": "Постройте мост ладьёй для защиты короля от шахов. Выведите короля из-под пешки и прикройте его ладьёй для превращения.",
   "drillTechniquePhilidor": "Держите защищающуюся ладью на своей третьей горизонтали, пока пешка не продвинулась. После её продвижения переходите к шахам сзади.",
-  "drillMoveCount": "{count, plural, one{{count} ход} few{{count} хода} many{{count} ходов} other{{count} хода}}"
+  "drillMoveCount": "{count, plural, one{{count} ход} few{{count} хода} many{{count} ходов} other{{count} хода}}",
+  "scanPreparingPhoto": "Подготовка фотографии…",
+  "scanLoadingScanner": "Загрузка сканера…",
+  "scanFindingBoard": "Поиск доски…",
+  "scanPreparingBoard": "Подготовка доски…",
+  "scanReadingPieces": "Распознавание фигур…",
+  "scanStageProgress": "Этап {current} из {total}",
+  "scanElapsed": "Прошло: {seconds} с",
+  "scanStillProcessing": "Обработка на вашем устройстве продолжается…",
+  "scanFinishingPrevious": "Предыдущее сканирование ещё завершается. Повторите попытку чуть позже."
 }

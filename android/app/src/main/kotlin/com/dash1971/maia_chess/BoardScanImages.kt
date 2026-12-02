@@ -8,6 +8,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
+import android.os.Build
 import android.provider.MediaStore
 import androidx.core.content.FileProvider
 import io.flutter.plugin.common.MethodChannel
@@ -38,6 +39,7 @@ class BoardScanImages(private val activity: Activity, restoredCapture: String?) 
         ?.takeIf { it.parentFile == directory && it.name.matches(Regex("[a-f0-9-]+\\.jpg")) }
     @Volatile private var current: File? = null
     @Volatile private var reading = false
+    @Volatile private var progress: BoardScanWork.Progress? = null
 
     init { directory.listFiles()?.filter { it != cameraFile }?.forEach { it.delete() } }
     fun saveState(): String? = cameraFile?.name
@@ -57,16 +59,27 @@ class BoardScanImages(private val activity: Activity, restoredCapture: String?) 
                 clipData = ClipData.newRawUri("board photo", uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
             }
-        } else intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-            type = "image/*"; addCategory(Intent.CATEGORY_OPENABLE)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
+        } else intent = galleryIntent(photoPicker = Build.VERSION.SDK_INT >= 36)
         picker = reply
         try { activity.startActivityForResult(intent, if (camera) CAMERA else PICK) }
         catch (_: Exception) {
+            if (!camera && intent.action == MediaStore.ACTION_PICK_IMAGES) {
+                // Match image_picker's gallery flow; retain image-provider fallback
+                // on a system without a working Photo Picker.
+                try { activity.startActivityForResult(galleryIntent(photoPicker = false), PICK); return }
+                catch (_: Exception) { /* Report the existing bounded source error below. */ }
+            }
             picker = null; clearCapture(); reply.error("scan_picker_unavailable", "Image source unavailable", null)
         }
     }
+
+    // Lichess's pinned image_picker_android 0.8.13+25 uses Photo Picker on
+    // Android 16+, and ACTION_GET_CONTENT for its default gallery flow below it.
+    private fun galleryIntent(photoPicker: Boolean) =
+        Intent(if (photoPicker) MediaStore.ACTION_PICK_IMAGES else Intent.ACTION_GET_CONTENT).apply {
+            type = "image/*"
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
 
     fun onResult(request: Int, code: Int, data: Intent?): Boolean {
         if (request != CAMERA && request != PICK) return false
@@ -80,6 +93,7 @@ class BoardScanImages(private val activity: Activity, restoredCapture: String?) 
         preparing = true
         io.execute {
             var target: File? = null
+            val started = System.nanoTime()
             BoardScanWork.run(work = {
                 val file = if (request == CAMERA) requireNotNull(capture) else {
                     val file = File(directory, "${UUID.randomUUID()}.jpg")
@@ -117,7 +131,8 @@ class BoardScanImages(private val activity: Activity, restoredCapture: String?) 
                     else {
                         val (file, preview) = requireNotNull(prepared)
                         if (closed) { file.delete(); reply.success(null) }
-                        else { current = file; reply.success(mapOf("token" to file.name, "preview" to preview)) }
+                        else { current = file; reply.success(mapOf("token" to file.name, "preview" to preview,
+                            "preparationMs" to (System.nanoTime() - started) / 1_000_000)) }
                     }
                 }
             })
@@ -131,6 +146,8 @@ class BoardScanImages(private val activity: Activity, restoredCapture: String?) 
             reply.error("scan_stale", "Image is no longer available", null); return
         }
         reading = true
+        val status = BoardScanWork.Progress()
+        progress = status
         io.execute {
             BoardScanWork.run(work = {
                 val image = decode(file)
@@ -139,24 +156,33 @@ class BoardScanImages(private val activity: Activity, restoredCapture: String?) 
                     image.getPixels(pixels, 0, image.width, 0, 0, image.width, image.height)
                     BoardScanCore.Image(image.width, image.height, pixels)
                 } finally { image.recycle() }
+                status.enter("loading_scanner")
                 val result = BoardScanCore.scan(rgb,
                     model("boardfinder-v1-int8.onnx", 1428260, FINDER_SHA),
-                    model("boardnet-v7-int8.onnx", 2030975, READER_SHA))
-                result.placement
+                    model("boardnet-v7-int8.onnx", 2030975, READER_SHA), status::enter)
+                Pair(result.placement, result.whiteAtBottom)
             }, release = {
                 try { file.delete() }
-                finally { if (current == file) current = null; reading = false }
-            }, complete = { placement, failure ->
+                finally { status.finish(); if (current == file) current = null; reading = false; progress = null }
+            }, complete = { reading, failure ->
                 // Finalize ownership before replying: immediate retry must not see
                 // the previous job as busy or delete the next job's file.
                 activity.runOnUiThread {
-                    if (closed) reply.error("scan_stale", "Scanner closed", null)
-                    else if (failure != null) reply.error(BoardScanWork.errorCode(failure), "Could not read board", null)
-                    else reply.success(mapOf("placement" to placement))
+                    val diagnostics = status.snapshot(failure)
+                    if (closed) reply.error("scan_stale", "Scanner closed", diagnostics)
+                    else if (failure != null) reply.error(BoardScanWork.errorCode(failure), "Could not read board", diagnostics)
+                    else {
+                        val (placement, whiteAtBottom) = requireNotNull(reading)
+                        reply.success(mapOf("placement" to placement, "whiteAtBottom" to whiteAtBottom,
+                            "diagnostics" to diagnostics))
+                    }
                 }
             })
         }
     }
+    fun progress(token: String?): Map<String, Any>? =
+        if (!closed && reading && token != null && token == current?.name) progress?.snapshot() else null
+
     fun discard(token: String?) {
         val file = current ?: return
         if (token != file.name || reading) return

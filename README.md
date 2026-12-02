@@ -79,7 +79,7 @@ The shared game screen from beta.2 retains regular board interaction, premoves, 
 
 **Offline board scanning: published in Preview 2.7 beta.1**
 
-[Preview 2.7](docs/BOARD_SCANNER_27.md) adds Open Board Scanner through **Home → Scan board** and the camera button in Board Editor, matching Lichess’s photo flow. Available in the current Preview. Its board-finder and piece-reader models total **3.5 MB**
+[Preview 2.7](docs/BOARD_SCANNER_27.md) adds Open Board Scanner through **Home → Scan board** and the camera button in Board Editor, following Lichess’s Board Editor camera entry. Available in the current Preview. Its board-finder and piece-reader models total **3.5 MB**
 and run entirely offline, reading screenshots and photos of printed chess diagrams.
 The [feature guide](docs/BOARD_SCANNER_27.md) records the pinned v7 results,
 training disclosures and limits. Generated integration fixtures check the port;
@@ -90,6 +90,11 @@ license as Mobile Maia. Training sources, including noncommercial artwork and
 copyrighted diagrams, are documented in the [model license and provenance](https://github.com/Dash1971/open-board-scanner/blob/main/MODEL-LICENSE.md).
 Training images and intermediate training checkpoints are excluded from Mobile
 Maia’s repository and APK. [Planned for Stable 2.7](docs/decisions/2026-11-30-board-scanner-stable.md).
+
+A [draft follow-up](docs/BOARD_SCANNER_LICHESS_AUDIT.md) adds real progress and
+private local timings, and aligns editor settings, detected view, analysis
+handoff, gallery, errors and Back dismissal with the pinned Lichess reference.
+These corrections are not in beta.5.
 
 Manual Board Editor, FEN import, Analysis and Continue from here remain
 available. See [the original proposal (#179)](https://github.com/Dash1971/maia-chess-android-preview/issues/179).

@@ -695,17 +695,17 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
     });
   }
 
-  void _replace(AnalysisSession session) {
+  void _replace(AnalysisSession session, {bool flipped = false}) {
     setState(() {
       _session = session;
       _persistedPgn = null;
       _initialVariations = PgnVariationExporter.parseTree(session.pgn);
       _initialCurrentFen = session.positions.first;
-      _initialFlipped = false;
+      _initialFlipped = flipped;
       _revision++;
     });
     unawaited(
-      _saveAnalysisState(session.positions.first, false, _initialVariations),
+      _saveAnalysisState(session.positions.first, flipped, _initialVariations),
     );
   }
 
@@ -779,7 +779,7 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
   }
 
   Future<void> _editBoard(String fen) async {
-    final edited = await Navigator.of(context).push<String>(
+    final edited = await Navigator.of(context).push<BoardEditorResult>(
       MaterialPageRoute(
         builder: (_) => BoardEditorPage(
           initialFen: fen,
@@ -787,7 +787,9 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
         ),
       ),
     );
-    if (edited != null) _replace(AnalysisSession.fromFen(edited));
+    if (mounted && edited != null) {
+      _replace(AnalysisSession.fromFen(edited.fen), flipped: edited.flipped);
+    }
   }
 
   Future<void> _playFrom(String fen, List<String> positions) async {

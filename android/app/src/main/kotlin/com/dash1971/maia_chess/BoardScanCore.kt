@@ -20,7 +20,8 @@ object BoardScanCore {
     data class Reading(val placement: String, val turns: Int, val whiteAtBottom: Boolean,
                        val corners: List<Point>, val confidence: FloatArray)
 
-    fun scan(image: Image, finder: ByteArray, reader: ByteArray): Reading {
+    fun scan(image: Image, finder: ByteArray, reader: ByteArray,
+             onStage: (String) -> Unit = {}): Reading {
         // The finder can confidently hallucinate a quadrilateral on a blank page.
         // Reject near-uniform inputs before they can become an editable reading.
         var low = 255; var high = 0
@@ -30,17 +31,20 @@ object BoardScanCore {
             low = min(low, luminance); high = max(high, luminance)
         }
         require(high - low >= 12) { "no_board" }
+        onStage("loading_scanner")
         val env = OrtEnvironment.getEnvironment()
         return OrtSession.SessionOptions().use { options ->
             options.setIntraOpNumThreads(2)
             options.setInterOpNumThreads(1)
             env.createSession(finder, options).use { find ->
-                env.createSession(reader, options).use { read -> scan(image, env, find, read) }
+                env.createSession(reader, options).use { read -> scan(image, env, find, read, onStage) }
             }
         }
     }
 
-    private fun scan(image: Image, env: OrtEnvironment, finder: OrtSession, reader: OrtSession): Reading {
+    private fun scan(image: Image, env: OrtEnvironment, finder: OrtSession, reader: OrtSession,
+                     onStage: (String) -> Unit): Reading {
+        onStage("finding_board")
         var cx = (image.width - 1) / 2.0
         var cy = (image.height - 1) / 2.0
         var side = max(image.width, image.height) * 1.12
@@ -65,9 +69,11 @@ object BoardScanCore {
             cx = (left + right) / 2; cy = (top + bottom) / 2
             side = max(max(right - left, bottom - top), 8.0) * 1.35
         }
+        onStage("preparing_board")
         val crop = rectify(image, corners)
         val batch = FloatArray(4 * 3 * SIZE * SIZE)
         for (turn in 0..3) chw(rotate(crop, turn)).copyInto(batch, turn * 3 * SIZE * SIZE)
+        onStage("reading_pieces")
         OnnxTensor.createTensor(env, FloatBuffer.wrap(batch), longArrayOf(4, 3, 256, 256)).use { input ->
             reader.run(mapOf("image" to input)).use { output ->
                 return decode(floats(output.get("squares").get()), floats(output.get("rotation").get()),

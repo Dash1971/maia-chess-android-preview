@@ -48,5 +48,26 @@ fun main() {
         } catch (error: Throwable) { check(error === fatal && released); checks++ }
     }
     check(BoardScanWork.errorCode(IllegalArgumentException("scan_too_large")) == "scan_too_large"); checks++
+    var now = 1_000_000L
+    val progress = BoardScanWork.Progress { now }
+    now += 4_000_000
+    progress.enter("loading_scanner")
+    progress.enter("loading_scanner") // The core confirms the same stage; do not reset its timer.
+    now += 6_000_000
+    progress.enter("finding_board")
+    now += 2_000_000
+    val active = progress.snapshot()
+    check(active["stage"] == "finding_board" && active["durationMs"] == 12L)
+    check(active["timings"] == mapOf("preparing_photo" to 4L, "loading_scanner" to 6L,
+        "finding_board" to 2L)); checks++
+    progress.finish()
+    now += 50_000_000
+    check(progress.snapshot() == active) { "Final timings must freeze before the reply" }; checks++
+    for ((failure, kind) in listOf(OutOfMemoryError("private") to "memory",
+        UnsatisfiedLinkError("private") to "native", IllegalArgumentException("private") to "input",
+        IllegalStateException("private") to "other")) {
+        val diagnostics = progress.snapshot(failure)
+        check(diagnostics["failure"] == kind && !diagnostics.toString().contains("private")); checks++
+    }
     println("$checks BoardScanWork failure/retry checks passed")
 }

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:chessground/chessground.dart' as cg;
 import 'package:flutter/material.dart';
+import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
@@ -13,14 +14,28 @@ class FakeScanner extends BoardScanner {
   final reading = Completer<String>();
   final cameras = <bool>[];
   final discarded = <String>[];
+  bool busy = false;
   @override
   Future<BoardScanImage?> pick({required bool camera}) {
+    if (busy) throw PlatformException(code: 'scan_busy');
     cameras.add(camera);
     return pickResult.future;
   }
 
+  dc.Side orientation = dc.Side.white;
+  ValueChanged<BoardScanProgress>? onProgress;
   @override
-  Future<String> recognize(BoardScanImage image) => reading.future;
+  Future<BoardScanReading> recognize(
+    BoardScanImage image, {
+    ValueChanged<BoardScanProgress>? onProgress,
+    Future<void>? stopProgress,
+  }) {
+    this.onProgress = onProgress;
+    return reading.future.then(
+      (placement) => BoardScanReading(placement, orientation),
+    );
+  }
+
   @override
   Future<void> discard(BoardScanImage image) async =>
       discarded.add(image.token);
@@ -28,7 +43,7 @@ class FakeScanner extends BoardScanner {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const original = '4k3/8/8/3pP3/8/8/8/4K3 b - d6 17 42';
+  const original = '4k3/8/8/8/3pP3/8/8/4K3 b - e3 17 42';
   const recognized = '6r1/3k4/8/3KP3/8/8/7R/8';
   final preview = Uint8List.fromList(
     File('third_party/chessground/assets/piece_sets/cburnett/wK.webp')
@@ -126,7 +141,7 @@ void main() {
         expect(find.byType(AlertDialog), findsNothing);
         expect(scanner.discarded, ['one-image']);
         await copyFen(tester);
-        expect(clipboard, '$recognized w - - 0 1');
+        expect(clipboard, '$recognized b - e3 17 42');
       },
     );
   }
@@ -148,7 +163,7 @@ void main() {
         await copyFen(tester);
         expect(
           clipboard,
-          '$recognized w - - 0 1',
+          '$recognized b - e3 17 42',
         ); // View flip does not repair placement.
         final orientation = tester
             .widget<cg.ChessboardEditor>(find.byType(cg.ChessboardEditor))
@@ -164,13 +179,13 @@ void main() {
           orientation,
         );
         await copyFen(tester);
-        expect(clipboard, '8/R7/8/8/3PK3/8/4k3/1r6 w - - 0 1');
+        expect(clipboard, '8/R7/8/8/3PK3/8/4k3/1r6 b - - 17 42');
         await tester.tap(find.byKey(const ValueKey('editor-menu')));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('editor-menu-rotate')));
         await tester.pumpAndSettle();
         await copyFen(tester);
-        expect(clipboard, '$recognized w - - 0 1');
+        expect(clipboard, '$recognized b - - 17 42');
       },
     );
   }
@@ -195,7 +210,7 @@ void main() {
                   if (phase == 'recognize' && readings == 1) {
                     throw PlatformException(code: 'scan_read_failed');
                   }
-                  return {'placement': recognized};
+                  return {'placement': recognized, 'whiteAtBottom': true};
                 case 'discardBoardScanImage':
                   discards++;
               }
@@ -210,8 +225,15 @@ void main() {
         );
         await tester.pumpAndSettle();
         await select(tester);
-        expect(find.byType(AlertDialog), findsNothing);
-        expect(find.byType(SnackBar), findsOneWidget);
+        if (phase == 'recognize') {
+          expect(find.byType(AlertDialog), findsOneWidget);
+          expect(find.byType(SnackBar), findsNothing);
+          await tester.tap(find.byKey(const ValueKey('scan-error-close')));
+          await tester.pumpAndSettle();
+        } else {
+          expect(find.byType(AlertDialog), findsNothing);
+          expect(find.byType(SnackBar), findsOneWidget);
+        }
         await copyFen(tester);
         expect(clipboard, original);
         ScaffoldMessenger.of(tester.element(find.byType(BoardEditorPage)))
@@ -222,7 +244,7 @@ void main() {
         expect(picks, 2);
         expect(discards, phase == 'pick' ? 1 : 2);
         await copyFen(tester);
-        expect(clipboard, '$recognized w - - 0 1');
+        expect(clipboard, '$recognized b - e3 17 42');
         expect(tester.takeException(), isNull);
       },
     );
@@ -253,7 +275,7 @@ void main() {
     'scan_read_failed',
   ]) {
     testWidgets(
-      '$failure retains the original board and removes the progress route',
+      '$failure retains photo/error until Close and preserves the original board',
       (tester) async {
         await mount(tester);
         await select(tester);
@@ -262,8 +284,12 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
         scanner.reading.completeError(PlatformException(code: failure));
         await tester.pumpAndSettle();
-        expect(find.byType(AlertDialog), findsNothing);
-        expect(find.byType(SnackBar), findsOneWidget);
+        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(find.byType(LinearProgressIndicator), findsNothing);
+        expect(find.byType(SnackBar), findsNothing);
+        expect(find.byType(Image), findsWidgets);
+        await tester.tap(find.byKey(const ValueKey('scan-error-close')));
+        await tester.pumpAndSettle();
         expect(scanner.discarded, ['one-image']);
         await copyFen(tester);
         expect(clipboard, original);
@@ -280,9 +306,299 @@ void main() {
     await tester.pump();
     scanner.reading.complete('not a FEN');
     await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('scan-error-close')));
+    await tester.pumpAndSettle();
+    await copyFen(tester);
+    expect(clipboard, original);
+  });
+
+  testWidgets(
+    'Copy keeps the EP selection while scanned analysis handoff removes a phantom capture',
+    (tester) async {
+      const prior = 'k7/8/8/3pP3/8/8/8/4K3 w - d6 17 42';
+      const scanned = 'k7/8/8/4P3/8/8/8/4K3';
+      BoardEditorResult? result;
+      scanner = FakeScanner();
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async {
+                result = await Navigator.of(context).push<BoardEditorResult>(
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        BoardEditorPage(initialFen: prior, scanner: scanner),
+                  ),
+                );
+              },
+              child: const Text('Open editor'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open editor'));
+      await tester.pumpAndSettle();
+      await select(tester);
+      scanner.pickResult.complete(photo());
+      await tester.pump();
+      scanner.reading.complete(scanned);
+      await tester.pumpAndSettle();
+      await copyFen(tester);
+      expect(clipboard, '$scanned w - d6 17 42');
+      await tester.tap(find.byKey(const ValueKey('editor-analyze')));
+      await tester.pumpAndSettle();
+      expect(result!.fen, '$scanned w - - 17 42');
+      expect(
+        AnalysisSession.fromFen(result!.fen).positions.single,
+        result!.fen,
+      );
+    },
+  );
+
+  testWidgets('a scan keeps a legal en-passant capture in the same position', (
+    tester,
+  ) async {
+    await mount(tester);
+    await select(tester);
+    scanner.pickResult.complete(photo());
+    await tester.pump();
+    scanner.reading.complete(original.split(' ').first);
+    await tester.pumpAndSettle();
+    await copyFen(tester);
+    expect(clipboard, original);
+  });
+
+  for (final dismiss in ['back', 'dispose']) {
+    testWidgets(
+      'real bridge stops progress polling on $dismiss before native replies',
+      (tester) async {
+        final native = Completer<Map<String, Object>>();
+        var polls = 0;
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(maiaEngineChannel, (call) async {
+              if (call.method == 'pickBoardScanImage') {
+                return {'token': 'owned', 'preview': preview};
+              }
+              if (call.method == 'recognizeBoardScanImage') {
+                return native.future;
+              }
+              if (call.method == 'boardScanProgress') {
+                polls++;
+                return {'stage': 'finding_board', 'durationMs': 500};
+              }
+              return null;
+            });
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const BoardEditorPage(initialFen: original),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await select(tester);
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(polls, greaterThan(0));
+        if (dismiss == 'back') {
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+        } else {
+          await tester.pumpWidget(
+            const MaterialApp(home: Text('Other screen')),
+          );
+          await tester.pump();
+        }
+        final stoppedAt = polls;
+        await tester.pump(const Duration(seconds: 2));
+        expect(native.isCompleted, isFalse);
+        expect(polls, stoppedAt);
+        native.complete({'placement': recognized, 'whiteAtBottom': true});
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(find.byType(SnackBar), findsNothing);
+        if (dismiss == 'back') {
+          await copyFen(tester);
+          expect(clipboard, original);
+        }
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  for (final orientation in dc.Side.values) {
+    testWidgets(
+      'scan uses detected $orientation view without changing FEN metadata',
+      (tester) async {
+        await mount(tester);
+        // The detected view replaces even a manually flipped editor view.
+        await tester.tap(find.byKey(const ValueKey('board-editor-flip')));
+        await tester.pumpAndSettle();
+        scanner.orientation = orientation;
+        await select(tester);
+        scanner.pickResult.complete(photo());
+        await tester.pump();
+        scanner.reading.complete(recognized);
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<cg.ChessboardEditor>(find.byType(cg.ChessboardEditor))
+              .orientation,
+          orientation,
+        );
+        await copyFen(tester);
+        expect(clipboard, '$recognized b - e3 17 42');
+      },
+    );
+  }
+
+  for (final fails in [false, true]) {
+    testWidgets(
+      'Back dismisses reading and ignores late ${fails ? 'failure' : 'success'}',
+      (tester) async {
+        await mount(tester);
+        await select(tester);
+        scanner.pickResult.complete(photo());
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        // Outside taps remain blocked, matching Lichess's photo dialog.
+        await tester.tapAt(const Offset(4, 4));
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsNothing);
+        await tester.tap(find.byKey(const ValueKey('editor-menu')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('editor-menu-clear')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('board-editor-flip')));
+        await tester.pumpAndSettle();
+        if (fails) {
+          scanner.reading.completeError(
+            PlatformException(code: 'scan_read_failed'),
+          );
+        } else {
+          scanner.reading.complete(recognized);
+        }
+        await tester.pumpAndSettle();
+        expect(find.byType(SnackBar), findsNothing);
+        expect(
+          tester
+              .widget<cg.ChessboardEditor>(find.byType(cg.ChessboardEditor))
+              .orientation,
+          dc.Side.black,
+        );
+        await copyFen(tester);
+        expect(clipboard, '8/8/8/8/8/8/8/8 b - - 17 42');
+        expect(scanner.discarded, ['one-image']);
+        expect(
+          tester
+              .widget<IconButton>(find.byKey(const ValueKey('editor-camera')))
+              .onPressed,
+          isNotNull,
+        );
+      },
+    );
+  }
+
+  testWidgets('Back closes a failed scan without changing its editor', (
+    tester,
+  ) async {
+    await mount(tester);
+    await select(tester);
+    scanner.pickResult.complete(photo());
+    await tester.pump();
+    scanner.reading.completeError(PlatformException(code: 'scan_no_board'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('scan-error-close')), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
     await copyFen(tester);
     expect(clipboard, original);
+  });
+
+  testWidgets('scan preserves editor castling selections like Lichess', (
+    tester,
+  ) async {
+    const castlePosition = 'r3k2r/8/8/8/8/8/8/R3K2R';
+    await mount(tester);
+    await select(tester);
+    scanner.pickResult.complete(photo());
+    await tester.pump();
+    scanner.reading.complete(castlePosition);
+    await tester.pumpAndSettle();
+    await copyFen(tester);
+    // The existing position had no selected rights. Scanning cannot infer history.
+    expect(clipboard, '$castlePosition b - e3 17 42');
+
+    await tester.pumpWidget(const SizedBox());
+    scanner = FakeScanner();
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: BoardEditorPage(
+          initialFen: '$castlePosition w Kq - 0 1',
+          scanner: scanner,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await select(tester);
+    scanner.pickResult.complete(photo());
+    await tester.pump();
+    scanner.reading.complete(castlePosition);
+    await tester.pumpAndSettle();
+    await copyFen(tester);
+    expect(clipboard, '$castlePosition w Kq - 0 1');
+  });
+
+  testWidgets(
+    'fresh editor scan keeps only physically possible default rights',
+    (tester) async {
+      scanner = FakeScanner();
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: BoardEditorPage(
+            initialFen: AnalysisSession.start().positions.first,
+            scanner: scanner,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await select(tester);
+      scanner.pickResult.complete(photo());
+      await tester.pump();
+      // White h1 rook and Black e8 king are absent: only Q can be exported.
+      scanner.reading.complete('r5kr/8/8/8/8/8/8/R3K3');
+      await tester.pumpAndSettle();
+      await copyFen(tester);
+      expect(clipboard, 'r5kr/8/8/8/8/8/8/R3K3 w Q - 0 1');
+    },
+  );
+
+  testWidgets('late progress after editor disposal is harmless', (
+    tester,
+  ) async {
+    await mount(tester);
+    await select(tester);
+    scanner.pickResult.complete(photo());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpWidget(const MaterialApp(home: Text('Other screen')));
+    scanner.onProgress!(
+      const BoardScanProgress(BoardScanStage.readingPieces, 60000),
+    );
+    scanner.reading.complete(recognized);
+    await tester.pumpAndSettle();
+    expect(scanner.discarded, ['one-image']);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets(
@@ -308,7 +624,10 @@ void main() {
             calls.add(call);
             return switch (call.method) {
               'pickBoardScanImage' => {'token': 'selected', 'preview': preview},
-              'recognizeBoardScanImage' => {'placement': 'not/a/board'},
+              'recognizeBoardScanImage' => {
+                'placement': 'not/a/board',
+                'whiteAtBottom': true,
+              },
               _ => null,
             };
           });
@@ -335,23 +654,79 @@ void main() {
       testWidgets(
         '${locale.languageCode} camera choices at $size with large text',
         (tester) async {
-          await mount(tester, locale: locale, scale: 2, size: size);
-          await tester.tap(find.byKey(const ValueKey('editor-camera')));
-          await tester.pumpAndSettle();
-          expect(find.byType(ListTile), findsNWidgets(2));
-          expect(find.byType(Checkbox), findsNothing);
-          await tester.binding.handlePopRoute();
-          await tester.pumpAndSettle();
-          await tester.tap(find.byKey(const ValueKey('editor-menu')));
-          await tester.pumpAndSettle();
-          final context = tester.element(
-            find.byKey(const ValueKey('editor-menu-rotate')),
-          );
-          expect(
-            find.text(AppLocalizations.of(context)!.editorRotatePosition),
-            findsOneWidget,
-          );
-          expect(tester.takeException(), isNull);
+          final semantics = tester.ensureSemantics();
+          try {
+            await mount(tester, locale: locale, scale: 2, size: size);
+            await tester.tap(find.byKey(const ValueKey('editor-camera')));
+            await tester.pumpAndSettle();
+            expect(find.byType(ListTile), findsNWidgets(2));
+            expect(find.byType(Checkbox), findsNothing);
+            await tester.binding.handlePopRoute();
+            await tester.pumpAndSettle();
+            await tester.tap(find.byKey(const ValueKey('editor-menu')));
+            await tester.pumpAndSettle();
+            final context = tester.element(
+              find.byKey(const ValueKey('editor-menu-rotate')),
+            );
+            expect(
+              find.text(AppLocalizations.of(context)!.editorRotatePosition),
+              findsOneWidget,
+            );
+            final strings = AppLocalizations.of(context)!;
+            await tester.binding.handlePopRoute();
+            await tester.pumpAndSettle();
+            await tester.tap(find.byKey(const ValueKey('editor-camera')));
+            await tester.pumpAndSettle();
+            await tester.tap(find.text(strings.scanChoosePhoto));
+            await tester.pumpAndSettle();
+            scanner.pickResult.complete(photo());
+            await tester.pump();
+            await tester.pump(const Duration(milliseconds: 300));
+            for (final stage in BoardScanStage.values) {
+              scanner.onProgress!(BoardScanProgress(stage, 60000));
+              await tester.pump();
+              expect(find.text(stage.label(strings)), findsOneWidget);
+              expect(
+                find.text(strings.scanStageProgress(stage.index + 1, 5)),
+                findsOneWidget,
+              );
+              expect(
+                tester
+                    .widget<LinearProgressIndicator>(
+                      find.byType(LinearProgressIndicator),
+                    )
+                    .value,
+                stage.index / 5,
+              );
+              expect(find.text(strings.scanElapsed(60)), findsOneWidget);
+              expect(find.text(strings.scanStillProcessing), findsOneWidget);
+              expect(tester.takeException(), isNull);
+            }
+            scanner.reading.completeError(
+              PlatformException(code: 'scan_read_failed'),
+            );
+            await tester.pumpAndSettle();
+            expect(find.text(strings.scanReadFailed), findsOneWidget);
+            expect(find.text(strings.close), findsOneWidget);
+            await tester.ensureVisible(
+              find.byKey(const ValueKey('scan-error-close')),
+            );
+            await tester.tap(find.byKey(const ValueKey('scan-error-close')));
+            await tester.pumpAndSettle();
+            expect(find.byType(AlertDialog), findsNothing);
+            scanner.busy = true;
+            await tester.tap(find.byKey(const ValueKey('editor-camera')));
+            await tester.pumpAndSettle();
+            await tester.tap(find.text(strings.scanChoosePhoto));
+            await tester.pumpAndSettle();
+            expect(find.text(strings.scanFinishingPrevious), findsOneWidget);
+            expect(tester.takeException(), isNull);
+            ScaffoldMessenger.of(tester.element(find.byType(BoardEditorPage)))
+                .removeCurrentSnackBar();
+            await tester.pumpAndSettle();
+          } finally {
+            semantics.dispose();
+          }
         },
       );
     }

@@ -1989,4 +1989,37 @@ class AppLocalizationsPt extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get scanPreparingPhoto => 'Preparando foto…';
+
+  @override
+  String get scanLoadingScanner => 'Carregando scanner…';
+
+  @override
+  String get scanFindingBoard => 'Localizando tabuleiro…';
+
+  @override
+  String get scanPreparingBoard => 'Preparando tabuleiro…';
+
+  @override
+  String get scanReadingPieces => 'Lendo peças…';
+
+  @override
+  String scanStageProgress(int current, int total) {
+    return 'Etapa $current de $total';
+  }
+
+  @override
+  String scanElapsed(int seconds) {
+    return 'Tempo decorrido: $seconds s';
+  }
+
+  @override
+  String get scanStillProcessing =>
+      'O processamento continua no seu dispositivo…';
+
+  @override
+  String get scanFinishingPrevious =>
+      'Finalizando a leitura anterior. Tente novamente em instantes.';
 }

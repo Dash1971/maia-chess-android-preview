@@ -2011,4 +2011,37 @@ class AppLocalizationsRu extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get scanPreparingPhoto => 'Подготовка фотографии…';
+
+  @override
+  String get scanLoadingScanner => 'Загрузка сканера…';
+
+  @override
+  String get scanFindingBoard => 'Поиск доски…';
+
+  @override
+  String get scanPreparingBoard => 'Подготовка доски…';
+
+  @override
+  String get scanReadingPieces => 'Распознавание фигур…';
+
+  @override
+  String scanStageProgress(int current, int total) {
+    return 'Этап $current из $total';
+  }
+
+  @override
+  String scanElapsed(int seconds) {
+    return 'Прошло: $seconds с';
+  }
+
+  @override
+  String get scanStillProcessing =>
+      'Обработка на вашем устройстве продолжается…';
+
+  @override
+  String get scanFinishingPrevious =>
+      'Предыдущее сканирование ещё завершается. Повторите попытку чуть позже.';
 }

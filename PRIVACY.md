@@ -31,3 +31,9 @@ the actual APK manifest. Bluetooth hardware is optional for phone-only play.
 The declared permissions are in
 [`AndroidManifest.xml`](android/app/src/main/AndroidManifest.xml); final APK
 qualification also checks merged/transitive permissions.
+
+Scanner diagnostics (draft Preview follow-up, not in beta.5) store only fixed
+processing stages, elapsed/per-stage durations, and success/failure categories
+in the existing bounded local diagnostic log. They exclude image data, tokens,
+paths/URIs, EXIF, recognized positions and raw scanner errors. They are shared
+only when you explicitly copy diagnostics. See [scanner details](docs/BOARD_SCANNER_27.md#progress-and-local-diagnostics--draft-follow-up).
