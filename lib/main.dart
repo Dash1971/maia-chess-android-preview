@@ -37,12 +37,14 @@ export 'src/endgame_positions.dart';
 import 'src/lichess/model/common/chess.dart';
 import 'src/lichess/model/common/node.dart' as nt;
 import 'src/lichess/model/common/uci.dart';
+import 'src/standard_chess.dart';
 
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 
 export 'src/lichess/model/common/chess.dart';
-import 'src/lichess/model/offline_computer/offline_rules.dart';
-export 'src/lichess/model/offline_computer/offline_rules.dart';
+export 'src/standard_chess.dart';
+import 'src/offline_rules.dart';
+export 'src/offline_rules.dart';
 
 part 'src/engine_queue.dart';
 part 'src/session_repository.dart';
@@ -107,7 +109,9 @@ Future<void> main() async {
     ], await rootBundle.loadString('THIRD_PARTY_NOTICES.md'));
   });
   LicenseRegistry.addLicense(() async* {
-    yield LicenseEntryWithLineBreaks(['Lichess Mobile offline tree'], await rootBundle.loadString('lib/src/lichess/LICENSE'));
+    yield LicenseEntryWithLineBreaks([
+      'Lichess Mobile offline tree',
+    ], await rootBundle.loadString('lib/src/lichess/LICENSE'));
   });
   LicenseRegistry.addLicense(() async* {
     for (final file in [

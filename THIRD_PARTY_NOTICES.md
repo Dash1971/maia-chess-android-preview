@@ -147,11 +147,15 @@ AGPL-3.0-only as permitted by section 13 of AGPL-3.0.
 - Copyright: Lichess Mobile contributors
 - License: GNU General Public License v3.0
 
-The adapted helpers in `lib/src/lichess/` follow the upstream immutable
-Position/SAN and offline adjudication patterns. The mutable move tree, compact
-paths and required move value type are adapted upstream copies. The complete
-[GPL-3.0 license](lib/src/lichess/LICENSE) is bundled and registered in About. [The source inventory](lib/src/lichess/UPSTREAM.md)
-identifies the local files, pinned upstream files and explicit adaptations.
+`lib/src/lichess/model/common/chess.dart` contains the unchanged notation and
+promotion helper excerpt from upstream lines 59–81, with an import/notice wrapper.
+The mutable move tree, compact paths and required move value type are adapted
+upstream copies. The complete [GPL-3.0 license](lib/src/lichess/LICENSE) is bundled
+and registered in About. [The source inventory](lib/src/lichess/UPSTREAM.md)
+records the exact source hashes and adaptations. Maia's model/SAN boundary in
+`lib/src/standard_chess.dart` and draw policy in `lib/src/offline_rules.dart` are
+app-owned code, not copied Lichess source. No upstream controller is imported.
+
 Mobile Maia as a combined application remains AGPL-3.0-only under section 13.
 
 ## dartchess

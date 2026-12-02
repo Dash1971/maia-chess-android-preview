@@ -31,7 +31,11 @@ their existing completion/confirmation step before a claim prompt.
 Mandatory fivefold repetition or 150 halfmoves ends the game. Checkmate takes
 precedence. A terminal starting FEN reaches the same result path before clocks
 or inference start. Repetition uses board, turn, castling and legally available
-EP, without move counters, and counts the surviving actual played path. Takeback
+EP, without move counters, and counts the surviving actual played path.
+The rules take actual `Position` objects and use `zobristHash()` (legal EP by
+default), so raw imported EP metadata cannot split one legal identity. Serialized
+FENs are parsed at the current GamePage boundary; there is no parallel hash list.
+The controller extraction will derive those positions directly from native nodes. Takeback
 removes occurrences with the abandoned path. Maia's neural history prefix is not
 repetition history. Existing draw offers (endgame eligibility/evaluation) and
 side-specific timeout material remain separate and unchanged.
@@ -43,12 +47,28 @@ Unfinished records replay their actual PGN path and recompute endings and claims
 Explicitly completed records retain the recorded result while the existing
 exporter still normalizes duplicate saved branches and preserves their notes.
 Existing game identity, dates, raw imported PGN/FEN metadata and editable variation records are retained.
+The version-1 drill reader preserves its historical automatic 100-halfmove and
+threefold terminal results, including successful defending draws. This is a
+bounded conversion path into the existing version-2 record, tracked with
+[debt #77](https://github.com/Dash1971/maia-chess-android-preview/issues/77).
+The removed chess 0.8.1 writer used raw FEN EP for repetition; only this reader
+uses `zobristHash(mode: EnPassantMode.always)` while replaying. It rejects moves
+after the historical terminal point, retains mate precedence and identity/date/
+clock/annotation data, and does not invent a historical result from a new legal-EP
+identity. Live and current-format games retain D47's claim/mandatory policy.
+No old engine or persistent compatibility history is retained.
+
 Canonical runtime Position FEN normalizes illegal/unavailable en passant; a
 standalone FEN contributes one occurrence, without invented pre-FEN history.
 
 Maia, Stockfish, saved UCI and physical-board boundaries use standard king
 destinations for castling. Native dartchess/Chessground moves may use the rook's
 square internally. Each legal promotion/model vocabulary entry appears once.
+The upstream castling maps, UCI normalization, promotion predicate and EPD helper
+are an exact excerpt in `lib/src/lichess/model/common/chess.dart` (lines 59–81 at
+the pin). The small model/SAN helpers live separately in `lib/src/standard_chess.dart`;
+Maia adjudication lives in `lib/src/offline_rules.dart`. Their ownership is not
+misrepresented as copied Lichess code.
 
 Legal enumeration order changes. Exact policy ties use lexical standard model
 UCI; no prior decision protected the old generator's arbitrary order. Per-UCI
@@ -63,8 +83,11 @@ existing Qf5 tensors by hash; no old engine or compatibility sampler ships.
 ## Verification scope
 
 The independent 256-position chess oracle compares full legal standard-UCI sets,
-SAN, intrinsic endings and semantic successors. Legal EP normalization changes
-some textual successor FENs; oracle semantics remain equal. The read-only
+SAN, intrinsic endings and successors. Expected full legal successor FENs are
+stored directly from python-chess alongside its raw FEN expectations. The test
+compares native `fen` and `epSquareOf(always/legal)` with those independent values;
+it never normalizes the expected result through dartchess. The generator's new
+field leaves every original row, move, token and vocabulary value unchanged. The read-only
 old/new probe found enumeration-order changes in 251 positions, all-zero first
 argmax changes in 249, and 17 textual successor-FEN differences. Maximum raw
 per-UCI probability delta was 2.220446049250313e-16. Across 5,080 non-tied
@@ -75,6 +98,11 @@ research dataset in application source.
 
 Changed behavior has bounded rules and gameplay regressions for claims,
 mandatory endings, premoves, restore and preserved offers/timeout behavior.
+Additional review regressions exercise actual gameplay through castling-rights
+loss, a capturable EP double push, takeback/replay occurrence removal, and all
+four king-on-rook castles through Maia sampling and saved-game reopening. The
+version-1 reader tests cover completed 50-move/threefold draws, mate precedence,
+raw-EP historical identity, and rejection of moves after a terminal point.
 Full host, localization/layout and static results are recorded on the draft PR
 against its exact final head. Android builds and publication are outside this
 migration's scope; no per-PR APK is required. Stable's current dependency chain
