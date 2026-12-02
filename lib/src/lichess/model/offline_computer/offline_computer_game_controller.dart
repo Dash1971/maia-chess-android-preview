@@ -10,11 +10,18 @@ enum _GameEnding { natural, claimed, agreed, resigned, timeout, recorded }
 /// model, physical delivery and repository boundaries belong to this same
 /// lifetime; the page renders it and presents choices.
 class GameController extends ChangeNotifier {
-  GameController({Stopwatch Function()? clockFactory}) {
+  GameController({Stopwatch Function()? clockFactory})
+    : _clockFactory = clockFactory ?? Stopwatch.new {
     clock = LocalGameClock(clockFactory: clockFactory, onFlag: _onFlag);
   }
 
+  final Stopwatch Function() _clockFactory;
   late final LocalGameClock clock;
+  bool useMoveHistory = false;
+  List<String> historyPrefix = const [];
+  MaiaPlaySettings sampling = const MaiaPlaySettings();
+  String samplingGameId = SamplingCapture.newId();
+  DateTime? samplingStartedAt;
   final MaiaInferenceScope inferenceScope = MaiaInferenceScope();
   NativeTree _tree = NativeTree(
     nt.Root(position: dc.Chess.initial),
@@ -236,6 +243,144 @@ class GameController extends ChangeNotifier {
     _tree.headers.remove('Termination');
     _status = _PlayMessage.moveTakenBack;
     _changed();
+  }
+
+  Future<String?> playEngineMove({
+    required int elo,
+    required bool humanTiming,
+    required Random timingRandom,
+    required int? baseSeconds,
+    required Map<String, Object?> gameSummary,
+    required Future<void> Function(Duration) responseDelay,
+    Future<Float32List> Function(List<String>, int)? evaluator,
+  }) async {
+    if (_disposed || !_started || finished || isPlayerTurn || clock.paused || _thinking) {
+      return null;
+    }
+    final generation = _generation;
+    CapturedDecision? capture;
+    final thinkingTimer = _clockFactory()..start();
+    _thinking = true;
+    _maiaFailed = false;
+    _changed();
+    try {
+      final modelPositions = List<String>.unmodifiable([...historyPrefix, ...positionFens]);
+      final tokens = MaiaEncoding.historicalTokens(modelPositions, useMoveHistory: useMoveHistory);
+      capture = SamplingCapture.instance.begin(
+        gameId: samplingGameId,
+        game: SamplingCapture.instance.enabled ? gameSummary : null,
+        generation: generation,
+        ply: ply,
+        fen: position.fen,
+        positions: modelPositions,
+        prefix: historyPrefix,
+        history: useMoveHistory,
+        elo: elo,
+        tokens: tokens,
+        backend: evaluator == null ? 'onnx-android' : 'injected-evaluator',
+      );
+      final response = evaluator != null
+          ? await evaluator(modelPositions, elo)
+          : await MaiaInferenceQueue.predict(
+              {'tokens': tokens, 'selfElo': elo, 'opponentElo': elo},
+              replaceableScope: inferenceScope,
+              capture: capture,
+            );
+      if (evaluator != null) capture?.output(response);
+      if (_disposed || generation != _generation || finished) return null;
+      if (response == null || response.length != 4352 || response.any((v) => !v.isFinite)) {
+        capture?.finish('invalid-output');
+        throw StateError('Maia returned an invalid policy vector.');
+      }
+      final logits = response.toList(growable: false);
+      final legalMoves = standardLegalMoves(position);
+      final effectiveSampling = sampling.forFen(position.fen);
+      final move = MaiaEncoding.sampleLegalMove(
+        position,
+        legalMoves,
+        logits,
+        temperature: effectiveSampling.temperature,
+        topP: effectiveSampling.topP,
+        onSample: capture == null
+            ? null
+            : (trace) => capture!.sampling({
+                ...trace,
+                'configuredTemperature': sampling.temperature,
+                'configuredTopP': sampling.topP,
+                'maxOpeningVariety': sampling.maxOpeningVariety,
+                'openingVarietyApplied': effectiveSampling.opening,
+                'fullMoveNumber': effectiveSampling.moveNumber,
+              }),
+      );
+      if (humanTiming) {
+        final target = sampleHumanMoveTime(
+          timingRandom,
+          baseSeconds: baseSeconds,
+          incrementSeconds: clock.incrementMillis ~/ 1000,
+        );
+        final remaining = target - thinkingTimer.elapsed;
+        if (remaining > Duration.zero) {
+          await responseDelay(remaining);
+        }
+      }
+      if (_disposed || generation != _generation || finished) return null;
+      final maiaUci = standardUci(position, move);
+      if (!_applyMove(move)) {
+        capture?.finish('clock-expired');
+        return null;
+      }
+
+      capture?.finish('committed', committedFen: position.fen, move: maiaUci);
+      return maiaUci;
+    } catch (error, stackTrace) {
+      capture?.finish(
+        error is TimeoutException ? 'timeout' : 'error',
+        error: error.runtimeType.toString(),
+      );
+      if (_disposed || generation != _generation) return null;
+      unawaited(AppDiagnostics.record('maia-game', error, stackTrace));
+      _maiaFailed = true;
+      _status = _PlayMessage.maiaErrorPleaseRetry;
+      clock.pause();
+      _invalidate();
+      _changed();
+      return null;
+    } finally {
+      capture?.finish('cancelled-or-stale');
+    }
+  }
+
+  void clearGame() {
+    _invalidate();
+    clock.stop();
+    _tree = NativeTree(nt.Root(position: dc.Chess.initial), {'Result': '*'}, [], UciPath.empty);
+    _started = false;
+    _result = null;
+    _ending = null;
+    _status = _PlayMessage.chooseSettings;
+    _changed();
+  }
+
+  /// Review may delete/reorder contexts; only its exact surviving source anchor
+  /// receives the actual game's suffix and local paired checkpoints.
+  void acceptAnnotations(NativeTree edited, UciPath anchor) {
+    final source = _tree;
+    _tree = edited.copy()..restorePlayedLine(source, anchor);
+    final before = source.root.nodesOn(source.playedPath).iterator;
+    for (final node in _tree.root.nodesOn(_tree.playedPath)) {
+      if (!before.moveNext()) break;
+      node.localClockCheckpoint = before.current.localClockCheckpoint;
+    }
+  }
+
+  NativeTree annotateClocks({required int? baseSeconds, required int incrementSeconds}) {
+    PgnClockExporter.annotate(
+      _tree,
+      history: [for (var i = 0; i <= ply; i++) clockAt(i)],
+      baseSeconds: baseSeconds,
+      incrementSeconds: incrementSeconds,
+    );
+    return _tree;
   }
 
   void _invalidate() {

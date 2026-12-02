@@ -6,11 +6,11 @@ extension _ElectronicBoardFlow on _GamePageState {
   void _traceGrandKingdom(String event, {String? uci}) {
     if (appFlavor != 'dev' || _boardKind != BoardKind.squareOff) return;
     DevDiagnostics.record('grand-kingdom.$event', {
-      'fen': _game.fen,
+      'fen': _controller.position.fen,
       'uci': ?uci,
       'pending': ?_pendingPhysicalMaiaMove,
-      if (_positionHistory.length > 1)
-        'beforeFen': _positionHistory[_positionHistory.length - 2],
+      if (_controller.ply > 0)
+        'beforeFen': _controller.positionAt(_controller.ply - 1).fen,
       'pgn': _exportPgn(),
       'state': _chessnutState.name,
     });
@@ -122,7 +122,7 @@ extension _ElectronicBoardFlow on _GamePageState {
 
   Future<void> _chooseOtherBoard() async {
     final transport = _discovery;
-    if (transport == null || _started) return;
+    if (transport == null || _controller._started) return;
     _resetBoardProtocol();
     if (_boardConnectionSession != null) {
       _retiredBoardSessions.add(_boardConnectionSession!);
@@ -156,7 +156,7 @@ extension _ElectronicBoardFlow on _GamePageState {
         .toList();
     if (!_feedbackForeground ||
         !_feedbackRouteVisible ||
-        (_started && !_legacyChessnutSelection) ||
+        (_controller._started && !_legacyChessnutSelection) ||
         !_useChessnutGo ||
         candidates.isEmpty ||
         _discovery == null) {
@@ -202,7 +202,7 @@ extension _ElectronicBoardFlow on _GamePageState {
     if (epoch != _boardInteractionEpoch ||
         !mounted ||
         !_useChessnutGo ||
-        (_started && !_legacyChessnutSelection)) {
+        (_controller._started && !_legacyChessnutSelection)) {
       return;
     }
     _boardDialogContext = null;
@@ -271,7 +271,7 @@ extension _ElectronicBoardFlow on _GamePageState {
         candidates.isEmpty) {
       return null;
     }
-    final fen = _game.fen;
+    final fen = _controller.position.fen;
     final epoch = _boardInteractionEpoch;
     final selected = await showDialog<String>(
       context: context,
@@ -307,7 +307,7 @@ extension _ElectronicBoardFlow on _GamePageState {
     );
     if (!mounted ||
         epoch != _boardInteractionEpoch ||
-        fen != _game.fen ||
+        fen != _controller.position.fen ||
         !_chessnutReady) {
       return null;
     }
@@ -338,18 +338,18 @@ extension _ElectronicBoardFlow on _GamePageState {
     final session = _boardConnectionSession;
     if (transport == null ||
         session == null ||
-        !_started ||
+        !_controller._started ||
         !_chessnutGameActive ||
         !_chessnutReady ||
         !_isPlayerTurn ||
-        _engineThinking ||
+        _controller._thinking ||
         _startingGame ||
         _physicalMoveInProgress ||
-        _clockPaused) {
+        _controller.clock.paused) {
       return;
     }
-    final choices = standardLegalMoves(_game)
-        .map((move) => standardUci(_game, move))
+    final choices = standardLegalMoves(_controller.position)
+        .map((move) => standardUci(_controller.position, move))
         .where((u) => u.startsWith(prefix))
         .toList();
     final epoch = _boardInteractionEpoch;
@@ -362,24 +362,24 @@ extension _ElectronicBoardFlow on _GamePageState {
       }
       return;
     }
-    final fen = _game.fen;
+    final fen = _controller.position.fen;
     final selected = choices.length == 1 && !requireConfirmation
         ? choices.single
         : await _confirmBoardMove(choices);
     if (selected == null ||
         !mounted ||
-        fen != _game.fen ||
+        fen != _controller.position.fen ||
         epoch != _boardInteractionEpoch ||
         session != _boardConnectionSession) {
       return;
     }
-    final sourceGame = _game;
+    final sourceGame = _controller.position;
     _physicalMoveInProgress = true;
     try {
       await transport.acknowledgeMove(true, session);
       if (!mounted ||
-          !identical(sourceGame, _game) ||
-          fen != _game.fen ||
+          !identical(sourceGame, _controller.position) ||
+          fen != _controller.position.fen ||
           session != _boardConnectionSession ||
           !_chessnutGameActive) {
         return;
@@ -395,16 +395,19 @@ extension _ElectronicBoardFlow on _GamePageState {
       _pendingPhysicalMaiaMove = null;
       await _commitHumanMove(selected, fromChessnut: true);
       _traceGrandKingdom('human-committed', uci: selected);
-      _chessnutPosition = ChessnutProtocol.pieceMapFromFen(_game.fen);
+      _chessnutPosition = ChessnutProtocol.pieceMapFromFen(
+        _controller.position.fen,
+      );
     } catch (e, s) {
       if (mounted &&
-          identical(sourceGame, _game) &&
-          fen == _game.fen &&
+          identical(sourceGame, _controller.position) &&
+          fen == _controller.position.fen &&
           _chessnutGameActive) {
         _boardFailure(e, s, session: session);
       }
     } finally {
-      if (identical(sourceGame, _game) && session == _boardConnectionSession) {
+      if (identical(sourceGame, _controller.position) &&
+          session == _boardConnectionSession) {
         _physicalMoveInProgress = false;
       }
     }
@@ -416,7 +419,7 @@ extension _ElectronicBoardFlow on _GamePageState {
     if (session == null || _discovery == null || !_boardSetupConfirmed) {
       return false;
     }
-    final generation = _gameGeneration;
+    final generation = _controller._generation;
     final epoch = _boardInteractionEpoch;
     try {
       _traceGrandKingdom('game-start');
@@ -426,7 +429,7 @@ extension _ElectronicBoardFlow on _GamePageState {
       );
       if (!mounted ||
           session != _boardConnectionSession ||
-          generation != _gameGeneration ||
+          generation != _controller._generation ||
           !_chessnutGameActive) {
         return false;
       }
@@ -438,9 +441,11 @@ extension _ElectronicBoardFlow on _GamePageState {
         );
         return false;
       }
-      return _started && _chessnutReady;
+      return _controller._started && _chessnutReady;
     } catch (e, s) {
-      if (mounted && generation == _gameGeneration && _chessnutGameActive) {
+      if (mounted &&
+          generation == _controller._generation &&
+          _chessnutGameActive) {
         _boardFailure(e, s, session: session);
       }
       return false;
@@ -449,7 +454,7 @@ extension _ElectronicBoardFlow on _GamePageState {
 
   Future<void> _sendMotorMove(String uci) async {
     _traceGrandKingdom('maia-intended', uci: uci);
-    final sourceGame = _game;
+    final sourceGame = _controller.position;
     final session = _boardConnectionSession;
     final epoch = _boardInteractionEpoch;
     if (session == null || _discovery == null) return;
@@ -461,7 +466,7 @@ extension _ElectronicBoardFlow on _GamePageState {
         !_chessnutGameActive ||
         !_chessnutReady ||
         session != _boardConnectionSession ||
-        !identical(sourceGame, _game) ||
+        !identical(sourceGame, _controller.position) ||
         _pendingPhysicalMaiaMove != uci) {
       return;
     }
@@ -479,7 +484,7 @@ extension _ElectronicBoardFlow on _GamePageState {
       await _discovery!.movePiece(command.coordinates, session);
       _traceGrandKingdom('maia-write-complete', uci: uci);
       if (!mounted ||
-          !identical(sourceGame, _game) ||
+          !identical(sourceGame, _controller.position) ||
           session != _boardConnectionSession ||
           _pendingPhysicalMaiaMove != uci ||
           !_chessnutGameActive) {
@@ -495,7 +500,9 @@ extension _ElectronicBoardFlow on _GamePageState {
       }
       _updateBoardUi(() => _motorMoveDelivered = uci);
     } catch (e, s) {
-      if (mounted && identical(sourceGame, _game) && _chessnutGameActive) {
+      if (mounted &&
+          identical(sourceGame, _controller.position) &&
+          _chessnutGameActive) {
         _boardFailure(e, s, session: session);
       }
     }
@@ -513,7 +520,7 @@ extension _ElectronicBoardFlow on _GamePageState {
       return;
     }
     final epoch = _boardInteractionEpoch;
-    final fen = _game.fen;
+    final fen = _controller.position.fen;
     final pending = _pendingPhysicalMaiaMove!;
     final promotion = _pendingMotorPromotion;
     final session = _boardConnectionSession;
@@ -591,7 +598,11 @@ extension _ElectronicBoardFlow on _GamePageState {
         );
       },
     );
-    if (!mounted || epoch != _boardInteractionEpoch || fen != _game.fen) return;
+    if (!mounted ||
+        epoch != _boardInteractionEpoch ||
+        fen != _controller.position.fen) {
+      return;
+    }
     _boardDialogContext = null;
     if (confirmed == 'app') {
       await _playInApp();
@@ -625,7 +636,7 @@ extension _ElectronicBoardFlow on _GamePageState {
         _pendingPhysicalMaiaMove != pending ||
         !_chessnutReady ||
         !_gameCanRun ||
-        fen != _game.fen) {
+        fen != _controller.position.fen) {
       return;
     }
     final position = ChessnutProtocol.pieceMapFromFen(fen);
@@ -635,7 +646,9 @@ extension _ElectronicBoardFlow on _GamePageState {
         _motorMoveDelivered = null;
         _chessnutPosition = position;
         _viewedPly = null;
-        _status = _gameFinished ? _resultText() : _PlayMessage.yourMoveChessnut;
+        _controller._status = _gameFinished
+            ? _resultText()
+            : _PlayMessage.yourMoveChessnut;
       });
       _syncGameBoard(animate: false, resetPremove: true);
       await _saveGameState();
