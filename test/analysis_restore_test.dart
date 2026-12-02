@@ -15,11 +15,14 @@ void main() {
       await OpeningNames.load();
       for (final (move, eco) in [('e4', 'B00'), ('d4', 'A40')]) {
         final game = playSan(dc.Chess.initial, move);
-        final canonical = dc.Chess.fromSetup(dc.Setup.parseFen(game.fen)).fen;
-        expect(game.fen, isNot(canonical));
+        final canonical = game.fen;
+        final fields = canonical.split(' ');
+        fields[3] = move == 'e4' ? 'e3' : 'd3';
+        final rawEp = fields.join(' ');
+        expect(rawEp, isNot(canonical));
         final expected = OpeningNames.identifyPositions([canonical]);
         expect(expected, startsWith(eco));
-        expect(OpeningNames.identifyPositions([game.fen]), expected);
+        expect(OpeningNames.identifyPositions([rawEp]), expected);
         expect(
           OpeningNames.identify([move == 'e4' ? 'e2e4' : 'd2d4']),
           expected,

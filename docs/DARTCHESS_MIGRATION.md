@@ -29,8 +29,9 @@ premoves and their existing zero/100 ms accounting. Physical Maia moves retain
 their existing completion/confirmation step before a claim prompt.
 
 Mandatory fivefold repetition or 150 halfmoves ends the game. Checkmate takes
-precedence. Repetition uses board, turn, castling and legally available EP,
-without move counters, and counts the surviving actual played path. Takeback
+precedence. A terminal starting FEN reaches the same result path before clocks
+or inference start. Repetition uses board, turn, castling and legally available
+EP, without move counters, and counts the surviving actual played path. Takeback
 removes occurrences with the abandoned path. Maia's neural history prefix is not
 repetition history. Existing draw offers (endgame eligibility/evaluation) and
 side-specific timeout material remain separate and unchanged.
@@ -39,8 +40,9 @@ side-specific timeout material remain separate and unchanged.
 
 No schema reset, blanket deletion or migration framework is introduced.
 Unfinished records replay their actual PGN path and recompute endings and claims.
-Explicitly completed records retain the recorded result. Existing game identity,
-dates, raw imported PGN/FEN metadata and editable variation records are retained.
+Explicitly completed records retain the recorded result while the existing
+exporter still normalizes duplicate saved branches and preserves their notes.
+Existing game identity, dates, raw imported PGN/FEN metadata and editable variation records are retained.
 Canonical runtime Position FEN normalizes illegal/unavailable en passant; a
 standalone FEN contributes one occurrence, without invented pre-FEN history.
 

@@ -158,9 +158,8 @@ class EndgameDrillController extends ChangeNotifier {
       (_gameRecord['uciMoves'] as List? ?? const []).cast<String>();
   List<String> get history =>
       (_gameRecord['positions'] as List? ?? const []).cast<String>();
-  String get fen => history.isEmpty
-      ? start?.fen ?? dc.kInitialFEN
-      : history.last;
+  String get fen =>
+      history.isEmpty ? start?.fen ?? dc.kInitialFEN : history.last;
   String? get result {
     final value = _gameRecord['forcedResult'] ?? _gameRecord['result'];
     return value is String && value != '*' ? value : null;
@@ -328,7 +327,9 @@ class EndgameDrillController extends ChangeNotifier {
         throw const FormatException('Move after terminal position');
       }
       final move = dc.Move.parse(uci);
-      if (move == null || !game.isLegal(move)) throw const FormatException('Invalid drill move');
+      if (move == null || !game.isLegal(move)) {
+        throw const FormatException('Invalid drill move');
+      }
       final next = game.makeSan(move);
       game = next.$1;
       sanMoves.add(next.$2);
@@ -360,7 +361,11 @@ class EndgameDrillController extends ChangeNotifier {
         )
         .toList();
     final pgn = PgnVariationExporter.export(
-      dc.PgnGame(headers: headers, moves: dc.PgnNode<dc.PgnNodeData>(), comments: const []).makePgn(),
+      dc.PgnGame(
+        headers: headers,
+        moves: dc.PgnNode<dc.PgnNodeData>(),
+        comments: const [],
+      ).makePgn(),
       sanMoves,
       tree,
       mainPositions: roots,
@@ -492,7 +497,11 @@ class EndgameDrillController extends ChangeNotifier {
       final human = cfg.seconds * 1000, maia = cfg.maiaSeconds * 1000;
       final record = <String, dynamic>{
         'type': 'game',
-        'pgn': dc.PgnGame(headers: headers, moves: dc.PgnNode<dc.PgnNodeData>(), comments: const []).makePgn(),
+        'pgn': dc.PgnGame(
+          headers: headers,
+          moves: dc.PgnNode<dc.PgnNodeData>(),
+          comments: const [],
+        ).makePgn(),
         'positions': [root.fen],
         'uciMoves': <String>[],
         'playerIsWhite': root.playerWhite,

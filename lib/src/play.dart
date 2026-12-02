@@ -926,9 +926,7 @@ class _GamePageState extends State<GamePage>
       }
       if (_gameFinished &&
           (!_chessnutGameActive || _pendingPhysicalMaiaMove == null)) {
-        if (repairedNaturalResult != null &&
-            storedResult != repairedNaturalResult &&
-            !_reviewOpen) {
+        if (storedResult != repairedNaturalResult && !_reviewOpen) {
           await _saveGameState();
         }
         _scheduleGameConclusion(playFeedback: false);
@@ -1026,7 +1024,10 @@ class _GamePageState extends State<GamePage>
         _physicalMoveInProgress ||
         _pendingPhysicalMaiaMove != null ||
         (!force && _claimPromptSuppressed) ||
-        !_gameCanRun) {
+        !_feedbackForeground ||
+        !_feedbackRouteVisible ||
+        _reviewOpen ||
+        _settingsOpen) {
       return null;
     }
     _pauseGame(preservePremoves: true);
@@ -1040,6 +1041,7 @@ class _GamePageState extends State<GamePage>
       context: context,
       builder: (context) => AlertDialog(
         key: const ValueKey('draw-claim-dialog'),
+        scrollable: true,
         title: Text(
           _game.halfmoves >= 100
               ? t.fiftyMovesWithoutProgress
@@ -1090,7 +1092,12 @@ class _GamePageState extends State<GamePage>
     if (_chessnutGameActive && _chessnutPosition != null) {
       _queueChessnutPosition(_chessnutPosition!);
     }
-    return !_gameCanRun;
+    // A popup menu can remain below this choice. It must not bypass the
+    // claim or strand a queued premove after a valid decline.
+    return !_feedbackForeground ||
+        !_feedbackRouteVisible ||
+        _reviewOpen ||
+        _settingsOpen;
   }
 
   void _cancelDrawClaim() {
@@ -3522,9 +3529,10 @@ class _GamePageState extends State<GamePage>
               'FEN': widget.startingFen!,
             },
           });
+        _status = _finishNaturalGame() ?? _status;
       });
       _syncGameBoard(animate: false, resetPremove: true);
-      if (_clockEnabled) {
+      if (_clockEnabled && !_gameFinished) {
         _clockTimer = Timer.periodic(
           const Duration(milliseconds: 200),
           (_) => _tickClock(),
@@ -3546,6 +3554,10 @@ class _GamePageState extends State<GamePage>
       if (mounted) setState(() => _startingGame = false);
     }
     if (mounted && !_storageFailed) {
+      if (_gameFinished) {
+        _scheduleGameConclusion(playFeedback: false);
+        return;
+      }
       if (_chessnutResetPending) {
         _startChessnutLedRefresh(immediate: true);
         final observed = _chessnutPosition;
@@ -4039,9 +4051,8 @@ class _GamePageState extends State<GamePage>
   }
 
   _PlayMessage? _finishNaturalGame() {
-    _naturalGameOver =
-        naturalGameResult(_game, positions: _positionHistory) != null;
     final result = naturalGameResult(_game, positions: _positionHistory);
+    _naturalGameOver = result != null;
     if (result == null) return null;
     _clockTimer?.cancel();
     _forcedResult = null;

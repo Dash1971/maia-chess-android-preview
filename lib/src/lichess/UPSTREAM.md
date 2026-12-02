@@ -6,8 +6,9 @@ only code actually imported; other planned ports are not claimed complete.
 
 ## Production inventory
 
-The stateless clock display is the first imported widget. Existing Maia code
-outside this directory is not retroactively classified as an upstream copy.
+The stateless clock display and two small standard-chess ports are inventoried
+below. Existing Maia code outside this directory is not retroactively classified
+as an upstream copy. No second countdown/controller or generated subsystem is imported.
 
 As files land, keep upstream paths/names under `lib/src/lichess/` (for example,
 upstream `lib/src/model/common/node.dart` becomes
@@ -17,14 +18,38 @@ introduces or updates it:
 | Local path | Kind | Upstream path / full commit / SHA-256 | Local changes, rationale and decision IDs | Dependencies / generated parts | Notices |
 | --- | --- | --- | --- | --- | --- |
 | `widgets/clock.dart` | adapted | [widgets/clock.dart](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/widgets/clock.dart), full pin above; SHA-256 `f6e99d9880240aae635da18eedf7c4f9aa5baa8f7930af3e41bc2346328711ca` | `Clock`/`ClockStyle` only; adaptations below. Replaces GamePage's hard-coded clock tile/formatter while preserving the established player rows (D48). | Flutter Material; no generated source, timer or package dependency added. | Lichess contributors, GPL-3.0; [LICENSE](LICENSE), app third-party notice. |
+| `model/common/chess.dart` | ported | [model/common/chess.dart](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/model/common/chess.dart), full pin above; SHA-256 `06f32c7926b818989fed7b624ae5b38fdef75b91475ae11a9d5c67014ad346eb` | Immutable Position, legal moves and SAN pattern; small standard-UCI castling/promotion boundary for Maia's model and saved/engine UCI (model vocabulary contract). Retains the approved king-onto-rook gesture normalization and existing layout (D48); removes the prior separate board-moves file and old rules dependency. No upstream Freezed model or serialization is copied. | `dartchess` only; no generated parts. | Lichess contributors, GPL-3.0; [pinned license][license], app third-party notice. |
+| `model/offline_computer/offline_rules.dart` | ported | [offline_computer_game_controller.dart](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/model/offline_computer/offline_computer_game_controller.dart), full pin above; SHA-256 `3119b3267491912b1a02a58b2f6e3c58dfe34804c7dc4e8e1ce0085c55aecfe5` | Pure adjudication boundary following `_applyMove`, `claimThreefoldDraw`, `_onFlag`; owner D47 corrects repetition identity and adds 50/75/fivefold thresholds, while D21 offers and side-specific timeout material remain. The existing single GamePage owns all modes. No controller/UI/dependency graph is copied. | `dartchess` only; no generated parts. | Lichess contributors, GPL-3.0; [pinned license][license], app third-party notice. |
 
-| `model/common/chess.dart` | ported | [lib/src/model/common/chess.dart](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/model/common/chess.dart); SHA-256 `06f32c7926b818989fed7b624ae5b38fdef75b91475ae11a9d5c67014ad346eb` | Immutable dartchess Position/legal moves/SAN directly; canonical standard-chess model/engine UCI boundary for castling; promotions expanded once. Existing approved board gesture adapter remains. | dartchess and existing Maia boundaries; no generated parts. | Lichess contributors, GPL-3.0; [LICENSE](LICENSE), app third-party notice. |
-| `model/offline_computer/offline_rules.dart` | ported | [lib/src/model/offline_computer/offline_computer_game_controller.dart](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/model/offline_computer/offline_computer_game_controller.dart); SHA-256 `3119b3267491912b1a02a58b2f6e3c58dfe34804c7dc4e8e1ce0085c55aecfe5` | Rules/adjudication patterns only, no upstream game controller copied. Correct repetition identity and apply explicit D47 claims/mandatory draws; retain side-specific timeout material. | dartchess and existing Maia boundaries; no generated parts. | Lichess contributors, GPL-3.0; [LICENSE](LICENSE), app third-party notice. |
+Use **verbatim** for unchanged source bytes, **adapted** for a copied file with
+small marked Maia changes, or **ported** for an implementation following the
+upstream structure where its dependencies prevent a direct copy. Link the exact
+upstream source and reviewable local diff; list every departure and its reason.
+Keep the upstream copyright/license notices and record any relocated notice.
+Identify direct dependencies and any generated parts, their source inputs and
+generation command; distinguish generated output from maintained source.
 
-The rules port compares full repetition identity (board, turn, castling and
-legally available en passant), rather than upstream's board-only `== 3`. A
-declined claim remains available. Actual surviving played history supplies the
-occurrences; starting FEN/neural-history prefixes do not invent repetitions.
+Prefer a verbatim copy or a small port over another independent implementation.
+Each migration must identify and remove the custom counterpart it replaces;
+report maintained/generated/copied code separately so the maintenance reduction
+is reviewable. Do not add a second controller, parser, tree or generic adapter
+layer merely to preserve the old architecture. Follow [the parity decisions][parity]
+and [owner-decision register PR #328][decisions], including retained navigation
+and concrete saved-data choices, before implementing a migration. The plan does
+not approve replacing hold-arrow variation escape or silently choosing migration,
+dropped compatibility or a data reset.
+
+### Explicit draw-policy adaptation
+
+The pinned repetition condition compares only `board` and uses `== 3`; it is
+not copied. D47 includes turn, castling and legally available en passant in
+identity, retains eligibility at >=3, and uses mandatory fivefold/75-move endings
+with mate precedence. Actual surviving played FENs supply occurrences; an
+arbitrary starting FEN and Maia's neural-history prefix invent no earlier ones.
+See [the migration contract](../../../docs/DARTCHESS_MIGRATION.md) for claim,
+restore, UCI, probability and captured-order boundaries. These are small ports
+by pattern rather than unmodified upstream files; no independent chess engine
+or compatibility facade is retained.
 
 ### Clock source boundary and adaptations
 
@@ -60,24 +85,6 @@ countdown/lifecycle implementation.
 The low-time call site is pinned at
 [`offline_computer_game_screen.dart` lines 576–586](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/view/offline_computer/offline_computer_game_screen.dart#L576-L586).
 New equivalent labels come from the recorded terminology catalog pin, by key.
-
-Use **verbatim** for unchanged source bytes, **adapted** for a copied file with
-small marked Maia changes, or **ported** for an implementation following the
-upstream structure where its dependencies prevent a direct copy. Link the exact
-upstream source and reviewable local diff; list every departure and its reason.
-Keep the upstream copyright/license notices and record any relocated notice.
-Identify direct dependencies and any generated parts, their source inputs and
-generation command; distinguish generated output from maintained source.
-
-Prefer a verbatim copy or a small port over another independent implementation.
-Each migration must identify and remove the custom counterpart it replaces;
-report maintained/generated/copied code separately so the maintenance reduction
-is reviewable. Do not add a second controller, parser, tree or generic adapter
-layer merely to preserve the old architecture. Follow [the parity decisions][parity]
-and [owner-decision register PR #328][decisions], including retained navigation
-and concrete saved-data choices, before implementing a migration. The plan does
-not approve replacing hold-arrow variation escape or silently choosing migration,
-dropped compatibility or a data reset.
 
 ## Licensing and dependency boundary
 

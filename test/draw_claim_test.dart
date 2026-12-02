@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
+import 'package:maia_chess/l10n/app_localizations.dart';
 
 import 'fixtures/immediate_maia_preferences.dart';
 import 'fixtures/launch_game.dart';
@@ -110,6 +111,82 @@ void main() {
       }
     }
   }
+  testWidgets('claim over an open game menu precedes the queued premove', (
+    tester,
+  ) async {
+    final maia = ControlledMaia();
+    await ActiveSessionStore.save(
+      gameRecord(
+        pgn: AnalysisSession.fromFen('7k/8/8/8/8/3Q4/P7/4K3 b - - 99 50').pgn,
+        preset: 'unlimited',
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorObservers: [maiaRouteObserver],
+        home: GamePage(maiaEvaluator: maia.call),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await queueMove(tester, 'a2a3');
+    await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
+    await tester.pumpAndSettle();
+    maia.reply('h8g8');
+    await tester.pumpAndSettle();
+    expect(dialog, findsOneWidget);
+    expect((await ActiveSessionStore.load())!['uciMoves'], ['h8g8']);
+    expect(maia.requests.length, 1);
+    await choose(tester, 'Continue');
+    expect((await ActiveSessionStore.load())!['uciMoves'], ['h8g8', 'a2a3']);
+    expect(maia.requests.length, 2);
+    await disposeGame(tester);
+  });
+
+  for (final locale in AppLocalizations.supportedLocales) {
+    for (final size in [const Size(320, 568), const Size(568, 320)]) {
+      testWidgets(
+        'claim dialog fits ${locale.languageCode} $size at 200 percent',
+        (tester) async {
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.resetPhysicalSize);
+          addTearDown(tester.view.resetDevicePixelRatio);
+          final strings = await AppLocalizations.delegate.load(locale);
+          await tester.pumpWidget(
+            MaterialApp(
+              locale: locale,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: TextScaler.linear(2)),
+                child: child!,
+              ),
+              home: const GamePage(
+                startingFen: '7k/8/8/8/8/3Q4/P7/4K3 w - - 100 50',
+                startingSide: PlayerSide.white,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(dialog, findsOneWidget);
+          expect(
+            find.widgetWithText(FilledButton, strings.claimADraw).hitTestable(),
+            findsOneWidget,
+          );
+          expect(
+            find
+                .widgetWithText(TextButton, strings.continueAction)
+                .hitTestable(),
+            findsOneWidget,
+          );
+          expect(tester.takeException(), isNull);
+          await disposeGame(tester);
+        },
+      );
+    }
+  }
+
   for (final mandatory in [true, false]) {
     testWidgets(
       'restore preserves clocks and ${mandatory ? 'repairs mandatory draw' : 'retains completed old draw'}',
