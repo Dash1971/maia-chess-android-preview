@@ -193,17 +193,21 @@ class NativeTree {
     final end = root.nodeAt(playedPath);
     if (end.children.isEmpty) return null;
     final tail = nt.Root(position: end.position)..children.addAll(end.children);
-    final text = tail
-        .makePgn(
-          {
-            'Result': '*',
-            if (end.position.fen != dc.kInitialFEN) ...{
-              'SetUp': '1',
-              'FEN': end.position.fen,
-            },
-          }.lock,
-        )
-        .replaceAll(RegExp(r'^\[.*\]\s*', multiLine: true), '')
+    final rendered = tail.makePgn(
+      {
+        'Result': '*',
+        if (end.position.fen != dc.kInitialFEN) ...{
+          'SetUp': '1',
+          'FEN': end.position.fen,
+        },
+      }.lock,
+    );
+    final separator = rendered.indexOf('\n\n');
+    if (separator < 0) {
+      throw const FormatException('Missing generated PGN header block.');
+    }
+    final text = rendered
+        .substring(separator + 2)
         .replaceAll('{', '(')
         .replaceAll('}', ')')
         .trim();
@@ -457,7 +461,15 @@ NativeTree readSessionTree(Map data, String pgn) {
   // annotations have recovered. Prefix-like authored prose remains untouched.
   final generated = tree.unplayedDescription;
   if (generated != null) {
-    tree.comments.removeWhere((comment) => comment.makeComment() == generated);
+    // The released exporter also stripped header-looking lines inside notes.
+    // Compare its exact historical rendering only here, after JSON recovery.
+    final forms = {
+      generated,
+      generated.replaceAll(RegExp(r'^\[.*\]\s*', multiLine: true), ''),
+    };
+    tree.comments.removeWhere(
+      (comment) => forms.contains(comment.makeComment()),
+    );
   }
   return NativeTree.fromJson(tree.toJson());
 }
