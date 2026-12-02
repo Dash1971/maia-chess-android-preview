@@ -35,9 +35,11 @@ import 'src/endgame_positions.dart';
 export 'src/endgame_positions.dart';
 
 import 'src/lichess/model/common/chess.dart';
+import 'src/standard_chess.dart';
 export 'src/lichess/model/common/chess.dart';
-import 'src/lichess/model/offline_computer/offline_rules.dart';
-export 'src/lichess/model/offline_computer/offline_rules.dart';
+export 'src/standard_chess.dart';
+import 'src/offline_rules.dart';
+export 'src/offline_rules.dart';
 
 part 'src/engine_queue.dart';
 part 'src/session_repository.dart';

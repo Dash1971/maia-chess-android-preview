@@ -1,65 +1,29 @@
-// Common standard-chess operations, ported by pattern from Lichess Mobile.
-// Source: d675ab834b246d1fffdb8b4e7ee770738929533d, model/common/chess.dart.
-// Lichess Mobile is GPL-3.0; see UPSTREAM.md for the scoped Maia adaptations.
-import 'package:dartchess/dartchess.dart' as dc;
+// Lichess Mobile helper excerpt, copied without changes from
+// d675ab834b246d1fffdb8b4e7ee770738929533d, model/common/chess.dart.
+// GPL-3.0; exact source range and dependency omissions: ../../UPSTREAM.md.
+import 'package:dartchess/dartchess.dart';
 
-/// Chessground/dartchess can express standard castling as king onto rook.
-/// Maia's model and persisted UCI use the king's destination (e1g1/e1c1, etc.).
-/// This only translates the gesture; callers still check legality/turn/rights.
-dc.NormalMove standardCastlingMove(dc.Piece? piece, dc.NormalMove move) {
-  if (piece != null &&
-      piece.role == dc.Role.king &&
-      move.from.file == 4 &&
-      move.from.rank == (piece.color == dc.Side.white ? 0 : 7) &&
-      move.to.rank == move.from.rank &&
-      (move.to.file == 0 || move.to.file == 7)) {
-    return dc.NormalMove(
-      from: move.from,
-      to: dc.Square.fromCoords(
-        move.to.file == 0 ? dc.File.c : dc.File.g,
-        move.from.rank,
-      ),
-    );
-  }
-  return move;
+/// Get alternate castling notations from king takes rook notation, e.g. e1c1 for O-O-O and e1g1 for O-O.
+const altCastles = {'e1a1': 'e1c1', 'e1h1': 'e1g1', 'e8a8': 'e8c8', 'e8h8': 'e8g8'};
+
+/// Get king takes rook castling notations from alternate notation, e.g. e1a1 for O-O-O and e1h1 for O-O.
+const kingTakesRookCastles = {'e1c1': 'e1a1', 'e1g1': 'e1h1', 'e8c8': 'e8a8', 'e8g8': 'e8h8'};
+
+/// Normalizes a UCI move string for comparison by converting alternate castling notations to
+/// "king takes rook" notation (e.g. e1c1 → e1a1).
+String normalizeUci(String uci) => kingTakesRookCastles[uci] ?? uci;
+
+/// Returns `true` if the move is a pawn promotion move that is not yet promoted.
+bool isPromotionPawnMove(Position position, NormalMove move) {
+  return move.promotion == null &&
+      position.board.roleAt(move.from) == Role.pawn &&
+      ((move.to.rank == Rank.first && position.turn == Side.black) ||
+          (move.to.rank == Rank.eighth && position.turn == Side.white));
 }
 
-/// One legal move per model vocabulary entry; no duplicate castling aliases.
-List<dc.NormalMove> standardLegalMoves(dc.Position position) => [
-  for (final entry in position.legalMoves.entries)
-    for (final to in entry.value.squares)
-      if (position.board.roleAt(entry.key) == dc.Role.pawn &&
-          (to.rank == dc.Rank.first || to.rank == dc.Rank.eighth))
-        for (final role in [
-          dc.Role.queen,
-          dc.Role.rook,
-          dc.Role.bishop,
-          dc.Role.knight,
-        ])
-          dc.NormalMove(from: entry.key, to: to, promotion: role)
-      else
-        dc.NormalMove(from: entry.key, to: to),
-];
-
-/// Maia's standard-chess vocabulary and saved UCI use the king's destination.
-String standardUci(dc.Position position, dc.Move move) => move is dc.NormalMove
-    ? standardCastlingMove(position.board.pieceAt(move.from), move).uci
-    : move.uci;
-
-dc.Position playSan(dc.Position position, String san) {
-  final move = position.parseSan(san);
-  if (move == null) throw FormatException('Illegal chess move: $san');
-  return position.playUnchecked(move);
+String fenToEpd(String fen) {
+  // EPD is FEN without the halfmove clock and fullmove number
+  return fen.split(' ').take(4).join(' ');
 }
 
-/// Captured material of an already legal move, including en passant.
-dc.Role? capturedRole(dc.Position position, dc.Move move) {
-  if (move is! dc.NormalMove) return null;
-  final target = position.board.pieceAt(move.to);
-  if (target?.color == position.turn.opposite) return target!.role;
-  return position.board.roleAt(move.from) == dc.Role.pawn &&
-          move.to == position.epSquare &&
-          move.from.file != move.to.file
-      ? dc.Role.pawn
-      : null;
-}
+// End of unchanged upstream helper excerpt.

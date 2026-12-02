@@ -6,9 +6,10 @@ only code actually imported; other planned ports are not claimed complete.
 
 ## Production inventory
 
-The stateless clock display and two small standard-chess ports are inventoried
-below. Existing Maia code outside this directory is not retroactively classified
-as an upstream copy. No second countdown/controller or generated subsystem is imported.
+The stateless clock display and exact standard-chess helper excerpt below are copied/adapted upstream code.
+Maia's model/SAN boundary (`lib/src/standard_chess.dart`) and adjudication
+(`lib/src/offline_rules.dart`) are app-owned code outside this directory.
+No controller, storage framework or generated subsystem is imported by this migration.
 
 As files land, keep upstream paths/names under `lib/src/lichess/` (for example,
 upstream `lib/src/model/common/node.dart` becomes
@@ -18,8 +19,7 @@ introduces or updates it:
 | Local path | Kind | Upstream path / full commit / SHA-256 | Local changes, rationale and decision IDs | Dependencies / generated parts | Notices |
 | --- | --- | --- | --- | --- | --- |
 | `widgets/clock.dart` | adapted | [widgets/clock.dart](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/widgets/clock.dart), full pin above; SHA-256 `f6e99d9880240aae635da18eedf7c4f9aa5baa8f7930af3e41bc2346328711ca` | `Clock`/`ClockStyle` only; adaptations below. Replaces GamePage's hard-coded clock tile/formatter while preserving the established player rows (D48). | Flutter Material; no generated source, timer or package dependency added. | Lichess contributors, GPL-3.0; [LICENSE](LICENSE), app third-party notice. |
-| `model/common/chess.dart` | ported | [model/common/chess.dart](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/model/common/chess.dart), full pin above; SHA-256 `06f32c7926b818989fed7b624ae5b38fdef75b91475ae11a9d5c67014ad346eb` | Immutable Position, legal moves and SAN pattern; small standard-UCI castling/promotion boundary for Maia's model and saved/engine UCI (model vocabulary contract). Retains the approved king-onto-rook gesture normalization and existing layout (D48); removes the prior separate board-moves file and old rules dependency. No upstream Freezed model or serialization is copied. | `dartchess` only; no generated parts. | Lichess contributors, GPL-3.0; [pinned license][license], app third-party notice. |
-| `model/offline_computer/offline_rules.dart` | ported | [offline_computer_game_controller.dart](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/model/offline_computer/offline_computer_game_controller.dart), full pin above; SHA-256 `3119b3267491912b1a02a58b2f6e3c58dfe34804c7dc4e8e1ce0085c55aecfe5` | Pure adjudication boundary following `_applyMove`, `claimThreefoldDraw`, `_onFlag`; owner D47 corrects repetition identity and adds 50/75/fivefold thresholds, while D21 offers and side-specific timeout material remain. The existing single GamePage owns all modes. No controller/UI/dependency graph is copied. | `dartchess` only; no generated parts. | Lichess contributors, GPL-3.0; [pinned license][license], app third-party notice. |
+| `model/common/chess.dart` | adapted (verbatim excerpt) | [model/common/chess.dart#L59-L81](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/model/common/chess.dart#L59-L81), full pin above; full-file SHA-256 `06f32c7926b818989fed7b624ae5b38fdef75b91475ae11a9d5c67014ad346eb`; excerpt SHA-256 `0c12355b80273c1736bcd9b2b28bc243af08fbcbc662192c1ba77b1f5a448047` | Lines 59–81 copied byte-for-byte: `altCastles`, `kingTakesRookCastles`, `normalizeUci`, `isPromotionPawnMove`, `fenToEpd`. Only an import/notice wrapper is added; unused variant/model/localization/Freezed sections are omitted. Maia model notation and legal promotion expansion use these helpers; those app-owned boundaries are not attributed as upstream code. D48 gestures remain. | `dartchess` only; no generated parts. | Lichess contributors, GPL-3.0; [pinned license][license], app third-party notice. |
 
 Use **verbatim** for unchanged source bytes, **adapted** for a copied file with
 small marked Maia changes, or **ported** for an implementation following the

@@ -200,6 +200,92 @@ void main() {
     expect(await c.newPosition(config), false);
     expect(jsonEncode(store.data), before);
   });
+
+  for (final (label, root, moves) in [
+    ('100 halfmoves', '7k/3p4/8/4P3/8/8/8/K7 w - - 99 1', ['a1b1']),
+    (
+      'threefold repetition',
+      'r6k/8/8/8/8/8/8/R3K3 w - - 0 1',
+      ['e1f1', 'h8g8', 'f1e1', 'g8h8', 'e1f1', 'h8g8', 'f1e1', 'g8h8'],
+    ),
+  ]) {
+    test('version-1 completed $label remains a successful defending draw', () async {
+      const defending = DrillConfig(kind: EndgameKind.philidor, seconds: 30);
+      store.data = checkpoint(defending, root, moves: moves, remaining: 24000);
+      await c.restore();
+      expect(c.problem, isNull);
+      expect(c.finished, isTrue);
+      expect(c.result, '1/2-1/2');
+      expect(c.success, isTrue);
+      expect(c.remainingMillis, 24000);
+      expect(c.gameRecord['clockPaused'], isTrue);
+      expect(c.pgn, contains('[Result "1/2-1/2"]'));
+      expect(c.attemptId, 'drill-1-1');
+      expect(c.startedAt, DateTime.utc(2026, 11, 29));
+      // The converted record remains completed after it is saved as version 2.
+      expect(await c.persistGame(c.gameRecord, c.attemptId!), isTrue);
+      final restored = EndgameDrillController(store: store);
+      addTearDown(restored.dispose);
+      await restored.restore();
+      expect(restored.finished, isTrue);
+      expect(restored.result, '1/2-1/2');
+      expect(restored.success, isTrue);
+    });
+  }
+
+  test(
+    'v1 uncapturable EP keeps the old unfinished result during conversion',
+    () async {
+      const root = 'r6k/3p4/8/8/8/8/8/R3K3 b - - 0 1';
+      store.data = checkpoint(
+        config,
+        root,
+        moves: [
+          'd7d5',
+          'e1f1',
+          'h8g8',
+          'f1e1',
+          'g8h8',
+          'e1f1',
+          'h8g8',
+          'f1e1',
+          'g8h8',
+        ],
+      );
+      await c.restore();
+      expect(c.problem, isNull);
+      expect(c.finished, isFalse);
+      expect(c.result, isNull);
+      expect(c.pgn, contains('[Result "*"]'));
+      expect(c.moves, hasLength(9));
+    },
+  );
+
+  test('v1 reader rejects moves after its historical terminal point without writing', () async {
+    store.data = checkpoint(
+      config,
+      '7k/3p4/8/4P3/8/8/8/K7 w - - 99 1',
+      moves: ['a1b1', 'h8g8'],
+    );
+    final original = jsonEncode(store.data);
+    await c.restore();
+    expect(c.problem, DrillProblem.storage);
+    expect(store.writes, 0);
+    expect(jsonEncode(store.data), original);
+  });
+
+  test('v1 mate at halfmove 100 remains a win', () async {
+    store.data = checkpoint(
+      config,
+      '7k/8/5KQ1/8/8/8/8/8 w - - 99 1',
+      moves: ['g6g7'],
+    );
+    await c.restore();
+    expect(c.problem, isNull);
+    expect(c.result, '1-0');
+    expect(c.finished, isTrue);
+    expect(c.success, isTrue);
+  });
   test('failed checkpoint retries the latest live snapshot', () async {
     await c.newPosition(config);
     store.fail = true;
