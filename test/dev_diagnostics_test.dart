@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -101,10 +103,7 @@ void main() {
   testWidgets(
     'Grand Kingdom intent carries the actual checkpoint and UCI without changing motor delivery',
     (tester) async {
-      tester.view.physicalSize = const Size(1000, 1600);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+      setTestView(tester, const Size(1000, 1600));
       final board = DiscoveryBoard();
       addTearDown(board.controller.close);
       await tester.pumpWidget(

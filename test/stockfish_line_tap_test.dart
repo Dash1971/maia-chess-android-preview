@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'dart:async';
 import 'dart:ui' as ui;
 
@@ -49,10 +51,7 @@ void main() {
       'SF row plays only the first PV move (${black ? 'black' : 'white'})',
       (tester) async {
         if (!black) {
-          tester.view.physicalSize = const Size(840, 480);
-          tester.view.devicePixelRatio = 1;
-          addTearDown(tester.view.resetPhysicalSize);
-          addTearDown(tester.view.resetDevicePixelRatio);
+          setTestView(tester, const Size(840, 480));
         }
         final source = black
             ? '1. e4 e5 (1... c5 {Keep this note} 2. Nf3) 2. Nf3 *'

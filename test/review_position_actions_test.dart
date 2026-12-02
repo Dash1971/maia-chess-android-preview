@@ -1,3 +1,4 @@
+import 'fixtures/view.dart';
 import 'fixtures/pump_io.dart';
 
 import 'dart:async';
@@ -120,10 +121,7 @@ void main() {
   }
 
   Future<void> screen(WidgetTester tester, String mode) async {
-    tester.view.physicalSize = const Size(800, 1000);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestView(tester, const Size(800, 1000));
     await tester.pump();
     final session = AnalysisSession.fromPgn(
       mode == 'fresh-live' ? _pgn.replaceAll('1/2-1/2', '*') : _pgn,
@@ -196,10 +194,7 @@ void main() {
     testWidgets(
       'duplicate source context survives promote/delete=$deleteSource and child/reopen',
       (tester) async {
-        tester.view.physicalSize = const Size(800, 1000);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
+        setTestView(tester, const Size(800, 1000));
         const duplicatePgn =
             '[Result "1-0"]\n\n'
             '1. e4 {Source note [%clk 0:00:59.123]} '

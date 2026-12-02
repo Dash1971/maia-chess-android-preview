@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -332,10 +334,7 @@ void main() {
       '${locale.languageCode} collection completion fits at 200% text',
       (tester) async {
         ActiveSessionStore.setTestRepository(store);
-        tester.view.physicalSize = const Size(320, 640);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
+        setTestView(tester, const Size(320, 640));
         final strings = await AppLocalizations.delegate.load(locale);
         await tester.pumpWidget(
           MaterialApp(

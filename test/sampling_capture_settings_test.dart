@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'package:dartchess/dartchess.dart' as dc;
 
 import 'dart:async';
@@ -274,10 +276,7 @@ void main() {
   testWidgets(
     'retained data controls and scrollable help in every locale at large text',
     (tester) async {
-      tester.view.physicalSize = const Size(320, 568);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+      setTestView(tester, const Size(320, 568));
       for (final locale in AppLocalizations.supportedLocales) {
         final strings = await AppLocalizations.delegate.load(locale);
         await tester.pumpWidget(

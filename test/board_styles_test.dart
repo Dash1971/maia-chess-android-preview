@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -88,10 +90,7 @@ void main() {
   testWidgets(
     'board and piece selectors preserve each other and expose selected semantics',
     (tester) async {
-      tester.view.physicalSize = const Size(390, 1000);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+      setTestView(tester, const Size(390, 1000));
       final prefs = controller();
       addTearDown(prefs.dispose);
       await tester.pumpWidget(

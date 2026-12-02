@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'dart:async';
 import 'dart:typed_data';
 import 'dart:io';
@@ -144,10 +146,7 @@ void main() {
         .setMockMethodCallHandler(maiaEngineChannel, null);
   });
   Future<void> launch(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(1000, 1600);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestView(tester, const Size(1000, 1600));
     await tester.pumpWidget(
       MaterialApp(
         home: GamePage(
@@ -357,10 +356,7 @@ void main() {
     testWidgets(
       'named board status fits compact large-text UI in ${locale.languageCode}',
       (tester) async {
-        tester.view.physicalSize = const Size(320, 568);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
+        setTestView(tester, const Size(320, 568));
         final strings = await AppLocalizations.delegate.load(locale);
         await tester.pumpWidget(
           MaterialApp(
@@ -653,10 +649,7 @@ void main() {
     testWidgets(
       'compact hardware reset and chooser remain usable in ${locale.languageCode}',
       (tester) async {
-        tester.view.physicalSize = const Size(320, 568);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
+        setTestView(tester, const Size(320, 568));
         final strings = await AppLocalizations.delegate.load(locale);
         await ActiveSessionStore.save({
           'type': 'game',

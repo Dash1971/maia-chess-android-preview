@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'package:dartchess/dartchess.dart' as dc;
 
 import 'dart:typed_data';
@@ -24,10 +26,7 @@ void main() {
   });
 
   void largeScreen(WidgetTester tester) {
-    tester.view.physicalSize = const Size(1000, 1400);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestView(tester, const Size(1000, 1400));
   }
 
   void expectRange(Slider slider) {

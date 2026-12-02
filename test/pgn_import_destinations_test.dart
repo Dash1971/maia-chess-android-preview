@@ -1,3 +1,4 @@
+import 'fixtures/view.dart';
 import 'fixtures/pump_io.dart';
 
 import 'dart:io';
@@ -252,10 +253,7 @@ void main() {
     testWidgets(
       'analysis game chooser and empty-list import at 320px/200% ${locale.languageCode}',
       (tester) async {
-        tester.view.physicalSize = const Size(320, 720);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
+        setTestView(tester, const Size(320, 720));
         final strings = await AppLocalizations.delegate.load(locale);
         picked = '$first\n\n$second';
         await recent(tester, locale: locale, large: true);

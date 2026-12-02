@@ -1,3 +1,4 @@
+import 'fixtures/view.dart';
 import 'fixtures/pgn_annotations.dart' as pgn_fixture;
 
 import 'dart:async';
@@ -279,10 +280,7 @@ void main() {
     testWidgets('long Unicode explanations wrap at 200%: $size', (
       tester,
     ) async {
-      tester.view.physicalSize = size;
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+      setTestView(tester, size);
       final text = List.filled(12, 'Strategic explanation 日本語 ♞ 👑').join(' ');
       await mount(tester, '{Intro} 1. e4 {$text} e5 *', scale: 2);
       expect(find.text(text), findsOneWidget);

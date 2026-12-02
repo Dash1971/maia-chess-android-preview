@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -191,10 +193,7 @@ void main() {
       (tester) async {
         final controlled = ControlledImportRepository(dir);
         ActiveSessionStore.setTestRepository(controlled);
-        tester.view.physicalSize = const Size(320, 720);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
+        setTestView(tester, const Size(320, 720));
         final strings = await AppLocalizations.delegate.load(locale);
         Future<AnalysisSession?>? operation;
         await tester.pumpWidget(

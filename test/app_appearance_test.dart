@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -255,10 +257,7 @@ void main() {
   testWidgets(
     'Appearance is below Language; live changes keep routes and page state',
     (tester) async {
-      tester.view.physicalSize = const Size(412, 1000);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+      setTestView(tester, const Size(412, 1000));
       await tester.pumpWidget(const MaiaChessApp());
       await tester.pumpAndSettle();
       final state = tester.state(find.byType(GamePage));
@@ -438,10 +437,7 @@ void main() {
       'appearance controls fit ${locale.languageCode} at 200% in light and dark',
       (tester) async {
         final strings = await AppLocalizations.delegate.load(locale);
-        tester.view.physicalSize = const Size(320, 1200);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
+        setTestView(tester, const Size(320, 1200));
         final controller = AppAppearanceController(
           readColors: () async => palette(Colors.purple),
         );

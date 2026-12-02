@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
@@ -235,10 +237,7 @@ void main() {
   testWidgets(
     'each engine has its own rating-conditioned score and board size is unchanged',
     (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+      setTestView(tester, const Size(390, 844));
       final controller = MaiaScoreController();
       addTearDown(controller.dispose);
       await tester.pumpWidget(app(controller));

@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -270,10 +272,7 @@ void main() {
   testWidgets('narrow translated rows support large text and selection', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(320, 900);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestView(tester, const Size(320, 900));
     await showGames(
       tester,
       [

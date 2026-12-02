@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -35,10 +37,7 @@ void main() {
     testWidgets('classification labels fit compact 200% text in $locale', (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(360, 800);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+      setTestView(tester, const Size(360, 800));
       await tester.pumpWidget(
         MaterialApp(
           locale: Locale(locale),

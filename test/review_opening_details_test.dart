@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -160,10 +162,7 @@ void main() {
     testWidgets('localized details ${locale.languageCode} at large text', (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(320, 568);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+      setTestView(tester, const Size(320, 568));
       final strings = await AppLocalizations.delegate.load(locale);
       await tester.pumpWidget(
         app(locale: locale, scale: 2, bold: true, rtl: true),

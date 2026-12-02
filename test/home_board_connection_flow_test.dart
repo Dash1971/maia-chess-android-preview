@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'package:dartchess/dartchess.dart' as dc;
 
 import 'dart:async';
@@ -18,10 +20,7 @@ void main() {
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestView(tester, const Size(390, 844));
     const methods = MethodChannel('maia_chess/chessnut');
     const events = MethodChannel('maia_chess/chessnut/events');
     const codec = StandardMethodCodec();
@@ -108,10 +107,7 @@ void main() {
       testWidgets('Home board connection flow: $size $locale at 200% text', (
         tester,
       ) async {
-        tester.view.physicalSize = size;
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
+        setTestView(tester, size);
         SharedPreferences.setMockInitialValues({
           maiaTimePresetPreferenceKey: TimePreset.blitzFive.name,
         });

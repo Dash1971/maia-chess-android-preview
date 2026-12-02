@@ -112,9 +112,6 @@ void main() {
         ]) {
           SharedPreferences.setMockInitialValues({});
           final source = NativeTree.fromPgn('[FEN "$heavyFen"]\n\n1. Bxc6 *');
-          if (action == 'graph-invalidation') {
-            source.playedPath = source.playedPath.truncate(0);
-          }
           await tester.pumpWidget(
             MaterialApp(
               navigatorObservers: [maiaRouteObserver],

@@ -1,3 +1,4 @@
+import 'fixtures/view.dart';
 import 'support/legacy_tree_fixture.dart';
 
 // Audit regressions: these assert intended behavior and expose current defects.
@@ -147,10 +148,7 @@ void main() {
   );
 
   testWidgets('audit: analysis layout fits a landscape phone', (tester) async {
-    tester.view.physicalSize = const Size(800, 360);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestView(tester, const Size(800, 360));
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(

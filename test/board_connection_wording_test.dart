@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -40,12 +42,10 @@ void main() {
     Locale locale, {
     bool compact = true,
   }) async {
-    tester.view.physicalSize = compact
-        ? const Size(320, 640)
-        : const Size(1000, 1600);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestView(
+      tester,
+      compact ? const Size(320, 640) : const Size(1000, 1600),
+    );
     await tester.pumpWidget(
       MaterialApp(
         locale: locale,

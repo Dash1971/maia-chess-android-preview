@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'dart:math';
 
 import 'package:chessground/chessground.dart' as cg;
@@ -128,10 +130,7 @@ void main() {
     Locale locale = const Locale('en'),
     double scale = 1,
   }) async {
-    tester.view.physicalSize = const Size(320, 640);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestView(tester, const Size(320, 640));
     await tester.pumpWidget(
       MaterialApp(
         locale: locale,

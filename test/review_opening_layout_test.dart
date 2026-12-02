@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -131,10 +133,7 @@ void main() {
           testWidgets(
             '${fixture.name} full opening at $size, scale $scale, two engines $twoEngines',
             (tester) async {
-              tester.view.physicalSize = size;
-              tester.view.devicePixelRatio = 1;
-              addTearDown(tester.view.resetPhysicalSize);
-              addTearDown(tester.view.resetDevicePixelRatio);
+              setTestView(tester, size);
               final semantics = tester.ensureSemantics();
               try {
                 await tester.pumpWidget(

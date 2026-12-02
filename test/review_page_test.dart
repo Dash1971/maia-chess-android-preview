@@ -1,3 +1,4 @@
+import 'fixtures/view.dart';
 import 'support/legacy_tree_fixture.dart';
 
 import 'dart:async';
@@ -941,10 +942,7 @@ void main() {
   }
 
   testWidgets('home archives but reset erases the active game', (tester) async {
-    tester.view.physicalSize = const Size(800, 1000);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestView(tester, const Size(800, 1000));
     setImmediateMaiaPreferences({});
     await tester.pumpWidget(const MaiaChessApp());
     await tester.pumpAndSettle();
@@ -983,10 +981,7 @@ void main() {
   testWidgets('live game uses compact Lichess-style controls and menus', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(800, 1000);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestView(tester, const Size(800, 1000));
     setImmediateMaiaPreferences({});
     await tester.pumpWidget(const MaiaChessApp());
     await tester.pumpAndSettle();
@@ -1045,10 +1040,7 @@ void main() {
   testWidgets('live game history controls browse moves without changing play', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(800, 1000);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestView(tester, const Size(800, 1000));
     setImmediateMaiaPreferences({});
     final maia = Completer<Float32List>();
     final feedback = <GameFeedbackEvent>[];
@@ -1123,10 +1115,7 @@ void main() {
   testWidgets('post-game actions keep Home in the app bar only', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(800, 1000);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestView(tester, const Size(800, 1000));
     setImmediateMaiaPreferences({});
     await tester.pumpWidget(const MaiaChessApp());
     await tester.pumpAndSettle();
@@ -1209,10 +1198,7 @@ void main() {
   });
 
   testWidgets('live board accepts both tap and drag moves', (tester) async {
-    tester.view.physicalSize = const Size(800, 1000);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestView(tester, const Size(800, 1000));
     setImmediateMaiaPreferences({});
     const mateInOne = '7k/8/5KQ1/8/8/8/8/8 w - - 0 1';
     final expected = playSan(
@@ -1455,10 +1441,7 @@ void main() {
   testWidgets('review page uses a fixed internally scrolling tab panel', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(1080, 2400);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestView(tester, const Size(1080, 2400), pixelRatio: 3);
 
     await tester.pumpWidget(
       MaterialApp(
@@ -1534,10 +1517,7 @@ void main() {
   testWidgets('analysis engine toggle hides output without locking the board', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(1080, 2400);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestView(tester, const Size(1080, 2400), pixelRatio: 3);
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
@@ -1588,10 +1568,7 @@ void main() {
   testWidgets('analysis engine toggle stays on one line at 200% text scale', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(1080, 2400);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestView(tester, const Size(1080, 2400), pixelRatio: 3);
     await tester.pumpWidget(
       MediaQuery(
         data: const MediaQueryData(textScaler: TextScaler.linear(2)),
@@ -1617,10 +1594,7 @@ void main() {
   });
 
   testWidgets('full-game computer analysis can be stopped', (tester) async {
-    tester.view.physicalSize = const Size(1080, 2400);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestView(tester, const Size(1080, 2400), pixelRatio: 3);
     final stalled = Completer<StockfishReview>();
     var evaluations = 0;
     await tester.pumpWidget(
@@ -1667,10 +1641,7 @@ void main() {
   testWidgets('graph-ready classification exposes Stop and keeps the graph', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(1080, 2400);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestView(tester, const Size(1080, 2400), pixelRatio: 3);
     final stalled = Completer<List<ClassifiedMove>>();
     await tester.pumpWidget(
       MaterialApp(
@@ -1791,10 +1762,7 @@ void main() {
   testWidgets(
     'computer analysis evaluates the complete Analysis Board root line',
     (tester) async {
-      tester.view.physicalSize = const Size(1080, 2400);
-      tester.view.devicePixelRatio = 3;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+      setTestView(tester, const Size(1080, 2400), pixelRatio: 3);
 
       const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
       const moves = [
@@ -2305,10 +2273,7 @@ void main() {
   testWidgets(
     'Maia row shows three moves and clickable Other opens all probabilities',
     (tester) async {
-      tester.view.physicalSize = const Size(360, 720);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+      setTestView(tester, const Size(360, 720));
       const start = dc.kInitialFEN;
       final policy = List<double>.filled(4352, 0);
       policy[MaiaEncoding.moveIndex('e2e4', false)] = 4;
@@ -2448,10 +2413,7 @@ void main() {
   testWidgets('Maia probabilities wrap on compact large-text layouts', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(320, 568);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestView(tester, const Size(320, 568));
     final policy = List<double>.filled(4352, 0);
     policy[MaiaEncoding.moveIndex('e2e4', false)] = 4;
     policy[MaiaEncoding.moveIndex('g1f3', false)] = 3;
@@ -3056,10 +3018,7 @@ void main() {
   testWidgets('stepping and graph selection survive a checkmate position', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(1080, 2400);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestView(tester, const Size(1080, 2400), pixelRatio: 3);
 
     const checkmate =
         'rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3';
@@ -3101,10 +3060,7 @@ void main() {
   testWidgets('every next-move transition in the reported long game renders', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(1080, 2400);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestView(tester, const Size(1080, 2400), pixelRatio: 3);
 
     const pgn = '''
 [Result "1/2-1/2"]
@@ -3235,10 +3191,7 @@ void main() {
   testWidgets('material icons use Lichess role order and positive-side score', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(1080, 2400);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestView(tester, const Size(1080, 2400), pixelRatio: 3);
     const fen = 'r5k1/3Q1pp1/2p4p/4P1b1/p3R3/3P4/6PP/R5K1 w - - 0 1';
     await tester.pumpWidget(
       const MaterialApp(
@@ -3346,10 +3299,7 @@ void main() {
     expect(blackMaterial.left, greaterThanOrEqualTo(board.right));
     expect(whiteMaterial.left, greaterThanOrEqualTo(board.right));
     expect(blackMaterial.bottom, lessThanOrEqualTo(whiteMaterial.top));
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestView(tester, const Size(390, 844));
     await tester.pumpAndSettle();
     final portraitBoard = tester.getRect(find.byType(cg.Chessboard));
     expect(

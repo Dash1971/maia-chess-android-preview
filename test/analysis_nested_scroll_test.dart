@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -55,10 +57,7 @@ void main() {
     EdgeInsets padding = const EdgeInsets.only(top: 24, bottom: 16),
   }) async {
     final game = replay ?? session;
-    tester.view.physicalSize = size;
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestView(tester, size);
     final scores = MaiaScoreController();
     addTearDown(scores.dispose);
     await scores.select(true);

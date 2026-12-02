@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -69,10 +71,7 @@ void main() {
           messenger.setMockMethodCallHandler(events, null);
           messenger.setMockMethodCallHandler(maiaEngineChannel, null);
         });
-        tester.view.physicalSize = const Size(1000, 1600);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
+        setTestView(tester, const Size(1000, 1600));
         // Exercise native-event decoding before the chooser; retired kinds
         // must never become selectable supported boards.
         await tester.pumpWidget(
@@ -259,10 +258,7 @@ void main() {
         await board.controller.close();
         messenger.setMockMethodCallHandler(maiaEngineChannel, null);
       });
-      tester.view.physicalSize = const Size(1000, 1600);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+      setTestView(tester, const Size(1000, 1600));
       Future<void> launch() async {
         await tester.pumpWidget(
           MaterialApp(

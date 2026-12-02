@@ -1,3 +1,4 @@
+import 'fixtures/view.dart';
 // The notifier drives the actual board painter, including legal-move dots.
 // ignore_for_file: invalid_use_of_internal_member
 
@@ -53,10 +54,7 @@ void main() {
   }
 
   void usePortraitSize(WidgetTester tester) {
-    tester.view.physicalSize = const Size(576, 1280);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestView(tester, const Size(576, 1280));
   }
 
   for (final imported in [false, true]) {

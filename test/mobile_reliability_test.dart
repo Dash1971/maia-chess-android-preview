@@ -1,3 +1,4 @@
+import 'fixtures/view.dart';
 import 'support/legacy_tree_fixture.dart';
 
 import 'dart:convert';
@@ -359,10 +360,7 @@ void main() {
   ]) {
     for (final review in [false, true]) {
       testWidgets('${review ? 'review' : 'play'} fits $name', (tester) async {
-        tester.view.physicalSize = size;
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
+        setTestView(tester, size);
         final session = AnalysisSession.fromPgn(
           '1. e4 c5 2. Nf3 d6 3. d4 cxd4 *',
         );

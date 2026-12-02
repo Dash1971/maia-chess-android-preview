@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
@@ -20,10 +22,7 @@ void main() {
     'appearance-change',
   ]) {
     testWidgets('completed game analysis Home: $mode', (tester) async {
-      tester.view.physicalSize = const Size(800, 1000);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+      setTestView(tester, const Size(800, 1000));
       SharedPreferences.setMockInitialValues({});
       final session = AnalysisSession.fromPgn('1. f3 e5 2. g4 Qh4# 0-1');
       await ActiveSessionStore.save({
@@ -100,10 +99,7 @@ void main() {
     testWidgets('restored unfinished review (activeGame=$hasActiveGame)', (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(800, 1000);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+      setTestView(tester, const Size(800, 1000));
       SharedPreferences.setMockInitialValues({});
       final session = AnalysisSession.fromPgn('1. e4 e5 *');
       await ActiveSessionStore.save({

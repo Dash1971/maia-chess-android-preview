@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'package:dartchess/dartchess.dart' as dc;
 
 import 'dart:async';
@@ -90,10 +92,7 @@ void main() {
     double scale = 1,
     bool failPromotion = false,
   }) async {
-    tester.view.physicalSize = const Size(1000, 1600);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestView(tester, const Size(1000, 1600));
     final replies = whiteMaia
         ? (capture
               ? ['a2a4', 'a4b5', 'b5b6', 'b6b7', 'b7a8$piece']

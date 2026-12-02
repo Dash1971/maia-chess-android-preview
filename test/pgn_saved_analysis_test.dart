@@ -1,3 +1,4 @@
+import 'fixtures/view.dart';
 import 'fixtures/pgn_annotations.dart' as pgn_fixture;
 
 import 'fixtures/pump_io.dart';
@@ -613,10 +614,7 @@ void main() {
     testWidgets('export checkbox fits at 320px/200% ${locale.languageCode}', (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(320, 720);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+      setTestView(tester, const Size(320, 720));
       final strings = await AppLocalizations.delegate.load(locale);
       await tester.pumpWidget(
         MaterialApp(

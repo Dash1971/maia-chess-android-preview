@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/l10n/app_localizations.dart';
@@ -111,10 +113,7 @@ void main() {
           'topPV2': 0.95,
           'maxOpeningVarietyV1': false,
         });
-        tester.view.physicalSize = const Size(320, 568);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
+        setTestView(tester, const Size(320, 568));
         final s = await AppLocalizations.delegate.load(locale);
         await tester.pumpWidget(settingsApp(locale: locale, scale: 2));
         await openSettings(tester);
@@ -142,10 +141,7 @@ void main() {
           secondMaiaEloPreferenceKey: 2300,
           'maxOpeningVarietyV1': false,
         });
-        tester.view.physicalSize = const Size(320, 568);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
+        setTestView(tester, const Size(320, 568));
         final s = await AppLocalizations.delegate.load(locale);
         await tester.pumpWidget(settingsApp(locale: locale, scale: 2));
         await openSettings(tester);

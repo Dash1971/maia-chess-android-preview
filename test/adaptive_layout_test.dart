@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -34,10 +36,7 @@ Future<void> capture(WidgetTester tester, String name) async {
 }
 
 void size(WidgetTester tester, Size value) {
-  tester.view.physicalSize = value;
-  tester.view.devicePixelRatio = 1;
-  addTearDown(tester.view.resetPhysicalSize);
-  addTearDown(tester.view.resetDevicePixelRatio);
+  setTestView(tester, value);
 }
 
 void main() {
