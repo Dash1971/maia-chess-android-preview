@@ -25,17 +25,19 @@ class AnalysisSession {
   factory AnalysisSession.fromJson(Map<String, dynamic> json) =>
       AnalysisSession.fromPgn(json['pgn'] as String);
 
-  factory AnalysisSession.fromTree(NativeTree tree) {
+  factory AnalysisSession.fromTree(NativeTree tree, {String? pgn}) {
     final nodes = tree.root.nodesOn(tree.playedPath).toList();
     final branches = tree.root.branchesOn(tree.playedPath).toList();
     return AnalysisSession(
-      positions: nodes.map((node) => node.position.fen).toList(),
-      sanMoves: branches.map((node) => node.sanMove.san).toList(),
-      uciMoves: [
-        for (var i = 0; i < branches.length; i++)
-          standardUci(nodes[i].position, branches[i].sanMove.move),
-      ],
-      pgn: tree.export(),
+      positions: List.unmodifiable(nodes.map((node) => node.position.fen)),
+      sanMoves: List.unmodifiable(branches.map((node) => node.sanMove.san)),
+      uciMoves: List.unmodifiable(
+        Iterable.generate(
+          branches.length,
+          (i) => standardUci(nodes[i].position, branches[i].sanMove.move),
+        ),
+      ),
+      pgn: pgn ?? tree.export(),
     );
   }
 
@@ -190,33 +192,13 @@ class AnalysisSession {
       source.trim(),
       initHeaders: dc.PgnGame.emptyHeaders,
     );
-    final baseFen = parsed.headers['FEN'] ?? dc.kInitialFEN;
-    validateFen(baseFen);
-    // Validate every branch, not just the displayed mainline.
-    final tree = NativeTree.fromPgn(source);
+    // Construct and validate every native branch from this one parsed game.
+    final tree = NativeTree._fromParsedPgn(parsed);
     if (tree.root.children.isEmpty &&
         parsed.headers.isEmpty &&
         source.trim() != '*') {
       throw const FormatException('The PGN contains no game.');
     }
-    dc.Position replay = dc.Chess.fromSetup(dc.Setup.parseFen(baseFen));
-    final positions = <String>[replay.fen];
-    final uciMoves = <String>[];
-    final sanMoves = tree.root.mainline
-        .map((node) => node.sanMove.san)
-        .toList();
-    for (final san in sanMoves) {
-      final move = replay.parseSan(san);
-      if (move == null) throw FormatException('Illegal PGN move: $san');
-      uciMoves.add(standardUci(replay, move));
-      replay = replay.playUnchecked(move);
-      positions.add(replay.fen);
-    }
-    return AnalysisSession(
-      positions: List.unmodifiable(positions),
-      uciMoves: List.unmodifiable(uciMoves),
-      sanMoves: List.unmodifiable(sanMoves),
-      pgn: parsed.makePgn().trim(),
-    );
+    return AnalysisSession.fromTree(tree, pgn: parsed.makePgn().trim());
   }
 }
