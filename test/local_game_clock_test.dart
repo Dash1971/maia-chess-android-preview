@@ -47,7 +47,7 @@ void main() {
   );
 
   testWidgets(
-    'ticks publish monotonic readings every 200 ms without double charge',
+    'ticks publish monotonic readings every 100 ms without double charge',
     (tester) async {
       final watch = ManualWatch();
       final clock = LocalGameClock(
@@ -63,14 +63,14 @@ void main() {
         paused: false,
       );
       watch.millis = 1234;
-      await tester.pump(const Duration(milliseconds: 199));
+      await tester.pump(const Duration(milliseconds: 99));
       expect(pair(clock.value), [5000, 7000]);
       await tester.pump(const Duration(milliseconds: 1));
       expect(pair(clock.value), [5000, 5766]);
       await tester.pump(const Duration(seconds: 1));
       expect(pair(clock.value), [5000, 5766]);
       watch.millis = 1500;
-      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 100));
       expect(pair(clock.value), [5000, 5500]);
       clock.dispose();
     },
@@ -206,7 +206,7 @@ void main() {
       paused: false,
     );
     watch.millis = 5000;
-    await tester.pump(const Duration(milliseconds: 199));
+    await tester.pump(const Duration(milliseconds: 99));
     expect(flags, isEmpty);
     await tester.pump(const Duration(milliseconds: 1));
     expect(flags, [Side.white]);

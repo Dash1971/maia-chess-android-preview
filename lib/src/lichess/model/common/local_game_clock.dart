@@ -19,7 +19,7 @@ class ClockSnapshot {
 /// The one clock of a locally played game.
 ///
 /// Retains upstream's setup/switch/pause/resume ownership. Maia keeps its current
-/// 200 ms presentation cadence, a fresh injected watch per turn/resume, normal
+/// 100 ms presentation cadence, a fresh injected watch per turn/resume, normal
 /// start timing, and a drill's inspection period and first-move increment.
 /// Ticks publish derived readings; they never repeatedly deduct/reset elapsed
 /// time or notify a game/board listener.
@@ -156,7 +156,7 @@ class LocalGameClock extends ValueNotifier<ClockSnapshot> {
   void _ensureTimer() {
     if (!_enabled || _updateTimer?.isActive == true) return;
     _updateTimer = Timer.periodic(
-      const Duration(milliseconds: 200),
+      const Duration(milliseconds: 100),
       (_) => _tick(),
     );
   }
