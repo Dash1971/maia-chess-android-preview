@@ -24,7 +24,6 @@ introduces or updates it:
 | `model/common/uci.dart` | adapted | [model/common/uci.dart](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/model/common/uci.dart), full pin above; SHA-256 `3bae315c7f6829de013bba209d157871cc6fb47c294c11cb07b1e505849772da` | Native pair encoding, duplicate disambiguation and path operations retained. Local imports/header/format; unused JSON factories and copyWith/map/when generation disabled through supported Freezed options. Pair's concise toString is retained. Persistence stores path.value, not a second JSON value-object schema. | `dartchess`, `freezed_annotation`, local native node/move types; generated `uci.freezed.dart`. | Same bundled GPL-3.0 attribution. |
 | `model/common/san_move.dart` | adapted slice | [model/common/chess.dart](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/model/common/chess.dart), full pin above; SHA-256 `06f32c7926b818989fed7b624ae5b38fdef75b91475ae11a9d5c67014ad346eb` | Only SanMove, UCIMove alias and kingTakesRookCastles constant are copied. File/part renamed to preserve #316's small existing chess boundary. Variant-dependent methods, general converters, opening/variant/UI/Pick types are unused and excluded. No normalization shim replaces native tree behavior. Supported Freezed options disable unused copyWith/JSON/map/when APIs. | `dartchess`, `freezed_annotation`; generated `san_move.freezed.dart`. | Same bundled GPL-3.0 attribution. |
 | `model/common/{uci,san_move}.freezed.dart` | generated | Inputs are the two adapted files above, not copied upstream generated output. | Official Freezed 4.0.3 output; 224 physical lines combined. No handwritten immutable model or edited generated algorithm. build.yaml limits generation to those inputs. | `build_runner` 2.17.1, `freezed` 4.0.3, `freezed_annotation` 3.1.0, shared Dart 3.13.7. Reproduce with `flutter pub get --offline --enforce-lockfile` and `flutter pub run build_runner build` using the shared SDK/workspace procedure. | Same source provenance; generated-file markers preserved. |
-| `../review.dart` (Stockfish row tap only) | ported | [view/engine/engine_lines.dart](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/view/engine/engine_lines.dart), full pin above; SHA-256 `cb0643dd60336ec7007ddc281d073317801f8d32e6131e05569f6950e176b040` | Only first PV move → existing legal board/native-tree move handler (D55). Replaces the read-only row boundary. Retains row geometry, two lines, Maia behavior and hold navigation (D01/D48); master assistance still suppresses actions (D06). Local tree/evaluator/FEN/path guards reject stale callbacks/results. This does not classify the rest of Review as copied code or import engine settings, deeper search, cloud evaluation or a second controller. | Existing Flutter, dartchess and native tree only; no new dependency/generated parts. | Lichess contributors, GPL-3.0; bundled license and existing Lichess notice. |
 
 ### Mutable-tree slice and validation
 
@@ -71,6 +70,22 @@ See [the migration contract](../../../docs/DARTCHESS_MIGRATION.md) for claim,
 restore, UCI, probability and captured-order boundaries. These are small ports
 by pattern rather than unmodified upstream files; no independent chess engine
 or compatibility facade is retained.
+
+## Local Stockfish handoff
+
+The first-PV-move tap in [`../review.dart`](../review.dart) is local Maia glue,
+following the [pinned Lichess engine-line behavior](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/view/engine/engine_lines.dart).
+The inspected reference SHA-256 is
+`cb0643dd60336ec7007ddc281d073317801f8d32e6131e05569f6950e176b040`;
+this identifies the behavior reference, not copied or ported production code.
+No engine widget or controller is copied for this handoff.
+
+Owner D55 limits the action to the first PV move through the existing legal
+board/native-tree handler. Local source/evaluator, path, FEN and navigation guards
+reject stale actions/results, and master assistance still gates the action
+(D06). Existing row geometry, line count, search budgets, Maia behavior and hold
+navigation remain (D01/D48). This local glue is outside the copied-code inventory
+and its per-file upstream sync comparison.
 
 ## Licensing and dependency boundary
 

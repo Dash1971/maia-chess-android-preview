@@ -152,8 +152,6 @@ Position/SAN and offline adjudication patterns. The mutable move tree, compact
 paths and required move value type are adapted upstream copies. The complete
 [GPL-3.0 license](lib/src/lichess/LICENSE) is bundled and registered in About. [The source inventory](lib/src/lichess/UPSTREAM.md)
 identifies the local files, pinned upstream files and explicit adaptations.
-Review's first-Stockfish-move row interaction also follows the pinned Lichess
-engine-lines handoff; the existing layout and Maia rows remain app-specific.
 Mobile Maia as a combined application remains AGPL-3.0-only under section 13.
 
 ## dartchess
