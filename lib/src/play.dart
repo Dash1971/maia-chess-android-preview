@@ -925,9 +925,7 @@ class _GamePageState extends State<GamePage>
       }
       if (_gameFinished &&
           (!_chessnutGameActive || _pendingPhysicalMaiaMove == null)) {
-        if (repairedNaturalResult != null &&
-            storedResult != repairedNaturalResult &&
-            !_reviewOpen) {
+        if (storedResult != repairedNaturalResult && !_reviewOpen) {
           await _saveGameState();
         }
         _scheduleGameConclusion(playFeedback: false);
@@ -3519,9 +3517,10 @@ class _GamePageState extends State<GamePage>
               'FEN': widget.startingFen!,
             },
           });
+        _status = _finishNaturalGame() ?? _status;
       });
       _syncGameBoard(animate: false, resetPremove: true);
-      if (_clockEnabled) {
+      if (_clockEnabled && !_gameFinished) {
         _clockTimer = Timer.periodic(
           const Duration(milliseconds: 200),
           (_) => _tickClock(),
@@ -3543,6 +3542,10 @@ class _GamePageState extends State<GamePage>
       if (mounted) setState(() => _startingGame = false);
     }
     if (mounted && !_storageFailed) {
+      if (_gameFinished) {
+        _scheduleGameConclusion(playFeedback: false);
+        return;
+      }
       if (_chessnutResetPending) {
         _startChessnutLedRefresh(immediate: true);
         final observed = _chessnutPosition;
@@ -4036,9 +4039,8 @@ class _GamePageState extends State<GamePage>
   }
 
   _PlayMessage? _finishNaturalGame() {
-    _naturalGameOver =
-        naturalGameResult(_game, positions: _positionHistory) != null;
     final result = naturalGameResult(_game, positions: _positionHistory);
+    _naturalGameOver = result != null;
     if (result == null) return null;
     _clockTimer?.cancel();
     _forcedResult = null;
