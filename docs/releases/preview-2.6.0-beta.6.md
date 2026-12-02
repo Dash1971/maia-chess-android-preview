@@ -13,7 +13,7 @@ Existing unfinished-game confirmation and result-dialog dismissal remain.
 ## Qualification
 
 - [Exact-source CI](https://github.com/Dash1971/maia-chess-android-preview/actions/runs/43832983919): 1,416 passed, 4 expected skips; Android passed.
-- Canonical and independent Linux unsigned APKs match byte for byte. Production signer continuity, package/version/79M/artwork/licences, payload alignment and byte-identical signature reconstruction passed.
+- Canonical and independent Linux unsigned APKs match byte for byte. Production signer continuity, package/version/79M/artwork/licenses, payload alignment and byte-identical signature reconstruction passed.
 - Full ARM64 API36 real79M native: 16 plus score/continuation tests, all passed on the first exact-source attempt. Expanded oracles: 3,000 positions and 512 variation trees/four round trips; 27 promotion regressions passed.
 - 50 focused tests and 24 navigation/channel tests passed, including 19 navigation cases. Host tests cover 80-record lists, normal/large text, predictive Back, finishing incomplete saves, analysis/Home, save failure/retry and repeated Back while saving. Stable/unflavored exclusions each passed four tests plus one expected skip. Twelve workspace-helper tests passed in each repository; shared helpers remain identical. Static analysis and ordinary catalog/terminology contracts passed; no translation editorial review was repeated.
 - Actual signed beta.5 upgrade preserved UID, games/captures/preferences including timing off. Real79M sampling and three game/archive/restart fixtures passed.

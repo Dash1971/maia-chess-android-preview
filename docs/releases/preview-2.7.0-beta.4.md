@@ -27,7 +27,7 @@ See the [dated upstream review](preview-2.7.0-beta.4-upstream.md).
 ## Final qualification
 
 - Exact-source [CI](https://github.com/Dash1971/maia-chess-android-preview/actions/runs/46573624189) passed test/Android jobs. Independent Linux unsigned SHA-256: `388ffc4db9aa774a1334b71cd681305745d18907fe62432f3a7c67292c90a16f`, byte-identical to canonical CI.
-- Signed APK SHA-256: `fa5ec9357ab6db3c141b7f5185ecc66a9d663c325ea902cd86f521d95cb4cc6b`; 460127811 bytes. Existing certificate: `cd6c07c4efacf52bcccb83009b522c1dcad4a171197505a486f0a58edb6f172e`. Package/version,79M model,3ABIs,16KiB alignment,artwork/licence notices and byte-identical signature reconstruction passed.
+- Signed APK SHA-256: `fa5ec9357ab6db3c141b7f5185ecc66a9d663c325ea902cd86f521d95cb4cc6b`; 460127811 bytes. Existing certificate: `cd6c07c4efacf52bcccb83009b522c1dcad4a171197505a486f0a58edb6f172e`. Package/version,79M model,3ABIs,16KiB alignment,artwork/license notices and byte-identical signature reconstruction passed.
 - All 18 ARM64/79M native tests,27 promotion checks,3,000 chess positions and 512 variation trees passed.
 - Actual signed beta.3 upgrade preserved UID,active/archive games,settings and a played drill. Installed checks verified reset/default/Resume preservation, sampling-file and game preservation, accessible setup layouts, real Maia reply/explicit save, grouped delayed result actions and safe dismissal. All 3 archive/restart fixtures passed.
 - Actual public APK,verification ZIP and checksums matched GitHub digests and the qualified bytes; signer,payload/model and alignment were rechecked.

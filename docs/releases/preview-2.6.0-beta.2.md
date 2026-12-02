@@ -14,12 +14,12 @@ beta.1; recognition model, accuracy, native handling and permissions are unchang
 ## Qualification
 
 - [Exact feature-head CI](https://github.com/Dash1971/maia-chess-android-preview/actions/runs/43413353510) and [full frozen-source CI](https://github.com/Dash1971/maia-chess-android-preview/actions/runs/43413349555) passed: 1,410 host tests, 4 expected skips; Android passed.
-- Independent Linux unsigned APK is byte-identical to GitHub. Production Preview signing, established signer, identity/model/licence payload verification and byte-identical signature reconstruction passed.
+- Independent Linux unsigned APK is byte-identical to GitHub. Production Preview signing, established signer, identity/model/license payload verification and byte-identical signature reconstruction passed.
 - Full ARM64 API36 native suite: 16 tests with real79M, plus score/diagram/continuation native tests. Expanded chess corpus: 3,000 positions and 512 variation trees/four round trips.
 - 121 focused Preview tests, 27 promotion tests, Stable/unflavored exclusions (five passed and one expected skip each), static analysis and ordinary localization/layout contracts passed. No translation editorial review repeated.
 - Actual production-signed beta.1 upgrade preserved UID, saved games/captures and preferences including timing off. Real79M sampling and three game/archive/restart fixtures passed.
 - Fresh offline production-signed APK checked Home camera/cancel, unavailable-camera gallery fallback with automatic reading into the existing editor, framing controls/private-image cleanup, normal analysis and continuation. The emulator camera is a synthetic pipeline check; no 3D-photo/real-phone/OEM accuracy claim.
-- Actual public downloads matched qualified hashes, GitHub digests, signer, identity and model/licence payloads. The release includes the compact bundle, checksums and downloadable verification receipt.
+- Actual public downloads matched qualified hashes, GitHub digests, signer, identity and model/license payloads. The release includes the compact bundle, checksums and downloadable verification receipt.
 
 Preview uses the 79M model. The existing 5M Dev asset was materialized solely
 because the shared build guard verifies both source assets; it is excluded from

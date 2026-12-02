@@ -28,7 +28,7 @@ separate; Stable 2.5.1 and Dev 2.6.0-alpha.2-dev were not changed or republished
 
 - [Exact-source CI](https://github.com/Dash1971/maia-chess-android-preview/actions/runs/43364050490): 1392 passed, four expected skips; Android build passed.
 - Independent Linux rebuild byte-identical to GitHub's unsigned APK.
-- Established Preview signer, payload/model/licence verification and byte-identical signature reconstruction passed.
+- Established Preview signer, payload/model/license verification and byte-identical signature reconstruction passed.
 - Full ARM64 API36 Preview native suite: 16 tests with the real 79M model, plus three native feature tests.
 - 170 local Preview channel checks; Stable/unflavored exclusions passed separately. Focused timing/promotion: 54; Grand Kingdom promotion: 27.
 - Chess oracle: 3,000 positions and 512 variation trees across four round trips.
