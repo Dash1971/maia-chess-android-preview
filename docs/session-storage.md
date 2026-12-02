@@ -165,12 +165,19 @@ and preflight remain read-only. Retirement needs its own #77 decision and fixtur
 ## Selected Recent-only failure recovery
 
 The owner chose D57 after rejecting the full opaque-generation/manifest/ZIP/
-Settings-export proposal. Its historical 396 maintained + 82 generated lines are
-not the cost or approval of the smaller replacement. That rewrite is tracked in
-[#337](https://github.com/Dash1971/maia-chess-android-preview/pull/337); at this
-documentation base it is not yet qualified. No new decoder/support-export service
-is selected. A single honest warning must allow startup/queued PGN delivery to
-complete without claiming unavailable recovery.
+Settings-export proposal. Adopted [source `8673e33`](https://github.com/Dash1971/maia-chess-android-preview/commit/8673e33ca89549471b48ef7e0ab62203cf9f4f5d)
+passed [CI 46987617333](https://github.com/Dash1971/maia-chess-android-preview/actions/runs/46987617333)
+(Android skipped); [public cost/qualification evidence](https://github.com/Dash1971/maia-chess-android-preview/issues/77#issuecomment-7361784211)
+records 69 maintained + 46 generated incremental lines beyond the retained
+173-line reader + 8-line original exception. The exclusive family is 250 maintained
+(173 reader + 11 current exception + 66 other) + 46 generated, versus the rejected
+historical 396 + 82: 146 maintained and 36 generated lines removed.
+
+This documentation base's app source does not include that rewrite. Its source CI
+is not final coherent-source qualification or publication; integration remains
+tracked in [#337](https://github.com/Dash1971/maia-chess-android-preview/pull/337).
+No new decoder/support-export service is selected. A single honest warning must
+allow startup/queued PGN delivery to complete without claiming unavailable recovery.
 
 | Known descriptor-conversion failure | Selected retained data and accepted loss |
 | --- | --- |
