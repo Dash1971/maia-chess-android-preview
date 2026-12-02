@@ -108,7 +108,7 @@ void main() {
           expect(prose.map((c) => c.text), contains('Before tail'));
           expect(data['schema'], 2);
           expect(recovered.nags, [1]);
-          expect(tree.export(), contains('Unplayed takeback line'));
+          expect(tree.export(), isNot(contains('Unplayed takeback line')));
           final once = await file.readAsString();
           if (archive) {
             await repository.recent();
@@ -210,7 +210,7 @@ void main() {
     },
   );
 
-  test('invalid or ambiguous tail keeps the original record byte-for-byte and blocks writes', () async {
+  test('invalid active tails preserve every original generation and release the active slot', () async {
     for (final invalid in [
       {
         ...cases[1]['legacyVariation'] as Map,
@@ -227,46 +227,190 @@ void main() {
           'variations': [invalid],
         }),
       );
-      final original = await file.readAsString();
+      await File('${file.path}.previous')
+          .writeAsString('malformed previous original');
+      await File('${file.path}.pending').writeAsBytes([0xe2, 0x82]);
+      final originals = <String, List<int>>{
+        for (final suffix in ['', '.previous', '.pending'])
+          'active.json$suffix': await File('${file.path}$suffix').readAsBytes(),
+      };
       final store = SessionRepository(directory);
-      await expectLater(
-        store.load(),
-        throwsA(isA<SavedTreeConversionException>()),
+      final filesBeforeListing = await directory
+          .list(recursive: true)
+          .map((e) => e.path)
+          .toSet();
+      expect(await store.hasCheckpoint(), true);
+      expect(
+        (await store.recent(restoreBlocked: true)).single.id,
+        'original-42',
       );
-      expect(await file.readAsString(), original);
-      await expectLater(
-        store.save({'type': 'game', 'pgn': '*'}),
-        throwsA(isA<SavedTreeConversionException>()),
+      expect(
+        await directory.list(recursive: true).map((e) => e.path).toSet(),
+        filesBeforeListing,
       );
-      expect(await file.readAsString(), original);
-      expect(await File('${file.path}.pending').exists(), isFalse);
+      SavedTreeConversionException? failure;
+      try {
+        await store.load();
+        fail('conversion must be reported');
+      } on SavedTreeConversionException catch (error) {
+        failure = error;
+      }
+      expect(failure.recovered, true);
+      final batch = Directory(
+        '${directory.path}/recovery/${failure.recoveryId}',
+      );
+      for (final original in originals.entries) {
+        expect(
+          await File('${batch.path}/${original.key}').readAsBytes(),
+          original.value,
+        );
+      }
+      final manifest = jsonDecode(
+        await File('${batch.path}/manifest.json').readAsString(),
+      ) as Map;
+      expect(manifest['originalId'], 'original-42');
+      expect((manifest['files'] as Map).keys.toSet(), originals.keys.toSet());
+      final once = await batch.list().length;
+      expect(await store.load(), isNull);
+      expect(await SessionRepository(directory).load(), isNull);
+      expect(await batch.list().length, once);
+      await store.save({'type': 'game', 'pgn': '*'});
+      expect((await store.load())!['pgn'], '*');
+      for (final original in originals.entries) {
+        expect(
+          await File('${batch.path}/${original.key}').readAsBytes(),
+          original.value,
+        );
+      }
     }
   });
 
+  test('unfinished recovery copies are retained but not offered as a complete export', () async {
+    final partial = Directory('${directory.path}/recovery/unfinished');
+    await partial.create(recursive: true);
+    final raw = File('${partial.path}/.copy-active.json');
+    await raw.writeAsBytes([0xe2, 0x82]);
+    await File('${partial.path}/active.json').writeAsString('opaque original');
+    await File('${partial.path}/.manifest.pending').writeAsString('{partial');
+    expect(await SessionRepository(directory).hasRecoveryFiles(), false);
+    expect(await raw.readAsBytes(), [0xe2, 0x82]);
+  });
+
   test(
-    'a newer tree in pending preflights before any migration or rotation',
+    'a failed recovery copy leaves the original active record and can retry',
     () async {
-      final file = await write(envelope(oldGame(cases[1])));
-      final original = await file.readAsString();
-      final pending = File('${file.path}.pending');
-      await pending.writeAsString(
-        jsonEncode(
-          envelope({
-            'type': 'game',
-            'pgn': '*',
-            'tree': {'version': 2},
-          }),
+      final file = await write(
+        envelope({
+          ...oldGame(cases[1]),
+          'variations': [
+            {
+              ...cases[1]['legacyVariation'] as Map,
+              'sanMoves': ['Qh8'],
+            },
+          ],
+        }),
+      );
+      final original = await file.readAsBytes();
+      final obstruction = File('${directory.path}/recovery');
+      await obstruction.writeAsString('blocked directory');
+      final store = SessionRepository(directory);
+      await expectLater(store.load(), throwsA(isA<FileSystemException>()));
+      expect(await file.readAsBytes(), original);
+      expect(await File('${file.path}.previous').exists(), false);
+      await obstruction.delete();
+      await expectLater(
+        store.load(),
+        throwsA(
+          isA<SavedTreeConversionException>().having(
+            (error) => error.recovered,
+            'preserved recovery',
+            true,
+          ),
         ),
       );
-      final future = await pending.readAsString();
-      await expectLater(
-        SessionRepository(directory).load(),
-        throwsA(isA<UnsupportedSessionFormatException>()),
-      );
-      expect(await file.readAsString(), original);
-      expect(await pending.readAsString(), future);
+      expect(await store.load(), isNull);
     },
   );
+
+  test('an unconvertible old preference is preserved exactly before its active slot is released', () async {
+    final payload = jsonEncode({
+      ...oldGame(cases[1]),
+      'variations': [
+        {
+          ...cases[1]['legacyVariation'] as Map,
+          'sanMoves': ['Qh8'],
+        },
+      ],
+    });
+    final original = '  $payload\n';
+    SharedPreferences.setMockInitialValues({'activeSessionV1': original});
+    final preferences = await SharedPreferences.getInstance();
+    final store = SessionRepository(directory);
+    SavedTreeConversionException? failure;
+    try {
+      await ActiveSessionStore.restoreOrMigrate(store, preferences);
+      fail('must report');
+    } on SavedTreeConversionException catch (error) {
+      failure = error;
+    }
+    expect(failure.recovered, true);
+    expect(
+      await File(
+        '${directory.path}/recovery/${failure.recoveryId}/activeSessionV1.json',
+      ).readAsBytes(),
+      utf8.encode(original),
+    );
+    expect(preferences.getString('activeSessionV1'), isNull);
+    expect(
+      await ActiveSessionStore.restoreOrMigrate(store, preferences),
+      isNull,
+    );
+  });
+
+  for (final suffix in ['', '.previous', '.pending']) {
+    test(
+      'a future tree in active$suffix prevents recovery or any rotation',
+      () async {
+        final file = await write(
+          envelope({
+            ...oldGame(cases[1]),
+            'variations': [
+              {
+                ...cases[1]['legacyVariation'] as Map,
+                'sanMoves': ['Qh8'],
+              },
+            ],
+          }),
+        );
+        final future = File('${file.path}$suffix');
+        await future.writeAsString(
+          jsonEncode(
+            envelope({
+              'type': 'game',
+              'pgn': '*',
+              'tree': {'version': 3},
+            }),
+          ),
+        );
+        final originals = <String, List<int>>{
+          for (final generation in ['', '.previous', '.pending'])
+            if (await File('${file.path}$generation').exists())
+              generation: await File('${file.path}$generation').readAsBytes(),
+        };
+        await expectLater(
+          SessionRepository(directory).load(),
+          throwsA(isA<UnsupportedSessionFormatException>()),
+        );
+        for (final original in originals.entries) {
+          expect(
+            await File('${file.path}${original.key}').readAsBytes(),
+            original.value,
+          );
+        }
+        expect(await Directory('${directory.path}/recovery').exists(), false);
+      },
+    );
+  }
 
   test('a conversion write failure keeps the source and can retry without data loss', () async {
     final file = await write(envelope(oldGame(cases[1])));

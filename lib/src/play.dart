@@ -421,7 +421,7 @@ class _GamePageState extends State<GamePage>
       );
     } else {
       await _restoreActiveSession();
-      if (!mounted || _storageFailed) return;
+      if (!mounted || (_storageFailed && !_storageRecovered)) return;
       setState(() => _initialized = true);
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => unawaited(_checkIncomingPgn()),
@@ -806,7 +806,7 @@ class _GamePageState extends State<GamePage>
               },
             ),
           );
-        _pgnComments = parsedPgn.comments;
+        _pgnComments = parsedTree.comments.map((c) => c.makeComment()).toList();
         _gameTree = parsedTree;
         _playerColor = saved['playerIsWhite'] as bool? ?? true
             ? dc.Side.white
@@ -1185,13 +1185,12 @@ class _GamePageState extends State<GamePage>
         'activeGame': _gameSnapshot(),
         'sourcePath': _reviewSourcePath == null || _reviewSourcePath!.isEmpty
             ? null
-            : tree.canonicalPath(_reviewSourcePath!).value,
+            : tree.writePath(_reviewSourcePath!),
       },
       'session': {...session.toJson(), 'pgn': pgn ?? session.pgn},
       'tree': tree.toJson(),
       'currentFen': currentFen,
-      if (currentPath != null)
-        'currentPath': tree.canonicalPath(currentPath).value,
+      if (currentPath != null) 'currentPath': tree.writePath(currentPath),
       'flipped': flipped,
       'playerIsWhite': playerIsWhite,
       'maiaElo': _analysisElo,
@@ -1210,9 +1209,7 @@ class _GamePageState extends State<GamePage>
     String? pgn,
     UciPath? currentPath,
   ]) {
-    if (pgn != null) {
-      _pgnComments = pg.readPgnGame(pgn).game.comments;
-    }
+    _pgnComments = tree.comments.map((c) => c.makeComment()).toList();
     if (_started) {
       final source = _gameTree ?? _synchronizeGameTree();
       var anchor = _reviewSourcePath ?? UciPath.empty;
@@ -1828,6 +1825,7 @@ class _GamePageState extends State<GamePage>
   bool _storageBlocked = false;
   bool _storageFailed = false;
   bool _storageConversionFailed = false;
+  bool _storageRecovered = false;
 
   void _handleStorageFailure(Object error, StackTrace stackTrace) {
     unawaited(AppDiagnostics.record('game-storage', error, stackTrace));
@@ -1836,10 +1834,24 @@ class _GamePageState extends State<GamePage>
       _storageBlocked =
           _storageBlocked ||
           error is UnsupportedSessionFormatException ||
-          error is SavedTreeConversionException;
+          (error is SavedTreeConversionException && !error.recovered);
       _storageFailed = true;
       _storageConversionFailed = error is SavedTreeConversionException;
+      _storageRecovered =
+          error is SavedTreeConversionException && error.recovered;
     });
+  }
+
+  Future<void> _exportRecoveryFiles() async {
+    try {
+      await maiaEngineChannel.invokeMethod<bool>('saveRecoveryFiles');
+    } catch (error, stack) {
+      await AppDiagnostics.record('session-recovery-export', error, stack);
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n(context).gameStorageFailed)));
+    }
   }
 
   Widget _storageWarning() => Semantics(
@@ -1850,10 +1862,18 @@ class _GamePageState extends State<GamePage>
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            _storageBlocked && !_storageConversionFailed
+            _storageRecovered
+                ? l10n(context).savedGameRecoveryPreserved
+                : _storageBlocked && !_storageConversionFailed
                 ? l10n(context).savedGameVersionUnsupported
                 : l10n(context).gameStorageFailed,
           ),
+          if (_storageRecovered)
+            TextButton.icon(
+              onPressed: _exportRecoveryFiles,
+              icon: const Icon(Icons.save_alt),
+              label: Text(l10n(context).exportRecoveryFiles),
+            ),
           if (!_storageBlocked &&
               (!_initialized || _drill != null) &&
               !_startingGame)
@@ -3690,6 +3710,16 @@ class _GamePageState extends State<GamePage>
     await _commitHumanMove(move.uci);
   }
 
+  bool _admitGameMove(dc.Move move) {
+    final tree = _synchronizeGameTree();
+    if (tree.canAddMoveAt(tree.playedPath, move)) return true;
+    _emitGameFeedback(GameFeedbackEvent.invalid);
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(l10n(context).analysisSaveFailed)));
+    return false;
+  }
+
   void _applyGameMove(dc.Move move) {
     final uci = standardUci(_game, move);
     final (position, san) = _game.makeSan(move);
@@ -3727,7 +3757,7 @@ class _GamePageState extends State<GamePage>
     }
 
     var generation = _gameGeneration;
-    if (!_commitClock(_playerColor)) return;
+    if (!_admitGameMove(chosen) || !_commitClock(_playerColor)) return;
     _applyGameMove(chosen);
     final naturalResult = _finishNaturalGame();
     _emitAcceptedMoveFeedback();
@@ -3782,6 +3812,10 @@ class _GamePageState extends State<GamePage>
     if (!_game.isLegal(chosen)) {
       _clearPremoves();
       _emitGameFeedback(GameFeedbackEvent.invalid);
+      return false;
+    }
+    if (!_admitGameMove(chosen)) {
+      _clearPremoves();
       return false;
     }
     if (!_commitClock(_playerColor, premove: true)) return false;
@@ -3911,6 +3945,9 @@ class _GamePageState extends State<GamePage>
         }
       }
       if (!mounted || generation != _gameGeneration || _gameFinished) return;
+      if (!_admitGameMove(move)) {
+        throw const FormatException('PGN has too many moves.');
+      }
       if (!_commitClock(_game.turn)) {
         capture?.finish('clock-expired');
         return;
@@ -6187,6 +6224,17 @@ class _GamePageState extends State<GamePage>
               ),
               const SizedBox(height: 8),
             ],
+            FutureBuilder<bool>(
+              future: ActiveSessionStore.hasRecoveryFiles(),
+              builder: (context, snapshot) => snapshot.data == true
+                  ? OutlinedButton.icon(
+                      key: const ValueKey('export-recovery-files'),
+                      onPressed: _exportRecoveryFiles,
+                      icon: const Icon(Icons.save_alt),
+                      label: Text(l10n(context).exportRecoveryFiles),
+                    )
+                  : const SizedBox.shrink(),
+            ),
             OutlinedButton.icon(
               key: const ValueKey('copy-diagnostics'),
               style: OutlinedButton.styleFrom(

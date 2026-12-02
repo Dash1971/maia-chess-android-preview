@@ -131,6 +131,9 @@ class ActiveSessionStore {
   static Future<void> deleteMany(Iterable<String> ids) async =>
       (await repository).deleteMany(ids);
 
+  static Future<bool> hasRecoveryFiles() async =>
+      _usingRepository && await (await repository).hasRecoveryFiles();
+
   static Future<String?> readPgnForExport(String id) async =>
       (await repository).readPgnForExport(id);
 
@@ -205,9 +208,15 @@ class ActiveSessionStore {
       await AppDiagnostics.record('legacy-session-load', error, stack);
       return null;
     }
-    final converted = await store.migrateLegacyCheckpoint(decoded);
-    await preferences.remove(_key);
-    return converted;
+    try {
+      final converted = await store.migrateLegacyCheckpoint(decoded);
+      await preferences.remove(_key);
+      return converted;
+    } on SavedTreeConversionException catch (error) {
+      final recovered = await store.preserveFailedLegacy(legacy, error);
+      await preferences.remove(_key);
+      throw recovered;
+    }
   }
 
   static Future<void> save(Map<String, Object?> value) async {

@@ -1,16 +1,20 @@
 part of '../main.dart';
 
 class SavedTreeConversionException implements Exception {
-  const SavedTreeConversionException(this.cause);
+  const SavedTreeConversionException(this.cause, {this.recoveryId});
   final Object cause;
+  final String? recoveryId;
+  bool get recovered => recoveryId != null;
   @override
   String toString() =>
-      'Saved tree conversion failed; original data preserved: $cause';
+      'Saved tree conversion failed (${cause.runtimeType}); original data preserved'
+      '${recoveryId == null ? '' : '; recovery=$recoveryId'}';
 }
 
 /// One upstream tree and the actual recorded path. A takeback can leave editable
 /// children beyond that path without turning those children into played moves.
 class NativeTree {
+  static const maxNodes = 20000;
   NativeTree(this.root, this.headers, this.comments, this.playedPath);
   final nt.Root root;
   final Map<String, String> headers;
@@ -32,7 +36,9 @@ class NativeTree {
     while (pending.isNotEmpty) {
       final node = pending.removeLast();
       count += node.children.length;
-      if (count > 20000) throw const FormatException('PGN has too many moves.');
+      if (count > maxNodes) {
+        throw const FormatException('PGN has too many moves.');
+      }
       pending.addAll(node.children);
     }
     final root = nt.Root.fromPgnGame(game, onVisitNode: (_, _, _) => visited++);
@@ -46,55 +52,57 @@ class NativeTree {
   }
 
   factory NativeTree.fromJson(Map value) {
-    if (value['version'] != 1) {
+    if (value['version'] != 2) {
       throw UnsupportedSessionFormatException('tree', value['version']);
     }
     final tree = NativeTree.fromPgn(value['pgn'] as String);
-    final path = UciPath(value['playedPath'] as String);
-    if (path.value.length.isOdd || tree.root.nodeAtOrNull(path) == null) {
-      throw const FormatException('Invalid recorded path.');
-    }
-    tree.playedPath = path;
+    tree.playedPath =
+        tree.readPath(value['playedPath']) ??
+        (throw const FormatException('Missing recorded path.'));
     return tree;
   }
 
   Map<String, Object> toJson() => {
-    'version': 1,
+    'version': 2,
     'pgn': export(),
-    'playedPath': canonicalPath(playedPath).value,
+    'playedPath': writePath(playedPath),
   };
-  // PGN reparsing assigns duplicate-move IDs in sibling order. Promotion and
-  // deletion retain live IDs, so serialize the equivalent canonical path.
-  UciPath canonicalPath(UciPath path) {
-    if (path.value.length.isOdd) {
-      throw const FormatException('Invalid recorded path.');
-    }
-    var result = UciPath.empty;
+
+  /// Wire paths use sibling ordinals, independent of native duplicate-ID codecs.
+  /// Live copies keep their native IDs; all saved paths describe the PGN order.
+  List<int> writePath(UciPath path) {
+    final result = <int>[];
     nt.Node parent = root;
     for (final branch in root.branchesOn(path)) {
-      final index = parent.children.indexOf(branch);
-      final base = branch.id.basePair;
-      final duplicate = parent.children
-          .take(index)
-          .where((sibling) => sibling.id.basePair == base)
-          .length;
-      result += UciCharPair.disambiguated(base, duplicate);
+      result.add(parent.children.indexOf(branch));
       parent = branch;
     }
-    if (result.size != path.size) {
+    if (path.value.length.isOdd || result.length != path.size) {
       throw const FormatException('Invalid recorded path.');
     }
-    return result;
+    return List.unmodifiable(result);
   }
 
   UciPath? readPath(Object? value) {
     if (value == null) return null;
-    if (value is! String ||
-        value.length.isOdd ||
-        root.nodeAtOrNull(UciPath(value)) == null) {
-      throw const FormatException('Invalid selected path.');
+    if (value is UciPath) {
+      if (value.value.length.isEven && root.nodeAtOrNull(value) != null) {
+        return value;
+      }
+    } else if (value is List) {
+      var path = UciPath.empty;
+      nt.Node parent = root;
+      for (final index in value) {
+        if (index is! int || index < 0 || index >= parent.children.length) {
+          throw const FormatException('Invalid selected path.');
+        }
+        final child = parent.children[index];
+        path += child.id;
+        parent = child;
+      }
+      return path;
     }
-    return UciPath(value);
+    throw const FormatException('Invalid selected path.');
   }
 
   NativeTree copy() {
@@ -107,7 +115,7 @@ class NativeTree {
         pending.add((from.children[i], to.children[i]));
       }
     }
-    clone.playedPath = clone.readPath(playedPath.value)!;
+    clone.playedPath = clone.readPath(playedPath)!;
     return clone;
   }
 
@@ -135,6 +143,9 @@ class NativeTree {
         suffix[i].children
           ..clear()
           ..addAll(i + 1 < suffix.length ? [suffix[i + 1]] : []);
+      }
+      if (nodeCount + suffix.length > maxNodes) {
+        throw const FormatException('PGN has too many moves.');
       }
       root.nodeAt(anchor).addChild(suffix.first);
       for (final branch in suffix) {
@@ -165,7 +176,7 @@ class NativeTree {
     for (var i = 0; i < sans.length; i++) {
       final move = root.nodeAt(path).position.parseSan(sans[i]);
       if (move == null) throw const FormatException('Illegal recorded move.');
-      final inserted = root.addMoveAt(path, move);
+      final inserted = addMoveAt(path, move);
       path = inserted.$1!;
       if (i < notes.length) {
         applyNativeNote(root.branchAt(path)!, notes[i]);
@@ -175,39 +186,87 @@ class NativeTree {
     playedPath = path;
   }
 
+  /// Only the native tree owns author comments. This description belongs to the
+  /// played-PGN export and must never be loaded back as a native root comment.
+  String? get unplayedDescription {
+    final end = root.nodeAt(playedPath);
+    if (end.children.isEmpty) return null;
+    final tail = nt.Root(position: end.position)..children.addAll(end.children);
+    final text = tail
+        .makePgn(
+          {
+            'Result': '*',
+            if (end.position.fen != dc.kInitialFEN) ...{
+              'SetUp': '1',
+              'FEN': end.position.fen,
+            },
+          }.lock,
+        )
+        .replaceAll(RegExp(r'^\[.*\]\s*', multiLine: true), '')
+        .replaceAll('{', '(')
+        .replaceAll('}', ')')
+        .trim();
+    final label = playedPath.isEmpty
+        ? 'Unplayed takeback line'
+        : 'Unplayed takeback line after ply ${playedPath.size}';
+    return '$label: $text';
+  }
+
   /// PGN has no terminal RAV without a played sibling. The complete editable
   /// tree lives in native PGN; the source game's PGN keeps the played endpoint.
   String exportPlayed() {
     final tree = copy();
     tree.root.promoteAt(tree.playedPath, toMainline: true);
-    final end = tree.root.nodeAt(tree.playedPath);
-    if (end.children.isNotEmpty) {
-      final tail = nt.Root(position: end.position)
-        ..children.addAll(end.children);
-      final text = tail
-          .makePgn(
-            {
-              'Result': '*',
-              if (end.position.fen != dc.kInitialFEN) ...{
-                'SetUp': '1',
-                'FEN': end.position.fen,
-              },
-            }.lock,
-          )
-          .replaceAll(RegExp(r'^\[.*\]\s*', multiLine: true), '')
-          .replaceAll('{', '(')
-          .replaceAll('}', ')')
-          .trim();
-      final label = playedPath.isEmpty
-          ? 'Unplayed takeback line'
-          : 'Unplayed takeback line after ply ${playedPath.size}';
-      final generated = '$label: $text';
+    final generated = tree.unplayedDescription;
+    if (generated != null) {
       if (!tree.comments.any((comment) => comment.makeComment() == generated)) {
         tree.comments.add(dc.PgnComment(text: generated));
       }
-      end.children.clear();
+      tree.root.nodeAt(tree.playedPath).children.clear();
     }
     return tree.export();
+  }
+
+  /// Structural promotion cannot invent recorded plies beyond the endpoint.
+  void promote(
+    UciPath path, {
+    required bool toMainline,
+    required bool editable,
+  }) {
+    final previous = playedPath;
+    root.promoteAt(path, toMainline: toMainline);
+    if (editable &&
+        !previous.contains(path) &&
+        (toMainline || previous.contains(path.penultimate))) {
+      playedPath = root.mainlinePath.truncate(previous.size);
+    }
+  }
+
+  /// Follow an existing native child at capacity; admit no new unopenable node.
+  bool canAddMoveAt(UciPath path, dc.Move move) {
+    final parent = root.nodeAt(path);
+    final normalized = root.normalizeMove(parent.position, move);
+    final id = UciCharPair.fromMove(normalized);
+    if (parent.children.any((child) => child.id.basePair == id)) return true;
+    return nodeCount < maxNodes;
+  }
+
+  int get nodeCount {
+    var count = 0;
+    final pending = <nt.Node>[root];
+    while (pending.isNotEmpty) {
+      final node = pending.removeLast();
+      count += node.children.length;
+      pending.addAll(node.children);
+    }
+    return count;
+  }
+
+  (UciPath?, bool) addMoveAt(UciPath path, dc.Move move) {
+    if (!canAddMoveAt(path, move)) {
+      throw const FormatException('PGN has too many moves.');
+    }
+    return root.addMoveAt(path, move);
   }
 
   ReviewLine line(UciPath base, UciPath end) => ReviewLine(this, base, end);
@@ -341,7 +400,7 @@ NativeTree readSessionTree(Map data, String pgn) {
       if (move == null) {
         throw const FormatException('Illegal saved variation move.');
       }
-      final added = tree.root.addMoveAt(path, move);
+      final added = tree.addMoveAt(path, move);
       path = added.$1!;
       if (i < notes.length) {
         final node = tree.root.branchAt(path)!;
@@ -392,6 +451,12 @@ NativeTree readSessionTree(Map data, String pgn) {
 
   for (final descriptor in descriptors) {
     recover(descriptor as Map, tree.playedPath, 0);
+  }
+  // Only remove the exact old exporter description after all JSON moves and
+  // annotations have recovered. Prefix-like authored prose remains untouched.
+  final generated = tree.unplayedDescription;
+  if (generated != null) {
+    tree.comments.removeWhere((comment) => comment.makeComment() == generated);
   }
   return NativeTree.fromJson(tree.toJson());
 }

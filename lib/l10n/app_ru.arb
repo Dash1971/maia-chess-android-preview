@@ -562,5 +562,13 @@
   "tenthsOfSeconds": "Десятые доли секунд",
   "whenTimeRemainingLessThanTenSeconds": "Когда остаётся меньше 10 секунд",
   "always": "Всегда",
-  "never": "Никогда"
+  "never": "Никогда",
+  "exportRecoveryFiles": "Экспортировать файлы восстановления",
+  "@exportRecoveryFiles": {
+    "description": "Explicit export of preserved original saved-game files for recovery; not PGN import or automatic sharing."
+  },
+  "savedGameRecoveryPreserved": "Не удалось восстановить сохранённую партию. Исходные файлы сохранены. Можно продолжать играть. Если нужна помощь с восстановлением партии, экспортируйте файлы восстановления в настройках.",
+  "@savedGameRecoveryPreserved": {
+    "description": "Known saved-tree conversion failed, original bytes verified and preserved, active slot released. User can continue and explicitly export originals from Settings for support."
+  }
 }

@@ -2055,4 +2055,11 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get never => 'Nunca';
+
+  @override
+  String get exportRecoveryFiles => 'Exportar arquivos de recuperação';
+
+  @override
+  String get savedGameRecoveryPreserved =>
+      'Não foi possível restaurar uma partida salva. Os arquivos originais foram preservados. Você pode continuar jogando. Exporte os arquivos de recuperação nas Configurações se precisar de ajuda para recuperar a partida.';
 }

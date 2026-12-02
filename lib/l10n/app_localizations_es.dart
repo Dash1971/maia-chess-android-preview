@@ -2045,4 +2045,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get never => 'Nunca';
+
+  @override
+  String get exportRecoveryFiles => 'Exportar archivos de recuperación';
+
+  @override
+  String get savedGameRecoveryPreserved =>
+      'No se pudo restaurar una partida guardada. Se conservan sus archivos originales. Puedes seguir jugando. Exporta los archivos de recuperación desde Ajustes si necesitas ayuda para recuperar la partida.';
 }

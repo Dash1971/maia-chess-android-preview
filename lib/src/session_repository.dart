@@ -307,7 +307,7 @@ class SessionRepository {
           Map<String, dynamic>.from(data),
         );
       } catch (error, stack) {
-        await AppDiagnostics.record('saved-tree-conversion', error, stack);
+        unawaited(AppDiagnostics.record('saved-tree-conversion', error, stack));
         rethrow;
       }
       if (!mapEquals(converted, data)) {
@@ -318,6 +318,97 @@ class SessionRepository {
     }
     return original;
   }
+
+  /// Preserve opaque originals before releasing only a known unconvertible
+  /// active slot. Future-format checks happen before and again during _write.
+  Future<String> _preserveRecovery(
+    String id,
+    Map<String, List<int>> originals,
+  ) async {
+    final manifest = {
+      'originalId': id,
+      'files': originals.map(
+        (name, bytes) => MapEntry(name, {
+          'bytes': bytes.length,
+          'sha256': crypto.sha256.convert(bytes).toString(),
+        }),
+      ),
+    };
+    final encoded = jsonEncode(manifest);
+    final batch = crypto.sha256.convert(utf8.encode(encoded)).toString();
+    final destination = Directory('${directory.path}/recovery/$batch');
+    await destination.create(recursive: true);
+    for (final entry in originals.entries) {
+      final file = File('${destination.path}/${entry.key}');
+      if (await file.exists() &&
+          listEquals(await file.readAsBytes(), entry.value)) {
+        continue;
+      }
+      final pending = File('${destination.path}/.copy-${entry.key}');
+      await pending.writeAsBytes(entry.value, flush: true);
+      if (!listEquals(await pending.readAsBytes(), entry.value)) {
+        throw const FileSystemException('Could not verify recovery files');
+      }
+      await pending.rename(file.path);
+    }
+    final ready = File('${destination.path}/.manifest.pending');
+    await ready.writeAsString(encoded, flush: true);
+    if (await ready.readAsString() != encoded) {
+      throw const FileSystemException('Could not verify recovery manifest');
+    }
+    await ready.rename('${destination.path}/manifest.json');
+    return batch;
+  }
+
+  Future<Map<String, List<int>>> _activeBytes() async {
+    final result = <String, List<int>>{};
+    for (final suffix in ['', '.previous', '.pending']) {
+      final file = File('${_active.path}$suffix');
+      if (await file.exists()) {
+        result['active.json$suffix'] = await file.readAsBytes();
+      }
+    }
+    return result;
+  }
+
+  Future<Map<String, dynamic>?> _loadActive() async {
+    try {
+      return await _read(_active, convert: true);
+    } on SavedTreeConversionException catch (error) {
+      final envelope = await _read(_active); // Never quarantine future formats.
+      final originals = await _activeBytes();
+      final batch = await _preserveRecovery(
+        envelope!['id'] as String,
+        originals,
+      );
+      final current = await _activeBytes();
+      if (current.length != originals.length ||
+          originals.entries.any(
+            (entry) => !listEquals(current[entry.key], entry.value),
+          )) {
+        throw const FileSystemException('Session changed during recovery');
+      }
+      await _write(_active, {'version': 1, 'id': 'none', 'data': null});
+      unawaited(AppDiagnostics.recordEvent('saved-tree-recovery:$batch'));
+      throw SavedTreeConversionException(error.cause, recoveryId: batch);
+    }
+  }
+
+  /// Android's older preference source is preserved verbatim, never re-encoded.
+  Future<SavedTreeConversionException> preserveFailedLegacy(
+    String source,
+    SavedTreeConversionException error,
+  ) => _serial(() async {
+    await _read(
+      _active,
+    ); // All generations must pass before any recovery write.
+    final batch = await _preserveRecovery('legacy-preference', {
+      'activeSessionV1.json': utf8.encode(source),
+    });
+    await _write(_active, {'version': 1, 'id': 'none', 'data': null});
+    unawaited(AppDiagnostics.recordEvent('saved-tree-recovery:$batch'));
+    return SavedTreeConversionException(error.cause, recoveryId: batch);
+  });
 
   Future<void> _write(File file, Map<String, Object?> envelope) async {
     // Preflight all generations before creating a pending file or rotating
@@ -337,6 +428,18 @@ class SessionRepository {
     }
     await temporary.rename(file.path);
     if (file.path == _active.path) _rememberActive(envelope);
+  }
+
+  Future<bool> hasRecoveryFiles() async {
+    final recovery = Directory('${directory.path}/recovery');
+    if (!await recovery.exists()) return false;
+    await for (final batch in recovery.list(followLinks: false)) {
+      if (batch is Directory &&
+          await File('${batch.path}/manifest.json').exists()) {
+        return true;
+      }
+    }
+    return false;
   }
 
   File get _active => File('${directory.path}/active.json');
@@ -535,7 +638,7 @@ class SessionRepository {
       _serial(() async => await _read(_active) != null);
 
   Future<Map<String, dynamic>?> load() => _serial(() async {
-    final envelope = await _read(_active, convert: true);
+    final envelope = await _loadActive();
     _rememberActive(envelope);
     return envelope?['data'] == null
         ? null

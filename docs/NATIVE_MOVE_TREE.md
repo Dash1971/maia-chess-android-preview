@@ -40,11 +40,15 @@ The existing board, fixed panes, move rows, Maia probability/score rows, split
 arrows, engine/classification gates, orientation and e-board policy stay in place.
 No whole upstream analysis screen or second game controller is added.
 
-Imported human root prose is never removed by generated-note prefixes. Export
-only avoids adding an exactly equal generated description.
+Imported human root prose is never removed by generated-note prefixes. The native root is the author-comment source on restore and Review return.
+Played-PGN takeback descriptions are export-only projections, never fed back
+into native author comments. The one-time legacy converter removes only an
+exactly equal description after recovering its complete JSON tail and notes;
+it never deletes prose by a prefix or parses prose as an alternate tree.
 
-Native PGN reparsing reassigns duplicate-move IDs by sibling order. Serialized
-paths use that canonical order after promotion/deletion. Live copies retain IDs
+Native PGN reparsing reassigns duplicate-move IDs by sibling order. Wire
+paths are arrays of child ordinals in that PGN order after promotion/deletion,
+independent of the internal duplicate-ID codec. Live copies retain IDs
 through corresponding-child traversal, so constructor paths still identify the
 same annotations and clocks. Optional `currentPath` checkpoints restore exact
 Review/Analysis selection; FEN remains the released-save fallback.
@@ -55,13 +59,14 @@ different annotated sibling. The bounded adaptation preserves normal move IDs
 and encodes a duplicate index plus both original move bytes into two
 non-surrogate BMP units (U+0100–U+D7FF). It decodes the original pair exactly,
 supports indices 1–184,900 (above the 20,000-node import limit), and rejects
-higher indices without wrapping. The native path API and payload schemas do not
-change. This native format is unreleased; released beta 6 saves still use the
+higher indices without wrapping. The live native path API remains; persisted tree version 2 stores only ordinal
+paths. Internal ID corrections therefore do not require a save migration.
+This native format is unreleased; released beta 6 saves still use the
 approved legacy conversion, so there is no compatibility reader for earlier
 unreleased duplicate IDs.
 
 Review checkpoints also retain the source's exact still-present played prefix in
-`sourcePath`, in the Review tree's canonical namespace. Explicit null means the
+`sourcePath`, as ordinals in the Review tree's PGN order. Explicit null means the
 source context was deleted back to the root; a shorter path records a deleted
 suffix. An absent legacy field infers only a unique SAN prefix. Source restoration
 copies only the actual deleted suffix from the source game, inserts it through
@@ -69,7 +74,12 @@ native children and restores its played path; it never aliases another identical
 SAN context or resurrects unrelated deleted alternatives.
 The tree retains a native recorded-played path separately from its structural
 first-child mainline. A takeback can leave editable first children beyond the
-actual played endpoint. Appending those children never claims they were played.
+actual played endpoint. Appending those children never claims they were played. Structural promotion
+retains the previous endpoint depth and cannot consume an unplayed tail.
+Noneditable Game Review never changes its actual played path on promotion.
+New move admission uses the same 20,000-node budget as import/copy, permitting
+existing native children at capacity. Source suffix restoration also checks
+the resulting actual node count before inserting anything.
 Lichess's own analysis controller similarly records `gameMainlinePath` before
 adding continuations and exposes `pathToLiveMove`.
 
@@ -127,19 +137,30 @@ before PGN normalization, including unknown or ambiguous dates. It preserves env
 results and clocks. Successful conversion canonically reserializes ordinary-game
 PGN so recovered RAV notes also reach completed-game and Recent export; it never
 extends the actual played line. Conversion of nested payloads completes before any write.
-An invalid or ambiguous legacy record stays visible in listing, is reported on
-selected load and is left untouched; no fallback
-silently deletes it. A write failure leaves the source available for retry.
+An invalid or ambiguous archived record stays listed, is reported on selected
+load and remains untouched. A known unconvertible active checkpoint instead
+preserves verified byte-for-byte copies of every primary/previous/pending
+file, with original identity and checksum metadata, before writing an active
+Home tombstone. Older preference JSON is preserved verbatim before its active
+key is removed. Recovery copying is idempotent; a failed copy leaves the active
+original available for retry. This is opaque recovery storage, not a second
+legacy tree or an alternate decoder. Unsupported future formats never enter
+this path, including future data in another generation or nested payload.
+Read-only listing, fingerprints and preflights never quarantine anything.
+The bounded export-access prototype is reviewed separately before integration;
+no raw saved-game/PGN content is written to diagnostics.
 
 The canonical payload uses `schema: 2` and:
 
 ```json
-{"tree":{"version":1,"pgn":"complete native editable PGN","playedPath":"native compact path"}}
+{"tree":{"version":2,"pgn":"complete native editable PGN","playedPath":[0,1,0]}}
 ```
 
 `pgn` on an ordinary game remains the actual played PGN, including its readable
 terminal-tail description. The tree's PGN retains every editable node. Envelope
-and history schemas remain version 1. New readers accept legacy payload schema 1
+and history schemas remain version 1. The first native tree version 1 was never
+published and is rejected rather than carrying an unreleased-ID reader.
+Released schema 1 JSON descriptors still use the approved one-time conversion. New readers accept legacy payload schema 1
 and native schema 2, and reject unsupported newer payload/tree formats before
 writing or rotating any primary/previous/pending generation. Old readers at
 published Preview `v2.7.0-beta.6` already reject explicit payload `schema != 1`.

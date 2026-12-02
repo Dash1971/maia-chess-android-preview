@@ -3495,6 +3495,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Never'**
   String get never;
+
+  /// Explicit export of preserved original saved-game files for recovery; not PGN import or automatic sharing.
+  ///
+  /// In en, this message translates to:
+  /// **'Export recovery files'**
+  String get exportRecoveryFiles;
+
+  /// Known saved-tree conversion failed, original bytes verified and preserved, active slot released. User can continue and explicitly export originals from Settings for support.
+  ///
+  /// In en, this message translates to:
+  /// **'A saved game could not be restored. Its original files are preserved. You can continue playing. Export recovery files from Settings if you need help recovering the game.'**
+  String get savedGameRecoveryPreserved;
 }
 
 class _AppLocalizationsDelegate
