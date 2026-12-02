@@ -60,9 +60,7 @@ class PgnClockExporter {
       'TimeControl',
       () => '$baseSeconds+$incrementSeconds',
     );
-    var side = dc.Setup.parseFen(
-      game.headers['FEN'] ?? dc.kInitialFEN,
-    ).turn;
+    var side = dc.Setup.parseFen(game.headers['FEN'] ?? dc.kInitialFEN).turn;
     var ply = 0;
     for (final move in game.moves.mainline()) {
       ply++;

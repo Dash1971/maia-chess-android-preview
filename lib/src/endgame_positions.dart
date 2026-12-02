@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'lichess/model/common/chess.dart';
+
 import 'package:dartchess/dartchess.dart' as dc;
 
 part 'endgame_seeds.dart';

@@ -1025,7 +1025,10 @@ class _GamePageState extends State<GamePage>
         _physicalMoveInProgress ||
         _pendingPhysicalMaiaMove != null ||
         (!force && _claimPromptSuppressed) ||
-        !_gameCanRun) {
+        !_feedbackForeground ||
+        !_feedbackRouteVisible ||
+        _reviewOpen ||
+        _settingsOpen) {
       return null;
     }
     _pauseGame(preservePremoves: true);
@@ -1090,7 +1093,12 @@ class _GamePageState extends State<GamePage>
     if (_chessnutGameActive && _chessnutPosition != null) {
       _queueChessnutPosition(_chessnutPosition!);
     }
-    return !_gameCanRun;
+    // A popup menu can remain below this choice. It must not bypass the
+    // claim or strand a queued premove after a valid decline.
+    return !_feedbackForeground ||
+        !_feedbackRouteVisible ||
+        _reviewOpen ||
+        _settingsOpen;
   }
 
   void _cancelDrawClaim() {

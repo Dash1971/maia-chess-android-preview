@@ -111,6 +111,37 @@ void main() {
       }
     }
   }
+  testWidgets('claim over an open game menu precedes the queued premove', (
+    tester,
+  ) async {
+    final maia = ControlledMaia();
+    await ActiveSessionStore.save(
+      gameRecord(
+        pgn: AnalysisSession.fromFen('7k/8/8/8/8/3Q4/P7/4K3 b - - 99 50').pgn,
+        preset: 'unlimited',
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorObservers: [maiaRouteObserver],
+        home: GamePage(maiaEvaluator: maia.call),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await queueMove(tester, 'a2a3');
+    await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
+    await tester.pumpAndSettle();
+    maia.reply('h8g8');
+    await tester.pumpAndSettle();
+    expect(dialog, findsOneWidget);
+    expect((await ActiveSessionStore.load())!['uciMoves'], ['h8g8']);
+    expect(maia.requests.length, 1);
+    await choose(tester, 'Continue');
+    expect((await ActiveSessionStore.load())!['uciMoves'], ['h8g8', 'a2a3']);
+    expect(maia.requests.length, 2);
+    await disposeGame(tester);
+  });
+
   for (final locale in AppLocalizations.supportedLocales) {
     for (final size in [const Size(320, 568), const Size(568, 320)]) {
       testWidgets(

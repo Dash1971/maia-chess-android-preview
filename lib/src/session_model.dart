@@ -125,10 +125,7 @@ class PgnVariationExporter {
       roots.add(
         RecordedVariation(
           basePly: 0,
-          baseFen:
-              mainPositions?.first ??
-              headers['FEN'] ??
-              dc.kInitialFEN,
+          baseFen: mainPositions?.first ?? headers['FEN'] ?? dc.kInitialFEN,
           sanMoves: mainSan,
           annotations:
               mainAnnotations ??
@@ -404,17 +401,20 @@ class AnalysisSession {
       positions: [position.fen],
       uciMoves: const [],
       sanMoves: const [],
-      pgn: dc.PgnGame(headers: {
-        'Event': 'Mobile Maia Analysis',
-        'SetUp': '1',
-        'FEN': fen.trim(),
-        'Result': '*',
-      }, moves: dc.PgnNode<dc.PgnNodeData>(), comments: const []).makePgn(),
+      pgn: dc.PgnGame(
+        headers: {
+          'Event': 'Mobile Maia Analysis',
+          'SetUp': '1',
+          'FEN': fen.trim(),
+          'Result': '*',
+        },
+        moves: dc.PgnNode<dc.PgnNodeData>(),
+        comments: const [],
+      ).makePgn(),
     );
   }
 
-  factory AnalysisSession.start() =>
-      AnalysisSession.fromFen(dc.kInitialFEN);
+  factory AnalysisSession.start() => AnalysisSession.fromFen(dc.kInitialFEN);
 
   factory AnalysisSession.fromPgn(String source) {
     if (source.length > maxPgnBytes ||
