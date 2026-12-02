@@ -196,7 +196,7 @@ changes for the same source pair unchanged from the earlier counting method.
 | **Total runtime Dart** | **63,456** | **64,455** | **+999** |
 | App-owned runtime Kotlin | 2,868 | 2,907 | +39 |
 | **Total runtime Dart + Kotlin** | **66,324** | **67,362** | **+1,038** |
-| Dart tests/integration/driver | 47,780 | 50,532 | +2,752 |
+| Dart tests/integration/driver | 47,780 | 50,526 | +2,746 |
 | Dart tools/fixtures | 1,075 | 1,069 | -6 |
 
 This is **not a net total-source reduction**. The native slice remains 747
