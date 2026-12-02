@@ -5286,7 +5286,12 @@ class _GamePageState extends State<GamePage>
           !starting &&
           (!_started || (widget.returnToPrevious && _storageFailed)),
       onPopInvokedWithResult: (didPop, _) async {
-        if (didPop || starting) return;
+        if (didPop) {
+          // The source can restore before this child's pop animation ends.
+          if (widget.returnToPrevious) _clearingGameSession = true;
+          return;
+        }
+        if (starting) return;
         if (showingSettings) {
           setState(() => _settingsOpen = false);
         } else if (_started) {

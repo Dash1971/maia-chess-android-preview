@@ -24,6 +24,7 @@ class _HeldContinuationRepository extends SessionRepository {
   final _StartupStage stage;
   final bool fail;
   bool armed = false;
+  int gameSaves = 0;
   final entered = Completer<void>();
   final release = Completer<void>();
   Future<void> hold() async {
@@ -52,6 +53,7 @@ class _HeldContinuationRepository extends SessionRepository {
 
   @override
   Future<void> save(Map<String, dynamic> data) async {
+    if (data['type'] == 'game') gameSaves++;
     if (armed && stage == _StartupStage.saving && data['type'] == 'game') {
       await hold();
     }
@@ -416,10 +418,14 @@ void main() {
       find.text(l10n(tester.element(find.byType(GamePage))).gameStorageFailed),
       findsOneWidget,
     );
+    final writesBeforePop = delayed.gameSaves;
     await tester.binding.handlePopRoute();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await settle(tester);
     expect(find.byType(ReviewPage), findsOneWidget);
     expect(envelope(), source);
+    expect(delayed.gameSaves, writesBeforePop);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     await settle(tester);

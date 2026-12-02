@@ -55,7 +55,8 @@ editor UI, node-tree, PGN-parser or engine-settings parity.
   analysis or game startup creates the new identity and archives the source.
   Opening or canceling the continuation dialog leaves the checkpoint and Recent
   games unchanged. Back waits for child initialization/storage to settle; a failed
-  startup can return to the source. Back archives any continued child game and
+  startup can return to the source. A leaving child suspends autosaves immediately,
+  including lifecycle events during its Back animation. Back archives any continued child game and
   restores the exact source envelope, preserving its PGN, annotations, tree and
   game identity.
 - Source games therefore remain in Recent games even if the process stops in
