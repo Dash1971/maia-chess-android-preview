@@ -137,7 +137,16 @@ void main() {
           archiveBefore = jsonEncode(
             (await store.recent()).map((e) => [e.id, e.data]).toList(),
           );
-          checkpointBefore = jsonEncode(await store.load());
+          if (source == 'invalid-variation') {
+            checkpointBefore = await File('${directory!.path}/active.json')
+                .readAsString();
+            await expectLater(
+              store.load(),
+              throwsA(isA<SavedTreeConversionException>()),
+            );
+          } else {
+            checkpointBefore = jsonEncode(await store.load());
+          }
         });
         previousCrash = source == 'native-crash';
         if (source == 'interrupted-restore') {
@@ -164,10 +173,17 @@ void main() {
           await tester.pumpAndSettle();
         }
         await tester.runAsync(() async {
-          expect(
-            jsonEncode(await SessionRepository(directory!).load()),
-            checkpointBefore,
-          );
+          if (source == 'invalid-variation') {
+            expect(
+              await File('${directory!.path}/active.json').readAsString(),
+              checkpointBefore,
+            );
+          } else {
+            expect(
+              jsonEncode(await SessionRepository(directory!).load()),
+              checkpointBefore,
+            );
+          }
           expect(
             jsonEncode(
               (await SessionRepository(

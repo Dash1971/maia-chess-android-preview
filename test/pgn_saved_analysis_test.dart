@@ -264,7 +264,7 @@ void main() {
               required positions,
               required uciMoves,
             }) async => marks,
-            onSessionChanged: (fen, flipped, variations, pgn) async =>
+            onSessionChanged: (fen, flipped, variations, pgn, _) async =>
                 saved = pgn,
           ),
         ),
@@ -337,7 +337,7 @@ void main() {
               required positions,
               required uciMoves,
             }) => labels.future,
-            onSessionChanged: (fen, flipped, variations, pgn) async =>
+            onSessionChanged: (fen, flipped, variations, pgn, _) async =>
                 saved = pgn,
           ),
         ),
@@ -428,6 +428,7 @@ void main() {
               false,
               NativeTree.fromPgn(output),
               output,
+              NativeTree.fromPgn(output).playedPath,
             )
             .then((_) => committed = true);
         await waitFor(tester, () => committed);
@@ -622,7 +623,7 @@ void main() {
               required positions,
               required uciMoves,
             }) async => [],
-            onSessionChanged: (_, _, _, _) async =>
+            onSessionChanged: (_, _, _, _, _) async =>
                 throw const FileSystemException('test write failed'),
           ),
         ),

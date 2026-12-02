@@ -36,6 +36,19 @@ No whole upstream analysis screen or second game controller is added.
 Imported human root prose is never removed by generated-note prefixes. Export
 only avoids adding an exactly equal generated description.
 
+Native PGN reparsing reassigns duplicate-move IDs by sibling order. Serialized
+paths use that canonical order after promotion/deletion. Live copies retain IDs
+through corresponding-child traversal, so constructor paths still identify the
+same annotations and clocks. Optional `currentPath` checkpoints restore exact
+Review/Analysis selection; FEN remains the released-save fallback.
+
+Review checkpoints also retain the source's exact still-present played prefix in
+`sourcePath`, in the Review tree's canonical namespace. Explicit null means the
+source context was deleted back to the root; a shorter path records a deleted
+suffix. An absent legacy field infers only a unique SAN prefix. Source restoration
+copies only the actual deleted suffix from the source game, inserts it through
+native children and restores its played path; it never aliases another identical
+SAN context or resurrects unrelated deleted alternatives.
 The tree retains a native recorded-played path separately from its structural
 first-child mainline. A takeback can leave editable first children beyond the
 actual played endpoint. Appending those children never claims they were played.
@@ -75,8 +88,12 @@ old production exporter; they are not a survey of the owner's device records.
 
 The bounded reader consumes old descriptor fields directly into native insertion.
 It validates SAN, parent path, FEN, depth and move budget. Existing PGN nodes and
-annotations are authoritative over stale JSON; missing native nodes recover their
-JSON prose, NAGs and other native PGN metadata. Equivalent prefixes merge natively.
+evals, quality NAGs 1–6, clocks and elapsed-time metadata are authoritative over
+stale JSON on existing nodes. JSON-only human prose, diagrams, unknown commands
+and general NAGs are merged without duplicating their human content; both legacy
+`treeIsAuthoritative` values are covered. Missing native nodes recover all JSON
+annotations. Equivalent authored prefixes merge natively; separate imported
+same-move RAVs retain their original annotation contexts.
 PGN parsing may normalize prose before a mainline move onto the adjacent root or
 move comment; its structured text survives. The reader never parses the readable
 `Unplayed takeback line` comment as an alternate chess language.
@@ -126,21 +143,24 @@ tracked third-party Dart is included. No source growth is hidden in generated co
 
 | Category | Parent | Native tree | Change |
 | --- | ---: | ---: | ---: |
-| App-owned runtime | 32,602 | 32,157 | -445 |
-| Copied runtime, including existing chessground | 7,367 | 8,062 | +695 |
+| App-owned runtime | 32,602 | 32,317 | -285 |
+| Copied runtime, including existing chessground | 7,367 | 8,065 | +698 |
 | Generated runtime, including unchanged localization | 23,400 | 23,624 | +224 |
-| **Total runtime Dart** | **63,369** | **63,843** | **+474** |
-| Tests/integration | 47,167 | 48,632 | +1,465 |
+| **Total runtime Dart** | **63,369** | **64,006** | **+637** |
+| Tests/integration | 47,167 | 49,007 | +1,840 |
 | Dart tools/fixtures | 1,075 | 1,069 | -6 |
-| **All Dart** | **111,611** | **113,544** | **+1,933** |
+| **All Dart** | **111,611** | **114,082** | **+2,471** |
 
-The native slice is 695 copied lines and 224 officially generated lines, down
+The native slice is 698 copied lines and 224 officially generated lines, down
 from the rejected exploratory full slice of 1,453 copied plus 3,428 generated.
 This replaces maintained custom logic but is **not a net total-source reduction**
 yet. No future PGN/controller deletion is counted before it exists. The one-time
-reader and conversion orchestration occupy 131 physical lines plus an eight-line
+reader and conversion orchestration occupy 157 physical lines plus an eight-line
 conversion exception; schema/write integration is additional and included in the
-app-owned total. Tests keep raw old-data descriptors only as migration fixtures;
+app-owned total. Exact live/persisted context mapping is current-feature code,
+separate from the one-time legacy reader. The converter exceeded its initial
+80–140-line estimate to preserve existing-node human annotations; this is
+disclosed for the #77 retirement review, without retaining a second model. Tests keep raw old-data descriptors only as migration fixtures;
 production has no old line model or compatibility facade.
 
 The new generator configuration is seven YAML lines. Dependency lock metadata,

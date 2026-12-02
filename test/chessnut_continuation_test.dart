@@ -1,4 +1,5 @@
 import 'support/legacy_tree_fixture.dart';
+
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -414,7 +415,16 @@ void main() {
         expect(saved['uciMoves'], ['e2e4', 'e7e5']);
         expect(saved['pendingPhysicalMaiaMove'], isNull);
         expect(saved['chessnutTakebackRestore'], isNull);
-        expect(saved['variations'], hasLength(1));
+        final tree = NativeTree.fromJson(saved['tree'] as Map);
+        expect(tree.playedPath.size, 2);
+        expect(tree.root.mainline.map((node) => node.sanMove.san), [
+          'e4',
+          'e5',
+        ]);
+        expect(tree.root.children.map((node) => node.sanMove.san), [
+          'e4',
+          'd4',
+        ]);
         expect(saved['status'], 'Your move.');
         expect(boardWidget(tester).controller.fen, before);
         expect(boardWidget(tester).controller.interactive, isTrue);

@@ -924,15 +924,14 @@ void main() {
       boardOf(tester).onMove!(dc.NormalMove.fromUci('f1c4'));
       await tester.pumpAndSettle();
       final continued = (await ActiveSessionStore.load())!['pgn'] as String;
-      expect(continued, isNot(contains('Unplayed takeback line')));
-      expect(
-        TreeFixture.parseTree(continued)
-            .single
-            .children
-            .single
-            .sanMoves,
-        ['Nf3', 'Nc6'],
-      );
+      // Untyped historical prose remains author data; only typed native nodes
+      // determine the played endpoint and editable continuation.
+      expect(continued, contains('Unplayed takeback line after ply 2'));
+      expect(RegExp('Keep knight note').allMatches(continued), hasLength(2));
+      expect(TreeFixture.parseTree(continued).single.children.single.sanMoves, [
+        'Nf3',
+        'Nc6',
+      ]);
       await disposeGame(tester);
     },
   );
