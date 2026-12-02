@@ -24,6 +24,7 @@ Start with the [app README](../README.md), [Stable user guide](https://github.co
 
 ## Feature and design references
 
+- [Lichess baseline and retained owner decisions](LICHESS_DIFFERENCES.md)
 - [Home layout — published in Preview 2.7 beta.5](HOME_LAYOUT_27.md)
 
 - [Endgame drills in Preview 2.7](ENDGAME_DRILLS_27.md)

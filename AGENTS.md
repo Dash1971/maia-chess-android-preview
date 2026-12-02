@@ -10,6 +10,15 @@ that it was approved. Compare the complete user flow and downstream handoff
 before introducing a local workaround, and distinguish approved differences
 from unresolved parity gaps in documentation and PRs.
 
+Before porting upstream behavior or replacing local implementations, read and
+maintain [the owner decision register](docs/LICHESS_DIFFERENCES.md). Preserve its
+explicit differences, including hold-arrow escape from variations and endpoint
+navigation. Do not infer approval from existing code/tests. Prefer upstream
+implementations and document the complete compared flow in each PR. Alignment
+takes priority over legacy saves: raise concrete migration, dropped-compatibility
+or reset choices with the owner before choosing an approach; do not retain a
+divergent design or add behavior workarounds solely to keep old saves alive.
+
 
 Lichess is authoritative in **every supported language** where the chess concept
 or UI action has a direct equivalent. Read `docs/LICHESS_TERMINOLOGY.md` and use
