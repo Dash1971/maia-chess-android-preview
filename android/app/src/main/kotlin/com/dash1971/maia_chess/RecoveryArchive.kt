@@ -10,9 +10,16 @@ import java.util.zip.ZipOutputStream
 object RecoveryArchive {
     fun write(folder: File, output: OutputStream) {
         if (!folder.isDirectory) throw IOException("No recovery files")
+        val names = listOf("active.json", "active.json.previous", "active.json.pending", "activeSessionV1.json")
+        val files = folder.listFiles().orEmpty().filter { it.isDirectory }.flatMap { batch ->
+            if (!batch.resolve("manifest.json").isFile) return@flatMap emptyList()
+            val originals = names.map { batch.resolve(it) }.filter { it.isFile }
+            if (originals.isEmpty()) throw IOException("Incomplete recovery batch")
+            originals + batch.resolve("manifest.json")
+        }
+        if (files.isEmpty()) throw IOException("No complete recovery files")
         ZipOutputStream(output).use { zip ->
-            // Recovery batches contain direct files only. Never follow outside links.
-            folder.walkTopDown().maxDepth(2).filter { it.isFile }.forEach { file ->
+            for (file in files) {
                 if (!file.canonicalPath.startsWith(folder.canonicalPath + File.separator)) {
                     throw IOException("Invalid recovery file")
                 }

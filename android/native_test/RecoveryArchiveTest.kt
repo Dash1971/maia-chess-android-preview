@@ -14,6 +14,9 @@ fun recoveryArchiveTests() {
             "active.json.pending" to byteArrayOf(-30, -126),
             "manifest.json" to "{ hashes }".toByteArray())
         originals.forEach { (name, bytes) -> batch.resolve(name).writeBytes(bytes) }
+        batch.resolve(".copy-active.json").writeText("unverified partial copy")
+        val partial = root.resolve("recovery/partial").apply { mkdirs() }
+        partial.resolve("active.json").writeText("incomplete batch")
         val before = originals.mapValues { batch.resolve(it.key).readBytes().toList() }
         repeat(2) {
             val output = ByteArrayOutputStream()
@@ -29,8 +32,10 @@ fun recoveryArchiveTests() {
             check(originals.mapValues { batch.resolve(it.key).readBytes().toList() } == before)
         }
         check(runCatching { RecoveryArchive.write(root.resolve("missing"), ByteArrayOutputStream()) }.isFailure)
+        check(runCatching { RecoveryArchive.write(partial, ByteArrayOutputStream()) }.isFailure)
         val outside = root.resolve("unrelated.json").apply { writeText("never export") }
-        Files.createSymbolicLink(batch.resolve("outside.json").toPath(), outside.toPath())
+        batch.resolve("activeSessionV1.json").delete()
+        Files.createSymbolicLink(batch.resolve("activeSessionV1.json").toPath(), outside.toPath())
         check(runCatching { RecoveryArchive.write(root.resolve("recovery"), ByteArrayOutputStream()) }.isFailure)
     } finally {
         root.deleteRecursively()

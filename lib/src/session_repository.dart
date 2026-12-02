@@ -307,7 +307,7 @@ class SessionRepository {
           Map<String, dynamic>.from(data),
         );
       } catch (error, stack) {
-        await AppDiagnostics.record('saved-tree-conversion', error, stack);
+        unawaited(AppDiagnostics.record('saved-tree-conversion', error, stack));
         rethrow;
       }
       if (!mapEquals(converted, data)) {
@@ -341,8 +341,9 @@ class SessionRepository {
     for (final entry in originals.entries) {
       final file = File('${destination.path}/${entry.key}');
       if (await file.exists() &&
-          listEquals(await file.readAsBytes(), entry.value))
+          listEquals(await file.readAsBytes(), entry.value)) {
         continue;
+      }
       final pending = File('${destination.path}/.copy-${entry.key}');
       await pending.writeAsBytes(entry.value, flush: true);
       if (!listEquals(await pending.readAsBytes(), entry.value)) {
@@ -350,8 +351,12 @@ class SessionRepository {
       }
       await pending.rename(file.path);
     }
-    await File('${destination.path}/manifest.json')
-        .writeAsString(encoded, flush: true);
+    final ready = File('${destination.path}/.manifest.pending');
+    await ready.writeAsString(encoded, flush: true);
+    if (await ready.readAsString() != encoded) {
+      throw const FileSystemException('Could not verify recovery manifest');
+    }
+    await ready.rename('${destination.path}/manifest.json');
     return batch;
   }
 
@@ -359,8 +364,9 @@ class SessionRepository {
     final result = <String, List<int>>{};
     for (final suffix in ['', '.previous', '.pending']) {
       final file = File('${_active.path}$suffix');
-      if (await file.exists())
+      if (await file.exists()) {
         result['active.json$suffix'] = await file.readAsBytes();
+      }
     }
     return result;
   }
@@ -383,7 +389,7 @@ class SessionRepository {
         throw const FileSystemException('Session changed during recovery');
       }
       await _write(_active, {'version': 1, 'id': 'none', 'data': null});
-      await AppDiagnostics.recordEvent('saved-tree-recovery:$batch');
+      unawaited(AppDiagnostics.recordEvent('saved-tree-recovery:$batch'));
       throw SavedTreeConversionException(error.cause, recoveryId: batch);
     }
   }
@@ -400,7 +406,7 @@ class SessionRepository {
       'activeSessionV1.json': utf8.encode(source),
     });
     await _write(_active, {'version': 1, 'id': 'none', 'data': null});
-    await AppDiagnostics.recordEvent('saved-tree-recovery:$batch');
+    unawaited(AppDiagnostics.recordEvent('saved-tree-recovery:$batch'));
     return SavedTreeConversionException(error.cause, recoveryId: batch);
   });
 
@@ -428,9 +434,9 @@ class SessionRepository {
     final recovery = Directory('${directory.path}/recovery');
     if (!await recovery.exists()) return false;
     await for (final batch in recovery.list(followLinks: false)) {
-      if (batch is! Directory) continue;
-      await for (final file in batch.list(followLinks: false)) {
-        if (file is File) return true;
+      if (batch is Directory &&
+          await File('${batch.path}/manifest.json').exists()) {
+        return true;
       }
     }
     return false;

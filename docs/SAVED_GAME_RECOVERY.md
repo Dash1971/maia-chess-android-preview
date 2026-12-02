@@ -1,35 +1,64 @@
-# Preserved saved-game recovery — export prototype
+# Preserved saved-game recovery — draft proposal
 
-Private source prototype for PR #337 review. This is not published and does not
-claim owner approval for a release. It provides the bounded recovery access
-needed before a failed legacy conversion can release the active slot.
+Draft recovery proposal included in PR #337 for review, not a published release
+or recorded owner approval of the additional recovery UI/cost. The owner-approved
+D50 choice remains one-time conversion with original preservation on failure.
+The failed-active-record flow and explicit access to its preserved originals
+are the concrete follow-up proposal discussed in [#77](https://github.com/Dash1971/maia-chess-android-preview/issues/77#issuecomment-7355681292).
+The earlier export-only branch was publicly pushed; it was not a release.
 
-Settings shows **Export recovery files** only when preserved files exist.
-The action opens the existing Android document picker with a ZIP destination.
-The existing PgnDocuments picker/result/IO executor streams the fixed private
-`sessions/recovery` directory through a 25-line pure Kotlin helper. No caller
-can provide a source path. Export reads opaque bytes without parsing saves.
-Canceling or successfully exporting never deletes originals. There is no
-new screen, automatic sharing, runtime decoder or archive-management framework.
-Diagnostics never include raw saved-game/PGN content.
+Known conversion failures preserve verified opaque primary/previous/pending
+bytes and original identity/checksums before writing an active Home tombstone.
+Old preference JSON is preserved verbatim. Future-format preflights are separate
+and never quarantine or overwrite anything. Archive selection failures stay
+listed and untouched. Copy failures leave the original active slot available
+for retry. Diagnostics are best-effort and contain sanitized metadata only;
+verified copies, the durable tombstone and the UI exception govern recovery.
 
-The two app-specific messages are localized in all ten catalogs and generated
-by Flutter's official localization tool. This is an editorial translation,
-not native-speaker certification. Existing terminology/source contracts pass.
+The recovery warning permits normal initialization and queued Open-with PGN
+delivery to finish. It explains that originals are preserved and links to
+**Export recovery files**, also available in Settings. The existing Android
+PgnDocuments picker/result/IO executor streams a ZIP from the fixed private
+`sessions/recovery` directory. No caller supplies a source path. The 32-line
+pure Kotlin helper reads opaque bytes, without a new save decoder or screen.
+Canceling or successfully exporting never deletes originals or shares them.
 
-Measured against f21eef4: 38 app-owned Dart lines and 32 app-owned Kotlin lines
-are added (70 maintained runtime lines), plus 82 generated localization lines.
-These are export-access costs alone. Copy verification/tombstone handling and
-the existing one-time legacy converter are separate maintained costs and must
-be disclosed together before accepting the complete recovery change.
+Only an atomically completed manifest makes a verified batch exportable.
+Unfinished `.copy-*`/manifest files stay retained and are excluded from readiness
+and ZIP export. Export includes only the known original-generation filenames
+and completed manifests; no partial batch is presented as a complete recovery.
+The two app-specific messages have all ten translations and official Flutter
+generated output. This is editorial translation, not native-speaker certification.
 
-Two widget tests verify discoverability and explicit/canceled export. The pure
-native ZIP test covers exact invalid-UTF8 bytes, all generations/manifest,
-repeat export with unchanged originals, missing sources and outside-link
-rejection. The existing native host harness includes this source/test; no APK
-build is required by this task. Exact results are reported separately.
+Additional runtime source against the previous #337 head `f21eef4`:
 
-This is a Preview 2.7 app recovery feature. Stable 2.6 lacks the native tree and
+| Recovery component | Maintained lines added |
+| --- | ---: |
+| Opaque preservation/load/preference-recovery block | 91 |
+| Sanitized exception and old-preference bridge | 9 |
+| Export access/readiness and Android ZIP path | 75 |
+| Recovered-state warning/initialization | 11 |
+| **New maintained runtime** | **186** |
+| **Generated localization** | **82** |
+| **Total additional recovery runtime** | **268** |
+
+The 186 maintained lines comprise 147 Dart and 39 Kotlin lines. This is separate
+from the existing one-time converter (157 lines at `f21eef4`, plus its original
+eight-line exception). Exact legacy-note cleanup and current-feature ordinal
+paths/promotion/admission are counted separately; none are hidden as copied or
+generated code. The initial export-only 70-line estimate was not the all-in cost.
+No automatic expiry, original deletion or perpetual second tree is introduced.
+
+Focused real-file/widget tests cover preserved bytes/identity, idempotent
+recovery, interrupted copying, all-generation future-format guards, failed
+archive selection, fresh start/save/reopen, warning behavior, queued PGN delivery
+and explicit/canceled export. Native ZIP tests cover invalid UTF-8 bytes,
+repeat export, partial batches, unchanged originals and outside-link rejection.
+Prior export-only `e64e73a` completed existing full CI 46948118269 successfully;
+that result does not qualify the later writer/manifest/UI source. Exact final
+checks are reported with their commit, without an APK claim.
+
+This is a Preview 2.7 app recovery proposal. Stable 2.6 lacks the native tree and
 D50 converter, so there is no standalone Stable tooling port. Carry the same
-export/test helper with the coherent 2.7 app promotion and qualify both channels
-separately; no release or app promotion is authorized by this prototype.
+export/test helper with a coherent 2.7 app promotion and qualify channels
+separately; this draft authorizes no merge, promotion or release.

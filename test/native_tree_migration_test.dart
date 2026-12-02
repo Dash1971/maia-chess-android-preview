@@ -255,7 +255,7 @@ void main() {
       } on SavedTreeConversionException catch (error) {
         failure = error;
       }
-      expect(failure!.recovered, true);
+      expect(failure.recovered, true);
       final batch = Directory(
         '${directory.path}/recovery/${failure.recoveryId}',
       );
@@ -283,6 +283,17 @@ void main() {
         );
       }
     }
+  });
+
+  test('unfinished recovery copies are retained but not offered as a complete export', () async {
+    final partial = Directory('${directory.path}/recovery/unfinished');
+    await partial.create(recursive: true);
+    final raw = File('${partial.path}/.copy-active.json');
+    await raw.writeAsBytes([0xe2, 0x82]);
+    await File('${partial.path}/active.json').writeAsString('opaque original');
+    await File('${partial.path}/.manifest.pending').writeAsString('{partial');
+    expect(await SessionRepository(directory).hasRecoveryFiles(), false);
+    expect(await raw.readAsBytes(), [0xe2, 0x82]);
   });
 
   test(
@@ -322,18 +333,16 @@ void main() {
   );
 
   test('an unconvertible old preference is preserved exactly before its active slot is released', () async {
-    final original =
-        '  ' +
-        jsonEncode({
-          ...oldGame(cases[1]),
-          'variations': [
-            {
-              ...cases[1]['legacyVariation'] as Map,
-              'sanMoves': ['Qh8'],
-            },
-          ],
-        }) +
-        '\n';
+    final payload = jsonEncode({
+      ...oldGame(cases[1]),
+      'variations': [
+        {
+          ...cases[1]['legacyVariation'] as Map,
+          'sanMoves': ['Qh8'],
+        },
+      ],
+    });
+    final original = '  $payload\n';
     SharedPreferences.setMockInitialValues({'activeSessionV1': original});
     final preferences = await SharedPreferences.getInstance();
     final store = SessionRepository(directory);
@@ -344,7 +353,7 @@ void main() {
     } on SavedTreeConversionException catch (error) {
       failure = error;
     }
-    expect(failure!.recovered, true);
+    expect(failure.recovered, true);
     expect(
       await File(
         '${directory.path}/recovery/${failure.recoveryId}/activeSessionV1.json',

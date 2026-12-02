@@ -49,34 +49,48 @@ void main() {
   });
 
   for (final openAnotherGame in [false, true]) {
-    test('interrupted game can be recovered after selecting another game: $openAnotherGame', () async {
-      final dir = await Directory.systemTemp.createTemp('maia-interrupted-');
-      addTearDown(() => dir.delete(recursive: true));
-      final store = SessionRepository(dir);
-      ActiveSessionStore.setTestRepository(store);
-      await store.save({'type': 'game', 'pgn': '1. d4 *'});
-      final other = (await store.recent()).single;
-      final start = DateTime.utc(2026, 11, 1);
-      await store.startNew(gameStartedAt: start);
-      const game = {
-        'type': 'game', 'recentState': 'active', 'pgn': '1. e4 e5 *',
-        'clockPaused': false, 'whiteMillis': 61000, 'blackMillis': 52000,
-      };
-      await store.save({'type': 'review', 'activeGame': game});
-      expect(await ActiveSessionStore.recent(), hasLength(1));
-      previousCrash = true;
-      expect(await ActiveSessionStore.beginAutomaticRestore(), isFalse);
-      final recovered = (await ActiveSessionStore.recent()).singleWhere((g) => g.id != other.id);
-      expect(recovered.history.startedAt, start);
-      expect(recovered.isIncomplete, isTrue);
-      expect(await ActiveSessionStore.readPgnForExport(recovered.id), game['pgn']);
-      expect((await store.load())!['type'], 'review');
-      if (openAnotherGame) await ActiveSessionStore.open(other.id);
-      expect(await ActiveSessionStore.open(recovered.id), {
-        ...game, 'recentState': 'incomplete', 'clockPaused': true,
-      });
-      expect(await ActiveSessionStore.recent(), hasLength(2));
-    });
+    test(
+      'interrupted game can be recovered after selecting another game: $openAnotherGame',
+      () async {
+        final dir = await Directory.systemTemp.createTemp('maia-interrupted-');
+        addTearDown(() => dir.delete(recursive: true));
+        final store = SessionRepository(dir);
+        ActiveSessionStore.setTestRepository(store);
+        await store.save({'type': 'game', 'pgn': '1. d4 *'});
+        final other = (await store.recent()).single;
+        final start = DateTime.utc(2026, 11, 1);
+        await store.startNew(gameStartedAt: start);
+        const game = {
+          'type': 'game',
+          'recentState': 'active',
+          'pgn': '1. e4 e5 *',
+          'clockPaused': false,
+          'whiteMillis': 61000,
+          'blackMillis': 52000,
+        };
+        await store.save({'type': 'review', 'activeGame': game});
+        expect(await ActiveSessionStore.recent(), hasLength(1));
+        previousCrash = true;
+        expect(await ActiveSessionStore.beginAutomaticRestore(), isFalse);
+        final recovered = (await ActiveSessionStore.recent()).singleWhere(
+          (g) => g.id != other.id,
+        );
+        expect(recovered.history.startedAt, start);
+        expect(recovered.isIncomplete, isTrue);
+        expect(
+          await ActiveSessionStore.readPgnForExport(recovered.id),
+          game['pgn'],
+        );
+        expect((await store.load())!['type'], 'review');
+        if (openAnotherGame) await ActiveSessionStore.open(other.id);
+        expect(await ActiveSessionStore.open(recovered.id), {
+          ...game,
+          'recentState': 'incomplete',
+          'clockPaused': true,
+        });
+        expect(await ActiveSessionStore.recent(), hasLength(2));
+      },
+    );
   }
 
   for (final source in [
@@ -130,6 +144,7 @@ void main() {
         };
         late String archiveBefore;
         late String checkpointBefore;
+        String? preservedCheckpoint;
         await tester.runAsync(() async {
           await ActiveSessionStore.save({'type': 'game', 'pgn': good.pgn});
           await ActiveSessionStore.startNew();
@@ -142,8 +157,19 @@ void main() {
                 .readAsString();
             await expectLater(
               store.load(),
-              throwsA(isA<SavedTreeConversionException>()),
+              throwsA(
+                isA<SavedTreeConversionException>().having(
+                  (error) => error.recovered,
+                  'preserved recovery',
+                  true,
+                ),
+              ),
             );
+            preservedCheckpoint = Directory('${directory.path}/recovery')
+                .listSync(recursive: true)
+                .whereType<File>()
+                .singleWhere((file) => file.path.endsWith('/active.json'))
+                .path;
           } else {
             checkpointBefore = jsonEncode(await store.load());
           }
@@ -175,7 +201,7 @@ void main() {
         await tester.runAsync(() async {
           if (source == 'invalid-variation') {
             expect(
-              await File('${directory!.path}/active.json').readAsString(),
+              await File(preservedCheckpoint!).readAsString(),
               checkpointBefore,
             );
           } else {
@@ -187,7 +213,7 @@ void main() {
           expect(
             jsonEncode(
               (await SessionRepository(
-                directory,
+                directory!,
               ).recent()).map((e) => [e.id, e.data]).toList(),
             ),
             archiveBefore,

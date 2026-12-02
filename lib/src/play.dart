@@ -420,7 +420,7 @@ class _GamePageState extends State<GamePage>
       );
     } else {
       await _restoreActiveSession();
-      if (!mounted || _storageFailed) return;
+      if (!mounted || (_storageFailed && !_storageRecovered)) return;
       setState(() => _initialized = true);
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => unawaited(_checkIncomingPgn()),
@@ -1814,6 +1814,7 @@ class _GamePageState extends State<GamePage>
   bool _storageBlocked = false;
   bool _storageFailed = false;
   bool _storageConversionFailed = false;
+  bool _storageRecovered = false;
 
   void _handleStorageFailure(Object error, StackTrace stackTrace) {
     unawaited(AppDiagnostics.record('game-storage', error, stackTrace));
@@ -1822,9 +1823,11 @@ class _GamePageState extends State<GamePage>
       _storageBlocked =
           _storageBlocked ||
           error is UnsupportedSessionFormatException ||
-          error is SavedTreeConversionException;
+          (error is SavedTreeConversionException && !error.recovered);
       _storageFailed = true;
       _storageConversionFailed = error is SavedTreeConversionException;
+      _storageRecovered =
+          error is SavedTreeConversionException && error.recovered;
     });
   }
 
@@ -1848,10 +1851,18 @@ class _GamePageState extends State<GamePage>
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            _storageBlocked && !_storageConversionFailed
+            _storageRecovered
+                ? l10n(context).savedGameRecoveryPreserved
+                : _storageBlocked && !_storageConversionFailed
                 ? l10n(context).savedGameVersionUnsupported
                 : l10n(context).gameStorageFailed,
           ),
+          if (_storageRecovered)
+            TextButton.icon(
+              onPressed: _exportRecoveryFiles,
+              icon: const Icon(Icons.save_alt),
+              label: Text(l10n(context).exportRecoveryFiles),
+            ),
           if (!_storageBlocked &&
               (!_initialized || _drill != null) &&
               !_startingGame)
