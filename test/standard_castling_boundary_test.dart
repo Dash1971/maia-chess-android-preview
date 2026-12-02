@@ -138,65 +138,6 @@ void main() {
     );
     expect(prefs.getString('activeSessionV1'), future);
   });
-  test('legacy preference rejection does not migrate, rewrite or remove original bytes', () async {
-    final directory = await Directory.systemTemp.createTemp('castling-legacy-');
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final original = jsonEncode({
-        'schema': 1,
-        'type': 'game',
-        'pgn': pgn(unsupported.first),
-        'whiteMillis': 1234,
-        'blackMillis': 5678,
-      });
-      await prefs.setString('activeSessionV1', original);
-      final store = SessionRepository(directory);
-      await expectLater(
-        ActiveSessionStore.restoreOrMigrate(store, prefs),
-        throwsFormatException,
-      );
-      expect(prefs.getString('activeSessionV1'), original);
-      expect(await directory.list().toList(), isEmpty);
-    } finally {
-      await directory.delete(recursive: true);
-    }
-  });
-  test('known saved envelope is rejected without rollback or write', () async {
-    final directory = await Directory.systemTemp.createTemp('castling-saved-');
-    try {
-      final file = File('${directory.path}/active.json');
-      final original = jsonEncode({
-        'version': 1,
-        'id': 'castling-original',
-        'updatedAt': '2026-01-02T03:04:05Z',
-        'data': {
-          'schema': 1,
-          'type': 'game',
-          'pgn': pgn(unsupported[1]),
-          'whiteMillis': 1234,
-        },
-      });
-      await file.writeAsString(original);
-      await expectLater(
-        SessionRepository(directory).load(),
-        throwsFormatException,
-      );
-      final store = SessionRepository(directory);
-      await expectLater(store.startNew(), throwsFormatException);
-      await expectLater(
-        store.save({'schema': 1, 'type': 'game', 'pgn': '1. e4 *'}),
-        throwsFormatException,
-      );
-      await expectLater(
-        store.readPgnForExport('castling-original'),
-        throwsFormatException,
-      );
-      expect(await file.readAsString(), original);
-      expect(await directory.list().map((f) => f.path).toList(), [file.path]);
-    } finally {
-      await directory.delete(recursive: true);
-    }
-  });
   for (final history in [false, true]) {
     testWidgets(
       'direct invalid Play ${history ? 'history' : 'setup'} never calls Maia or overwrites a source save',

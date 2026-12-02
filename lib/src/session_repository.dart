@@ -268,7 +268,9 @@ class SessionRepository {
         GameHistory.fromJson(decoded['gameHistory']);
       }
       final data = decoded['data'];
-      validateSessionSchema(data);
+      // Persistence can retain a known rejected setup; every format generation
+      // must still be understood before selected restore or any write.
+      validateSessionSchema(data, checkSetup: false);
       if (data is Map && data['pgn'] != null && data['pgn'] is! String) {
         return null;
       }
@@ -279,8 +281,6 @@ class SessionRepository {
       // a pending write, but must not hide the last readable saved game.
       if (error.osError?.errorCode == 21) return null; // Is a directory.
       rethrow; // An unreadable save must not be treated as disposable/missing.
-    } on UnsupportedCastlingSetupException {
-      rethrow;
     } on FormatException {
       return null;
     }
@@ -324,6 +324,13 @@ class SessionRepository {
   Future<Map<String, dynamic>?> _loadActive() async {
     try {
       return await _read(_active, convert: true);
+    } on UnsupportedCastlingSetupException {
+      _rememberActive(await _read(_active));
+      // Preserve the ordinary source through the existing Recent transition;
+      // only unusable standalone Analysis/drill checkpoint progress is lost.
+      await _archive(checkSetup: false);
+      await _write(_active, {'version': 1, 'id': 'none', 'data': null});
+      throw const UnsupportedCastlingSetupException(recovered: true);
     } on SavedTreeConversionException catch (error) {
       // Preflight every generation, then retain only the selected logical game.
       _rememberActive(await _read(_active));
@@ -333,13 +340,17 @@ class SessionRepository {
     }
   }
 
-  Future<void> _write(File file, Map<String, Object?> envelope) async {
+  Future<void> _write(
+    File file,
+    Map<String, Object?> envelope, {
+    bool checkSetup = true,
+  }) async {
     // Preflight all generations before creating a pending file or rotating
     // backups. An older app must never overwrite a newer saved format.
     final primary = await _readFile(file);
     await _readFile(File('${file.path}.previous'));
     await _readFile(File('${file.path}.pending'));
-    validateSessionSchema(envelope['data']);
+    validateSessionSchema(envelope['data'], checkSetup: checkSetup);
     await file.parent.create(recursive: true);
     final payload = envelope;
     final encoded = _inWorker
@@ -574,9 +585,16 @@ class SessionRepository {
     Map<String, dynamic> converted;
     try {
       converted = safelyConvertLegacySessionTrees(original);
-    } on SavedTreeConversionException {
+    } catch (error) {
+      if (error is! SavedTreeConversionException &&
+          error is! UnsupportedCastlingSetupException)
+        rethrow;
       // Reuse the ordinary archive/release path; the preference stays until it succeeds.
-      await _save(original, originalHistory: history);
+      await _save(
+        original,
+        originalHistory: history,
+        checkSetup: error is! UnsupportedCastlingSetupException,
+      );
       await load();
       rethrow;
     }
@@ -587,6 +605,7 @@ class SessionRepository {
   Future<void> _save(
     Map<String, Object?> data, {
     GameHistory? originalHistory,
+    bool checkSetup = true,
   }) {
     final snapshot = Map<String, Object?>.from(_detach(data) as Map);
     return _serial(() async {
@@ -606,6 +625,7 @@ class SessionRepository {
           'data': snapshot,
           if (originalHistory != null) 'gameHistory': originalHistory.toJson(),
         }),
+        checkSetup: checkSetup,
       );
     });
   }
@@ -696,13 +716,14 @@ class SessionRepository {
     return null;
   }
 
-  Future<void> _archive() async {
+  Future<void> _archive({bool checkSetup = true}) async {
     final envelope = await _current();
     final data = _recentGameData(envelope?['data']);
     if (envelope != null && data != null) {
       await _write(
         _archiveFile(envelope['id'] as String),
         _withHistory({...envelope, 'data': data}),
+        checkSetup: checkSetup,
       );
     }
   }

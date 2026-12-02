@@ -128,7 +128,7 @@ void main() {
 
   for (final future in [false, true]) {
     test(
-      'a ${future ? 'future' : 'castling-rejected'} preference beside Home remains untouched',
+      'a ${future ? 'future preference blocks' : 'stale current-format preference clears'} beside Home',
       () async {
         final store = SessionRepository(root);
         await store.save(game());
@@ -147,15 +147,19 @@ void main() {
           for (final f in root.listSync(recursive: true).whereType<File>())
             f.path: await f.readAsBytes(),
         };
-        await expectLater(
-          ActiveSessionStore.restoreOrMigrate(store, preferences),
-          throwsA(
-            future
-                ? isA<UnsupportedSessionFormatException>()
-                : isA<UnsupportedCastlingSetupException>(),
-          ),
-        );
-        expect(preferences.getString('activeSessionV1'), original);
+        if (future) {
+          await expectLater(
+            ActiveSessionStore.restoreOrMigrate(store, preferences),
+            throwsA(isA<UnsupportedSessionFormatException>()),
+          );
+          expect(preferences.getString('activeSessionV1'), original);
+        } else {
+          expect(
+            await ActiveSessionStore.restoreOrMigrate(store, preferences),
+            isNull,
+          );
+          expect(preferences.getString('activeSessionV1'), isNull);
+        }
         for (final entry in before.entries) {
           expect(await File(entry.key).readAsBytes(), entry.value);
         }
@@ -163,21 +167,17 @@ void main() {
     );
   }
 
-  test('unsupported castling in any generation never uses known-tail recovery or export', () async {
+  test('fresh unsupported setup never uses known-tail recovery or rewrites an active game', () async {
     final store = SessionRepository(root);
+    await store.save(game());
+    final active = File('${root.path}/active.json');
+    final before = await active.readAsBytes();
     final data = {
       ...game(failed: true),
       'pgn': '[SetUp "1"]\n[FEN "4k3/8/8/8/8/8/8/RK5R w KQ - 0 1"]\n\n*',
     };
-    final active = File('${root.path}/active.json');
-    await active.writeAsString(jsonEncode(envelope(data)));
-    final before = await active.readAsBytes();
     await expectLater(
-      store.load(),
-      throwsA(isA<UnsupportedCastlingSetupException>()),
-    );
-    await expectLater(
-      store.readPgnForExport('selected-42'),
+      store.save(data),
       throwsA(isA<UnsupportedCastlingSetupException>()),
     );
     expect(await active.readAsBytes(), before);

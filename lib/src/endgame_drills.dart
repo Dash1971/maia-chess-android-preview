@@ -83,9 +83,15 @@ class EndgameDrillStore {
     final text = (await SharedPreferences.getInstance()).getString(
       'endgameDrillSessionV1',
     );
-    return text == null
-        ? null
-        : Map<String, dynamic>.from(jsonDecode(text) as Map);
+    if (text == null) return null;
+    final data = Map<String, dynamic>.from(jsonDecode(text) as Map);
+    try {
+      validateSessionSchema(data);
+    } on UnsupportedCastlingSetupException {
+      await clear();
+      throw const UnsupportedCastlingSetupException(recovered: true);
+    }
+    return data;
   }
 
   Future<void> save(Map<String, Object?> value) async {
@@ -189,7 +195,8 @@ class EndgameDrillController extends ChangeNotifier {
     problem = value;
     unsupportedCheckpoint = error is UnsupportedSessionFormatException;
     recoveredCheckpoint =
-        error is SavedTreeConversionException && error.recovered;
+        (error is SavedTreeConversionException && error.recovered) ||
+        (error is UnsupportedCastlingSetupException && error.recovered);
     _changed();
     unawaited(AppDiagnostics.record('endgame-${value.name}', error, stack));
   }

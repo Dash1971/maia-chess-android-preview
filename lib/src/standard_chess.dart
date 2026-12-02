@@ -7,8 +7,9 @@ import 'lichess/model/common/chess.dart';
 
 /// The app/model/physical-board contract supports standard chess only.
 class UnsupportedCastlingSetupException extends FormatException {
-  const UnsupportedCastlingSetupException()
+  const UnsupportedCastlingSetupException({this.recovered = false})
     : super('Castling requires the standard king and rook starting squares.');
+  final bool recovered;
 }
 
 /// Check native effective rights, after its normal stale-rights cleanup.

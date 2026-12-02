@@ -70,14 +70,15 @@ class ActiveSessionStore {
   static bool get _usingRepository =>
       Platform.isAndroid || _testRepository != null;
 
-  static Future<void> _validateLegacyCheckpoint([
+  static Future<void> _validateLegacyCheckpoint({
     SharedPreferences? preferences,
-  ]) async {
+    bool checkSetup = true,
+  }) async {
     final source = (preferences ?? await SharedPreferences.getInstance())
         .getString(_key);
     if (source == null) return;
     try {
-      validateSessionSchema(jsonDecode(source));
+      validateSessionSchema(jsonDecode(source), checkSetup: checkSetup);
     } on UnsupportedCastlingSetupException {
       rethrow;
     } on FormatException {
@@ -153,8 +154,9 @@ class ActiveSessionStore {
     }
     final source = (await SharedPreferences.getInstance()).getString(_key);
     if (source == null) return null;
+    Map<String, dynamic>? decoded;
     try {
-      final decoded = Map<String, dynamic>.from(jsonDecode(source) as Map);
+      decoded = Map<String, dynamic>.from(jsonDecode(source) as Map);
       validateSessionSchema(decoded);
       if (decoded['schema'] != 1 && decoded['schema'] != 2) {
         await AppDiagnostics.recordEvent(
@@ -172,6 +174,11 @@ class ActiveSessionStore {
       }
       return converted;
     } on UnsupportedCastlingSetupException {
+      if (decoded?['type'] == 'analysis' ||
+          decoded?['type'] == 'endgame-drill') {
+        await (await SharedPreferences.getInstance()).remove(_key);
+        throw const UnsupportedCastlingSetupException(recovered: true);
+      }
       rethrow;
     } on UnsupportedSessionFormatException {
       rethrow;
@@ -192,8 +199,17 @@ class ActiveSessionStore {
     SessionRepository store,
     SharedPreferences preferences,
   ) async {
-    await _validateLegacyCheckpoint(preferences);
-    final saved = await store.load();
+    await _validateLegacyCheckpoint(
+      preferences: preferences,
+      checkSetup: false,
+    );
+    Map<String, dynamic>? saved;
+    try {
+      saved = await store.load();
+    } on UnsupportedCastlingSetupException catch (error) {
+      if (error.recovered) await preferences.remove(_key);
+      rethrow;
+    }
     validateSessionSchema(saved);
     if (await store.hasCheckpoint()) {
       await preferences.remove(_key);
@@ -204,7 +220,7 @@ class ActiveSessionStore {
     Map<String, dynamic> decoded;
     try {
       decoded = Map<String, dynamic>.from(jsonDecode(legacy) as Map);
-      validateSessionSchema(decoded);
+      validateSessionSchema(decoded, checkSetup: false);
       if (decoded['schema'] != 1 && decoded['schema'] != 2) return null;
     } on UnsupportedCastlingSetupException {
       rethrow;
@@ -219,6 +235,9 @@ class ActiveSessionStore {
       await preferences.remove(_key);
       return converted;
     } on SavedTreeConversionException catch (error) {
+      if (error.recovered) await preferences.remove(_key);
+      rethrow;
+    } on UnsupportedCastlingSetupException catch (error) {
       if (error.recovered) await preferences.remove(_key);
       rethrow;
     }

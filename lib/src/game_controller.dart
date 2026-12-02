@@ -714,7 +714,9 @@ class GameController extends ChangeNotifier {
         (error is SavedTreeConversionException && !error.recovered);
     _storageFailed = true;
     storageConversionFailed = error is SavedTreeConversionException;
-    storageRecovered = error is SavedTreeConversionException && error.recovered;
+    storageRecovered =
+        (error is SavedTreeConversionException && error.recovered) ||
+        (error is UnsupportedCastlingSetupException && error.recovered);
     _changed();
   }
 

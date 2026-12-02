@@ -109,7 +109,7 @@ class UnsupportedSessionFormatException implements Exception {
 
 /// Missing schema belongs to legacy snapshots. An explicit unsupported schema
 /// is not corruption and must not be rewritten by an older reader.
-void validateSessionSchema(Object? data) {
+void validateSessionSchema(Object? data, {bool checkSetup = true}) {
   if (data is! Map) return;
   if (data.containsKey('schema') &&
       data['schema'] != 1 &&
@@ -121,14 +121,16 @@ void validateSessionSchema(Object? data) {
       throw UnsupportedSessionFormatException('tree', tree['version']);
     }
   }
-  if (data['type'] == 'review') validateSessionSchema(data['activeGame']);
+  if (data['type'] == 'review') {
+    validateSessionSchema(data['activeGame'], checkSetup: checkSetup);
+  }
   if (data['type'] == 'endgame-drill') {
     if (data['version'] != 1 && data['version'] != 2 && data['version'] != 3) {
       throw UnsupportedSessionFormatException('endgame-drill', data['version']);
     }
-    validateSessionSchema(data['game']);
+    validateSessionSchema(data['game'], checkSetup: checkSetup);
   }
-  _validateStoredCastling(data);
+  if (checkSetup) _validateStoredCastling(data);
 }
 
 /// Castling-only preflight before migration/rotation can change original bytes.

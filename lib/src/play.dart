@@ -1282,7 +1282,9 @@ class _GamePageState extends State<GamePage>
               children: [
                 Text(
                   _controller.storageRecovered
-                      ? l10n(context).savedPositionRecoveryLimited
+                      ? (_controller.storageConversionFailed
+                            ? l10n(context).savedPositionRecoveryLimited
+                            : l10n(context).invalidPosition)
                       : _controller._storageBlocked &&
                             !_controller.storageConversionFailed
                       ? l10n(context).savedGameVersionUnsupported
