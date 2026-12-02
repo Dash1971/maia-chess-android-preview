@@ -755,6 +755,22 @@ class GameController extends ChangeNotifier {
     });
   }
 
+  void _showSetup() {
+    _started = false;
+    _thinking = false;
+    drawOfferEvaluating = false;
+    lastDrawOfferFen = null;
+    _chessnutGameActive = false;
+    _pendingPhysicalMaiaMove = null;
+    _chessnutTakebackRestoreActive = false;
+    _chessnutResetPending = false;
+    _lastChessnutIllegalPosition = null;
+    timePreset = _useChessnutGo ? TimePreset.unlimited : preferredTimePreset;
+    customMinutes = preferredCustomMinutes;
+    customIncrement = preferredCustomIncrement;
+    _status = _PlayMessage.chooseSettings;
+  }
+
   void clearGame() {
     clearPremoves();
     _invalidate();

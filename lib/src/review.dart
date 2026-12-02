@@ -721,7 +721,6 @@ class _ReviewPageState extends State<ReviewPage>
     }
     final analyses = secondary ? _secondMaiaAnalyses : _maiaAnalyses;
     final loading = secondary ? _secondMaiaLoading : _maiaLoading;
-    final scope = secondary ? _secondMaiaInferenceScope : _maiaInferenceScope;
     if (analyses.containsKey(ply) || loading.contains(ply)) return;
     final generation = _maiaContextGeneration;
     setState(() => loading.add(ply));
@@ -730,57 +729,11 @@ class _ReviewPageState extends State<ReviewPage>
         ...widget.historyPrefix,
         ..._sourceSession.positions.take(ply + 1),
       ];
-      final inferenceEvaluator = widget.maiaInferenceEvaluator;
-      if (inferenceEvaluator != null) {
-        final response = await inferenceEvaluator(positions, elo);
-        final analysis = response == null
-            ? null
-            : _maiaAnalysisFromPolicy(
-                positions.last,
-                response.moveLogits,
-                outcome: response.outcome,
-              );
-        if (analysis != null &&
-            mounted &&
-            generation == _maiaContextGeneration) {
-          setState(() => analyses[ply] = analysis);
-        }
-        return;
-      }
-      final policyEvaluator = widget.maiaPolicyEvaluator;
-      if (policyEvaluator != null) {
-        final response = await policyEvaluator(positions, elo);
-        final analysis = response == null
-            ? null
-            : _maiaAnalysisFromPolicy(positions.last, response);
-        if (analysis != null &&
-            mounted &&
-            generation == _maiaContextGeneration) {
-          setState(() => analyses[ply] = analysis);
-        }
-        return;
-      }
-      final moveEvaluator = widget.maiaEvaluator;
-      if (moveEvaluator != null) {
-        final move = await moveEvaluator(positions, elo);
-        if (move != null && mounted && generation == _maiaContextGeneration) {
-          setState(() => analyses[ply] = MaiaPositionAnalysis.single(move));
-        }
-        return;
-      }
-      final response = await MaiaInferenceQueue.analyze({
-        'tokens': MaiaEncoding.historicalTokens(
-          positions,
-          useMoveHistory: widget.useMoveHistory,
-        ),
-        'selfElo': elo,
-        'opponentElo': elo,
-      }, replaceableScope: scope);
-      if (response == null) return;
-      final analysis = _maiaAnalysisFromPolicy(
+      final analysis = await _queryMaia(
+        positions,
         positions.last,
-        response.moveLogits,
-        outcome: response.outcome,
+        elo,
+        secondary: secondary,
       );
       if (analysis != null && mounted && generation == _maiaContextGeneration) {
         setState(() => analyses[ply] = analysis);
@@ -863,7 +816,7 @@ class _ReviewPageState extends State<ReviewPage>
     if (pending != null) return pending;
     final generation = _maiaContextGeneration;
     late Future<MaiaPositionAnalysis?> operation;
-    operation = _runVariationMaia(positions, fen, elo, secondary: secondary)
+    operation = _queryMaia(positions, fen, elo, secondary: secondary)
         .then((analysis) {
           if (analysis != null && generation == _maiaContextGeneration) {
             cache[key] = analysis;
@@ -879,7 +832,7 @@ class _ReviewPageState extends State<ReviewPage>
     return operation;
   }
 
-  Future<MaiaPositionAnalysis?> _runVariationMaia(
+  Future<MaiaPositionAnalysis?> _queryMaia(
     List<String> positions,
     String fen,
     int elo, {
