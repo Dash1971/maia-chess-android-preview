@@ -33,7 +33,9 @@ existing handlers. Gameplay, custom time controls and storage safeguards remain.
 Stable 2.6 has no drills/scanner shortcuts to port. This Preview feature reaches
 Stable through separate 2.7 promotion; shared build tooling is unchanged.
 
-## One-tap dismissal — draft follow-up
+<a id="one-tap-dismissal--draft-follow-up"></a>
+
+## One-tap dismissal — beta.6 source
 
 Implemented in source on this follow-up branch; not included in beta.5.
 When a board is unavailable, a 48 dp close button beside the Home status returns

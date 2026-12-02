@@ -4,14 +4,14 @@ Carry these items into the Stable promotion PR and published release notes.
 This is a planning record, not a published release.
 
 - Offline board scanning with Open Board Scanner, on the [documented licensing basis](../decisions/2026-11-30-board-scanner-stable.md).
-  A draft Preview follow-up adds actual processing stages, content-free local
+  Merged Preview source prepared for beta.6 adds actual processing stages, content-free local
   timings and Lichess-compatible editor settings, viewing side, analysis handoff,
   gallery, error and Back behavior after a scan. PR feedback also corrects busy
   re-entry messaging, stops dismissed polling and normalizes en passant for
   analysis/play while preserving Copy/Share metadata;
   see [scanner progress](../BOARD_SCANNER_27.md#progress-and-local-diagnostics--draft-follow-up).
 - Redesigned Home with direct drill/scanner shortcuts, clearer board connection
-  controls and layouts for phones and tablets. A draft follow-up adds one-tap
+  controls and layouts for phones and tablets. Merged source prepared for beta.6 adds one-tap
   return to on-screen play from Home after a board disconnects.
 - Reset drill settings without losing games or resumable attempts; protect drill
   result actions from accidental taps.

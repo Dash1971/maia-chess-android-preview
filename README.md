@@ -91,7 +91,7 @@ copyrighted diagrams, are documented in the [model license and provenance](https
 Training images and intermediate training checkpoints are excluded from Mobile
 Maia’s repository and APK. [Planned for Stable 2.7](docs/decisions/2026-11-30-board-scanner-stable.md).
 
-A [draft follow-up](docs/BOARD_SCANNER_LICHESS_AUDIT.md) adds real progress and
+The [merged follow-up, prepared for beta.6](docs/BOARD_SCANNER_LICHESS_AUDIT.md) adds real progress and
 private local timings, and aligns editor settings, detected view, analysis
 handoff, gallery, errors and Back dismissal with the pinned Lichess reference.
 These corrections are not in beta.5.
