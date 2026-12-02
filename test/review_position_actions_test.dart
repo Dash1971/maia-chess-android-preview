@@ -440,7 +440,7 @@ void main() {
       MaterialApp(
         navigatorObservers: [maiaRouteObserver],
         home: GamePage(
-          startingFen: chess.Chess.DEFAULT_POSITION,
+          startingFen: dc.kInitialFEN,
           startingSide: PlayerSide.white,
           startingTimePreset: TimePreset.unlimited,
           startingBoardLease: sourceLease,
@@ -449,7 +449,7 @@ void main() {
       ),
     );
     await settle(tester);
-    board.position(chess.Chess.DEFAULT_POSITION);
+    board.position(dc.kInitialFEN);
     await settle(tester);
     expect(sourceLease.isOwner, isTrue);
     await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
@@ -479,7 +479,7 @@ void main() {
     await tester.tap(find.byTooltip('Back to game'));
     await settle(tester);
     expect(find.text('Reconnect'), findsNothing);
-    final moved = chess.Chess()..move('e4');
+    final moved = playSan(dc.Chess.initial, 'e4');
     board.position(moved.fen);
     await settle(tester);
     expect(
