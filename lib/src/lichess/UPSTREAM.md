@@ -156,6 +156,27 @@ Record those differences rather than claiming the channels run identical code.
 Dev retains its existing lighter release procedure. These reviews do not replace
 any exact-source, reproduction, signing, store or published-download gates.
 
+## Complete imported-source comparison — 2 December 2026 (UTC)
+
+The [dated comparison](../../../docs/lichess-offline-sync-2026-12-02.json)
+records full SHA-256 hashes for every source backing this inventory, including
+the shared chess/SanMove helpers, tree, paths, clock and annotation symbols.
+All imported Mobile source files are byte-identical between the baseline and
+observed main `f480b38928103f3ba6d5679e34cf544093e42963`; no upstream delta was
+available to apply. The independently pinned dartchess PGN source also equals
+its resolved current main `a95e0bc430e81e352bd368eb105838278f313515`.
+
+Supporting clock/controller sources and the license were compared too. The only
+support-file changes are websocket host defaults/documentation in constants
+and the app version, notification and multistockfish entries in upstream's
+pubspec. Clock constants and dependencies needed by the imported slices are
+unchanged. Online websocket/notification code is outside Maia's offline scope;
+Maia already resolves multistockfish 0.7.1 against upstream's 0.7.0 constraint.
+Pins and documented local corrections remain. This verifies current inventoried
+sources, not unported features, transitive dependencies, controller completion
+or release acceptance. Regenerated native value types need their own exact-source
+check. Stable's pending app promotion carries its separate inventory review.
+
 ## Bootstrap comparison — 2 December 2026 (UTC)
 
 Inspected [upstream main `f480b38928103f3ba6d5679e34cf544093e42963`][observed],
