@@ -159,5 +159,6 @@ rejects known records with retained nonstandard king/rook castling homes before
 migration, rotation or replacement. It preserves the original file/preference
 bytes and does not classify this rejection as corrupt JSON eligible for fallback.
 Future-format guards still run first. Normal validated Recent export rejects
-these records too; a broader opaque recovery/export proposal remains separate.
+these records too. The separately selected Recent-only recovery workstream does
+not authorize a setup-validation bypass here.
 This change neither clears rights nor introduces a new reader, reset or data drop.

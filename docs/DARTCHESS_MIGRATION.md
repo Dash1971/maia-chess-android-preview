@@ -96,8 +96,8 @@ clocks and annotations stay untouched. Future-format guards retain precedence.
 This reader inspects existing FEN-bearing fields and native single-game PGN
 headers; header-looking human brace comments remain text. It does not rebuild records, clear rights, add a compatibility reader or reset data.
 The old branch's validated Recent export also rejects these unsupported records;
-it cannot export them through that normal path. Broader recovery/export policy
-is a separate unresolved proposal, not approval supplied by this correction.
+it cannot export them through that normal path. The owner selected Recent-only recovery as a separate workstream; this
+correction does not bypass unsupported setups or add opaque export.
 No Stable port of the rules migration is implied: Stable retains its separate
 published dependency/rules baseline pending the explicit Preview-to-Stable port.
 
