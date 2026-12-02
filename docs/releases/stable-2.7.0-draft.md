@@ -4,14 +4,14 @@ Carry these items into the Stable promotion PR and published release notes.
 This is a planning record, not a published release.
 
 - Offline board scanning with Open Board Scanner, on the [documented licensing basis](../decisions/2026-11-30-board-scanner-stable.md).
-  Merged Preview source prepared for beta.6 adds actual processing stages, content-free local
+  Published Preview beta.6 adds actual processing stages, content-free local
   timings and Lichess-compatible editor settings, viewing side, analysis handoff,
   gallery, error and Back behavior after a scan. PR feedback also corrects busy
   re-entry messaging, stops dismissed polling and normalizes en passant for
   analysis/play while preserving Copy/Share metadata;
   see [scanner progress](../BOARD_SCANNER_27.md#progress-and-local-diagnostics--draft-follow-up).
 - Redesigned Home with direct drill/scanner shortcuts, clearer board connection
-  controls and layouts for phones and tablets. Merged source prepared for beta.6 adds one-tap
+  controls and layouts for phones and tablets. Preview beta.6 adds one-tap
   return to on-screen play from Home after a board disconnects.
 - Reset drill settings without losing games or resumable attempts; protect drill
   result actions from accidental taps.
@@ -30,4 +30,4 @@ This is a regular-game bug fix as well as a drill improvement. Keep that scope
 explicit when preparing Stable 2.7 notes. Preview beta.1 and Stable 2.6.0 do not
 contain this fix. See the [drill timing reference](../ENDGAME_DRILLS_27.md).
 
-Published for testing in [Preview 2.7.0-beta.5](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.5); still awaiting separate Stable promotion.
+Published for testing in [Preview 2.7.0-beta.6](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.6); still awaiting separate Stable promotion.

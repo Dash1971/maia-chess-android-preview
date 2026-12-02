@@ -2,7 +2,7 @@
 
 > **Prerelease channel:** Preview is the testing channel for future Mobile Maia
 > changes. It has a separate Android package and can be installed beside Stable.
-> Preview 2.7.0-beta.5 adds the redesigned Home with direct feature shortcuts and a Bluetooth connection sheet, alongside sixteen endgame collections, offline scanning and Open Brilly Finder ahead of Stable 2.6.0.
+> Preview 2.7.0-beta.6 adds one-tap Home recovery and scanner progress/private timings, with Lichess-aligned gallery, editor and analysis handoff. Earlier 2.7 features carry forward ahead of Stable 2.6.0.
 > Future Preview features may change or be withdrawn before a Stable release.
 
 Mobile Maia is an offline-first Android chess app for playing against
@@ -29,7 +29,7 @@ Report reproducible bugs in the tracker for the channel you use; see
 
 ## Current Preview status
 
-[Preview 2.7.0-beta.5](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.5) is published with the **79M Maia-3 model** and the redesigned Home: one play card; direct Analysis Board, Recent games, Endgame drills and Scan board shortcuts; Settings and Bluetooth in the footer. The connection sheet preserves readiness, motor confirmation and recovery safeguards. Earlier features carry forward. See [qualification, public-download verification and cleanup](docs/releases/preview-2.7.0-beta.5.md).
+[Preview 2.7.0-beta.6](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.6) is published with the **79M Maia-3 model**. Home can return to on-screen play in one tap after a board disconnects. Scanning shows processing stages and private local timings, preserves editor settings, carries viewing side into analysis and uses the reference Android gallery flow. Earlier features carry forward. See [qualification, public-download verification and cleanup](docs/releases/preview-2.7.0-beta.6.md).
 
 These 2.7 additions are available for Preview testing ahead of [Stable 2.6.0](https://github.com/Dash1971/maia-chess-android/releases/tag/v2.6.0). Grand Kingdom remains supported with passed user acceptance; Pegasus and the former scanner prototype remain withdrawn.
 Use [Stable distribution status](https://github.com/Dash1971/maia-chess-android/blob/main/docs/BUILD_CHANNELS.md)
@@ -91,7 +91,7 @@ copyrighted diagrams, are documented in the [model license and provenance](https
 Training images and intermediate training checkpoints are excluded from Mobile
 Maia’s repository and APK. [Planned for Stable 2.7](docs/decisions/2026-11-30-board-scanner-stable.md).
 
-The [merged follow-up, prepared for beta.6](docs/BOARD_SCANNER_LICHESS_AUDIT.md) adds real progress and
+The [follow-up published in beta.6](docs/BOARD_SCANNER_LICHESS_AUDIT.md) adds real progress and
 private local timings, and aligns editor settings, detected view, analysis
 handoff, gallery, errors and Back dismissal with the pinned Lichess reference.
 These corrections are not in beta.5.
