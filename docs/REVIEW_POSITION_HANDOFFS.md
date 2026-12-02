@@ -45,14 +45,21 @@ editor UI, node-tree, PGN-parser or engine-settings parity.
 - Arbitrary-position electronic-board continuation remains Chessnut-only. The
   existing dialog retains borrowed-connection ownership, matching-piece setup,
   untimed board play and rejected Grand Kingdom/Pegasus continuation policy.
-  Grand Kingdom's supported normal-game status is unchanged.
+  Back restores a surviving source's board lease without disconnecting it; when
+  no source owner remains, normal disconnect cleanup applies. Grand Kingdom's
+  supported normal-game status is unchanged.
 - Pending board gestures/promotion are reset on handoff; late source move callbacks
   cannot edit the covered Review. The source suspends its checkpoint notifications while a child owns the
   checkpoint. A small capture/restore operation retains the **existing complete
-  envelope**, including ID/date, without a new persisted schema. Before a child
-  analysis/game takes over, existing `startNew` archives the source game. Back
-  archives any continued child game and restores the exact source envelope; source
-  PGN, annotations, variation tree and game identity remain separate.
+  envelope**, including ID/date, without a new persisted schema. Confirmed child
+  analysis or game startup creates the new identity and archives the source.
+  Opening or canceling the continuation dialog leaves the checkpoint and Recent
+  games unchanged. Back waits for child initialization/storage to settle; a failed
+  startup can return to the source. A leaving child suspends autosaves immediately,
+  including lifecycle events during its Back animation. Drill preparation retains
+  its existing Back-to-cancel behavior. Back archives any continued child game and
+  restores the exact source envelope, preserving its PGN, annotations, tree and
+  game identity.
 - Source games therefore remain in Recent games even if the process stops in
   child analysis. As before, standalone analysis has one active analysis
   checkpoint; the editor draft and the full route stack are not persisted.
@@ -72,6 +79,9 @@ deterministic engine output. They cover normal/completed/restored/detached Revie
 mainline/nested positions, orientation and child edits, branch history and Play
 settings, exact source-envelope restoration, separate continued-game archives,
 Back/Home, process-background transitions, future formats and archive failure.
+Review follow-ups also gate startup before/after identity creation and during
+saving, cover failed startup and Home cancellation, verify unchanged Recent games
+on dialog cancellation, and return simulated Chessnut input to the running source.
 Existing editor/scanner, continuation/board-policy, navigation/layout, feedback,
 PGN and saved-game suites provide related regression coverage.
 

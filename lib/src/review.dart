@@ -112,7 +112,6 @@ class ReviewPage extends StatefulWidget {
     this.secondMaiaElo,
     this.useMoveHistory = false,
     this.historyPrefix = const [],
-    this.onPlayFromHistory,
     this.electronicBoardTransport,
     required this.onHome,
     this.returnToGame = false,
@@ -148,8 +147,6 @@ class ReviewPage extends StatefulWidget {
   final int? secondMaiaElo;
   final bool useMoveHistory;
   final List<String> historyPrefix;
-  final Future<void> Function(String fen, List<String> positions)?
-  onPlayFromHistory;
   final ElectronicBoardTransport? electronicBoardTransport;
   // False means the owner canceled leaving; preserve this route.
   final FutureOr<bool> Function() onHome;
@@ -2816,15 +2813,12 @@ class _ReviewPageState extends State<ReviewPage>
     }
   }
 
-  Future<void> _withPositionAction(
-    Future<void> Function() action, {
-    bool startNew = true,
-  }) async {
+  Future<void> _withPositionAction(Future<void> Function() action) async {
     if (_positionActionOpen) return;
     _positionActionOpen = true;
     setState(_syncBoardAfterNavigation);
     try {
-      await _withChildCheckpoint(context, action, startNew: startNew);
+      await _withChildCheckpoint(context, action, startNew: false);
     } finally {
       _positionActionOpen = false;
       _restorePositionCheckpoint = null;
@@ -2860,26 +2854,23 @@ class _ReviewPageState extends State<ReviewPage>
         onContinue: (fen) => _withChildCheckpoint(
           editorContext,
           () => _continuePosition(fen, [fen]),
+          startNew: false,
         ),
         onAnalyze: (position) => _withChildCheckpoint(
           editorContext,
-          () => Navigator.of(context).push<void>(
-            MaterialPageRoute(
-              builder: (_) => AnalysisBoardPage(
-                initialSession: AnalysisSession.fromFen(position.fen),
-                initialFlipped: position.flipped,
-                returnToPrevious: true,
-                onHome: _positionHome,
-                maiaElo: widget.maiaElo,
-                secondMaiaElo: widget.secondMaiaElo,
-                useMoveHistory: widget.useMoveHistory,
-                gameAnalysisQuality: widget.gameAnalysisQuality,
-                evaluator: widget.evaluator,
-                maiaEvaluator: widget.maiaEvaluator,
-                maiaPolicyEvaluator: widget.maiaPolicyEvaluator,
-                electronicBoardTransport: widget.electronicBoardTransport,
-              ),
-            ),
+          () => _pushChildAnalysis(
+            context,
+            AnalysisSession.fromFen(position.fen),
+            flipped: position.flipped,
+            onHome: _positionHome,
+            maiaElo: widget.maiaElo,
+            secondMaiaElo: widget.secondMaiaElo,
+            useMoveHistory: widget.useMoveHistory,
+            gameAnalysisQuality: widget.gameAnalysisQuality,
+            evaluator: widget.evaluator,
+            maiaEvaluator: widget.maiaEvaluator,
+            maiaPolicyEvaluator: widget.maiaPolicyEvaluator,
+            electronicBoardTransport: widget.electronicBoardTransport,
           ),
         ),
       ),
@@ -2989,16 +2980,19 @@ class _ReviewPageState extends State<ReviewPage>
       case 'clear':
         await widget.onClearMoves?.call();
       case 'edit':
-        await _withPositionAction(_editBoard, startNew: false);
+        await _withPositionAction(_editBoard);
       case 'continue':
-        await (widget.onPlayFromHistory ??
-            (fen, positions) =>
-                _withPositionAction(() => _continuePosition(fen, positions)))(
-          _currentFen,
-          List.unmodifiable(
-            _inVariation
-                ? _variationHistory()
-                : [...widget.historyPrefix, ...widget.positions.take(_ply + 1)],
+        await _withPositionAction(
+          () => _continuePosition(
+            _currentFen,
+            List.unmodifiable(
+              _inVariation
+                  ? _variationHistory()
+                  : [
+                      ...widget.historyPrefix,
+                      ...widget.positions.take(_ply + 1),
+                    ],
+            ),
           ),
         );
     }

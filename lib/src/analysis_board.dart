@@ -61,7 +61,10 @@ Future<void> _continueFromPosition(
   );
   if (selection == null) return;
   if (!context.mounted) {
-    await selection.boardLease?.release(disconnect: true);
+    await selection.boardLease?.release(
+      disconnect: true,
+      restorePrevious: true,
+    );
     return;
   }
   await Navigator.of(context).push(
@@ -83,6 +86,39 @@ Future<void> _continueFromPosition(
     ),
   );
 }
+
+// Imports and edited positions enter the same configured child analysis route.
+Future<void> _pushChildAnalysis(
+  BuildContext context,
+  AnalysisSession session, {
+  bool flipped = false,
+  FutureOr<bool> Function()? onHome,
+  required int maiaElo,
+  int? secondMaiaElo,
+  required bool useMoveHistory,
+  required GameAnalysisQuality gameAnalysisQuality,
+  Future<StockfishReview> Function(String)? evaluator,
+  Future<String?> Function(List<String>, int)? maiaEvaluator,
+  Future<List<double>?> Function(List<String>, int)? maiaPolicyEvaluator,
+  ElectronicBoardTransport? electronicBoardTransport,
+}) => Navigator.of(context).push<void>(
+  MaterialPageRoute(
+    builder: (_) => AnalysisBoardPage(
+      initialSession: session,
+      initialFlipped: flipped,
+      returnToPrevious: true,
+      onHome: onHome,
+      maiaElo: maiaElo,
+      secondMaiaElo: secondMaiaElo,
+      useMoveHistory: useMoveHistory,
+      gameAnalysisQuality: gameAnalysisQuality,
+      evaluator: evaluator,
+      maiaEvaluator: maiaEvaluator,
+      maiaPolicyEvaluator: maiaPolicyEvaluator,
+      electronicBoardTransport: electronicBoardTransport,
+    ),
+  ),
+);
 
 class _ContinuationSettings {
   const _ContinuationSettings({
@@ -809,23 +845,19 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
     bool flipped = false,
   }) async {
     if (!mounted || ModalRoute.of(context)?.isActive != true) return;
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        builder: (_) => AnalysisBoardPage(
-          initialSession: session,
-          initialFlipped: flipped,
-          returnToPrevious: true,
-          onHome: widget.onHome,
-          maiaElo: widget.maiaElo,
-          secondMaiaElo: widget.secondMaiaElo,
-          useMoveHistory: widget.useMoveHistory,
-          gameAnalysisQuality: widget.gameAnalysisQuality,
-          evaluator: widget.evaluator,
-          maiaEvaluator: widget.maiaEvaluator,
-          maiaPolicyEvaluator: widget.maiaPolicyEvaluator,
-          electronicBoardTransport: widget.electronicBoardTransport,
-        ),
-      ),
+    await _pushChildAnalysis(
+      context,
+      session,
+      flipped: flipped,
+      onHome: widget.onHome,
+      maiaElo: widget.maiaElo,
+      secondMaiaElo: widget.secondMaiaElo,
+      useMoveHistory: widget.useMoveHistory,
+      gameAnalysisQuality: widget.gameAnalysisQuality,
+      evaluator: widget.evaluator,
+      maiaEvaluator: widget.maiaEvaluator,
+      maiaPolicyEvaluator: widget.maiaPolicyEvaluator,
+      electronicBoardTransport: widget.electronicBoardTransport,
     );
     await _restoreCheckpoint();
   }

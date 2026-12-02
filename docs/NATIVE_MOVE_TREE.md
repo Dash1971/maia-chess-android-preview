@@ -42,6 +42,17 @@ through corresponding-child traversal, so constructor paths still identify the
 same annotations and clocks. Optional `currentPath` checkpoints restore exact
 Review/Analysis selection; FEN remains the released-save fallback.
 
+The pinned duplicate-ID encoder fails to decode the 26th identical sibling and
+exceeds one UTF-16 unit at the 33rd. A reproduced promote/save/reopen selected a
+different annotated sibling. The bounded adaptation preserves normal move IDs
+and encodes a duplicate index plus both original move bytes into two
+non-surrogate BMP units (U+0100–U+D7FF). It decodes the original pair exactly,
+supports indices 1–184,900 (above the 20,000-node import limit), and rejects
+higher indices without wrapping. The native path API and payload schemas do not
+change. This native format is unreleased; released beta 6 saves still use the
+approved legacy conversion, so there is no compatibility reader for earlier
+unreleased duplicate IDs.
+
 Review checkpoints also retain the source's exact still-present played prefix in
 `sourcePath`, in the Review tree's canonical namespace. Explicit null means the
 source context was deleted back to the root; a shorter path records a deleted
@@ -139,26 +150,31 @@ first-match behavior when repeated positions have no saved unique identity.
 These are the native-tree migration measurements at #337; subsequent parser
 consolidation is measured separately in [the PGN port](PGN_PARSER_PORT.md).
 
-Physical Dart lines against the coherent #334/#332 parent `5f11f13`, including
-comments and blank lines. Existing pattern-ported chess/adjudication helpers count
-as app-owned; the adapted copied tree/path/move sources count as copied. All
+Physical Dart lines against the corrected #334/#332 parent `431d653`, including
+comments and blank lines. Maia chess/adjudication boundaries count as app-owned;
+the exact shared upstream chess helper and adapted tree/path/move files count
+as copied/adapted source, including their explicit local corrections. All
 tracked third-party Dart is included. No source growth is hidden in generated code.
 
 | Category | Parent | Native tree | Change |
 | --- | ---: | ---: | ---: |
-| App-owned runtime | 32,602 | 32,317 | -285 |
-| Copied runtime, including existing chessground | 7,367 | 8,065 | +698 |
+| App-owned runtime | 32,663 | 32,380 | -283 |
+| Copied/adapted runtime, including existing chessground | 7,396 | 8,143 | +747 |
 | Generated runtime, including unchanged localization | 23,400 | 23,624 | +224 |
-| **Total runtime Dart** | **63,369** | **64,006** | **+637** |
-| Tests/integration | 47,167 | 49,007 | +1,840 |
+| **Total runtime Dart** | **63,459** | **64,147** | **+688** |
+| Tests/integration | 47,777 | 49,758 | +1,981 |
 | Dart tools/fixtures | 1,075 | 1,069 | -6 |
-| **All Dart** | **111,611** | **114,082** | **+2,471** |
+| **All Dart** | **112,311** | **114,974** | **+2,663** |
 
-The native slice is 698 copied lines and 224 officially generated lines, down
+The native slice is 747 copied/adapted lines and 224 officially generated lines, down
 from the rejected exploratory full slice of 1,453 copied plus 3,428 generated.
 This replaces maintained custom logic but is **not a net total-source reduction**
-yet. No future PGN/controller deletion is counted before it exists. The one-time
-reader and conversion orchestration occupy 157 physical lines plus an eight-line
+yet. Of the adapted-source growth, 39 physical lines are the local duplicate-ID
+bug correction and associated formatting, not newly copied upstream lines.
+The shared castling constant is reused from the exact common/chess.dart helper;
+SanMove no longer duplicates it. No future PGN/controller deletion is counted
+before it exists. The one-time reader and conversion orchestration occupy 157
+physical lines plus an eight-line
 conversion exception; schema/write integration is additional and included in the
 app-owned total. Exact live/persisted context mapping is current-feature code,
 separate from the one-time legacy reader. The converter exceeded its initial
@@ -180,8 +196,10 @@ checks 32 trees through four round trips. Real-file conversion regressions cover
 active/archive 0/1/3-ply tails, metadata/identity, nested source trees, idempotent
 reads, invalid/ambiguous records, newer pending files and interrupted writes.
 Existing Review, source/child handoff, takeback, PGN, drill and storage tests remain
-required. Host tests are not APK, physical-board or installed-device migration
-qualification.
+required. Duplicate-ID tests check every index through 20,000, boundary capacity,
+normal/promotion/drop base recovery, and real 26th/33rd annotated contexts through
+promotion, deletion, copy and repeated disk save/reopen. Host tests are not APK,
+physical-board or installed-device migration qualification.
 
 Exact host results and source hashes belong in this PR's evidence. Native PGN
 uses its own clock formatting (for example `.800` becomes `.8`); round-trip tests
