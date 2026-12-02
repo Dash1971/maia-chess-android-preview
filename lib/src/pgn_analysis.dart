@@ -113,8 +113,7 @@ class PgnAnalysisAnnotations {
         ];
       }
     }
-    if (utf8.encode(candidate.exportPlayed()).length >
-        AnalysisSession.maxPgnBytes) {
+    if (utf8.encode(candidate.export()).length > AnalysisSession.maxPgnBytes) {
       throw const FormatException('Annotated PGN exceeds 5 MB.');
     }
     tree.comments = candidate.comments;

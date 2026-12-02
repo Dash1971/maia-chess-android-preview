@@ -100,12 +100,8 @@ class ReviewOpeningName extends StatelessWidget {
 
 class ReviewPage extends StatefulWidget {
   const ReviewPage({
-    required this.positions,
-    required this.uciMoves,
-    required this.sanMoves,
+    required this.source,
     required this.playerIsWhite,
-    required this.pgn,
-    this.initialTree,
     this.editableMainline = true,
 
     this.maiaElo = defaultMaiaAnalysisElo,
@@ -135,12 +131,9 @@ class ReviewPage extends StatefulWidget {
     super.key,
   });
 
-  final List<String> positions;
-  final List<String> uciMoves;
-  final List<String> sanMoves;
+  /// A detached snapshot, reused across ordinary inherited/layout rebuilds.
+  final NativeTree source;
   final bool playerIsWhite;
-  final String pgn;
-  final NativeTree? initialTree;
   final bool editableMainline;
 
   final int maiaElo;
@@ -173,11 +166,9 @@ class ReviewPage extends StatefulWidget {
   final bool initialFlipped;
   final GameAnalysisQuality gameAnalysisQuality;
   final Future<void> Function(
-    String currentFen,
-    bool flipped,
     NativeTree tree,
-    String pgn,
     UciPath currentPath,
+    bool flipped,
   )?
   onSessionChanged;
 
@@ -220,8 +211,9 @@ class _ReviewPageState extends State<ReviewPage>
   int _boardNavigationRevision = 0;
   dc.Position get _boardPosition => _inVariation
       ? _tree.root.nodeAt(_selectedPath).position
-      : dc.Chess.fromSetup(dc.Setup.parseFen(widget.positions[_ply]));
+      : dc.Chess.fromSetup(dc.Setup.parseFen(_sourceSession.positions[_ply]));
   late NativeTree _tree;
+  late AnalysisSession _sourceSession;
   List<ReviewLine> get _variations => _rootMainline == null
       ? [..._tree.lines.skip(1), ..._tree.mainline.children]
       : _tree.lines;
@@ -396,7 +388,7 @@ class _ReviewPageState extends State<ReviewPage>
 
   bool get _inVariation => _openedVariation != null;
   String get _currentFen =>
-      _inVariation ? _boardPosition.fen : widget.positions[_ply];
+      _inVariation ? _boardPosition.fen : _sourceSession.positions[_ply];
   StockfishReview? get _review =>
       _inVariation ? _variationReview : _reviews[_ply];
 
@@ -411,13 +403,7 @@ class _ReviewPageState extends State<ReviewPage>
   UciPath get _selectedPath =>
       _openedVariation?.pathAt(_variationIndex) ??
       _tree.playedPath.truncate(_ply);
-  int get _maximumPly => max(
-    0,
-    min(
-      widget.positions.length - 1,
-      min(widget.uciMoves.length, widget.sanMoves.length),
-    ),
-  );
+  int get _maximumPly => _sourceSession.uciMoves.length;
 
   ReviewLine? get _rootMainline =>
       widget.onSessionChanged != null || _maximumPly == 0
@@ -441,13 +427,9 @@ class _ReviewPageState extends State<ReviewPage>
   ComputerAnalysisLine get _computerAnalysisLine {
     final rootMainline = _rootMainline;
     if (rootMainline == null) {
-      final count = min(
-        widget.uciMoves.length,
-        max(0, widget.positions.length - 1),
-      );
       return ComputerAnalysisLine(
-        positions: widget.positions,
-        uciMoves: widget.uciMoves.take(count).toList(growable: false),
+        positions: _sourceSession.positions,
+        uciMoves: _sourceSession.uciMoves,
       );
     }
     return _replayLine(rootMainline);
@@ -467,7 +449,8 @@ class _ReviewPageState extends State<ReviewPage>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _flipped = widget.initialFlipped;
-    final source = widget.initialTree ?? NativeTree.fromPgn(widget.pgn);
+    final source = widget.source;
+    _sourceSession = AnalysisSession.fromTree(source);
     final initialPath = widget.initialPath == null
         ? null
         : source.readPath(widget.initialPath!);
@@ -494,11 +477,8 @@ class _ReviewPageState extends State<ReviewPage>
   void didUpdateWidget(covariant ReviewPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     final sourceChanged =
-        oldWidget.pgn != widget.pgn ||
-        oldWidget.initialTree != widget.initialTree ||
-        oldWidget.initialPath != widget.initialPath ||
-        !listEquals(oldWidget.positions, widget.positions) ||
-        !listEquals(oldWidget.uciMoves, widget.uciMoves);
+        oldWidget.source != widget.source ||
+        oldWidget.initialPath != widget.initialPath;
     final evaluatorChanged =
         oldWidget.evaluator != widget.evaluator ||
         oldWidget.stockfishAnalyzer != widget.stockfishAnalyzer;
@@ -550,7 +530,8 @@ class _ReviewPageState extends State<ReviewPage>
       _variationReview = null;
       _analysisError = null;
       if (sourceChanged) {
-        _tree = widget.initialTree?.copy() ?? NativeTree.fromPgn(widget.pgn);
+        _sourceSession = AnalysisSession.fromTree(widget.source);
+        _tree = widget.source.copy();
         _collapsedVariationKeys.clear();
         _sessionNotificationScheduled = false;
         _flipped = widget.initialFlipped;
@@ -590,13 +571,10 @@ class _ReviewPageState extends State<ReviewPage>
       _sessionNotificationScheduled = false;
       if (!mounted || _positionActionOpen) return;
       unawaited(
-        callback(
-          _currentFen,
-          _flipped,
-          _tree,
-          _exportReviewPgn(),
-          _selectedPath,
-        ).catchError((Object error, StackTrace stack) {
+        callback(_tree, _selectedPath, _flipped).catchError((
+          Object error,
+          StackTrace stack,
+        ) {
           unawaited(AppDiagnostics.recordEvent('analysis-pgn-save-failed'));
           _showAnalysisSaveFailed();
         }),
@@ -645,7 +623,7 @@ class _ReviewPageState extends State<ReviewPage>
                   _tree.root.nodeAt(_selectedPath.penultimate).position,
                   _tree.root.branchAt(_selectedPath)!.sanMove.move,
                 ))
-        : (_ply == 0 ? null : widget.uciMoves[_ply - 1]);
+        : (_ply == 0 ? null : _sourceSession.uciMoves[_ply - 1]);
     if (uci == null ||
         !RegExp(r'^[a-h][1-8][a-h][1-8][qrbn]?$').hasMatch(uci)) {
       return null;
@@ -729,7 +707,7 @@ class _ReviewPageState extends State<ReviewPage>
     required bool secondary,
   }) async {
     if (!_engineEnabled || !_foreground) return;
-    if (dc.Chess.fromSetup(dc.Setup.parseFen(widget.positions[ply]))
+    if (dc.Chess.fromSetup(dc.Setup.parseFen(_sourceSession.positions[ply]))
         .isGameOver) {
       return;
     }
@@ -750,7 +728,7 @@ class _ReviewPageState extends State<ReviewPage>
     try {
       final positions = [
         ...widget.historyPrefix,
-        ...widget.positions.take(ply + 1),
+        ..._sourceSession.positions.take(ply + 1),
       ];
       final inferenceEvaluator = widget.maiaInferenceEvaluator;
       if (inferenceEvaluator != null) {
@@ -1237,7 +1215,7 @@ class _ReviewPageState extends State<ReviewPage>
     }
 
     if (_variations.any(visit)) return;
-    final mainIndex = widget.positions.indexWhere(matches);
+    final mainIndex = _sourceSession.positions.indexWhere(matches);
     if (mainIndex >= 0) {
       setState(() => _showMainPly(mainIndex));
       return;
@@ -1263,11 +1241,11 @@ class _ReviewPageState extends State<ReviewPage>
 
   Future<void> _runAnalysis(int ply) async {
     final source = _stockfishContext;
-    final fen = widget.positions[ply];
+    final fen = _sourceSession.positions[ply];
     bool current() =>
         mounted &&
         source == _stockfishContext &&
-        widget.positions.elementAtOrNull(ply) == fen;
+        _sourceSession.positions.elementAtOrNull(ply) == fen;
     setState(() {
       _loading.add(ply);
       _analysisError = null;
@@ -1277,8 +1255,8 @@ class _ReviewPageState extends State<ReviewPage>
       final review = await evaluate(fen);
       if (current()) {
         setState(() => _reviews[ply] = review);
-        if (_currentFen == widget.positions[ply]) {
-          _refineSelected(widget.positions[ply]);
+        if (_currentFen == _sourceSession.positions[ply]) {
+          _refineSelected(_sourceSession.positions[ply]);
         }
       }
     } on AnalysisCancelled {
@@ -1370,7 +1348,7 @@ class _ReviewPageState extends State<ReviewPage>
       // Let init/resume start its normal selected-position request first.
       await Future<void>.value();
       if (!current()) return;
-      final sameStart = line.positions.first == widget.positions.first;
+      final sameStart = line.positions.first == _sourceSession.positions.first;
       if (sameStart) await _pendingAnalyses[0];
       if (!current()) return;
       final initial =
@@ -1468,7 +1446,8 @@ class _ReviewPageState extends State<ReviewPage>
       if (!mounted || generation != _fullAnalysisGeneration) return;
       try {
         final matchesFixedMainline =
-            i < widget.positions.length && positions[i] == widget.positions[i];
+            i < _sourceSession.positions.length &&
+            positions[i] == _sourceSession.positions[i];
         if (matchesFixedMainline) {
           await _pendingAnalyses[i];
         }
@@ -1478,8 +1457,8 @@ class _ReviewPageState extends State<ReviewPage>
             : await evaluate(positions[i]);
         if (!mounted || generation != _fullAnalysisGeneration) return;
         setState(() => scores.add(review));
-        if (i < widget.positions.length &&
-            positions[i] == widget.positions[i]) {
+        if (i < _sourceSession.positions.length &&
+            positions[i] == _sourceSession.positions[i]) {
           _reviews[i] = review;
         }
       } catch (error, stackTrace) {
@@ -1556,8 +1535,14 @@ class _ReviewPageState extends State<ReviewPage>
         scores
           ..clear()
           ..addAll(confirmed);
-        for (var i = 0; i < scores.length && i < widget.positions.length; i++) {
-          if (positions[i] == widget.positions[i]) _reviews[i] = scores[i];
+        for (
+          var i = 0;
+          i < scores.length && i < _sourceSession.positions.length;
+          i++
+        ) {
+          if (positions[i] == _sourceSession.positions[i]) {
+            _reviews[i] = scores[i];
+          }
         }
         setState(() => _graphScores = List.unmodifiable(scores));
       }
@@ -2545,7 +2530,7 @@ class _ReviewPageState extends State<ReviewPage>
   }
 
   int _absolutePly(int relative) {
-    final fields = widget.positions.first.split(' ');
+    final fields = _sourceSession.positions.first.split(' ');
     return (int.parse(fields[5]) - 1) * 2 +
         (fields[1] == 'b' ? 1 : 0) +
         relative;
@@ -2632,7 +2617,7 @@ class _ReviewPageState extends State<ReviewPage>
 
   Widget _movesNotation({bool scrollable = true}) {
     final rootMainline = _rootMainline;
-    final mainlineMoves = rootMainline?.sanMoves ?? widget.sanMoves;
+    final mainlineMoves = rootMainline?.sanMoves ?? _sourceSession.sanMoves;
     final visibleVariations = <ReviewLine>[
       ..._variations.where((line) => line != rootMainline),
       if (rootMainline != null) ...rootMainline.children,
@@ -3128,7 +3113,7 @@ class _ReviewPageState extends State<ReviewPage>
                   ? _variationHistory()
                   : [
                       ...widget.historyPrefix,
-                      ...widget.positions.take(_ply + 1),
+                      ..._sourceSession.positions.take(_ply + 1),
                     ],
             ),
           ),
@@ -3427,7 +3412,7 @@ class _ReviewPageState extends State<ReviewPage>
     final evaluation = _review?.evaluation;
     final mate = _review?.mate;
     final openingName = OpeningNames.identifyPositions([
-      ...widget.positions.take(
+      ..._sourceSession.positions.take(
         (_inVariation ? (_openedVariation?.basePly ?? 0) : _ply) + 1,
       ),
       if (_inVariation)
