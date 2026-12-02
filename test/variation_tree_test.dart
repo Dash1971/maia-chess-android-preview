@@ -338,4 +338,45 @@ void main() {
     expect(withTail, contains(prose));
     expect(withTail, contains('Unplayed takeback line after ply 1'));
   });
+  test('terminal portable description retains header-looking prose and blank lines', () {
+    const note = 'Intro\n[White "inside comment"]\n\nLast paragraph';
+    final tree = NativeTree.fromPgn('1. e4 e5 {$note} *');
+    tree.playedPath = tree.playedPath.truncate(1);
+    final full = tree.export();
+    final portable = tree.exportPlayed();
+    expect(full, contains(note));
+    expect(portable, contains(note));
+    expect(AnalysisSession.fromPgn(portable).sanMoves, ['e4']);
+    expect(NativeTree.fromJson(tree.toJson()).export(), full);
+  });
+
+  test('conversion removes the exact historical header-stripped description only', () {
+    const note = 'Intro\n[White "inside comment"]\n\nLast paragraph';
+    const historical =
+        'Unplayed takeback line after ply 1: 1... e5 ( Intro\nLast paragraph ) *';
+    const prose = 'Unplayed takeback lines explain the alternative';
+    final tree = readSessionTree({
+      'variations': [
+        {
+          'basePly': 1,
+          'baseFen': AnalysisSession.fromPgn('1. e4 *').positions.last,
+          'sanMoves': ['e5'],
+          'annotations': [
+            {
+              'comments': [note],
+            },
+          ],
+        },
+      ],
+    }, '{$prose} {$historical} 1. e4 *');
+    expect(tree.comments.map((comment) => comment.text), [prose]);
+    expect(tree.root.mainline.last.comments!.single.text, note);
+    final exported = tree.exportPlayed();
+    expect(exported, contains(note));
+    expect(
+      RegExp('Unplayed takeback line after ply').allMatches(exported),
+      hasLength(1),
+    );
+    expect(NativeTree.fromJson(tree.toJson()).exportPlayed(), exported);
+  });
 }

@@ -42,8 +42,10 @@ No whole upstream analysis screen or second game controller is added.
 
 Imported human root prose is never removed by generated-note prefixes. The native root is the author-comment source on restore and Review return.
 Played-PGN takeback descriptions are export-only projections, never fed back
-into native author comments. The one-time legacy converter removes only an
-exactly equal description after recovering its complete JSON tail and notes;
+into native author comments. Only the initial known header block is removed
+from the temporary tail export, preserving header-looking human lines and blank
+paragraphs. The one-time legacy converter removes only an exactly equal current
+or historical generated description after recovering its full JSON tail/notes;
 it never deletes prose by a prefix or parses prose as an alternate tree.
 
 Native PGN reparsing reassigns duplicate-move IDs by sibling order. Wire
@@ -147,8 +149,9 @@ original available for retry. This is opaque recovery storage, not a second
 legacy tree or an alternate decoder. Unsupported future formats never enter
 this path, including future data in another generation or nested payload.
 Read-only listing, fingerprints and preflights never quarantine anything.
-The bounded export-access prototype is reviewed separately before integration;
-no raw saved-game/PGN content is written to diagnostics.
+The [draft recovery export](SAVED_GAME_RECOVERY.md) exposes only completed,
+verified batches through the existing document picker. No raw saved-game/PGN
+content is written to diagnostics.
 
 The canonical payload uses `schema: 2` and:
 
@@ -178,37 +181,55 @@ first-match behavior when repeated positions have no saved unique identity.
 These are the native-tree migration measurements at #337; subsequent parser
 consolidation is measured separately in [the PGN port](PGN_PARSER_PORT.md).
 
-Physical Dart lines against the corrected #334/#332 parent `431d653`, including
-comments and blank lines. Maia chess/adjudication boundaries count as app-owned;
-the exact shared upstream chess helper and adapted tree/path/move files count
-as copied/adapted source, including their explicit local corrections. All
-tracked third-party Dart is included. No source growth is hidden in generated code.
+Physical tracked Dart and app-production Kotlin lines against the corrected
+#334/#332 parent `431d653`, including comments/blank lines and all existing
+vendored/generated Dart. The six app notice/import lines around the actual
+23-line upstream chess excerpt count as app-owned; the three-line test driver
+counts with tests. These two category corrections leave total source and
+changes for the same source pair unchanged from the earlier counting method.
 
-| Category | Parent | Native tree | Change |
+| Category | Parent | Reviewed native tree | Change |
 | --- | ---: | ---: | ---: |
-| App-owned runtime | 32,663 | 32,366 | -297 |
-| Copied/adapted runtime, including existing chessground | 7,396 | 8,143 | +747 |
-| Generated runtime, including unchanged localization | 23,400 | 23,624 | +224 |
-| **Total runtime Dart** | **63,459** | **64,133** | **+674** |
-| Tests/integration | 47,777 | 49,786 | +2,009 |
+| App-owned runtime Dart | 32,666 | 32,612 | -54 |
+| Copied/adapted Dart, including existing chessground | 7,390 | 8,137 | +747 |
+| Generated runtime Dart | 23,400 | 23,706 | +306 |
+| **Total runtime Dart** | **63,456** | **64,455** | **+999** |
+| App-owned runtime Kotlin | 2,868 | 2,907 | +39 |
+| **Total runtime Dart + Kotlin** | **66,324** | **67,362** | **+1,038** |
+| Dart tests/integration/driver | 47,780 | 50,443 | +2,663 |
 | Dart tools/fixtures | 1,075 | 1,069 | -6 |
-| **All Dart** | **112,311** | **114,988** | **+2,677** |
 
-The native slice is 747 copied/adapted lines and 224 officially generated lines, down
-from the rejected exploratory full slice of 1,453 copied plus 3,428 generated.
-This replaces maintained custom logic but is **not a net total-source reduction**
-yet. Of the adapted-source growth, 39 physical lines are the local duplicate-ID
-bug correction and associated formatting, not newly copied upstream lines.
-The shared castling constant is reused from the exact common/chess.dart helper;
-SanMove no longer duplicates it. No future PGN/controller deletion is counted
-before it exists. The one-time reader and conversion orchestration occupy 157
-physical lines plus an eight-line
-conversion exception; schema/write integration is additional and included in the
-app-owned total. Exact live/persisted context mapping is current-feature code,
-separate from the one-time legacy reader. The converter exceeded its initial
-80–140-line estimate to preserve existing-node human annotations; this is
-disclosed for the #77 retirement review, without retaining a second model. Tests keep raw old-data descriptors only as migration fixtures;
-production has no old line model or compatibility facade.
+This is **not a net total-source reduction**. The native slice remains 747
+copied/adapted lines and 224 official Freezed lines; 39 adapted lines are the
+local duplicate-ID bug fix/formatting, not newly copied upstream code. The
+additional 82 generated lines are the recovery proposal's localization output.
+No future PGN/controller deletion is counted before it exists.
+
+The one-time reader/conversion block is now 173 physical lines, excluding the
+shared 12-line position helper; its exception is 11 lines. At `f21eef4` these
+were 157 and eight lines. The 16 extra converter lines remove only exact
+recovered generated descriptions, including the historical header-stripping
+form. They preserve authored prefix-like prose and recovered node annotations.
+The scoped one-time converter exceeded its initial 80–140-line estimate; it
+still retains no second tree or runtime legacy model. Exact live/ordinal path
+mapping and move admission are current-feature boundaries, separate from it.
+
+The [draft active-recovery proposal](SAVED_GAME_RECOVERY.md) adds 186 maintained
+runtime lines and 82 generated lines against `f21eef4`, separately measured
+from the existing converter and from current-feature fixes. Its full maintained
+conversion/recovery footprint is 367 lines: the original 157+8 blocks, 16 exact
+legacy-note cleanup lines and 186 new recovery lines. Generic existing
+repository/schema infrastructure is included in the overall totals above.
+This cost is part of the owner review in #77, not a claim that the entire
+recovery proposal was already approved.
+
+Native copy retains its existing PGN validation/snapshot boundary. A diagnostic
+three-sample warmed profile measured 0.43–0.82 ms for two ordinary moves and
+168.8–172.7 ms for the same moves with 1 MiB of human prose. Review export,
+source annotation acceptance and source-game export have distinct snapshot
+ownership, especially after source deletion; no cache or handwritten clone is
+added. Large-comment copy cost remains a measured limitation, not a timing
+assertion or an APK/device benchmark.
 
 The new generator configuration is seven YAML lines. Dependency lock metadata,
 synthetic JSON fixtures, documentation and the bundled GPL text are retained as
