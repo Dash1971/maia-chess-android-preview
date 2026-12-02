@@ -1,3 +1,5 @@
+import 'fixtures/pump_io.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -30,16 +32,6 @@ String annotate(String source) {
         .where((m) => m.ply <= session.uciMoves.length)
         .toList(),
   );
-}
-
-Future<void> waitFor(WidgetTester tester, bool Function() ready) async {
-  for (var i = 0; i < 200 && !ready(); i++) {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 10)),
-    );
-    await tester.pump(const Duration(milliseconds: 20));
-  }
-  expect(ready(), isTrue);
 }
 
 void main() {
@@ -273,7 +265,7 @@ void main() {
       await tester.tap(find.byTooltip('Computer analysis'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('run-computer-analysis')));
-      await waitFor(
+      await pumpUntil(
         tester,
         () =>
             saved != null &&
@@ -346,7 +338,7 @@ void main() {
       await tester.tap(find.byTooltip('Computer analysis'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('run-computer-analysis')));
-      await waitFor(
+      await pumpUntil(
         tester,
         () =>
             saved != null && PgnAnalysisAnnotations.read(saved!).scores != null,
@@ -395,7 +387,7 @@ void main() {
             }),
           );
           await tester.pumpWidget(const MaiaChessApp());
-          await waitFor(
+          await pumpUntil(
             tester,
             () => find
                 .widgetWithText(TextButton, 'Analysis Board')
@@ -415,7 +407,7 @@ void main() {
             ),
           );
         }
-        await waitFor(
+        await pumpUntil(
           tester,
           () => find.byType(ReviewPage).evaluate().isNotEmpty,
         );
@@ -431,7 +423,7 @@ void main() {
               NativeTree.fromPgn(output).playedPath,
             )
             .then((_) => committed = true);
-        await waitFor(tester, () => committed);
+        await pumpUntil(tester, () => committed);
         await operation;
         final saved = (await tester.runAsync(
           () => SessionRepository(dir).load(),
@@ -532,7 +524,7 @@ void main() {
         expect(find.text('Save PGN file'), findsOneWidget);
         expect(find.text('Share PGN'), findsOneWidget);
         await tester.tap(find.text(share ? 'Share PGN' : 'Save PGN file'));
-        await waitFor(tester, () => sent != null);
+        await pumpUntil(tester, () => sent != null);
         expect(sent, isNot(contains('[%eval')));
         expect(sent, contains('my note'));
         expect(pgn, contains('[%eval'));
@@ -590,7 +582,7 @@ void main() {
             await tester.pumpAndSettle();
           }
           await tester.tap(find.text(share ? 'Share PGN' : 'Save PGN file'));
-          await waitFor(tester, () => sent != null);
+          await pumpUntil(tester, () => sent != null);
           final exported = dc.PgnGame.parseMultiGamePgn(sent!);
           expect(exported, hasLength(2));
           expect(sent!.contains('[%eval'), include);
@@ -632,7 +624,7 @@ void main() {
       await tester.tap(find.byTooltip('Computer analysis'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('run-computer-analysis')));
-      await waitFor(
+      await pumpUntil(
         tester,
         () => find
             .text('Could not save analysis. The game is unchanged.')

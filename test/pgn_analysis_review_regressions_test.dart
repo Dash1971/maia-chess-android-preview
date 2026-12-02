@@ -1,3 +1,5 @@
+import 'fixtures/pump_io.dart';
+
 import 'package:dartchess/dartchess.dart' as dc;
 
 import 'dart:async';
@@ -12,16 +14,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 const imported =
     '1. e4 \$1 {[%eval 0.22,18] note [%clk 0:05:00]} '
     'e5 \$6 {[%eval -0.33,18]} *';
-
-Future<void> waitFor(WidgetTester tester, bool Function() ready) async {
-  for (var i = 0; i < 200 && !ready(); i++) {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 10)),
-    );
-    await tester.pump(const Duration(milliseconds: 20));
-  }
-  expect(ready(), isTrue);
-}
 
 ReviewPage review(
   String pgn,
@@ -222,7 +214,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('run-computer-analysis')));
       await tester.pump();
       root.complete(const StockfishReview(-10, ''));
-      await waitFor(
+      await pumpUntil(
         tester,
         () => find.byType(AnalysisGraph).evaluate().isNotEmpty,
       );
@@ -349,7 +341,7 @@ void main() {
             surface == 'Game' ? 'game-share-menu' : 'analysis-share-menu',
           ),
         );
-        await waitFor(tester, () => shareMenu.evaluate().isNotEmpty);
+        await pumpUntil(tester, () => shareMenu.evaluate().isNotEmpty);
         await tester.tap(shareMenu);
         await tester.pumpAndSettle();
         await tester.tap(
@@ -361,7 +353,7 @@ void main() {
         // Advance zero-duration fake timers before waiting for a real isolate.
         // pump() alone only flushes microtasks and may leave Timer.run pending.
         await tester.pump(Duration.zero);
-        await waitFor(tester, () => copied != null);
+        await pumpUntil(tester, () => copied != null);
         expect(
           yieldedBeforeCopy,
           isTrue,
