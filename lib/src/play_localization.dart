@@ -43,7 +43,9 @@ enum _PlayMessage {
   youResigned,
   moveTakenBack,
   maiaIsThinking,
-  maiaErrorPleaseRetry;
+  maiaErrorPleaseRetry,
+  drillSaved,
+  drillPositionUnavailable;
 
   String get legacy => switch (this) {
     _PlayMessage.connectingChessnut => 'Connecting to Chessnut…',
@@ -98,6 +100,9 @@ enum _PlayMessage {
     _PlayMessage.moveTakenBack => 'Move taken back. Your move.',
     _PlayMessage.maiaIsThinking => 'Maia is thinking…',
     _PlayMessage.maiaErrorPleaseRetry => 'Maia error. Please retry.',
+    _PlayMessage.drillSaved => 'Saved to Recent games',
+    _PlayMessage.drillPositionUnavailable =>
+      'Position unavailable. Your current drill has been kept.',
   };
 
   String text(BuildContext context) => switch (this) {
@@ -165,6 +170,10 @@ enum _PlayMessage {
     _PlayMessage.moveTakenBack => l10n(context).moveTakenBack,
     _PlayMessage.maiaIsThinking => l10n(context).maiaIsThinking,
     _PlayMessage.maiaErrorPleaseRetry => l10n(context).maiaErrorPleaseRetry,
+    _PlayMessage.drillSaved => l10n(context).drillSaved,
+    _PlayMessage.drillPositionUnavailable => l10n(
+      context,
+    ).drillPositionUnavailable,
   };
 
   static _PlayMessage fromPlatformError(String code) => switch (code) {

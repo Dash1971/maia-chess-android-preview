@@ -151,7 +151,6 @@ class GamePage extends StatefulWidget {
 class _GamePageState extends State<GamePage>
     with WidgetsBindingObserver, RouteAware {
   EndgameDrillController? get _drill => widget.drill;
-  bool? _drillExitAfterPreparation;
   late final GameController _controller;
   UciPath? _reviewSourcePath;
   int _analysisElo = defaultMaiaAnalysisElo;
@@ -214,6 +213,7 @@ class _GamePageState extends State<GamePage>
     WidgetsBinding.instance.addObserver(this);
     _controller = GameController(
       clockFactory: widget.clockFactory,
+      boardResetElapsed: widget.boardResetElapsed,
       drill: widget.drill,
       startingFen: widget.startingFen,
       startingUseMoveHistory: widget.startingUseMoveHistory,
@@ -242,6 +242,8 @@ class _GamePageState extends State<GamePage>
       chooseMove: _presentChooseMove,
       confirmMotor: _presentConfirmMotor,
       cancelBoardDialog: _cancelBoardDialog,
+      confirmDrillExit: () => _confirmUnsavedDrillExit(context, widget.drill!),
+      leaveDrill: (home) => widget.onDrillExit?.call(home),
       showMessage: (message) {
         if (mounted) {
           ScaffoldMessenger.of(context)
@@ -249,7 +251,8 @@ class _GamePageState extends State<GamePage>
         }
       },
       cancelClaim: _cancelDrawClaim,
-      resetGameView: () {
+      resetGameView: ({bool home = false}) {
+        if (home) _recentGamesPosition = null;
         _resultDialogShown = false;
         _viewedPly = null;
       },
@@ -258,12 +261,11 @@ class _GamePageState extends State<GamePage>
       ) {
         if (mounted) unawaited(_promptDrawClaim(requestEngineOnResume: true));
       }),
-      disarmReset: _disarmBoardReset,
       syncBoard: _syncGameBoard,
       promptClaim: _promptDrawClaim,
       conclusion: _scheduleGameConclusion,
-      newGameFromBoard: (session) =>
-          _onBoardNewGame(connectionSession: session),
+      confirmReset: _presentResetDialog,
+      acceptResetDialog: _acceptResetDialog,
     );
     _controller.addListener(_onGameChanged);
     _gameBoardController = cg.ChessboardController(game: _gameBoardData());
@@ -291,7 +293,7 @@ class _GamePageState extends State<GamePage>
     await _loadEnginePreferences();
     if (!mounted) return;
     if (_drill != null) {
-      await _restoreDrillGame();
+      await _controller.restoreDrillGame();
     } else if (widget.startingFen != null) {
       if (widget.startingBoardLease != null) {
         _controller._ensureChessnutListening();
@@ -304,7 +306,7 @@ class _GamePageState extends State<GamePage>
     } else {
       await _restoreActiveSession();
       if (!mounted || _controller._storageFailed) return;
-      setState(() => _initialized = true);
+      setState(() => _controller.initialized = true);
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => unawaited(_checkIncomingPgn()),
       );
@@ -1333,7 +1335,6 @@ class _GamePageState extends State<GamePage>
   }
 
   bool _importing = false;
-  bool _initialized = false;
 
   Widget _storageWarning() => Semantics(
     liveRegion: true,
@@ -1348,10 +1349,12 @@ class _GamePageState extends State<GamePage>
                 : l10n(context).gameStorageFailed,
           ),
           if (!_controller._storageBlocked &&
-              (!_initialized || _drill != null) &&
+              (!_controller.initialized || _drill != null) &&
               !_controller._startingGame)
             TextButton(
-              onPressed: _drill == null ? _initialize : _retryDrillSave,
+              onPressed: _drill == null
+                  ? _initialize
+                  : _controller.retryDrillSave,
               child: Text(l10n(context).retry),
             ),
         ],
@@ -1360,7 +1363,7 @@ class _GamePageState extends State<GamePage>
   );
   bool _incomingPgnCheckRequested = false;
   Future<void> _checkIncomingPgn() async {
-    if (!_initialized ||
+    if (!_controller.initialized ||
         !mounted ||
         _controller._storageBlocked ||
         _controller._startingGame) {
@@ -1505,7 +1508,7 @@ class _GamePageState extends State<GamePage>
   }
 
   Future<void> _scanBoardFromHome() async {
-    if (!_initialized ||
+    if (!_controller.initialized ||
         _controller._storageBlocked ||
         _controller._startingGame) {
       return;
@@ -1662,6 +1665,7 @@ class _GamePageState extends State<GamePage>
               onChanged: (value) async {
                 await _setChessnutSoundsEnabled(value);
                 _homeBoardRefresh?.call();
+                _updateScreenWakeLock();
               },
             ),
           const SizedBox(height: 8),
@@ -1743,7 +1747,7 @@ class _GamePageState extends State<GamePage>
         iconSize: 30,
         tooltip: l10n(context).electronicBoard,
         onPressed:
-            _initialized &&
+            _controller.initialized &&
                 !_controller._startingGame &&
                 !_controller._storageBlocked
             ? _showHomeBoardSetup
@@ -1766,7 +1770,7 @@ class _GamePageState extends State<GamePage>
 
   Widget _homeShortcuts() {
     final enabled =
-        _initialized &&
+        _controller.initialized &&
         !_controller._storageBlocked &&
         !_controller._startingGame;
     Widget action(
@@ -2181,6 +2185,7 @@ class _GamePageState extends State<GamePage>
   void _onGameChanged() {
     if (!mounted) return;
     setState(() {});
+    if (_controller._resetDialogOpen) _resetDialogRevision.value++;
     _homeBoardRefresh?.call();
   }
 
@@ -2335,15 +2340,8 @@ class _GamePageState extends State<GamePage>
   }
 
   Future<bool> _goHomeWithSource() async {
-    if (!await _goHome()) return false;
+    if (!await _controller.goHome()) return false;
     return await widget.onHome?.call() ?? true;
-  }
-
-  Future<bool> _goHome() async {
-    if (_drill != null) return _exitDrill(home: true);
-    final left = await _controller.goHome();
-    if (left) _recentGamesPosition = null;
-    return left;
   }
 
   Future<bool> _confirmEraseCurrentGame() async =>
@@ -2368,12 +2366,7 @@ class _GamePageState extends State<GamePage>
 
   Future<void> _requestHome({bool returnToRecentGames = false}) async {
     if (_drill != null) {
-      if (_controller._startingGame || _drill!.busy) {
-        _drillExitAfterPreparation = !returnToRecentGames;
-        _drill!.cancelPreparation();
-        return;
-      }
-      await _exitDrill(home: !returnToRecentGames);
+      await _controller.requestDrillExit(home: !returnToRecentGames);
       return;
     }
     if (_controller._startingGame || _controller._leavingGame) return;
@@ -2387,7 +2380,7 @@ class _GamePageState extends State<GamePage>
       final recentPosition = returnToRecentGames ? _recentGamesPosition : null;
       final returnToSource = returnToRecentGames && widget.returnToPrevious;
       final leave = returnToSource
-          ? await _goHome()
+          ? await _controller.goHome()
           : await _goHomeWithSource();
       if (!leave || !mounted) return;
       if (returnToSource) {
@@ -2405,76 +2398,12 @@ class _GamePageState extends State<GamePage>
     }
   }
 
-  late final _boardReset = BoardResetConfirmation(
-    elapsed: widget.boardResetElapsed,
-  );
   final _resetDialogRevision = ValueNotifier<int>(0);
   BuildContext? _resetDialogContext;
-  bool _resetDialogOpen = false;
-  bool _resetDialogAccepting = false;
-  bool _resetDialogHardware = false;
-  Timer? _resetExpiryTimer;
 
-  void _disarmBoardReset() {
-    _boardReset.disarm();
-    _resetExpiryTimer?.cancel();
-    if (mounted) _resetDialogRevision.value++;
-  }
-
-  void _onBoardNewGame({required String connectionSession}) {
-    if (!mounted ||
-        !_controller._started ||
-        !_controller._useChessnutGo ||
-        !_controller._chessnutReady ||
-        _controller._storageBlocked ||
-        _controller._startingGame ||
-        _resetDialogAccepting ||
-        _controller._chessnutResetPending) {
-      return;
-    }
-    final press = _boardReset.press(
-      generation: _controller._generation,
-      connection: connectionSession,
-    );
-    if (press == BoardResetPress.ignored) return;
-    if (press == BoardResetPress.confirmed) {
-      final dialog = _resetDialogContext;
-      if (_resetDialogOpen && dialog != null) {
-        _resetDialogAccepting = true;
-        Navigator.of(dialog).pop(true);
-      }
-      return;
-    }
-    _resetDialogHardware = true;
-    _resetExpiryTimer?.cancel();
-    _resetExpiryTimer = Timer(
-      BoardResetConfirmation.window + const Duration(milliseconds: 1),
-      () {
-        if (mounted) _resetDialogRevision.value++;
-      },
-    );
-    _resetDialogRevision.value++;
-    if (!_resetDialogOpen) unawaited(_requestNewGame(fromBoard: true));
-  }
-
-  Future<void> _requestNewGame({bool fromBoard = false}) async {
-    if (_drill != null) {
-      await _newDrillPosition();
-      return;
-    }
-    if (_controller._storageBlocked ||
-        _controller._startingGame ||
-        _resetDialogOpen) {
-      return;
-    }
-    final generation = _controller._generation;
-    _resetDialogOpen = true;
-    _resetDialogAccepting = false;
-    if (!fromBoard) _resetDialogHardware = false;
-    bool confirmed;
+  Future<bool> _presentResetDialog() async {
     try {
-      confirmed =
-          await showDialog<bool>(
+      return await showDialog<bool>(
             context: context,
             builder: (dialogContext) {
               _resetDialogContext = dialogContext;
@@ -2499,10 +2428,10 @@ class _GamePageState extends State<GamePage>
                                     .yourCompletedGameWillRemainInRecentGames
                               : l10n(context).thisGameWillBePermanentlyErased,
                         ),
-                        if (_resetDialogHardware) ...[
+                        if (_controller._resetDialogHardware) ...[
                           const SizedBox(height: 12),
                           Text(
-                            _boardReset.armed
+                            _controller._boardReset.armed
                                 ? l10n(context).boardNewGameConfirmInstruction
                                 : l10n(context).boardNewGameConfirmationExpired,
                           ),
@@ -2512,15 +2441,15 @@ class _GamePageState extends State<GamePage>
                     actions: [
                       TextButton(
                         onPressed: () {
-                          _disarmBoardReset();
+                          _controller.disarmBoardReset();
                           Navigator.pop(dialogContext, false);
                         },
                         child: Text(l10n(context).cancel),
                       ),
                       FilledButton(
                         onPressed: () {
-                          if (_resetDialogAccepting) return;
-                          _resetDialogAccepting = true;
+                          if (_controller._resetDialogAccepting) return;
+                          _controller._resetDialogAccepting = true;
                           Navigator.pop(dialogContext, true);
                         },
                         child: Text(
@@ -2538,102 +2467,14 @@ class _GamePageState extends State<GamePage>
           false;
     } finally {
       _resetDialogContext = null;
-      _resetDialogOpen = false;
-      _resetDialogAccepting = false;
-      _disarmBoardReset();
     }
-    if (!confirmed || !mounted || generation != _controller._generation) {
-      if (mounted && _controller.finished) {
-        _scheduleGameConclusion(playFeedback: false);
-      }
-      return;
-    }
-    final wasRunning = !_controller.clock.paused && !_controller.finished;
-    _controller.pause();
-    // Supersede old inference before storage yields; a completion must never
-    // race the discard and mutate the snapshot being reset.
-    _controller._generation++;
-    _controller.inferenceScope.invalidate();
-    _controller.clearPremoves();
-    _controller.drawOfferRequest = null;
-    _controller._stopChessnutLedRefresh();
-    setState(() {
-      _controller._startingGame = true;
-      _controller._thinking = false;
-      _controller.drawOfferEvaluating = false;
-    });
-    try {
-      // A game can finish while the confirmation is open. Never erase a result.
-      if (_controller.finished) {
-        await _controller.saveGame(allowDuringStart: true);
-        // The in-place Chessnut start below archives this completed checkpoint
-        // while creating the new identity. Avoid archiving/clearing it twice.
-        if (!_controller._chessnutGameActive ||
-            _controller._boardKind != BoardKind.chessnut) {
-          await ActiveSessionStore.startNew();
-        }
-      } else {
-        await ActiveSessionStore.discardActive();
-      }
-    } catch (error, stackTrace) {
-      _controller.handleStorageFailure(error, stackTrace);
-      if (wasRunning && mounted && _gameCanRun) {
-        setState(() => _controller._startingGame = false);
-        _controller.resume();
-      }
-      return;
-    } finally {
-      if (mounted) setState(() => _controller._startingGame = false);
-    }
-    if (!mounted) return;
-    if (_controller._chessnutGameActive &&
-        _controller._boardKind == BoardKind.chessnut) {
-      _controller._cancelBoardInteractions();
-      _controller._physicalMoveInProgress = false;
-      _controller._queuedChessnutPosition = null;
-      await _controller.startGame(
-        archiveCurrent: false,
-        resetChessnutBoard: true,
-      );
-      return;
-    }
-    if (_controller._chessnutGameActive) {
-      _controller._boardSetupConfirmed = false;
-      _controller._cancelBoardInteractions();
-      _controller._physicalMoveInProgress = false;
-      _controller._queuedChessnutPosition = null;
-      _controller._stopChessnutLedRefresh();
-      setState(() {
-        _controller.clearGame();
-        _controller.savedAsIncomplete = false;
-        _controller.importedPgn = false;
-        _resultDialogShown = false;
-        _viewedPly = null;
-        _controller._started = false;
-        _recentGamesPosition = null;
-        _controller._thinking = false;
-        _controller.drawOfferEvaluating = false;
-        _controller.lastDrawOfferFen = null;
-        _controller._chessnutGameActive = false;
-        _controller._pendingPhysicalMaiaMove = null;
-        _controller._chessnutTakebackRestoreActive = false;
-        _controller._chessnutResetPending = false;
-        _controller._lastChessnutIllegalPosition = null;
-        _controller.timePreset = _controller._useChessnutGo
-            ? TimePreset.unlimited
-            : _controller.preferredTimePreset;
-        _controller.customMinutes = _controller.preferredCustomMinutes;
-        _controller.customIncrement = _controller.preferredCustomIncrement;
-        _controller._status = _PlayMessage.chooseSettings;
-      });
-      _syncGameBoard(animate: false, resetPremove: true);
-      await _controller._setChessnutLeds(const []);
-      if (!mounted) return;
-      final position = _controller._chessnutPosition;
-      if (position != null) _controller._queueChessnutPosition(position);
-      return;
-    }
-    await _controller.startGame(archiveCurrent: false);
+  }
+
+  bool _acceptResetDialog() {
+    final dialog = _resetDialogContext;
+    if (dialog == null || !dialog.mounted) return false;
+    Navigator.of(dialog).pop(true);
+    return true;
   }
 
   Future<void> _copyPgn() async {
@@ -2745,9 +2586,9 @@ class _GamePageState extends State<GamePage>
     if (!mounted || action == null) return;
     switch (action) {
       case 'retry':
-        await _newDrillPosition(retry: true);
+        await _controller.newDrillPosition(retry: true);
       case 'save-drill':
-        await _saveDrillToRecent();
+        await _controller.saveDrillToRecent();
       case 'flip':
         setState(() => _controller._boardFlipped = !_controller._boardFlipped);
         unawaited(_controller.saveGame());
@@ -2762,16 +2603,13 @@ class _GamePageState extends State<GamePage>
       case 'takeback':
         await _controller.takeBack();
       case 'new':
-        await _requestNewGame();
+        await _controller.requestNewGame();
     }
   }
 
   void _scheduleGameConclusion({bool playFeedback = true}) {
     if (_controller._pendingMotorPromotion != null) return;
-    if (_resetDialogOpen) {
-      _resetDialogRevision.value++;
-      return;
-    }
+    if (_controller._resetDialogOpen) return;
     if (!_controller.finished || _resultDialogShown) return;
     _resultDialogShown = true;
     if (playFeedback && !_controller._chessnutGameActive) {
@@ -2825,7 +2663,7 @@ class _GamePageState extends State<GamePage>
     if (!mounted) return;
     if (action == 'rematch') {
       if (_controller._chessnutGameActive) {
-        await _goHome();
+        await _controller.goHome();
         final position = _controller._chessnutPosition;
         if (position != null) _controller._queueChessnutPosition(position);
       } else {
@@ -2913,7 +2751,9 @@ class _GamePageState extends State<GamePage>
         appBar: _controller._storageFailed
             ? AppBar(
                 title: Text(l10n(context).endgameDrills),
-                leading: BackButton(onPressed: () => _exitDrill(home: false)),
+                leading: BackButton(
+                  onPressed: () => _controller.exitDrill(home: false),
+                ),
               )
             : null,
         body: Center(
@@ -2983,7 +2823,7 @@ class _GamePageState extends State<GamePage>
             key: const ValueKey('new-game-button'),
             onPressed: _controller._storageBlocked || _controller._startingGame
                 ? null
-                : _requestNewGame,
+                : _controller.requestNewGame,
             icon: const Icon(Icons.refresh),
             tooltip: _drill != null
                 ? l10n(context).drillNewPosition
@@ -3604,7 +3444,8 @@ class _GamePageState extends State<GamePage>
                     onPressed:
                         !_controller._storageBlocked &&
                             !_controller._startingGame &&
-                            (_initialized || widget.startingFen != null) &&
+                            (_controller.initialized ||
+                                widget.startingFen != null) &&
                             (!_controller._useChessnutGo ||
                                 _controller._chessnutStartPositionReady)
                         ? _controller.startGame
@@ -4516,144 +4357,6 @@ class _GamePageState extends State<GamePage>
       ? l10n(context).drillMoveToStart
       : _drill!.config!.kind.goal(l10n(context));
 
-  Future<void> _restoreDrillGame() async {
-    final drill = _drill!;
-    _controller.drillAttemptId = drill.attemptId;
-    final saved = drill.gameRecord;
-    saved.putIfAbsent(
-      'maiaUseMoveHistory',
-      () => _controller.useMoveHistoryPreference,
-    );
-    saved.putIfAbsent(
-      'maiaSampling',
-      () => MaiaPlaySettings(
-        temperature: _controller.temperature,
-        topP: _controller.topP,
-        maxOpeningVariety: _controller.maxOpeningVariety,
-      ).toJson(),
-    );
-    if (!await _restoreGame(saved, paused: true)) {
-      if (mounted) {
-        _controller.clock.stop();
-        _controller.inferenceScope.invalidate();
-        setState(() => _controller._started = false);
-        _updateScreenWakeLock();
-        widget.onDrillExit?.call(false);
-      }
-      return;
-    }
-    if (!mounted) return;
-    // Opening variety applies to game openings, not move-one endgame FENs.
-    _controller.sampling = MaiaPlaySettings(
-      temperature: _controller.sampling.temperature,
-      topP: _controller.sampling.topP,
-      maxOpeningVariety: false,
-    );
-    setState(() {
-      _initialized = true;
-      _controller._storageFailed = false;
-    });
-    _controller._resumeStartedGameWhenVisible = true;
-    if (_gameCanRun) _controller.resume();
-  }
-
-  Future<void> _retryDrillSave() async {
-    if (!_controller._started) {
-      await _drill!.restore();
-      if (mounted && _drill!.problem == null) await _restoreDrillGame();
-      return;
-    }
-    if (_drill!._archiveRequested) {
-      await _saveDrillToRecent();
-    } else {
-      await _controller.persistDrillGame();
-    }
-    if (!mounted || _drill!.problem != null) return;
-    setState(() => _controller._storageFailed = false);
-    _controller.resume();
-  }
-
-  Future<bool> _exitDrill({required bool home}) async {
-    if (_controller._startingGame || _controller._leavingGame) return false;
-    _controller._leavingGame = true;
-    try {
-      if (_controller._started) {
-        _controller.pause();
-        await _controller.persistDrillGame();
-        if (!mounted) return false;
-      }
-      if (home && !await _confirmUnsavedDrillExit(context, _drill!)) {
-        return false;
-      }
-      // Back keeps the controller and its latest unsaved game in setup.
-      if (!mounted) return false;
-      widget.onDrillExit?.call(home);
-      return true;
-    } finally {
-      _controller._leavingGame = false;
-    }
-  }
-
-  Future<void> _newDrillPosition({bool retry = false}) async {
-    if (_controller._startingGame || _controller._storageBlocked) return;
-    setState(() => _controller._startingGame = true);
-    try {
-      _controller.pause();
-      await _controller.persistDrillGame();
-      if (!mounted ||
-          _controller._storageFailed ||
-          _drillExitAfterPreparation != null) {
-        return;
-      }
-      final prepared = await _drill!.newPosition(_drill!.config!, retry: retry);
-      if (!mounted) return;
-      if (prepared) {
-        await _restoreDrillGame();
-      } else if (_drill!.problem == DrillProblem.storage) {
-        _controller.handleStorageFailure(
-          const FileSystemException('Drill preparation could not be saved'),
-          StackTrace.current,
-        );
-      } else if (_drill!.problem != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              _drill!.problem == DrillProblem.engine
-                  ? l10n(context).maiaErrorPleaseRetry
-                  : l10n(context).drillPositionUnavailable,
-            ),
-          ),
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _controller._startingGame = false);
-        final exitHome = _drillExitAfterPreparation;
-        _drillExitAfterPreparation = null;
-        if (exitHome != null) {
-          await _exitDrill(home: exitHome);
-        } else if (_gameCanRun && !_controller._storageFailed) {
-          _controller.resume();
-        }
-      }
-    }
-  }
-
-  Future<void> _saveDrillToRecent() async {
-    if (await _drill!.saveGame(game: _controller.drillGameRecord()) &&
-        mounted) {
-      setState(() => _controller._storageFailed = false);
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l10n(context).drillSaved)));
-    } else if (mounted) {
-      _controller.pause();
-      _controller.handleStorageFailure(
-        const FileSystemException('Drill archive unavailable'),
-        StackTrace.current,
-      );
-    }
-  }
-
   Future<void> _showDrillConclusion() async {
     final result = _controller.result;
     final success =
@@ -4678,13 +4381,13 @@ class _GamePageState extends State<GamePage>
     if (!mounted) return;
     switch (action) {
       case 'save':
-        await _saveDrillToRecent();
+        await _controller.saveDrillToRecent();
       case 'retry':
-        await _newDrillPosition(retry: true);
+        await _controller.newDrillPosition(retry: true);
       case 'new':
-        await _newDrillPosition();
+        await _controller.newDrillPosition();
       case 'menu':
-        await _exitDrill(home: false);
+        await _controller.exitDrill(home: false);
       case 'analysis':
         await _analyzeGame();
     }
@@ -4694,7 +4397,6 @@ class _GamePageState extends State<GamePage>
   void dispose() {
     _claimRoute = null;
     _controller._claimDialogOpen = false;
-    _resetExpiryTimer?.cancel();
     _resetDialogRevision.dispose();
     WidgetsBinding.instance.removeObserver(this);
     maiaRouteObserver.unsubscribe(this);

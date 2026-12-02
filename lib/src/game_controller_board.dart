@@ -205,7 +205,7 @@ extension _GameControllerBoard on GameController {
           _chessnutReady &&
           _feedbackForeground &&
           _feedbackRouteVisible) {
-        presentation?.newGameFromBoard(event.connectionSession!);
+        onBoardNewGame(connectionSession: event.connectionSession!);
       }
       return;
     }
@@ -815,7 +815,7 @@ extension _GameControllerBoard on GameController {
 
   void _cancelBoardInteractions() {
     _boardInteractionEpoch++;
-    presentation?.disarmReset();
+    disarmBoardReset();
     presentation?.cancelBoardDialog();
   }
 

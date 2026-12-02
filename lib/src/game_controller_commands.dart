@@ -489,6 +489,7 @@ extension GameControllerCommands on GameController {
   }
 
   Future<bool> goHome() async {
+    if (drill != null) return exitDrill(home: true);
     if (_startingGame || _clearingGameSession) {
       return false;
     }
@@ -530,6 +531,7 @@ extension GameControllerCommands on GameController {
         customIncrement = preferredCustomIncrement;
         _status = _PlayMessage.chooseSettings;
       });
+      presentation?.resetGameView(home: true);
       presentation?.syncBoard(animate: false, resetPremove: true);
       return true;
     } finally {

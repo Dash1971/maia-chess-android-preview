@@ -12,6 +12,7 @@ enum _GameEnding { natural, claimed, agreed, resigned, timeout, recorded }
 class GameController extends ChangeNotifier {
   GameController({
     Stopwatch Function()? clockFactory,
+    Duration Function()? boardResetElapsed,
     this.drill,
     this.startingFen,
     this.startingUseMoveHistory,
@@ -33,6 +34,7 @@ class GameController extends ChangeNotifier {
     _chessnutLeds = ChessnutLedController(_chessnut);
     _boardLease.onSuspended = _suspendBoardOwnership;
     _useChessnutGo = startingBoardLease != null;
+    _boardReset = BoardResetConfirmation(elapsed: boardResetElapsed);
     clock = LocalGameClock(clockFactory: clockFactory, onFlag: _onFlag);
   }
 
@@ -87,6 +89,11 @@ class GameController extends ChangeNotifier {
     _changed();
   }
 
+  late final BoardResetConfirmation _boardReset;
+  bool _resetDialogOpen = false, _resetDialogAccepting = false, _resetDialogHardware = false;
+  Timer? _resetExpiryTimer;
+  bool initialized = false;
+  bool? _drillExitAfterPreparation;
   bool _startingGame = false;
   bool _storageBlocked = false;
   bool _storageFailed = false;
@@ -943,6 +950,8 @@ class GameController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _resetExpiryTimer?.cancel();
+    _boardReset.disarm();
     _stopChessnutLedRefresh();
     unawaited(_chessnutSubscription?.cancel());
     _boardLease.onSuspended = null;
