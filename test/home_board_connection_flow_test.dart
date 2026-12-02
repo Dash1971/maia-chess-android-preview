@@ -189,7 +189,7 @@ void main() {
         expect(board.discoveries, 1);
         expect(find.text(strings.chooseAnotherBoard), findsOneWidget);
         expect(tester.widget<OutlinedButton>(connect).onPressed, isNull);
-        // The connection can be cancelled even while discovery is pending.
+        // The connection can be canceled even while discovery is pending.
         await tap(keyed('home-board-play-in-app'));
         expect(canStart(), isTrue);
         expect(board.disconnects, 1);

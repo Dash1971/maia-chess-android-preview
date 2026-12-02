@@ -416,7 +416,7 @@ void main() {
           .skip(clearIndex + 1)
           .every((command) => command.isEmpty),
       isTrue,
-      reason: 'A cancelled LED burst must not relight a completed move.',
+      reason: 'A canceled LED burst must not relight a completed move.',
     );
 
     await tester.pumpWidget(const SizedBox.shrink());

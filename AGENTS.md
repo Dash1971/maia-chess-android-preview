@@ -184,3 +184,14 @@ Use [the documentation index](docs/README.md) and the ownership rules in
 [SHARED_BUILD_PROCESS.md](docs/SHARED_BUILD_PROCESS.md). Preserve existing public
 anchors when moving guidance. Mandatory release and cleanup gates above remain
 in force; deduplication must not weaken them.
+
+## US English
+
+Use US English for app-owned English UI/help, documentation and GitHub prose,
+including issue/PR titles and descriptions. Keep other locales in their own
+languages. Lichess remains the behavior and terminology reference; adapt an
+English spelling to US English where needed and document that context adaptation
+in the terminology reference rather than changing the pinned upstream evidence.
+Preserve identifiers, URLs, public anchors, exact quotations, legal text and
+verbatim upstream copies. See [the English audit](docs/US_ENGLISH.md) for scope
+and retained exceptions.

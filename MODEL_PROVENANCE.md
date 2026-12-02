@@ -23,7 +23,7 @@ Preview uses the same ONNX artifact: 316,034,244 bytes, SHA-256
 - `maia3-5m.pt`: 20,968,049 bytes; upstream SHA-256 `ba14208b2992d85502f5fb501934abf6aaaeb355e9f3fdf90e326911f562524f`.
 - Bundled conversion: `assets/models/maia3-5m.onnx`, 21,346,652 bytes.
 - ONNX SHA-256: `ddae2aa893b5ca7ec94d24178871f1c337d09fd72ff38abe8d76b8ecf08cb942`.
-- Licence reference: the upstream [model card](https://huggingface.co/UofTCSSLab/Maia3-5M/blob/b6559de2398d7140b985f28fd2c19fb5e47ddabe/README.md) directs code/weights licensing to the [Maia-3 repository](https://github.com/CSSLab/maia3/blob/1e13597c42d4858b7cfd7cfdae01e297263364b2/LICENSE), which provides AGPL-3.0. Its CC-BY-4.0 reference is for the paper. See [third-party notices](THIRD_PARTY_NOTICES.md).
+- License reference: the upstream [model card](https://huggingface.co/UofTCSSLab/Maia3-5M/blob/b6559de2398d7140b985f28fd2c19fb5e47ddabe/README.md) directs code/weights licensing to the [Maia-3 repository](https://github.com/CSSLab/maia3/blob/1e13597c42d4858b7cfd7cfdae01e297263364b2/LICENSE), which provides AGPL-3.0. Its CC-BY-4.0 reference is for the paper. See [third-party notices](THIRD_PARTY_NOTICES.md).
 
 The checkpoint reference was inspected on 24 November 2026. The bundled ONNX
 hash is enforced by `tool/verify_model.py` and the Android pre-build guard.
