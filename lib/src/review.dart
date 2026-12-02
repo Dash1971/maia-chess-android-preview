@@ -219,7 +219,7 @@ class _ReviewPageState extends State<ReviewPage>
   late final cg.ChessboardController _boardController;
   int _boardNavigationRevision = 0;
   late dc.Chess _boardPosition;
-  late final NativeTree _tree;
+  late NativeTree _tree;
   List<ReviewLine> get _variations => _rootMainline == null
       ? [..._tree.lines.skip(1), ..._tree.mainline.children]
       : _tree.lines;
@@ -357,9 +357,14 @@ class _ReviewPageState extends State<ReviewPage>
 
   void _refineSelected(String fen) {
     if (widget.evaluator != null) return;
+    final source = _stockfishContext;
     _refinementTimer?.cancel();
     _refinementTimer = Timer(const Duration(milliseconds: 500), () async {
-      if (!mounted || !_foreground || !_engineEnabled || _currentFen != fen) {
+      if (!mounted ||
+          !_foreground ||
+          !_engineEnabled ||
+          _currentFen != fen ||
+          source != _stockfishContext) {
         return;
       }
       try {
@@ -368,7 +373,11 @@ class _ReviewPageState extends State<ReviewPage>
           scope: _stockfishScope,
           background: true,
         );
-        if (!mounted || !_foreground || !_engineEnabled || _currentFen != fen) {
+        if (!mounted ||
+            !_foreground ||
+            !_engineEnabled ||
+            _currentFen != fen ||
+            source != _stockfishContext) {
           return;
         }
         setState(() {
@@ -393,6 +402,18 @@ class _ReviewPageState extends State<ReviewPage>
       : widget.positions[_ply];
   StockfishReview? get _review =>
       _inVariation ? _variationReview : _reviews[_ply];
+
+  // A result belongs to this source and evaluator, not merely a ply number.
+  ({NativeTree tree, Object? evaluator, Object? analyzer})
+  get _stockfishContext => (
+    tree: _tree,
+    evaluator: widget.evaluator,
+    analyzer: widget.stockfishAnalyzer,
+  );
+
+  UciPath get _selectedPath =>
+      _openedVariation?.pathAt(_variationIndex) ??
+      _tree.playedPath.truncate(_ply);
   int get _maximumPly => max(
     0,
     min(
@@ -454,8 +475,9 @@ class _ReviewPageState extends State<ReviewPage>
     _boardController = cg.ChessboardController(game: _boardGameData());
     final initialFen = widget.initialCurrentFen;
     if (initialFen != null) {
+      final tree = _tree;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
+        if (!mounted || !identical(tree, _tree)) return;
         _restoreCurrentFen(initialFen);
       });
     }
@@ -467,16 +489,24 @@ class _ReviewPageState extends State<ReviewPage>
   @override
   void didUpdateWidget(covariant ReviewPage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.gameAnalysisQuality != widget.gameAnalysisQuality ||
+    final sourceChanged =
+        oldWidget.pgn != widget.pgn ||
+        oldWidget.initialTree != widget.initialTree ||
         !listEquals(oldWidget.positions, widget.positions) ||
-        !listEquals(oldWidget.uciMoves, widget.uciMoves)) {
+        !listEquals(oldWidget.uciMoves, widget.uciMoves);
+    final evaluatorChanged =
+        oldWidget.evaluator != widget.evaluator ||
+        oldWidget.stockfishAnalyzer != widget.stockfishAnalyzer;
+    if (sourceChanged ||
+        evaluatorChanged ||
+        oldWidget.gameAnalysisQuality != widget.gameAnalysisQuality) {
       _invalidateGraphAnalysisState();
     }
-    if (oldWidget.maiaInferenceEvaluator != widget.maiaInferenceEvaluator ||
+    if (sourceChanged ||
+        oldWidget.maiaInferenceEvaluator != widget.maiaInferenceEvaluator ||
         oldWidget.useMoveHistory != widget.useMoveHistory ||
         oldWidget.maiaElo != widget.maiaElo ||
         oldWidget.secondMaiaElo != widget.secondMaiaElo ||
-        !listEquals(oldWidget.positions, widget.positions) ||
         !listEquals(oldWidget.historyPrefix, widget.historyPrefix)) {
       _maiaContextGeneration++;
       _maiaInferenceScope.invalidate();
@@ -491,10 +521,41 @@ class _ReviewPageState extends State<ReviewPage>
       _pendingSecondVariationMaia.clear();
       _variationMaiaAnalysis = null;
       _secondVariationMaiaAnalysis = null;
-      if (_inVariation) {
+      if (!sourceChanged) {
+        if (_inVariation) {
+          unawaited(_analyzeVariation());
+        } else {
+          unawaited(_analyzeConfiguredMaiaPosition(_ply));
+        }
+      }
+    }
+    if (sourceChanged || evaluatorChanged) {
+      if (oldWidget.stockfishAnalyzer != widget.stockfishAnalyzer) {
+        final previous =
+            oldWidget.stockfishAnalyzer ?? StockfishAnalyzer.instance;
+        previous.cancel(_stockfishScope);
+        previous.cancel(_batchScope);
+      }
+      _cancelSelectedWork();
+      _reviews.clear();
+      _loading.clear();
+      _pendingAnalyses.clear();
+      _variationReviewCache.clear();
+      _pendingVariationReviews.clear();
+      _variationReview = null;
+      _analysisError = null;
+      if (sourceChanged) {
+        _tree = widget.initialTree?.copy() ?? NativeTree.fromPgn(widget.pgn);
+        _collapsedVariationKeys.clear();
+        _sessionNotificationScheduled = false;
+        _flipped = widget.initialFlipped;
+        _showMainPly(0);
+        if (widget.initialCurrentFen case final fen?) _restoreCurrentFen(fen);
+        _restorePgnAnalysis();
+      } else if (_inVariation) {
         unawaited(_analyzeVariation());
       } else {
-        unawaited(_analyzeConfiguredMaiaPosition(_ply));
+        unawaited(_analyzePosition(_ply));
       }
     }
   }
@@ -507,11 +568,13 @@ class _ReviewPageState extends State<ReviewPage>
       return;
     }
     _sessionNotificationScheduled = true;
+    final tree = _tree;
     // Persist the potentially large review tree only after Flutter has painted
     // the move. Game Review also derives export annotations here, so doing the
     // work synchronously made a played variation feel heavier than the same
     // move on a short Analysis Board session.
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!identical(tree, _tree)) return;
       _sessionNotificationScheduled = false;
       if (!mounted || _positionActionOpen) return;
       unawaited(
@@ -622,9 +685,7 @@ class _ReviewPageState extends State<ReviewPage>
     final analysisMovesBefore = widget.onSessionChanged == null
         ? null
         : List<String>.of(_computerAnalysisLine.uciMoves);
-    final path =
-        _openedVariation?.pathAt(_variationIndex) ??
-        _tree.playedPath.truncate(_ply);
+    final path = _selectedPath;
     final (newPath, _) = _tree.root.addMoveAt(path, move);
     if (widget.editableMainline && path == _tree.playedPath) {
       _tree.playedPath = newPath!;
@@ -759,10 +820,13 @@ class _ReviewPageState extends State<ReviewPage>
     final pending = _pendingVariationReviews[fen];
     if (pending != null) return pending;
     final evaluate = _evaluateSelected;
+    final source = _stockfishContext;
     late Future<StockfishReview> operation;
     operation = evaluate(fen)
         .then((review) {
-          _variationReviewCache[fen] = review;
+          if (mounted && source == _stockfishContext) {
+            _variationReviewCache[fen] = review;
+          }
           return review;
         })
         .whenComplete(() {
@@ -946,6 +1010,7 @@ class _ReviewPageState extends State<ReviewPage>
 
   Future<void> _analyzeVariation() async {
     if (!_engineEnabled || !_foreground) return;
+    final source = _stockfishContext;
     final fen = _currentFen;
     final history = _variationHistory();
     final historyKey = _variationHistoryKey(history);
@@ -969,20 +1034,20 @@ class _ReviewPageState extends State<ReviewPage>
     });
     try {
       final review = cachedReview ?? await _stockfishForVariation(fen);
-      if (!mounted || fen != _currentFen) return;
+      if (!mounted || source != _stockfishContext || fen != _currentFen) return;
       setState(() => _variationReview = review);
       _refineSelected(fen);
     } on AnalysisCancelled {
       return;
     } catch (error, stackTrace) {
-      if (mounted && fen == _currentFen) {
+      if (mounted && source == _stockfishContext && fen == _currentFen) {
         setState(() => _variationError = _ReviewAnalysisStatus.failed);
       }
       unawaited(
         AppDiagnostics.record('stockfish-variation', error, stackTrace),
       );
     } finally {
-      if (mounted && fen == _currentFen) {
+      if (mounted && source == _stockfishContext && fen == _currentFen) {
         setState(() => _variationLoading = false);
       }
     }
@@ -1205,14 +1270,20 @@ class _ReviewPageState extends State<ReviewPage>
   }
 
   Future<void> _runAnalysis(int ply) async {
+    final source = _stockfishContext;
+    final fen = widget.positions[ply];
+    bool current() =>
+        mounted &&
+        source == _stockfishContext &&
+        widget.positions.elementAtOrNull(ply) == fen;
     setState(() {
       _loading.add(ply);
       _analysisError = null;
     });
     try {
       final evaluate = _evaluateSelected;
-      final review = await evaluate(widget.positions[ply]);
-      if (mounted) {
+      final review = await evaluate(fen);
+      if (current()) {
         setState(() => _reviews[ply] = review);
         if (_currentFen == widget.positions[ply]) {
           _refineSelected(widget.positions[ply]);
@@ -1222,11 +1293,11 @@ class _ReviewPageState extends State<ReviewPage>
       // Selected position changed.
     } catch (error, stackTrace) {
       unawaited(AppDiagnostics.record('stockfish-analysis', error, stackTrace));
-      if (mounted) {
+      if (current() && _currentFen == fen) {
         setState(() => _analysisError = _ReviewAnalysisStatus.failed);
       }
     } finally {
-      if (mounted) setState(() => _loading.remove(ply));
+      if (current()) setState(() => _loading.remove(ply));
     }
   }
 
@@ -1929,6 +2000,38 @@ class _ReviewPageState extends State<ReviewPage>
     );
   }
 
+  // First-PV-move interaction follows pinned Lichess engine_lines.dart.
+  // Keep the row geometry and the ordinary board/variation move boundary.
+  VoidCallback? _stockfishLineTap(StockfishLine line) {
+    final uci = line.moves.firstOrNull;
+    if (uci == null ||
+        !RegExp(r'^[a-h][1-8][a-h][1-8][qrbn]?$').hasMatch(uci)) {
+      return null;
+    }
+    final move = dc.Move.parse(uci);
+    if (!_engineEnabled || move == null || !_boardPosition.isLegal(move)) {
+      return null;
+    }
+    final source = _stockfishContext;
+    final path = _selectedPath;
+    final fen = _currentFen;
+    final revision = _boardNavigationRevision;
+    return () {
+      if (!mounted ||
+          !_foreground ||
+          !_engineEnabled ||
+          _positionActionOpen ||
+          source != _stockfishContext ||
+          path != _selectedPath ||
+          fen != _currentFen ||
+          revision != _boardNavigationRevision ||
+          !_boardPosition.isLegal(move)) {
+        return;
+      }
+      _onAnalysisMove(move);
+    };
+  }
+
   Widget _engineLinesPanel() {
     final review = _review;
     final maiaAnalysis = _selectedMaiaAnalysis;
@@ -1961,23 +2064,27 @@ class _ReviewPageState extends State<ReviewPage>
       required Color color,
       required String text,
       Key? key,
+      VoidCallback? onTap,
     }) => SizedBox(
       key: key,
       height: max(26, MediaQuery.textScalerOf(context).scale(16) * 1.375),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          _engineLabel(label, color),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              text,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: _engineLineTextStyle,
+      child: InkWell(
+        onTap: onTap,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            _engineLabel(label, color),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                text,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: _engineLineTextStyle,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
     Widget maiaRow({
@@ -2022,6 +2129,9 @@ class _ReviewPageState extends State<ReviewPage>
           for (var index = 0; index < 2; index++)
             engineRow(
               key: ValueKey('stockfish-line-${index + 1}'),
+              onTap: error == null && index < stockfishLines.length
+                  ? _stockfishLineTap(stockfishLines[index])
+                  : null,
               label: index < stockfishLines.length
                   ? _formatLineEvaluation(stockfishLines[index])
                   : 'SF${index + 1}',
