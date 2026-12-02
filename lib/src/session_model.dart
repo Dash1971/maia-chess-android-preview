@@ -29,12 +29,14 @@ class AnalysisSession {
     final nodes = tree.root.nodesOn(tree.playedPath).toList();
     final branches = tree.root.branchesOn(tree.playedPath).toList();
     return AnalysisSession(
-      positions: nodes.map((node) => node.position.fen).toList(),
-      sanMoves: branches.map((node) => node.sanMove.san).toList(),
-      uciMoves: [
-        for (var i = 0; i < branches.length; i++)
-          standardUci(nodes[i].position, branches[i].sanMove.move),
-      ],
+      positions: List.unmodifiable(nodes.map((node) => node.position.fen)),
+      sanMoves: List.unmodifiable(branches.map((node) => node.sanMove.san)),
+      uciMoves: List.unmodifiable(
+        Iterable.generate(
+          branches.length,
+          (i) => standardUci(nodes[i].position, branches[i].sanMove.move),
+        ),
+      ),
       pgn: pgn ?? tree.export(),
     );
   }

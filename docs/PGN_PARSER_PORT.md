@@ -80,7 +80,7 @@ parser is separately attributed in notices/About. Mobile Maia remains AGPL-3.0-o
 The [upstream inventory](../lib/src/lichess/UPSTREAM.md) records this source and
 every adaptation separately from Lichess Mobile.
 
-Physical Dart lines against corrected #337 head `756133a`, including comments and
+Physical Dart lines against corrected #337 head `f21eef4`, including comments and
 blanks. The new389-line file is48 app-owned wrapper/import/bounds lines and341
 adapted native parser lines. That section grows 95 physical lines over the
 246-line assembled excerpt, including local strictness/framing changes and
@@ -90,16 +90,17 @@ generated files. Tests include their own list convenience helper.
 
 | Category | Parent | Parser port | Change |
 | --- | ---: | ---: | ---: |
-| App-owned runtime | 32,380 | 32,134 | -246 |
+| App-owned runtime | 32,366 | 32,136 | -230 |
 | Copied/adapted runtime | 8,143 | 8,484 | +341 |
 | Generated runtime | 23,624 | 23,624 | 0 |
-| **Runtime total** | **64,147** | **64,242** | **+95** |
-| Tests/integration | 49,758 | 49,899 | +141 |
+| **Runtime total** | **64,133** | **64,244** | **+111** |
+| Tests/integration | 49,786 | 49,927 | +141 |
 | Dart tools/fixtures | 1,069 | 1,069 | 0 |
-| **All Dart** | **114,974** | **115,210** | **+236** |
+| **All Dart** | **114,988** | **115,240** | **+252** |
 
-The port removes four app token walks and redundant validation/replay while
-sharing one maintained upstream parser. Total runtime source grows95 lines;
+The port removes four app token walks while sharing one maintained upstream
+parser. Shared parsed-tree construction and immutable native snapshots already
+belong to the parent; this parser port does not count that reduction twice. Total runtime source grows111 lines;
 future controller deletions are not counted before they exist. The earlier tree
 converter remains157 maintained lines plus its8-line exception, separately
 tracked under [#77](https://github.com/Dash1971/maia-chess-android-preview/issues/77).
