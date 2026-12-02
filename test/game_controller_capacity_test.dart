@@ -7,13 +7,13 @@ import 'package:maia_chess/main.dart';
 
 import 'fixtures/full_native_tree.dart';
 import 'fixtures/immediate_maia_preferences.dart';
-import 'offline_game_controller_test.dart' show ManualTurnWatch, pair;
+import 'fixtures/clock.dart';
 import 'support/sampling_replay.dart' show readExport;
 
 GameController fullController({bool maia = false, bool existing = false}) {
   late GameController controller;
   controller = GameController(
-    clockFactory: () => ManualTurnWatch(0),
+    clockFactory: () => TestClock(0),
     maiaEvaluator: (_, _) async {
       final old = controller.tree.root.children.first.sanMove.move;
       final move = existing
@@ -73,16 +73,16 @@ void main() {
   testWidgets(
     'timeout during a rejected Maia turn takes precedence over Retry',
     (tester) async {
-      final watches = <ManualTurnWatch>[];
+      final watches = <TestClock>[];
       late GameController controller;
       controller = GameController(
         clockFactory: () {
-          final watch = ManualTurnWatch(0);
+          final watch = TestClock(0);
           watches.add(watch);
           return watch;
         },
         maiaEvaluator: (_, _) async {
-          watches.first.millis = 60000;
+          watches.first.milliseconds = 60000;
           final old = controller.tree.root.children.first.sanMove.move;
           final fresh = standardLegalMoves(controller.position)
               .firstWhere((m) => m != old);
