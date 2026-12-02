@@ -9,7 +9,14 @@ import 'package:maia_chess/src/lichess/model/common/node.dart';
 part 'uci.freezed.dart';
 
 /// UciCharPair from scalachess
-@Freezed(map: FreezedMapOptions.none, when: FreezedWhenOptions.none, copyWith: false, fromJson: false, toJson: false, toStringOverride: false)
+@Freezed(
+  map: FreezedMapOptions.none,
+  when: FreezedWhenOptions.none,
+  copyWith: false,
+  fromJson: false,
+  toJson: false,
+  toStringOverride: false,
+)
 sealed class const UciCharPair._() with _$UciCharPair {
   const factory(String a, String b) = _UciCharPair;
 
@@ -44,22 +51,42 @@ sealed class const UciCharPair._() with _$UciCharPair {
 
   /// Creates a disambiguated [UciCharPair] for duplicate variations of the same move.
   ///
-  /// For [duplicateIndex] <= 0, returns [base] unchanged.
-  /// For [duplicateIndex] > 0, encodes the duplicate index using Unicode private use area (0xE000..0xF8FF).
+  /// Nonpositive indices return the base pair. Positive indices use two
+  /// non-surrogate BMP code units, preserving the two-unit native path contract.
+  /// The capacity exceeds the application's 20,000-node PGN limit.
   factory disambiguated(UciCharPair base, int duplicateIndex) {
     final cleanBase = base.basePair;
     if (duplicateIndex <= 0) return cleanBase;
+    RangeError.checkValueInInterval(duplicateIndex, 1, _maxDuplicateIndex, 'duplicateIndex');
+    if (cleanBase.a.length != 1 || cleanBase.b.length != 1) {
+      throw ArgumentError.value(base, 'base', 'Invalid native move ID');
+    }
+    final from = cleanBase.a.codeUnitAt(0) - 35;
+    final to = cleanBase.b.codeUnitAt(0);
+    if (from < 0 || from >= 64 || to > 255) {
+      throw ArgumentError.value(base, 'base', 'Invalid native move ID');
+    }
+    // Maia: upstream's single private-use unit overflows at duplicate 32 and
+    // cannot decode duplicate 25. Mixed radix preserves both original bytes.
+    final payload = (duplicateIndex - 1) * _basePayloadSize + from * 256 + to;
     return UciCharPair(
-      cleanBase.a,
-      String.fromCharCode(0xE000 + (duplicateIndex << 8) | cleanBase.b.codeUnitAt(0)),
+      String.fromCharCode(_duplicateOffset + payload ~/ _duplicateRadix),
+      String.fromCharCode(_duplicateOffset + payload % _duplicateRadix),
     );
   }
 
-  /// Returns the base [UciCharPair] without any disambiguation encoding.
+  /// Returns the original move pair without duplicate disambiguation.
   UciCharPair get basePair {
-    final bCode = b.codeUnitAt(0);
-    if (bCode >= 0xE000 && bCode <= 0xF8FF) {
-      return UciCharPair(a, String.fromCharCode(bCode & 0xFF));
+    if (a.length == 1 && b.length == 1) {
+      final high = a.codeUnitAt(0) - _duplicateOffset;
+      final low = b.codeUnitAt(0) - _duplicateOffset;
+      if (high >= 0 && high < _duplicateRadix && low >= 0 && low < _duplicateRadix) {
+        final payload = high * _duplicateRadix + low;
+        return UciCharPair(
+          String.fromCharCode(35 + (payload ~/ 256) % 64),
+          String.fromCharCode(payload % 256),
+        );
+      }
     }
     return this;
   }
@@ -68,13 +95,25 @@ sealed class const UciCharPair._() with _$UciCharPair {
   String toString() => '$a$b';
 }
 
+// U+0100..U+D7FF excludes native base IDs and UTF-16 surrogate code units.
+const _duplicateOffset = 0x100;
+const _duplicateRadix = 0xD700;
+const _basePayloadSize = 64 * 256;
+const _maxDuplicateIndex = _duplicateRadix * _duplicateRadix ~/ _basePayloadSize;
+
 const _promotionRoles = [Role.queen, Role.rook, Role.bishop, Role.knight, Role.king];
 
 const _dropRoles = [Role.queen, Role.rook, Role.bishop, Role.knight, Role.pawn];
 
 /// Compact representation of a path to a game node made from concatenated
 /// UciCharPair strings.
-@Freezed(map: FreezedMapOptions.none, when: FreezedWhenOptions.none, copyWith: false, fromJson: false, toJson: false)
+@Freezed(
+  map: FreezedMapOptions.none,
+  when: FreezedWhenOptions.none,
+  copyWith: false,
+  fromJson: false,
+  toJson: false,
+)
 sealed class const UciPath._() with _$UciPath {
   const factory(String value) = _UciPath;
 

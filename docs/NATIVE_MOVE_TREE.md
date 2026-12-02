@@ -42,6 +42,17 @@ through corresponding-child traversal, so constructor paths still identify the
 same annotations and clocks. Optional `currentPath` checkpoints restore exact
 Review/Analysis selection; FEN remains the released-save fallback.
 
+The pinned duplicate-ID encoder fails to decode the 26th identical sibling and
+exceeds one UTF-16 unit at the 33rd. A reproduced promote/save/reopen selected a
+different annotated sibling. The bounded adaptation preserves normal move IDs
+and encodes a duplicate index plus both original move bytes into two
+non-surrogate BMP units (U+0100–U+D7FF). It decodes the original pair exactly,
+supports indices 1–184,900 (above the 20,000-node import limit), and rejects
+higher indices without wrapping. The native path API and payload schemas do not
+change. This native format is unreleased; released beta 6 saves still use the
+approved legacy conversion, so there is no compatibility reader for earlier
+unreleased duplicate IDs.
+
 Review checkpoints also retain the source's exact still-present played prefix in
 `sourcePath`, in the Review tree's canonical namespace. Explicit null means the
 source context was deleted back to the root; a shorter path records a deleted
@@ -147,14 +158,14 @@ tracked third-party Dart is included. No source growth is hidden in generated co
 | Category | Parent | Native tree | Change |
 | --- | ---: | ---: | ---: |
 | App-owned runtime | 32,602 | 32,317 | -285 |
-| Copied runtime, including existing chessground | 7,367 | 8,065 | +698 |
+| Copied runtime, including existing chessground | 7,367 | 8,104 | +737 |
 | Generated runtime, including unchanged localization | 23,400 | 23,624 | +224 |
-| **Total runtime Dart** | **63,369** | **64,006** | **+637** |
-| Tests/integration | 47,167 | 49,007 | +1,840 |
+| **Total runtime Dart** | **63,369** | **64,045** | **+676** |
+| Tests/integration | 47,167 | 49,148 | +1,981 |
 | Dart tools/fixtures | 1,075 | 1,069 | -6 |
-| **All Dart** | **111,611** | **114,082** | **+2,471** |
+| **All Dart** | **111,611** | **114,262** | **+2,651** |
 
-The native slice is 698 copied lines and 224 officially generated lines, down
+The native slice is 737 copied lines and 224 officially generated lines, down
 from the rejected exploratory full slice of 1,453 copied plus 3,428 generated.
 This replaces maintained custom logic but is **not a net total-source reduction**
 yet. No future PGN/controller deletion is counted before it exists. The one-time
@@ -180,8 +191,10 @@ checks 32 trees through four round trips. Real-file conversion regressions cover
 active/archive 0/1/3-ply tails, metadata/identity, nested source trees, idempotent
 reads, invalid/ambiguous records, newer pending files and interrupted writes.
 Existing Review, source/child handoff, takeback, PGN, drill and storage tests remain
-required. Host tests are not APK, physical-board or installed-device migration
-qualification.
+required. Duplicate-ID tests check every index through 20,000, boundary capacity,
+normal/promotion/drop base recovery, and real 26th/33rd annotated contexts through
+promotion, deletion, copy and repeated disk save/reopen. Host tests are not APK,
+physical-board or installed-device migration qualification.
 
 Exact host results and source hashes belong in this PR's evidence. Native PGN
 uses its own clock formatting (for example `.800` becomes `.8`); round-trip tests
