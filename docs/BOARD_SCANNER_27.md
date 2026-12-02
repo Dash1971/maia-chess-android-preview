@@ -18,7 +18,7 @@ This follows Lichess Mobile's [Board Editor camera placement](https://github.com
 and [photo-source flow](https://github.com/lichess-org/mobile/blob/378270dcf71b654cffe8a891a41acd0334507416/lib/src/view/board_editor/board_from_image.dart).
 The Home shortcut is an additional entry into the Lichess-style editor flow.
 Android supplies the camera and image source. Published beta.5 uses the document
-picker; the draft reference audit below aligns the gallery flow.
+picker; the merged reference audit below aligns the gallery flow for beta.6.
 
 The input supplies piece placement only. Published beta.5 resets the draft to
 White to move, no castling rights or en-passant square, and counters 0/1. The
@@ -29,9 +29,11 @@ Cancellation, failed recognition and malformed results preserve the previous
 draft. Invalid chess positions remain editable and use the existing validation
 before analysis or play.
 
-## Progress and local diagnostics — draft follow-up
+<a id="progress-and-local-diagnostics--draft-follow-up"></a>
 
-Implemented in source on top of [Home follow-up #304](https://github.com/Dash1971/maia-chess-android-preview/pull/304), not published in beta.5.
+## Progress and local diagnostics — beta.6 source
+
+Implemented in merged source after [Home follow-up #304](https://github.com/Dash1971/maia-chess-android-preview/pull/304). Prepared for beta.6; exact-source qualification and publication are pending. This is not included in beta.5.
 
 Recognition shows **Preparing photo**, **Loading scanner**, **Finding board**,
 **Preparing board**, and **Reading pieces** at actual native pipeline boundaries.
@@ -81,7 +83,9 @@ which preserves existing editor metadata for placement-only input and filters
 exported castling rights by piece positions. This replaces Mobile Maia's beta.5
 reset policy; the historical qualification records below retain their original scope.
 
-### Lichess reference audit — draft follow-up
+<a id="lichess-reference-audit--draft-follow-up"></a>
+
+### Lichess reference audit — beta.6 source
 
 The [full implementation comparison](BOARD_SCANNER_LICHESS_AUDIT.md) and
 [hashed source manifest](lichess-board-scanner-reference.json) pin the reader,

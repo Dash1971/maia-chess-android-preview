@@ -4,9 +4,9 @@ Reviewed December 2, 2026, against Lichess Mobile
 [`e9edf90b4b8fc6d29398ffc02cc5a3ca55900b8c`](https://github.com/lichess-org/mobile/tree/e9edf90b4b8fc6d29398ffc02cc5a3ca55900b8c).
 This is the upstream main commit observed during the review. Paths, dependency
 pins and SHA-256 values are in [the reference manifest](lichess-board-scanner-reference.json).
-The corrections below are implemented in **draft Preview PR #305**, stacked on
+The corrections below are implemented in merged **Preview PR #305**, following
 [#304](https://github.com/Dash1971/maia-chess-android-preview/pull/304).
-They are not published in beta.5 or Stable. Both PRs remain unmerged.
+Prepared for beta.6; exact-source qualification and publication are pending. Beta.5 and Stable retain their published behavior.
 
 ## What was studied
 
