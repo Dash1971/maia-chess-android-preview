@@ -1003,7 +1003,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get aboutReviewCredits =>
-      'La classification des coups repose sur En Croissant. Les coups brillants sont détectés avec Open Brilly Finder.';
+      'La classification des coups repose sur En Croissant. Les excellents coups sont détectés avec Open Brilly Finder.';
 
   @override
   String get aboutLicence =>

@@ -12,16 +12,16 @@ This is an editorial source review, not native-speaking chess-player approval.
 | --- | ---: | ---: |
 | English | 556 | 1 |
 | Japanese | 556 | 18 |
-| Simplified Chinese | 556 | 11 |
-| Korean | 556 | 19 |
-| Spanish | 556 | 10 |
+| Simplified Chinese | 556 | 16 |
+| Korean | 556 | 25 |
+| Spanish | 556 | 13 |
 | German | 556 | 9 |
-| French | 556 | 12 |
-| Russian | 556 | 7 |
-| Hindi | 556 | 14 |
-| Brazilian Portuguese | 556 | 15 |
+| French | 556 | 13 |
+| Russian | 556 | 10 |
+| Hindi | 556 | 28 |
+| Brazilian Portuguese | 556 | 19 |
 
-There are **116 corrected messages** in this channel. English now explicitly
+There are **152 corrected messages** in this channel. English now explicitly
 announces a material difference rather than suggesting the displayed extra pieces
 are the side's entire army. No algorithms, features, supported locales, saved data,
 channel identities or release versions change. Source changes await publication.
@@ -86,6 +86,29 @@ Lichess's learning example **2つのルーク** shows that **つ** also occurs, 
 queen-specific **個** evidence is more direct. There is no exact upstream label
 for Maia's two-queen drill; its full title and technique prose are context-specific
 translations. Piece counting does not change chess rules or imply shogi mechanics.
+
+## Follow-up on Claude's review
+
+Checked every finding in [the review](https://github.com/Dash1971/maia-chess-android-preview/pull/309#issuecomment-7344775863)
+against the pinned sources and the complete message context, with independent
+language assessments. Corrected the remaining move-grade credit names where
+that detector exists, extra-piece labels where drills exist, Russian import
+navigation, Korean player perspective and report nouns, and Chinese 你 register.
+Shared fixes are mirrored only for messages present in each channel.
+
+Hindi now uses concise, familiar UI actions for Settings, Reset, Copy/Share PGN,
+Draw and Analysis board. PGN remains the recognizable file-format acronym.
+Starting position is an action, so it has no field-heading colon. Each departure
+from Lichess has an explicit adaptation while its exact upstream value is retained.
+The import operation consistently uses खेल with correct zero/one agreement;
+other natural बाज़ी chess prose remains intact. Portuguese do Maia and Spanish
+sentence casing are explicit house-style alignments, not gender or meaning errors.
+
+Retained natural pinned Lichess wording for French timeout color capitalization
+and Japanese 持時間. Lowercase French colors and the compact Japanese spelling
+are valid in these complete messages; the differing forms elsewhere do not make
+them mistranslations. These retention decisions follow the requested natural
+Lichess-first precedence.
 
 ## Validation and limits
 

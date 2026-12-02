@@ -194,7 +194,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get diagnosticsCopied => 'Información de diagnóstico copiada';
 
   @override
-  String get newGame => 'Nueva Partida';
+  String get newGame => 'Nueva partida';
 
   @override
   String get resetGame => 'Reiniciar partida';
@@ -1883,10 +1883,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudieron guardar las últimas jugadas. ¿Salir de todos modos?';
 
   @override
-  String get drillQueenPieces => 'Rey y dama con piezas';
+  String get drillQueenPieces => 'Rey y dama con piezas adicionales';
 
   @override
-  String get drillTwoQueensPieces => 'Dos damas con piezas';
+  String get drillTwoQueensPieces => 'Dos damas con piezas adicionales';
 
   @override
   String get drillReturnToMenu => 'Menú de ejercicios';
