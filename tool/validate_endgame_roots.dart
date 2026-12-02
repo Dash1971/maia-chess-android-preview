@@ -1,4 +1,4 @@
-import 'package:maia_chess/src/lichess/model/common/chess.dart';
+import 'package:maia_chess/src/standard_chess.dart';
 
 // Host-only legality and technique checks for the tablebase authoring worker.
 import 'dart:convert';

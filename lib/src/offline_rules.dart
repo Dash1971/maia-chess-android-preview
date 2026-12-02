@@ -1,21 +1,19 @@
-// Ported from Lichess Mobile's offline game adjudication pattern (GPL-3.0).
-// Pinned source and the owner-approved standard-chess adaptations: UPSTREAM.md.
+// Mobile Maia's owner-approved standard-chess adjudication (D47).
+// This app-owned policy uses dartchess directly; no Lichess source is copied.
 import 'package:dartchess/dartchess.dart' as dc;
 
 /// Board, turn, castling and legal EP; move counters do not identify repetition.
-String repetitionKey(dc.Position position) =>
-    position.fen.split(' ').take(4).join(' ');
+int repetitionKey(dc.Position position) => position.zobristHash();
 
-/// [positions] is the canonical surviving played path, produced by dartchess.
+/// [positions] is the surviving actual played path. Hashing uses legal EP by
+/// default, including for positions parsed from raw imported FENs.
 /// A standalone FEN and Maia's neural history prefix add no invented occurrences.
-int repetitionCount(dc.Position position, Iterable<String> positions) {
+int repetitionCount(dc.Position position, Iterable<dc.Position> positions) {
   final key = repetitionKey(position);
-  return positions
-      .where((fen) => fen.split(' ').take(4).join(' ') == key)
-      .length;
+  return positions.where((played) => played.zobristHash() == key).length;
 }
 
-bool canClaimDraw(dc.Position position, Iterable<String> positions) =>
+bool canClaimDraw(dc.Position position, Iterable<dc.Position> positions) =>
     naturalGameResult(position, positions: positions) == null &&
     (position.halfmoves >= 100 || repetitionCount(position, positions) >= 3);
 
@@ -23,7 +21,7 @@ bool canClaimDraw(dc.Position position, Iterable<String> positions) =>
 /// Threefold/50-move claims never automatically terminate play.
 String? naturalGameResult(
   dc.Position position, {
-  Iterable<String> positions = const [],
+  Iterable<dc.Position> positions = const [],
 }) {
   final outcome = position.outcome;
   if (outcome != null) {
