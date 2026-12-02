@@ -10,6 +10,12 @@ import 'package:logging/logging.dart';
 
 final _logger = Logger('Node');
 
+/// A local undo checkpoint, independent of imported PGN mover-clock comments.
+/// Null on a node means absent; `(reading: null)` means explicitly unknown.
+typedef LocalClockCheckpoint = ({
+  ({int whiteMillis, int blackMillis})? reading,
+});
+
 /// A node in a game tree.
 ///
 /// The tree is implemented with a linked list of nodes, using mutable [List] of
@@ -18,6 +24,9 @@ final _logger = Logger('Node');
 /// It should not be directly used in a riverpod state, because it is mutable.
 abstract class Node({required final Position position}) {
   final List<Branch> children = [];
+
+  // Maia: current paired/unknown undo semantics live on their native node.
+  LocalClockCheckpoint? localClockCheckpoint;
 
   /// Adds a child to this node, ensuring its [id] is unique among siblings.
   void addChild(Branch node) {
@@ -138,6 +147,9 @@ abstract class Node({required final Position position}) {
   }
 
   void merge(Node other) {
+    // Annotation-only merges cannot replace an existing local checkpoint,
+    // including an explicit unknown, with imported/exported clock readings.
+    localClockCheckpoint ??= other.localClockCheckpoint;
     for (final otherChild in other.children) {
       final child = childById(otherChild.id);
       if (child != null) {

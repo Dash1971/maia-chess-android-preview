@@ -99,10 +99,3 @@ bool shouldMaiaAcceptDraw({
   final maiaEvaluation = maiaIsWhite ? whiteEvaluation : -whiteEvaluation;
   return maiaEvaluation <= maiaDrawAcceptanceCentipawns;
 }
-
-class ClockSnapshot {
-  const ClockSnapshot(this.whiteMillis, this.blackMillis);
-
-  final int whiteMillis;
-  final int blackMillis;
-}

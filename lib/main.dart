@@ -35,12 +35,14 @@ import 'src/endgame_positions.dart';
 export 'src/endgame_positions.dart';
 
 import 'src/lichess/model/common/chess.dart';
+import 'src/lichess/model/common/local_game_clock.dart';
 import 'src/lichess/model/common/node.dart' as nt;
 import 'src/lichess/model/common/uci.dart';
 
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 
 export 'src/lichess/model/common/chess.dart';
+export 'src/lichess/model/common/local_game_clock.dart';
 import 'src/lichess/model/offline_computer/offline_rules.dart';
 export 'src/lichess/model/offline_computer/offline_rules.dart';
 
@@ -62,6 +64,7 @@ part 'src/dev_diagnostics.dart';
 part 'src/session_types.dart';
 part 'src/native_tree.dart';
 part 'src/game_clocks.dart';
+part 'src/lichess/model/offline_computer/offline_computer_game_controller.dart';
 part 'src/endgame_drills.dart';
 part 'src/endgame_drill_page.dart';
 part 'src/human_timing.dart';
