@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:chess/chess.dart' as chess;
 import 'package:chessground/chessground.dart' as cg;
 import 'package:dartchess/dartchess.dart' as dc;
 import 'package:maia_chess/main.dart';
@@ -175,10 +174,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 600));
       expect(find.byKey(const ValueKey('game-board')), findsOneWidget);
       await save('$prefix-ready');
-      final first = chess.Chess.fromFEN(c.fen).generate_moves().first;
-      tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).onMove!(
-        dc.NormalMove.fromUci(MaiaEncoding.uci(first)),
-      );
+      final position = dc.Chess.fromSetup(dc.Setup.parseFen(c.fen));
+      final first = standardLegalMoves(position).first;
+      tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).onMove!(first);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       watch?.millis = 1000;

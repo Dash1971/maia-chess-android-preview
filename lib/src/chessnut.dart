@@ -590,15 +590,14 @@ class ChessnutProtocol {
   }
 
   static String? inferLegalMove(
-    chess.Chess game,
+    dc.Position game,
     Map<String, String> observed,
   ) {
     String? match;
-    for (final move in game.moves({'asObjects': true}).cast<chess.Move>()) {
-      final candidate = chess.Chess.fromFEN(game.fen);
-      if (!candidate.move(move)) continue;
+    for (final move in standardLegalMoves(game)) {
+      final candidate = game.playUnchecked(move);
       if (!_samePosition(pieceMapFromFen(candidate.fen), observed)) continue;
-      final uci = MaiaEncoding.uci(move);
+      final uci = standardUci(game, move);
       if (match != null) return null;
       match = uci;
     }
@@ -606,11 +605,11 @@ class ChessnutProtocol {
   }
 
   static bool looksLikeCompleteMoveAttempt(
-    chess.Chess game,
+    dc.Position game,
     Map<String, String> observed,
   ) {
     final before = pieceMapFromFen(game.fen);
-    final whiteToMove = game.turn == chess.Color.WHITE;
+    final whiteToMove = game.turn == dc.Side.white;
     bool movingPiece(String? piece) =>
         piece != null &&
         (whiteToMove

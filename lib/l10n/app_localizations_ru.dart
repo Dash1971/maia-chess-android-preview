@@ -1747,10 +1747,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get recentImportGames => 'Импорт PGN';
 
   @override
-  String get pgnFirstGameOnly =>
-      'Открыта только первая партия. Чтобы импортировать все партии, выберите Недавние игры → Импорт PGN.';
-
-  @override
   String get includeAnalysisAnnotations => 'Включить анализ';
 
   @override
@@ -2044,4 +2040,26 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get scanFinishingPrevious =>
       'Предыдущее сканирование ещё завершается. Повторите попытку чуть позже.';
+
+  @override
+  String get claimADraw => 'Потребовать ничью';
+
+  @override
+  String get threefoldRepetition => 'Троекратное повторение позиции';
+
+  @override
+  String get fiftyMovesWithoutProgress => 'Пятьдесят ходов без прогресса';
+
+  @override
+  String pgnGameCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count игр',
+      many: '$count игр',
+      few: '$count игры',
+      one: '$count игра',
+    );
+    return '$_temp0';
+  }
 }

@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:chess/chess.dart' as chess;
 import 'package:chessground/chessground.dart' as cg;
 import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
@@ -17,9 +16,10 @@ final _next = find.byKey(const ValueKey('next-move-button'));
 String _canonical(String fen) => dc.Chess.fromSetup(dc.Setup.parseFen(fen)).fen;
 
 String _fen(RecordedVariation line, int index) {
-  final board = chess.Chess.fromFEN(line.baseFen);
+  dc.Position board = dc.Chess.fromSetup(dc.Setup.parseFen(line.baseFen));
   for (final san in line.sanMoves.take(index)) {
-    expect(board.move(san), isTrue);
+    expect(board.isLegal(board.parseSan(san)!), isTrue);
+    board = board.play(board.parseSan(san)!);
   }
   return board.fen;
 }

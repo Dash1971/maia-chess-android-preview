@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:chess/chess.dart' as chess;
+import 'lichess/model/common/chess.dart';
 import 'package:dartchess/dartchess.dart' as dc;
 
 part 'endgame_seeds.dart';
@@ -141,12 +141,8 @@ bool validEndgameStart(String fen) {
     if (pos.isCheck || pos.isGameOver) return false;
     // Validate both kings, not just the king whose turn it is.
     if (pos.copyWith(turn: pos.turn.opposite).isCheck) return false;
-    final game = chess.Chess.fromFEN(fen);
-    for (final move in game.generate_moves()) {
-      game.move(move);
-      final mate = game.in_checkmate;
-      game.undo();
-      if (mate) return false;
+    for (final move in standardLegalMoves(pos)) {
+      if (pos.playUnchecked(move).isCheckmate) return false;
     }
     return true;
   } on Exception {

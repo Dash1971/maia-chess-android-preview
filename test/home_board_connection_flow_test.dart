@@ -1,7 +1,8 @@
+import 'package:dartchess/dartchess.dart' as dc;
+
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:chess/chess.dart' as chess;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -224,9 +225,7 @@ void main() {
         expect(canStart(), isFalse);
         await closeHomeBoardSetup(tester);
         expect(noticeText(), strings.boardStartingPosition);
-        await position(
-          ChessnutProtocol.pieceMapFromFen(chess.Chess.DEFAULT_POSITION),
-        );
+        await position(ChessnutProtocol.pieceMapFromFen(dc.kInitialFEN));
         expect(canStart(), isTrue);
         expect(notice, findsNothing);
         status(ElectronicBoardConnectionState.disconnected);

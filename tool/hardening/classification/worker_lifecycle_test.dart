@@ -5,7 +5,6 @@ import 'dart:developer' as developer;
 
 import 'package:chessground/chessground.dart' as cg;
 import 'package:dartchess/dartchess.dart' as dc;
-import 'package:chess/chess.dart' as chess;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -28,7 +27,10 @@ const reviews = [
 ];
 MoveClassificationJob heavy() => MoveClassifier.startOffMainIsolate(
   scores: reviews,
-  positions: [heavyFen, (chess.Chess.fromFEN(heavyFen)..move('Bxc6')).fen],
+  positions: [
+    heavyFen,
+    (playSan(dc.Chess.fromSetup(dc.Setup.parseFen(heavyFen)), 'Bxc6')).fen,
+  ],
   uciMoves: const ['d5c6'],
 );
 Future<VmService> connect() async {
@@ -117,7 +119,10 @@ void main() {
                     ? [heavyFen]
                     : [
                         heavyFen,
-                        (chess.Chess.fromFEN(heavyFen)..move('Bxc6')).fen,
+                        (playSan(
+                          dc.Chess.fromSetup(dc.Setup.parseFen(heavyFen)),
+                          'Bxc6',
+                        )).fen,
                       ],
                 initialVariations: action == 'graph-invalidation'
                     ? const [
@@ -178,10 +183,10 @@ void main() {
             final board = tester.widget<cg.Chessboard>(
               find.byType(cg.Chessboard),
             );
-            final replay = chess.Chess.fromFEN(board.controller.fen);
-            final uci = MaiaEncoding.uci(
-              replay.moves({'asObjects': true}).cast<chess.Move>().first,
+            final replay = dc.Chess.fromSetup(
+              dc.Setup.parseFen(board.controller.fen),
             );
+            final uci = standardUci(replay, standardLegalMoves(replay).first);
             board.onMove!(dc.NormalMove.fromUci(uci));
           } else {
             await tester.tap(

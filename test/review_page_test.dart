@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:chess/chess.dart' as chess;
 import 'package:chessground/chessground.dart' as cg;
 import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
@@ -41,7 +40,7 @@ void main() {
       const [
         RecordedVariation(
           basePly: 0,
-          baseFen: chess.Chess.DEFAULT_POSITION,
+          baseFen: dc.kInitialFEN,
           sanMoves: ['e4', 'e5'],
         ),
       ],
@@ -56,12 +55,12 @@ void main() {
       const [
         RecordedVariation(
           basePly: 0,
-          baseFen: chess.Chess.DEFAULT_POSITION,
+          baseFen: dc.kInitialFEN,
           sanMoves: ['e4', 'e5'],
         ),
         RecordedVariation(
           basePly: 0,
-          baseFen: chess.Chess.DEFAULT_POSITION,
+          baseFen: dc.kInitialFEN,
           sanMoves: ['d4', 'd5'],
         ),
       ],
@@ -71,14 +70,14 @@ void main() {
   });
 
   test('recovered top-level branches are not dropped from analysis PGN', () {
-    final afterE4 = chess.Chess()..move('e4');
+    final afterE4 = playSan(dc.Chess.initial, 'e4');
     final exported = PgnVariationExporter.export(
       '[Event "Analysis"]\n[Result "*"]\n\n*',
       const [],
       [
         const RecordedVariation(
           basePly: 0,
-          baseFen: chess.Chess.DEFAULT_POSITION,
+          baseFen: dc.kInitialFEN,
           sanMoves: ['e4', 'c5', 'Nf3'],
         ),
         RecordedVariation(
@@ -110,7 +109,7 @@ void main() {
     setImmediateMaiaPreferences({});
     const variation = RecordedVariation(
       basePly: 0,
-      baseFen: chess.Chess.DEFAULT_POSITION,
+      baseFen: dc.kInitialFEN,
       sanMoves: ['e4', 'e5'],
       children: [
         RecordedVariation(
@@ -246,7 +245,7 @@ void main() {
           initialVariations: const [
             RecordedVariation(
               basePly: 0,
-              baseFen: chess.Chess.DEFAULT_POSITION,
+              baseFen: dc.kInitialFEN,
               sanMoves: ['e4'],
             ),
           ],
@@ -269,7 +268,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final board = tester.widget<cg.Chessboard>(find.byType(cg.Chessboard));
-    expect(board.controller.fen, chess.Chess.DEFAULT_POSITION);
+    expect(board.controller.fen, dc.kInitialFEN);
     expect(board.settings.dragFeedbackScale, 2.0);
     expect(board.settings.dragFeedbackOffset, const Offset(0.0, -1.0));
     expect(board.settings.dragTargetKind, cg.DragTargetKind.circle);
@@ -279,7 +278,7 @@ void main() {
       findsNothing,
     );
     final saved = await ActiveSessionStore.load();
-    expect(saved?['currentFen'], chess.Chess.DEFAULT_POSITION);
+    expect(saved?['currentFen'], dc.kInitialFEN);
     expect(saved?['variations'], isEmpty);
   });
 
@@ -287,8 +286,11 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      const MaterialApp(
-        home: BoardEditorPage(initialFen: chess.Chess.DEFAULT_POSITION),
+      MaterialApp(
+        home: BoardEditorPage(
+          onAnalyze: (_) async {},
+          initialFen: dc.kInitialFEN,
+        ),
       ),
     );
 
@@ -323,8 +325,11 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      const MaterialApp(
-        home: BoardEditorPage(initialFen: chess.Chess.DEFAULT_POSITION),
+      MaterialApp(
+        home: BoardEditorPage(
+          onAnalyze: (_) async {},
+          initialFen: dc.kInitialFEN,
+        ),
       ),
     );
 
@@ -417,8 +422,8 @@ void main() {
   });
 
   test('post-game review annotations return to the game PGN exporter', () {
-    const start = chess.Chess.DEFAULT_POSITION;
-    final afterE4 = chess.Chess()..move('e4');
+    const start = dc.kInitialFEN;
+    final afterE4 = playSan(dc.Chess.initial, 'e4');
     final annotations = PgnVariationExporter.annotationsForMainline(
       const ['e4', 'e5'],
       [
@@ -1056,7 +1061,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: GamePage(
-          startingFen: chess.Chess.DEFAULT_POSITION,
+          startingFen: dc.kInitialFEN,
           startingSide: PlayerSide.white,
           startingElo: 1500,
           maiaEvaluator: (_, _) => maia.future,
@@ -1074,7 +1079,7 @@ void main() {
     board.onMove!(dc.NormalMove.fromUci('e2e4'));
     await tester.pump();
     await tester.pump();
-    final afterE4 = chess.Chess()..move('e4');
+    final afterE4 = playSan(dc.Chess.initial, 'e4');
     String positionCore(String fen) => fen.split(' ').take(4).join(' ');
     board = tester.widget<cg.Chessboard>(find.byType(cg.Chessboard));
     expect(positionCore(board.controller.fen), positionCore(afterE4.fen));
@@ -1088,10 +1093,7 @@ void main() {
     );
     expect(find.text('START'), findsOneWidget);
     board = tester.widget<cg.Chessboard>(find.byType(cg.Chessboard));
-    expect(
-      positionCore(board.controller.fen),
-      positionCore(chess.Chess.DEFAULT_POSITION),
-    );
+    expect(positionCore(board.controller.fen), positionCore(dc.kInitialFEN));
     expect(board.controller.interactive, isFalse);
 
     await tester.tap(find.byKey(const ValueKey('game-next-move-button')));
@@ -1111,10 +1113,7 @@ void main() {
     );
     expect(find.text('START'), findsOneWidget);
     board = tester.widget<cg.Chessboard>(find.byType(cg.Chessboard));
-    expect(
-      positionCore(board.controller.fen),
-      positionCore(chess.Chess.DEFAULT_POSITION),
-    );
+    expect(positionCore(board.controller.fen), positionCore(dc.kInitialFEN));
 
     await tester.longPress(find.byKey(const ValueKey('game-next-move-button')));
     await tester.pumpAndSettle();
@@ -1166,8 +1165,8 @@ void main() {
     const blackToMove =
         'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1';
     const cases = [
-      (chess.Chess.DEFAULT_POSITION, PlayerSide.white, 0),
-      (chess.Chess.DEFAULT_POSITION, PlayerSide.black, 1),
+      (dc.kInitialFEN, PlayerSide.white, 0),
+      (dc.kInitialFEN, PlayerSide.black, 1),
       (blackToMove, PlayerSide.white, 1),
       (blackToMove, PlayerSide.black, 0),
     ];
@@ -1222,8 +1221,10 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     setImmediateMaiaPreferences({});
     const mateInOne = '7k/8/5KQ1/8/8/8/8/8 w - - 0 1';
-    final expected = chess.Chess.fromFEN(mateInOne)
-      ..move({'from': 'g6', 'to': 'g7'});
+    final expected = playSan(
+      dc.Chess.fromSetup(dc.Setup.parseFen(mateInOne)),
+      'Qg7#',
+    );
 
     Future<cg.Chessboard> startPosition() async {
       await tester.pumpWidget(
@@ -1291,7 +1292,7 @@ void main() {
   });
 
   test('move classification uses En Croissant win-chance thresholds', () {
-    const position = chess.Chess.DEFAULT_POSITION;
+    const position = dc.kInitialFEN;
     MoveClassification classify(int evaluation) => MoveClassifier.classify(
       scores: [
         const StockfishReview(0, 'e2e4'),
@@ -1307,7 +1308,7 @@ void main() {
   });
 
   test('move classification is symmetric and mate-aware', () {
-    const position = chess.Chess.DEFAULT_POSITION;
+    const position = dc.kInitialFEN;
     final blackBlunder = MoveClassifier.classify(
       scores: const [
         StockfishReview(0, ''),
@@ -1316,11 +1317,8 @@ void main() {
       ],
       positions: [
         position,
-        (chess.Chess()..move('e4')).fen,
-        (chess.Chess()
-              ..move('e4')
-              ..move('e5'))
-            .fen,
+        (playSan(dc.Chess.initial, 'e4')).fen,
+        (playSan(playSan(dc.Chess.initial, 'e4'), 'e5')).fen,
       ],
       uciMoves: const ['e2e4', 'e7e5'],
     );
@@ -1336,12 +1334,11 @@ void main() {
 
   test('a unique best material sacrifice is classified as brilliant', () {
     const before = '6k1/7p/8/7Q/8/8/8/6K1 w - - 0 1';
-    final game = chess.Chess.fromFEN(before);
-    final move = game
-        .moves({'asObjects': true})
-        .cast<chess.Move>()
-        .firstWhere((candidate) => MaiaEncoding.uci(candidate) == 'h5h7');
-    expect(game.move(move), isTrue);
+    dc.Position game = dc.Chess.fromSetup(dc.Setup.parseFen(before));
+    final move = standardLegalMoves(game)
+        .firstWhere((candidate) => standardUci(game, candidate) == 'h5h7');
+    expect(game.isLegal(move), isTrue);
+    game = game.play(move);
 
     final classifications = MoveClassifier.classify(
       scores: const [
@@ -1367,12 +1364,11 @@ void main() {
     // examining most legal replies and misclassified this move as Good.
     const before =
         'r3r1k1/pp3pbp/1qp3p1/2B5/2BP2b1/Q1n2N2/P4PPP/3R1K1R b - - 3 17';
-    final game = chess.Chess.fromFEN(before);
-    final move = game
-        .moves({'asObjects': true})
-        .cast<chess.Move>()
-        .firstWhere((candidate) => MaiaEncoding.uci(candidate) == 'g4e6');
-    expect(game.move(move), isTrue);
+    dc.Position game = dc.Chess.fromSetup(dc.Setup.parseFen(before));
+    final move = standardLegalMoves(game)
+        .firstWhere((candidate) => standardUci(game, candidate) == 'g4e6');
+    expect(game.isLegal(move), isTrue);
+    game = game.play(move);
 
     final classifications = MoveClassifier.classify(
       scores: const [
@@ -1394,8 +1390,8 @@ void main() {
   });
 
   test('a unique best quiet move is not mislabeled brilliant', () {
-    const before = chess.Chess.DEFAULT_POSITION;
-    final game = chess.Chess()..move('e4');
+    const before = dc.kInitialFEN;
+    dc.Position game = playSan(dc.Chess.initial, 'e4');
     final classifications = MoveClassifier.classify(
       scores: const [
         StockfishReview(
@@ -1416,7 +1412,7 @@ void main() {
   });
 
   test('game phases use position features instead of fixed move numbers', () {
-    const opening = chess.Chess.DEFAULT_POSITION;
+    const opening = dc.kInitialFEN;
     const middlegame = 'rn1qk1nr/pppppppp/8/8/8/8/PPPPPPPP/RN1QK1NR w - - 0 1';
     const endgame = '3qk3/pppppppp/8/8/8/8/PPPPPPPP/3QK3 w - - 0 1';
 
@@ -1556,7 +1552,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: const [chess.Chess.DEFAULT_POSITION],
+          positions: const [dc.kInitialFEN],
           uciMoves: const [],
           sanMoves: const [],
           playerIsWhite: true,
@@ -1599,7 +1595,7 @@ void main() {
     final board = tester.widget<cg.Chessboard>(find.byType(cg.Chessboard));
     board.onMove!(dc.NormalMove.fromUci('e2e4'));
     await tester.pump();
-    expect(board.controller.fen, isNot(chess.Chess.DEFAULT_POSITION));
+    expect(board.controller.fen, isNot(dc.kInitialFEN));
   });
 
   testWidgets('analysis engine toggle stays on one line at 200% text scale', (
@@ -1614,7 +1610,7 @@ void main() {
         data: const MediaQueryData(textScaler: TextScaler.linear(2)),
         child: MaterialApp(
           home: ReviewPage(
-            positions: const [chess.Chess.DEFAULT_POSITION],
+            positions: const [dc.kInitialFEN],
             uciMoves: const [],
             sanMoves: const [],
             playerIsWhite: true,
@@ -1640,13 +1636,13 @@ void main() {
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final replay = chess.Chess()..move('e4');
+    dc.Position replay = playSan(dc.Chess.initial, 'e4');
     final stalled = Completer<StockfishReview>();
     var evaluations = 0;
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: [chess.Chess.DEFAULT_POSITION, replay.fen],
+          positions: [dc.kInitialFEN, replay.fen],
           uciMoves: const ['e2e4'],
           sanMoves: const ['e4'],
           playerIsWhite: true,
@@ -1693,12 +1689,12 @@ void main() {
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final game = chess.Chess()..move('e4');
+    dc.Position game = playSan(dc.Chess.initial, 'e4');
     final stalled = Completer<List<ClassifiedMove>>();
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: [chess.Chess.DEFAULT_POSITION, game.fen],
+          positions: [dc.kInitialFEN, game.fen],
           uciMoves: const ['e2e4'],
           sanMoves: const ['e4'],
           playerIsWhite: true,
@@ -1772,12 +1768,12 @@ void main() {
   testWidgets('classified move is clickable and renders a board badge', (
     tester,
   ) async {
-    final game = chess.Chess()..move('f3');
+    dc.Position game = playSan(dc.Chess.initial, 'f3');
     final afterF3 = game.fen;
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: [chess.Chess.DEFAULT_POSITION, afterF3],
+          positions: [dc.kInitialFEN, afterF3],
           uciMoves: const ['f2f3'],
           sanMoves: const ['f3'],
           playerIsWhite: true,
@@ -1877,9 +1873,10 @@ void main() {
       graph.onSelected(15);
       await tester.pumpAndSettle();
       final board = tester.widget<cg.Chessboard>(find.byType(cg.Chessboard));
-      final replay = chess.Chess.fromFEN(start);
+      dc.Position replay = dc.Chess.fromSetup(dc.Setup.parseFen(start));
       for (final san in moves) {
-        expect(replay.move(san), isTrue);
+        expect(replay.isLegal(replay.parseSan(san)!), isTrue);
+        replay = replay.play(replay.parseSan(san)!);
       }
       expect(board.controller.fen, replay.fen);
     },
@@ -1888,12 +1885,12 @@ void main() {
   testWidgets('editing an analyzed root line clears stale graph annotations', (
     tester,
   ) async {
-    final game = chess.Chess()..move('f3');
+    dc.Position game = playSan(dc.Chess.initial, 'f3');
     final afterF3 = game.fen;
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: const [chess.Chess.DEFAULT_POSITION],
+          positions: const [dc.kInitialFEN],
           uciMoves: const [],
           sanMoves: const [],
           playerIsWhite: true,
@@ -1901,7 +1898,7 @@ void main() {
           initialVariations: const [
             RecordedVariation(
               basePly: 0,
-              baseFen: chess.Chess.DEFAULT_POSITION,
+              baseFen: dc.kInitialFEN,
               sanMoves: ['f3'],
             ),
           ],
@@ -1935,23 +1932,15 @@ void main() {
   testWidgets('post-game analysis branches are included in copied PGN', (
     tester,
   ) async {
-    final replay = chess.Chess();
+    dc.Position replay = dc.Chess.initial;
     final positions = <String>[replay.fen];
     final uciMoves = <String>[];
     for (final san in const ['e4', 'e5']) {
-      final move = replay
-          .moves({'asObjects': true})
-          .cast<chess.Move>()
-          .firstWhere((candidate) {
-            final copy = chess.Chess.fromFEN(replay.fen)..move(candidate);
-            return copy
-                    .getHistory({'verbose': true})
-                    .cast<Map<String, dynamic>>()
-                    .last['san'] ==
-                san;
-          });
-      uciMoves.add(MaiaEncoding.uci(move));
-      expect(replay.move(move), isTrue);
+      final move = standardLegalMoves(replay)
+          .firstWhere((candidate) => replay.makeSan(candidate).$2 == san);
+      uciMoves.add(standardUci(replay, move));
+      expect(replay.isLegal(move), isTrue);
+      replay = replay.play(move);
       positions.add(replay.fen);
     }
     List<RecordedVariation> savedTree = const [];
@@ -1991,10 +1980,11 @@ void main() {
   testWidgets('holding analysis arrows jumps to the game endpoints', (
     tester,
   ) async {
-    final game = chess.Chess();
+    dc.Position game = dc.Chess.initial;
     final positions = <String>[game.fen];
     for (final san in const ['e4', 'e5', 'Nf3']) {
-      expect(game.move(san), isTrue);
+      expect(game.isLegal(game.parseSan(san)!), isTrue);
+      game = game.play(game.parseSan(san)!);
       positions.add(game.fen);
     }
     final root = RecordedVariation(
@@ -2071,13 +2061,12 @@ void main() {
   testWidgets('graph appears before background classifications finish', (
     tester,
   ) async {
-    final game = chess.Chess();
+    dc.Position game = dc.Chess.initial;
     final start = game.fen;
-    final move = game
-        .moves({'asObjects': true})
-        .cast<chess.Move>()
-        .firstWhere((candidate) => MaiaEncoding.uci(candidate) == 'f2f3');
-    expect(game.move(move), isTrue);
+    final move = standardLegalMoves(game)
+        .firstWhere((candidate) => standardUci(game, candidate) == 'f2f3');
+    expect(game.isLegal(move), isTrue);
+    game = game.play(move);
     final classifications = Completer<List<ClassifiedMove>>();
     await tester.pumpWidget(
       MaterialApp(
@@ -2246,17 +2235,18 @@ void main() {
   testWidgets('nested variation Maia history follows its actual parent line', (
     tester,
   ) async {
-    final replay = chess.Chess();
+    dc.Position replay = dc.Chess.initial;
     final expectedHistory = <String>[replay.fen];
     for (final san in const ['e4', 'c5', 'Nc3']) {
-      expect(replay.move(san), isTrue);
+      expect(replay.isLegal(replay.parseSan(san)!), isTrue);
+      replay = replay.play(replay.parseSan(san)!);
       expectedHistory.add(replay.fen);
     }
     final histories = <List<String>>[];
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: const [chess.Chess.DEFAULT_POSITION],
+          positions: const [dc.kInitialFEN],
           uciMoves: const [],
           sanMoves: const [],
           playerIsWhite: true,
@@ -2264,7 +2254,7 @@ void main() {
           initialVariations: [
             RecordedVariation(
               basePly: 0,
-              baseFen: chess.Chess.DEFAULT_POSITION,
+              baseFen: dc.kInitialFEN,
               sanMoves: const ['e4', 'e5'],
               children: [
                 RecordedVariation(
@@ -2309,7 +2299,7 @@ void main() {
   testWidgets('variation analysis is reused when navigating an explored line', (
     tester,
   ) async {
-    const start = chess.Chess.DEFAULT_POSITION;
+    const start = dc.kInitialFEN;
     var stockfishCalls = 0;
     var maiaCalls = 0;
     await tester.pumpWidget(
@@ -2359,7 +2349,7 @@ void main() {
   testWidgets('Maia engine row is stable when its arrow matches Stockfish', (
     tester,
   ) async {
-    const start = chess.Chess.DEFAULT_POSITION;
+    const start = dc.kInitialFEN;
     final maia = Completer<String?>();
     await tester.pumpWidget(
       MaterialApp(
@@ -2415,7 +2405,7 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      const start = chess.Chess.DEFAULT_POSITION;
+      const start = dc.kInitialFEN;
       final policy = List<double>.filled(4352, 0);
       policy[MaiaEncoding.moveIndex('e2e4', false)] = 4;
       policy[MaiaEncoding.moveIndex('g1f3', false)] = 3;
@@ -2463,15 +2453,16 @@ void main() {
   testWidgets('late Maia policy cannot replace the selected position', (
     tester,
   ) async {
-    final game = chess.Chess();
-    expect(game.move('e4'), isTrue);
+    dc.Position game = dc.Chess.initial;
+    expect(game.isLegal(game.parseSan('e4')!), isTrue);
+    game = game.play(game.parseSan('e4')!);
     final afterE4 = game.fen;
     final first = Completer<List<double>?>();
     final second = Completer<List<double>?>();
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: [chess.Chess.DEFAULT_POSITION, afterE4],
+          positions: [dc.kInitialFEN, afterE4],
           uciMoves: const ['e2e4'],
           sanMoves: const ['e4'],
           playerIsWhite: true,
@@ -2505,7 +2496,7 @@ void main() {
   testWidgets('late second Maia policy cannot replace the selected position', (
     tester,
   ) async {
-    final game = chess.Chess()..move('e4');
+    dc.Position game = playSan(dc.Chess.initial, 'e4');
     final afterE4 = game.fen;
     final requests = <String, Completer<List<double>?>>{};
     Future<List<double>?> evaluate(List<String> positions, int elo) {
@@ -2517,7 +2508,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: [chess.Chess.DEFAULT_POSITION, afterE4],
+          positions: [dc.kInitialFEN, afterE4],
           uciMoves: const ['e2e4'],
           sanMoves: const ['e4'],
           playerIsWhite: true,
@@ -2576,7 +2567,7 @@ void main() {
           child: child!,
         ),
         home: ReviewPage(
-          positions: const [chess.Chess.DEFAULT_POSITION],
+          positions: const [dc.kInitialFEN],
           uciMoves: const [],
           sanMoves: const [],
           playerIsWhite: true,
@@ -2624,7 +2615,7 @@ void main() {
           // separate contrast coverage in app_appearance_test.dart.
           theme: appTheme(const AppAppearance(), Brightness.dark),
           home: ReviewPage(
-            positions: const [chess.Chess.DEFAULT_POSITION],
+            positions: const [dc.kInitialFEN],
             uciMoves: const [],
             sanMoves: const [],
             playerIsWhite: true,
@@ -2677,7 +2668,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: const [chess.Chess.DEFAULT_POSITION],
+          positions: const [dc.kInitialFEN],
           uciMoves: const [],
           sanMoves: const [],
           playerIsWhite: true,
@@ -2719,7 +2710,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: const [chess.Chess.DEFAULT_POSITION],
+          positions: const [dc.kInitialFEN],
           uciMoves: const [],
           sanMoves: const [],
           playerIsWhite: true,
@@ -2756,7 +2747,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: const [chess.Chess.DEFAULT_POSITION],
+          positions: const [dc.kInitialFEN],
           uciMoves: const [],
           sanMoves: const [],
           playerIsWhite: true,
@@ -2790,7 +2781,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: const [chess.Chess.DEFAULT_POSITION],
+          positions: const [dc.kInitialFEN],
           uciMoves: const [],
           sanMoves: const [],
           playerIsWhite: true,
@@ -2823,7 +2814,7 @@ void main() {
   testWidgets(
     'Stockfish second choice is light blue and Maia agreement is two-tone',
     (tester) async {
-      const start = chess.Chess.DEFAULT_POSITION;
+      const start = dc.kInitialFEN;
       await tester.pumpWidget(
         MaterialApp(
           home: ReviewPage(
@@ -2878,7 +2869,7 @@ void main() {
   testWidgets(
     'analysis root is an unbracketed mainline and paths survive branching',
     (tester) async {
-      const start = chess.Chess.DEFAULT_POSITION;
+      const start = dc.kInitialFEN;
       await tester.pumpWidget(
         MaterialApp(
           home: ReviewPage(
@@ -2921,15 +2912,13 @@ void main() {
       board.onMove!(dc.NormalMove.fromUci('c7c5'));
       await tester.pumpAndSettle();
 
-      final replay = chess.Chess();
-      replay.move('e4');
-      replay.move('e5');
+      dc.Position replay = dc.Chess.initial;
+      replay = replay.play(replay.parseSan('e4')!);
+      replay = replay.play(replay.parseSan('e5')!);
       final afterE4E5 = replay.fen;
-      replay.move('Nf3');
+      replay = replay.play(replay.parseSan('Nf3')!);
       final afterE4E5Nf3 = replay.fen;
-      final sicilian = chess.Chess()
-        ..move('e4')
-        ..move('c5');
+      final sicilian = playSan(playSan(dc.Chess.initial, 'e4'), 'c5');
       String positionCore(String fen) => fen.split(' ').take(3).join(' ');
 
       final secondMainMove = find.byKey(const ValueKey('mainline-move-1'));
@@ -2962,7 +2951,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: ReviewPage(
-            positions: const [chess.Chess.DEFAULT_POSITION],
+            positions: const [dc.kInitialFEN],
             uciMoves: const [],
             sanMoves: const [],
             playerIsWhite: true,
@@ -3313,24 +3302,17 @@ void main() {
 39. Rxb6 Rxd3+ 40. Kc2 Rxg3+ 41. Kc1 Rg1+ 42. Kd2 Rg2+
 43. Kc1 Rg1+ 44. Kd2 Rg2+ 45. Kc1 Rg1+ 1/2-1/2
 ''';
-    final loaded = chess.Chess()..load_pgn(pgn);
-    final history = loaded.getHistory({
-      'verbose': true,
-    }).cast<Map<String, dynamic>>();
-    final replay = chess.Chess();
+    final parsed = dc.PgnGame.parsePgn(pgn);
+    dc.Position replay = dc.PgnGame.startingPosition(parsed.headers);
     final positions = <String>[replay.fen];
     final uciMoves = <String>[];
     final sanMoves = <String>[];
-    for (final move in history) {
-      final from = move['from'] as String;
-      final to = move['to'] as String;
-      final promotion = move['promotion'] as String?;
-      expect(
-        replay.move({'from': from, 'to': to, 'promotion': ?promotion}),
-        isTrue,
-      );
-      uciMoves.add('$from$to${promotion ?? ''}');
-      sanMoves.add(move['san'] as String);
+    for (final node in parsed.moves.mainline()) {
+      final move = replay.parseSan(node.san);
+      expect(move, isNotNull, reason: node.san);
+      uciMoves.add(standardUci(replay, move!));
+      sanMoves.add(node.san);
+      replay = replay.play(move);
       positions.add(replay.fen);
     }
 
@@ -3448,8 +3430,8 @@ void main() {
         home: Scaffold(
           body: Column(
             children: [
-              MaterialDifference(fen: fen, side: chess.Color.WHITE),
-              MaterialDifference(fen: fen, side: chess.Color.BLACK),
+              MaterialDifference(fen: fen, side: dc.Side.white),
+              MaterialDifference(fen: fen, side: dc.Side.black),
             ],
           ),
         ),
@@ -3496,8 +3478,8 @@ void main() {
         home: Scaffold(
           body: Column(
             children: [
-              MaterialDifference(fen: fen, side: chess.Color.WHITE),
-              MaterialDifference(fen: fen, side: chess.Color.BLACK),
+              MaterialDifference(fen: fen, side: dc.Side.white),
+              MaterialDifference(fen: fen, side: dc.Side.black),
             ],
           ),
         ),

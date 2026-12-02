@@ -91,9 +91,11 @@ class VariationTree {
       return line;
     }
     try {
-      final replay = chess.Chess.fromFEN(line.baseFen);
+      dc.Position replay = dc.Chess.fromSetup(dc.Setup.parseFen(line.baseFen));
       for (final san in line.sanMoves) {
-        if (!replay.move(san)) return line;
+        final move = replay.parseSan(san);
+        if (move == null) return line;
+        replay = replay.playUnchecked(move);
       }
       final extension = children
           .where(

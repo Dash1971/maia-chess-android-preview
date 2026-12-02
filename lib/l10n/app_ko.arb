@@ -471,7 +471,6 @@
   "pgnImportProgress": "기보를 가져오는 중…",
   "pgnCollectionImportSummary": "기보 {imported}개 가져옴 · 중복 {duplicates}개 건너뜀",
   "recentImportGames": "PGN 가져오기",
-  "pgnFirstGameOnly": "첫 번째 대국만 열었습니다. 모든 대국을 가져오려면 최근 대국 → PGN 가져오기를 이용하세요.",
   "includeAnalysisAnnotations": "분석 포함",
   "analysisSaveFailed": "분석을 저장하지 못했습니다. 대국은 변경되지 않았습니다.",
   "scanBoard": "체스판 스캔",
@@ -555,5 +554,9 @@
   "scanStageProgress": "{total}단계 중 {current}단계",
   "scanElapsed": "경과 시간: {seconds}초",
   "scanStillProcessing": "기기에서 계속 처리하고 있습니다…",
-  "scanFinishingPrevious": "이전 스캔을 마무리하고 있습니다. 잠시 후 다시 시도하세요."
+  "scanFinishingPrevious": "이전 스캔을 마무리하고 있습니다. 잠시 후 다시 시도하세요.",
+  "claimADraw": "무승부 처리",
+  "threefoldRepetition": "3회 동형반복",
+  "fiftyMovesWithoutProgress": "진전 없이 50수 소모",
+  "pgnGameCount": "{count, plural, other{{count}개의 대국}}"
 }

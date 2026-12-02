@@ -1,4 +1,3 @@
-import 'package:chess/chess.dart' as chess;
 import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
@@ -84,8 +83,8 @@ void main() {
   });
 
   test('Black-to-move custom FEN clocks use the mover, not odd/even ply', () {
-    final game = chess.Chess();
-    game.move('e4');
+    dc.Position game = dc.Chess.initial;
+    game = game.play(game.parseSan('e4')!);
     final output = PgnClockExporter.export(
       '[FEN "${game.fen}"]\n[SetUp "1"]\n\n1... e5 2. Nf3 *',
       baseSeconds: 60,
@@ -128,16 +127,12 @@ void main() {
     final queue = PremoveSequence();
     for (final uci in ['g1f3', 'f3g5', 'g5f3', 'e2e4']) {
       expect(
-        queue.add(
-          chess.Chess.DEFAULT_POSITION,
-          dc.Side.white,
-          dc.NormalMove.fromUci(uci),
-        ),
+        queue.add(dc.kInitialFEN, dc.Side.white, dc.NormalMove.fromUci(uci)),
         isTrue,
       );
     }
     final board = dc.Setup.parseFen(
-      queue.project(chess.Chess.DEFAULT_POSITION, dc.Side.white),
+      queue.project(dc.kInitialFEN, dc.Side.white),
     ).board;
     expect(board.pieceAt(dc.Square.f3), dc.Piece.whiteKnight);
     expect(board.pieceAt(dc.Square.g1), isNull);
@@ -187,17 +182,13 @@ void main() {
   test('premove sequence is bounded and rejects impossible geometry', () {
     final queue = PremoveSequence();
     expect(
-      queue.add(
-        chess.Chess.DEFAULT_POSITION,
-        dc.Side.white,
-        dc.NormalMove.fromUci('g1g5'),
-      ),
+      queue.add(dc.kInitialFEN, dc.Side.white, dc.NormalMove.fromUci('g1g5')),
       false,
     );
     for (var index = 0; index < 1000; index++) {
       expect(
         queue.add(
-          chess.Chess.DEFAULT_POSITION,
+          dc.kInitialFEN,
           dc.Side.white,
           dc.NormalMove.fromUci(index.isEven ? 'g1f3' : 'f3g1'),
         ),
@@ -206,11 +197,8 @@ void main() {
     }
     expect(queue.length, 64);
     expect(
-      queue
-          .project(chess.Chess.DEFAULT_POSITION, dc.Side.white)
-          .split(' ')
-          .first,
-      chess.Chess.DEFAULT_POSITION.split(' ').first,
+      queue.project(dc.kInitialFEN, dc.Side.white).split(' ').first,
+      dc.kInitialFEN.split(' ').first,
     );
   });
 }

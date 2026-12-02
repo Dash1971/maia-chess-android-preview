@@ -1,16 +1,18 @@
+import 'package:dartchess/dartchess.dart' as dc;
+
 import 'dart:typed_data';
 
-import 'package:chess/chess.dart' as chess;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import 'fixtures/immediate_maia_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  final start = chess.Chess.DEFAULT_POSITION;
-  final game = chess.Chess()..move('e4');
+  final start = dc.kInitialFEN;
+  final game = playSan(dc.Chess.initial, 'e4');
   final afterE4 = game.fen;
   final captures = <List<double>>[];
   setUp(() async {
@@ -279,9 +281,7 @@ void main() {
     testWidgets('history preference defaults safely for $malformed', (
       tester,
     ) async {
-      setImmediateMaiaPreferences({
-        'maiaUseMoveHistoryV1': ?malformed,
-      });
+      setImmediateMaiaPreferences({'maiaUseMoveHistoryV1': ?malformed});
       await tester.pumpWidget(const MaterialApp(home: GamePage()));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('home-settings-button')));

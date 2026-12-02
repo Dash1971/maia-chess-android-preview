@@ -471,7 +471,6 @@
   "pgnImportProgress": "Импорт партий…",
   "pgnCollectionImportSummary": "{imported, plural, one{Импортирована {imported} партия} few{Импортированы {imported} партии} many{Импортировано {imported} партий} other{Импортировано {imported} партии}} · {duplicates, plural, one{пропущен {duplicates} дубликат} few{пропущено {duplicates} дубликата} many{пропущено {duplicates} дубликатов} other{пропущено {duplicates} дубликата}}",
   "recentImportGames": "Импорт PGN",
-  "pgnFirstGameOnly": "Открыта только первая партия. Чтобы импортировать все партии, выберите Недавние игры → Импорт PGN.",
   "includeAnalysisAnnotations": "Включить анализ",
   "analysisSaveFailed": "Не удалось сохранить анализ. Партия не изменена.",
   "scanBoard": "Сканировать доску",
@@ -555,5 +554,9 @@
   "scanStageProgress": "Этап {current} из {total}",
   "scanElapsed": "Прошло: {seconds} с",
   "scanStillProcessing": "Обработка на вашем устройстве продолжается…",
-  "scanFinishingPrevious": "Предыдущее сканирование ещё завершается. Повторите попытку чуть позже."
+  "scanFinishingPrevious": "Предыдущее сканирование ещё завершается. Повторите попытку чуть позже.",
+  "claimADraw": "Потребовать ничью",
+  "threefoldRepetition": "Троекратное повторение позиции",
+  "fiftyMovesWithoutProgress": "Пятьдесят ходов без прогресса",
+  "pgnGameCount": "{count, plural, =1{{count} игра} few{{count} игры} many{{count} игр} other{{count} игр}}"
 }

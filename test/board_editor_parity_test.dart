@@ -107,6 +107,7 @@ void main() {
       child: child!,
     ),
     home: BoardEditorPage(
+      onAnalyze: (_) async {},
       initialFen: fen ?? dc.Chess.initial.fen,
       onContinue: onContinue,
     ),

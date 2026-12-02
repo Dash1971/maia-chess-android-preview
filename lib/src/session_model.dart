@@ -42,7 +42,7 @@ class PgnVariationExporter {
       pgn,
       initHeaders: dc.PgnGame.emptyHeaders,
     );
-    final fen = parsed.headers['FEN'] ?? chess.Chess.DEFAULT_POSITION;
+    final fen = parsed.headers['FEN'] ?? dc.kInitialFEN;
     AnalysisSession.validateFen(fen);
     var nodes = 0;
     RecordedVariation line(
@@ -54,7 +54,7 @@ class PgnVariationExporter {
       if (depth > 64) {
         throw const FormatException('PGN variations are too deeply nested.');
       }
-      final game = chess.Chess.fromFEN(baseFen);
+      dc.Position game = dc.Chess.fromSetup(dc.Setup.parseFen(baseFen));
       final san = <String>[];
       final annotations = <Map<String, dynamic>>[];
       final children = <RecordedVariation>[];
@@ -63,9 +63,7 @@ class PgnVariationExporter {
         if (++nodes > 20000) {
           throw const FormatException('PGN has too many moves.');
         }
-        if (!game.move(node.data.san)) {
-          throw FormatException('Illegal PGN move: ${node.data.san}');
-        }
+        game = playSan(game, node.data.san);
         san.add(node.data.san);
         annotations.add({
           if (node.data.comments != null) 'comments': node.data.comments,
@@ -130,7 +128,7 @@ class PgnVariationExporter {
           baseFen:
               mainPositions?.first ??
               headers['FEN'] ??
-              chess.Chess.DEFAULT_POSITION,
+              dc.kInitialFEN,
           sanMoves: mainSan,
           annotations:
               mainAnnotations ??
@@ -171,7 +169,7 @@ class PgnVariationExporter {
       }
     }
     final rootFen = roots.firstOrNull?.baseFen ?? headers['FEN'];
-    if (rootFen != null && rootFen != chess.Chess.DEFAULT_POSITION) {
+    if (rootFen != null && rootFen != dc.kInitialFEN) {
       headers['SetUp'] = '1';
       headers['FEN'] = rootFen;
     }
@@ -225,7 +223,7 @@ class PgnVariationExporter {
       }
       final noteFen = mainSan.isEmpty ? rootFen : unplayed.first.baseFen;
       final noteHeaders = <String, String>{'Result': '*'};
-      if (noteFen != null && noteFen != chess.Chess.DEFAULT_POSITION) {
+      if (noteFen != null && noteFen != dc.kInitialFEN) {
         noteHeaders.addAll({'SetUp': '1', 'FEN': noteFen});
       }
       final rendered =
@@ -285,7 +283,7 @@ class AnalysisSession {
   static Future<AnalysisSession> fromPgnAsync(String source) =>
       Isolate.run(() => AnalysisSession.fromPgn(source));
 
-  static void validateFen(String fen) {
+  static dc.Position validateFen(String fen) {
     try {
       // Native Stockfish terminates the process on unsupported FENs. Validate
       // before *any* engine call, including restored/imported positions.
@@ -327,10 +325,10 @@ class AnalysisSession {
           );
         }
       }
-      final result = chess.Chess.validate_fen(fen.trim());
-      if (result['valid'] != true) {
-        throw FormatException(result['error'].toString());
+      if (!RegExp(r'^(?:K?Q?k?q?|-)$').hasMatch(fields[2])) {
+        throw const FormatException('Expected standard castling rights.');
       }
+      return position;
     } catch (error) {
       throw FormatException('Invalid chess position: $error');
     }
@@ -401,28 +399,22 @@ class AnalysisSession {
   }
 
   factory AnalysisSession.fromFen(String fen) {
-    validateFen(fen);
-    final game = chess.Chess.fromFEN(fen.trim());
-    game.set_header([
-      'Event',
-      'Mobile Maia Analysis',
-      'SetUp',
-      '1',
-      'FEN',
-      fen.trim(),
-      'Result',
-      '*',
-    ]);
+    final position = validateFen(fen);
     return AnalysisSession(
-      positions: [game.fen],
+      positions: [position.fen],
       uciMoves: const [],
       sanMoves: const [],
-      pgn: game.pgn(),
+      pgn: dc.PgnGame(headers: {
+        'Event': 'Mobile Maia Analysis',
+        'SetUp': '1',
+        'FEN': fen.trim(),
+        'Result': '*',
+      }, moves: dc.PgnNode<dc.PgnNodeData>(), comments: const []).makePgn(),
     );
   }
 
   factory AnalysisSession.start() =>
-      AnalysisSession.fromFen(chess.Chess.DEFAULT_POSITION);
+      AnalysisSession.fromFen(dc.kInitialFEN);
 
   factory AnalysisSession.fromPgn(String source) {
     if (source.length > maxPgnBytes ||
@@ -434,20 +426,22 @@ class AnalysisSession {
       source.trim(),
       initHeaders: dc.PgnGame.emptyHeaders,
     );
-    final baseFen = parsed.headers['FEN'] ?? chess.Chess.DEFAULT_POSITION;
+    final baseFen = parsed.headers['FEN'] ?? dc.kInitialFEN;
     validateFen(baseFen);
     // Validate every branch, not just the displayed mainline.
     final roots = PgnVariationExporter.parseTree(source);
     if (roots.isEmpty && parsed.headers.isEmpty && source.trim() != '*') {
       throw const FormatException('The PGN contains no game.');
     }
-    final replay = chess.Chess.fromFEN(baseFen);
+    dc.Position replay = dc.Chess.fromSetup(dc.Setup.parseFen(baseFen));
     final positions = <String>[replay.fen];
     final uciMoves = <String>[];
     final sanMoves = roots.firstOrNull?.sanMoves ?? const <String>[];
     for (final san in sanMoves) {
-      if (!replay.move(san)) throw FormatException('Illegal PGN move: $san');
-      uciMoves.add(MaiaEncoding.uci(replay.history.last.move));
+      final move = replay.parseSan(san);
+      if (move == null) throw FormatException('Illegal PGN move: $san');
+      uciMoves.add(standardUci(replay, move));
+      replay = replay.playUnchecked(move);
       positions.add(replay.fen);
     }
     return AnalysisSession(

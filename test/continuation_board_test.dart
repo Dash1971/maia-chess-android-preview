@@ -1,7 +1,8 @@
+import 'package:dartchess/dartchess.dart' as dc;
+
 import 'dart:typed_data';
 import 'dart:async';
 
-import 'package:chess/chess.dart' as chess;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -66,7 +67,7 @@ class ChoosingBoard extends SimulatedElectronicBoard
         deviceName: 'Chessnut Air',
       ),
     );
-    position(chess.Chess.DEFAULT_POSITION);
+    position(dc.kInitialFEN);
   }
 
   @override
@@ -200,7 +201,7 @@ void main() {
       expect(
         board.leds.last.toSet(),
         ChessnutProtocol.mismatchSquares(
-          ChessnutProtocol.pieceMapFromFen(chess.Chess.DEFAULT_POSITION),
+          ChessnutProtocol.pieceMapFromFen(dc.kInitialFEN),
           ChessnutProtocol.pieceMapFromFen(target),
         ).toSet(),
       );

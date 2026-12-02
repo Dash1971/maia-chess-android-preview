@@ -1723,10 +1723,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get recentImportGames => 'PGN importieren';
 
   @override
-  String get pgnFirstGameOnly =>
-      'Nur die erste Partie wurde geöffnet. Um alle Partien zu importieren, wähle Neueste Partien → PGN importieren.';
-
-  @override
   String get includeAnalysisAnnotations => 'Analyse einschließen';
 
   @override
@@ -2021,4 +2017,24 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get scanFinishingPrevious =>
       'Der vorherige Scan wird noch abgeschlossen. Versuche es gleich erneut.';
+
+  @override
+  String get claimADraw => 'Remis beanspruchen';
+
+  @override
+  String get threefoldRepetition => 'Dreifache Stellungswiederholung';
+
+  @override
+  String get fiftyMovesWithoutProgress => '50 Züge ohne Spielfortschritt';
+
+  @override
+  String pgnGameCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Partien',
+      one: '$count Partie',
+    );
+    return '$_temp0';
+  }
 }

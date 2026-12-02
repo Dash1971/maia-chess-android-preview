@@ -1,7 +1,8 @@
+import 'package:dartchess/dartchess.dart' as dc;
+
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:chess/chess.dart' as chess;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,13 +11,12 @@ import 'package:maia_chess/main.dart';
 import 'fixtures/immediate_maia_preferences.dart';
 import 'fixtures/home_board_setup.dart';
 
-Map<String, String> _after(chess.Chess game, String uci) {
-  final next = chess.Chess.fromFEN(game.fen);
-  final move = next
-      .moves({'asObjects': true})
-      .cast<chess.Move>()
-      .singleWhere((candidate) => MaiaEncoding.uci(candidate) == uci);
-  expect(next.move(move), isTrue);
+Map<String, String> _after(dc.Position game, String uci) {
+  dc.Position next = dc.Chess.fromSetup(dc.Setup.parseFen(game.fen));
+  final move = standardLegalMoves(next)
+      .singleWhere((candidate) => standardUci(next, candidate) == uci);
+  expect(next.isLegal(move), isTrue);
+  next = next.play(move);
   return ChessnutProtocol.pieceMapFromFen(next.fen);
 }
 
@@ -53,7 +53,7 @@ class _FakeElectronicBoard implements ElectronicBoardTransport {
         deviceName: 'Chessnut Go',
       ),
     );
-    position(ChessnutProtocol.pieceMapFromFen(chess.Chess.DEFAULT_POSITION));
+    position(ChessnutProtocol.pieceMapFromFen(dc.kInitialFEN));
   }
 
   @override
@@ -203,7 +203,7 @@ void main() {
     await tester.tap(start);
     await tester.pump();
 
-    final afterHuman = _after(chess.Chess(), 'e2e4');
+    final afterHuman = _after(dc.Chess.initial, 'e2e4');
     board.position(afterHuman);
     await tester.pump();
     expect(find.text('e4'), findsOneWidget);
@@ -270,7 +270,7 @@ void main() {
     await tester.ensureVisible(start);
     await tester.tap(start);
     await tester.pump();
-    final afterHuman = _after(chess.Chess(), 'e2e4');
+    final afterHuman = _after(dc.Chess.initial, 'e2e4');
     board.position(afterHuman);
     await tester.pump();
     await tester.pump();

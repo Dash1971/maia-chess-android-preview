@@ -18,6 +18,14 @@ introduces or updates it:
 | --- | --- | --- | --- | --- | --- |
 | `widgets/clock.dart` | adapted | [widgets/clock.dart](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/widgets/clock.dart), full pin above; SHA-256 `f6e99d9880240aae635da18eedf7c4f9aa5baa8f7930af3e41bc2346328711ca` | `Clock`/`ClockStyle` only; adaptations below. Replaces GamePage's hard-coded clock tile/formatter while preserving the established player rows (D48). | Flutter Material; no generated source, timer or package dependency added. | Lichess contributors, GPL-3.0; [LICENSE](LICENSE), app third-party notice. |
 
+| `model/common/chess.dart` | ported | [lib/src/model/common/chess.dart](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/model/common/chess.dart); SHA-256 `06f32c7926b818989fed7b624ae5b38fdef75b91475ae11a9d5c67014ad346eb` | Immutable dartchess Position/legal moves/SAN directly; canonical standard-chess model/engine UCI boundary for castling; promotions expanded once. Existing approved board gesture adapter remains. | dartchess and existing Maia boundaries; no generated parts. | Lichess contributors, GPL-3.0; [LICENSE](LICENSE), app third-party notice. |
+| `model/offline_computer/offline_rules.dart` | ported | [lib/src/model/offline_computer/offline_computer_game_controller.dart](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/model/offline_computer/offline_computer_game_controller.dart); SHA-256 `3119b3267491912b1a02a58b2f6e3c58dfe34804c7dc4e8e1ce0085c55aecfe5` | Rules/adjudication patterns only, no upstream game controller copied. Correct repetition identity and apply explicit D47 claims/mandatory draws; retain side-specific timeout material. | dartchess and existing Maia boundaries; no generated parts. | Lichess contributors, GPL-3.0; [LICENSE](LICENSE), app third-party notice. |
+
+The rules port compares full repetition identity (board, turn, castling and
+legally available en passant), rather than upstream's board-only `== 3`. A
+declined claim remains available. Actual surviving played history supplies the
+occurrences; starting FEN/neural-history prefixes do not invent repetitions.
+
 ### Clock source boundary and adaptations
 
 All inputs below are from the same full baseline commit. The complete upstream

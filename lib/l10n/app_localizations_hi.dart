@@ -1711,10 +1711,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get recentImportGames => 'PGN आयात करें';
 
   @override
-  String get pgnFirstGameOnly =>
-      'केवल पहली बाज़ी खोली गई है। सभी बाज़ियाँ आयात करने के लिए हाल के खेल → PGN आयात करें चुनें।';
-
-  @override
   String get includeAnalysisAnnotations => 'विश्लेषण शामिल करें';
 
   @override
@@ -2005,4 +2001,24 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get scanFinishingPrevious =>
       'पिछला स्कैन पूरा हो रहा है। थोड़ी देर बाद फिर कोशिश करें।';
+
+  @override
+  String get claimADraw => 'बराबरी का दावा करें';
+
+  @override
+  String get threefoldRepetition => 'तीन बार दोहराव';
+
+  @override
+  String get fiftyMovesWithoutProgress => 'पचास चालें बिना किसी प्रगति के';
+
+  @override
+  String pgnGameCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count खेल',
+      one: '$count खेल',
+    );
+    return '$_temp0';
+  }
 }

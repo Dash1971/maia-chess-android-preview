@@ -410,27 +410,41 @@ void main() {
     );
   }
   for (final multiple in [false, true]) {
-    testWidgets(
-      'Maia draw in a drill never executes the queued move, stacked=$multiple',
-      (tester) async {
-        setImmediateMaiaPreferences({'multiplePremoves': multiple});
-        final f = DrillBoardFixture(
-          white: true,
-          rootFen: '8/p7/7k/8/8/3Q4/8/4K3 w - - 98 50',
-        );
-        await f.mount(tester, const Size(390, 844));
-        await f.move(tester, 'd3d4');
-        await f.move(tester, 'd4d5');
-        await f.reply(tester, 'h6h5');
-        expect(f.controller.moves, ['d3d4', 'h6h5']);
-        expect(f.controller.result, '1/2-1/2');
-        expect(f.maia.requests.length, 1);
-        expect(find.byKey(const ValueKey('premove-queue')), findsNothing);
-        expect(f.store.archives, isEmpty);
-        await tester.pump(const Duration(milliseconds: 600));
-        await f.close(tester);
-      },
-    );
+    for (final mandatory in [false, true]) {
+      testWidgets(
+        'Maia draw in a drill never executes the queued move, stacked=$multiple mandatory=$mandatory',
+        (tester) async {
+          setImmediateMaiaPreferences({'multiplePremoves': multiple});
+          final f = DrillBoardFixture(
+            white: true,
+            rootFen: '8/p7/7k/8/8/3Q4/8/4K3 w - - ${mandatory ? 148 : 98} 80',
+          );
+          await f.mount(tester, const Size(390, 844));
+          if (mandatory) {
+            await tester.tap(find.text('Continue'));
+            await tester.pumpAndSettle();
+          }
+          await f.move(tester, 'd3d4');
+          await f.move(tester, 'd4d5');
+          await f.reply(tester, 'h6h5');
+          if (!mandatory) {
+            expect(
+              find.byKey(const ValueKey('draw-claim-dialog')),
+              findsOneWidget,
+            );
+            await tester.tap(find.widgetWithText(FilledButton, 'Claim a draw'));
+            await tester.pumpAndSettle();
+          }
+          expect(f.controller.moves, ['d3d4', 'h6h5']);
+          expect(f.controller.result, '1/2-1/2');
+          expect(f.maia.requests.length, 1);
+          expect(find.byKey(const ValueKey('premove-queue')), findsNothing);
+          expect(f.store.archives, isEmpty);
+          await tester.pump(const Duration(milliseconds: 600));
+          await f.close(tester);
+        },
+      );
+    }
   }
   testWidgets('timing off makes no timing draw or artificial delay', (
     tester,

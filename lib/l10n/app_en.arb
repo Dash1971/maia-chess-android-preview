@@ -2196,12 +2196,8 @@
     }
   },
   "recentImportGames": "Import PGN",
-  "pgnFirstGameOnly": "Only the first game was opened. To import all games, use Recent games → Import PGN.",
   "@recentImportGames": {
     "description": "Recent games menu: import every game from a PGN file. Uses pinned Lichess importPgn wording."
-  },
-  "@pgnFirstGameOnly": {
-    "description": "Analysis Board opened only the first game of a multi-game PGN. Direct the user to the localized Recent games screen and Import PGN menu entry to import the whole collection."
   },
   "includeAnalysisAnnotations": "Include analysis",
   "analysisSaveFailed": "Could not save analysis. The game is unchanged.",
@@ -2561,5 +2557,26 @@
   "scanFinishingPrevious": "Finishing the previous scan. Try again shortly.",
   "@scanFinishingPrevious": {
     "description": "Board scanner: a previous native image/recognition job still owns the scanner after its UI was dismissed. Re-entry is temporarily busy; this is not a failure of a newly selected photo. No estimated remaining time."
+  },
+  "claimADraw": "Claim a draw",
+  "@claimADraw": {
+    "description": "Claim the draw in the current position, including after your own move."
+  },
+  "threefoldRepetition": "Threefold repetition",
+  "@threefoldRepetition": {
+    "description": "Reason the current position permits a draw claim."
+  },
+  "fiftyMovesWithoutProgress": "Fifty moves without progress",
+  "@fiftyMovesWithoutProgress": {
+    "description": "Reason the current position permits a draw claim."
+  },
+  "pgnGameCount": "{count, plural, =1{{count} game} other{{count} games}}",
+  "@pgnGameCount": {
+    "description": "Title of the multi-game PGN analysis chooser. Lichess nbGames at pinned terminology revision.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

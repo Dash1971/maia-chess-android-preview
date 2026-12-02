@@ -1,7 +1,8 @@
+import 'package:dartchess/dartchess.dart' as dc;
+
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:chess/chess.dart' as chess;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 
@@ -53,12 +54,10 @@ void main() {
             lines: lines,
           );
           scores.add(raw);
-          final game = chess.Chess.fromFEN(positions[i]);
+          final game = dc.Chess.fromSetup(dc.Setup.parseFen(positions[i]));
           final parser = StockfishSearchSnapshots(
-            legalMoves: game
-                .moves({'asObjects': true})
-                .cast<chess.Move>()
-                .map(MaiaEncoding.uci)
+            legalMoves: standardLegalMoves(game)
+                .map((move) => standardUci(game, move))
                 .toSet(),
           );
           for (final text in row['raw'] as List) {
@@ -85,8 +84,7 @@ void main() {
                       previousLines:
                           parser.previous?.lines
                               .map(
-                                (l) =>
-                                    l.forWhite(game.turn == chess.Color.BLACK),
+                                (l) => l.forWhite(game.turn == dc.Side.black),
                               )
                               .toList() ??
                           const [],

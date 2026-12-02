@@ -1590,10 +1590,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get recentImportGames => 'PGN 가져오기';
 
   @override
-  String get pgnFirstGameOnly =>
-      '첫 번째 대국만 열었습니다. 모든 대국을 가져오려면 최근 대국 → PGN 가져오기를 이용하세요.';
-
-  @override
   String get includeAnalysisAnnotations => '분석 포함';
 
   @override
@@ -1869,4 +1865,23 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get scanFinishingPrevious => '이전 스캔을 마무리하고 있습니다. 잠시 후 다시 시도하세요.';
+
+  @override
+  String get claimADraw => '무승부 처리';
+
+  @override
+  String get threefoldRepetition => '3회 동형반복';
+
+  @override
+  String get fiftyMovesWithoutProgress => '진전 없이 50수 소모';
+
+  @override
+  String pgnGameCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count개의 대국',
+    );
+    return '$_temp0';
+  }
 }

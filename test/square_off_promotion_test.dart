@@ -1,7 +1,8 @@
+import 'package:dartchess/dartchess.dart' as dc;
+
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:chess/chess.dart' as chess;
 import 'package:chessground/chessground.dart' as cg;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -120,24 +121,17 @@ void main() {
         home: GamePage(
           electronicBoardTransport: board,
           maiaEvaluator: (positions, _) async {
-            final game = chess.Chess.fromFEN(positions.last);
+            final game = dc.Chess.fromSetup(dc.Setup.parseFen(positions.last));
             final move = replies.isNotEmpty
                 ? replies.removeAt(0)
-                : MaiaEncoding.uci(
-                    game.moves({'asObjects': true}).cast<chess.Move>().first,
-                  );
+                : standardUci(game, standardLegalMoves(game).first);
             expect(
-              game
-                  .moves({'asObjects': true})
-                  .cast<chess.Move>()
-                  .map(MaiaEncoding.uci),
+              standardLegalMoves(game)
+                  .map((candidate) => standardUci(game, candidate)),
               contains(move),
             );
             final policy = Float32List(4352)..fillRange(0, 4352, -1000);
-            policy[MaiaEncoding.moveIndex(
-                  move,
-                  game.turn == chess.Color.BLACK,
-                )] =
+            policy[MaiaEncoding.moveIndex(move, game.turn == dc.Side.black)] =
                 1000;
             return policy;
           },
@@ -249,12 +243,10 @@ void main() {
         final writes = board.motorMoves.length,
             acks = board.acknowledgements.length;
         board.bytes(BoardKind.squareOff, 'OK'.codeUnits);
-        final current = chess.Chess.fromFEN(
-          (before['positions'] as List).last as String,
+        final current = dc.Chess.fromSetup(
+          dc.Setup.parseFen((before['positions'] as List).last as String),
         );
-        final human = MaiaEncoding.uci(
-          current.moves({'asObjects': true}).cast<chess.Move>().first,
-        );
+        final human = standardUci(current, standardLegalMoves(current).first);
         board.bytes(BoardKind.squareOff, human.substring(0, 4).codeUnits);
         board.controller.add(
           ElectronicBoardEvent(

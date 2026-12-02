@@ -589,7 +589,7 @@ class MoveClassifier {
           materialBefore = materialEvaluator.evaluate(positions[ply - 1]);
           materialAfter = -materialEvaluator.evaluate(positions[ply]);
           final isSacrifice =
-              !chess.Chess.fromFEN(positions[ply]).game_over &&
+              !dc.Chess.fromSetup(dc.Setup.parseFen(positions[ply])).isGameOver &&
               materialBefore > materialAfter + 100;
           if (_winChance(best) - _winChance(second) > 10 &&
               uciMoves[ply - 1] == lines[0].moves.first) {
@@ -669,7 +669,7 @@ class MoveClassifier {
     final needsPrevious = classification == MoveClassification.good && ply > 1;
     final terminalAfter =
         scores[ply].evidence == null &&
-        chess.Chess.fromFEN(positions[ply]).game_over;
+        dc.Chess.fromSetup(dc.Setup.parseFen(positions[ply])).isGameOver;
     final quality = before.evidence!.quality;
     bool matchingQuality(StockfishReview review) =>
         review.evidence?.quality == quality;
@@ -869,27 +869,26 @@ class MoveClassifier {
   static int materialEvaluation(String fen) =>
       _NaiveMaterialEvaluator().evaluate(fen);
 
-  static int _materialForTurn(chess.Chess position) {
+  static int _materialForTurn(dc.Position position) {
     var white = 0;
     var black = 0;
-    for (final piece in position.board) {
-      if (piece == null) continue;
-      final value = _pieceValue(piece.type);
-      if (piece.color == chess.Color.WHITE) {
+    for (final (_, piece) in position.board.pieces) {
+      final value = _pieceValue(piece.role);
+      if (piece.color == dc.Side.white) {
         white += value;
       } else {
         black += value;
       }
     }
     final score = white - black;
-    return position.turn == chess.Color.WHITE ? score : -score;
+    return position.turn == dc.Side.white ? score : -score;
   }
 
-  static int _pieceValue(chess.PieceType piece) => switch (piece.name) {
-    'p' => 90,
-    'n' || 'b' => 300,
-    'r' => 500,
-    'q' => 1000,
+  static int _pieceValue(dc.Role piece) => switch (piece) {
+    dc.Role.pawn => 90,
+    dc.Role.knight || dc.Role.bishop => 300,
+    dc.Role.rook => 500,
+    dc.Role.queen => 1000,
     _ => 0,
   };
 }
@@ -900,48 +899,37 @@ class _NaiveMaterialEvaluator {
   final Map<String, int> _cache;
 
   int evaluate(String fen) => _cache.putIfAbsent(fen, () {
-    final position = chess.Chess.fromFEN(fen);
-    final moves = position
-        .moves({'asObjects': true})
-        .cast<chess.Move>()
-        .toList(growable: false);
-    if (moves.isEmpty) return position.in_checkmate ? -10000 : 0;
+    dc.Position position = dc.Chess.fromSetup(dc.Setup.parseFen(fen));
+    final moves = standardLegalMoves(position);
+    if (moves.isEmpty) return position.isCheckmate ? -10000 : 0;
     var best = -10000;
     for (final move in moves) {
-      // The move is already legal; avoid regenerating legal moves at each
-      // capture node. This is the chess.dart equivalent of play_unchecked.
-      position.make_move(move);
-      best = max(best, -_captureSearch(position, -10000, 10000));
-      position.undo_move();
+      best = max(best, -_captureSearch(position.playUnchecked(move), -10000, 10000));
     }
     return best;
   });
 
-  int _captureSearch(chess.Chess position, int alpha, int beta) {
+  int _captureSearch(dc.Position position, int alpha, int beta) {
     var lower = alpha;
     // En Croissant treats mate as -10000 even inside a capture sequence.
     // Check only when in check, avoiding a second legal-move generation at
     // the overwhelmingly common non-check nodes.
-    final standPat = position.in_check && position.in_checkmate
+    final standPat = position.isCheck && position.isCheckmate
         ? -10000
         : MoveClassifier._materialForTurn(position);
     if (standPat >= beta) return beta;
     lower = max(lower, standPat);
     final captures =
-        position
-            .moves({'asObjects': true})
-            .cast<chess.Move>()
-            .where((move) => move.captured != null)
+        standardLegalMoves(position)
+            .where((move) => capturedRole(position, move) != null)
             .toList(growable: false)
           ..sort(
             (a, b) =>
-                MoveClassifier._pieceValue(b.captured!)
-                    .compareTo(MoveClassifier._pieceValue(a.captured!)),
+                MoveClassifier._pieceValue(capturedRole(position, b)!)
+                    .compareTo(MoveClassifier._pieceValue(capturedRole(position, a)!)),
           );
     for (final capture in captures) {
-      position.make_move(capture);
-      final value = -_captureSearch(position, -beta, -lower);
-      position.undo_move();
+      final value = -_captureSearch(position.playUnchecked(capture), -beta, -lower);
       if (value >= beta) return beta;
       lower = max(lower, value);
     }
@@ -1890,15 +1878,15 @@ class MaterialDifferenceData {
   final MaterialDifferenceSide white;
   final MaterialDifferenceSide black;
 
-  MaterialDifferenceSide byColor(chess.Color color) =>
-      color == chess.Color.WHITE ? white : black;
+  MaterialDifferenceSide byColor(dc.Side color) =>
+      color == dc.Side.white ? white : black;
 }
 
 class MaterialDifference extends StatelessWidget {
   const MaterialDifference({required this.fen, required this.side, super.key});
 
   final String fen;
-  final chess.Color side;
+  final dc.Side side;
 
   // These are the exact private-use glyphs used by Lichess Mobile's
   // MaterialDifferenceDisplay with its bundled LichessIcons font.
@@ -1947,7 +1935,7 @@ class MaterialDifference extends StatelessWidget {
         });
       }
     }
-    final sideName = side == chess.Color.WHITE
+    final sideName = side == dc.Side.white
         ? l10n(context).white
         : l10n(context).black;
     final score = difference.score > 0 ? '+${difference.score}' : '';
@@ -1957,7 +1945,7 @@ class MaterialDifference extends StatelessWidget {
     ].join(', ');
     return Semantics(
       key: ValueKey(
-        side == chess.Color.WHITE ? 'white-material' : 'black-material',
+        side == dc.Side.white ? 'white-material' : 'black-material',
       ),
       label: l10n(context).materialDescription(sideName, description),
       child: ExcludeSemantics(

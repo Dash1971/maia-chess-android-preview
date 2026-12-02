@@ -25,7 +25,7 @@ class PgnAnalysisAnnotations {
     StockfishReview score,
     String fen,
   ) {
-    final checkmate = chess.Chess.fromFEN(fen).in_checkmate;
+    final checkmate = dc.Chess.fromSetup(dc.Setup.parseFen(fen)).isCheckmate;
     final value = checkmate
         ? '#0'
         : score.mate != null
@@ -42,12 +42,12 @@ class PgnAnalysisAnnotations {
       final mate = int.tryParse(value.substring(1));
       if (mate == null) return null;
       if (mate == 0) {
-        final position = chess.Chess.fromFEN(fen);
-        if (!position.in_checkmate) return null;
+        dc.Position position = dc.Chess.fromSetup(dc.Setup.parseFen(fen));
+        if (!position.isCheckmate) return null;
         return StockfishReview(
           0,
           '',
-          mate: position.turn == chess.Color.WHITE ? -1 : 1,
+          mate: position.turn == dc.Side.white ? -1 : 1,
         );
       }
       return StockfishReview(0, '', mate: mate);

@@ -580,6 +580,24 @@ class SessionRepository {
     });
   }
 
+  /// Preserve the source identity/date as well as its data through child routes.
+  Future<Future<void> Function()> preserveCheckpoint() async {
+    final source = await _serial(() async {
+      final envelope = await _read(_active);
+      return envelope == null
+          ? null
+          : Map<String, dynamic>.unmodifiable(envelope);
+    });
+    return () => _serial(() async {
+      await _read(_active); // Preflight before archiving or replacing anything.
+      if ((await _current())?['id'] != source?['id']) await _archive();
+      await _write(
+        _active,
+        source ?? {'version': 1, 'id': 'none', 'data': null},
+      );
+    });
+  }
+
   /// Explicit practice save: one archive entry, ordinary checkpoint untouched.
   Future<void> saveDrill(String id, Map<String, Object?> data) {
     if (!RegExp(r'^drill-[0-9]+-[0-9]+$').hasMatch(id)) {

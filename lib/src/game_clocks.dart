@@ -61,7 +61,7 @@ class PgnClockExporter {
       () => '$baseSeconds+$incrementSeconds',
     );
     var side = dc.Setup.parseFen(
-      game.headers['FEN'] ?? chess.Chess.DEFAULT_POSITION,
+      game.headers['FEN'] ?? dc.kInitialFEN,
     ).turn;
     var ply = 0;
     for (final move in game.moves.mainline()) {

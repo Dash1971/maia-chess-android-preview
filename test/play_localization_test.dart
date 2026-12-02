@@ -1,4 +1,3 @@
-import 'package:chess/chess.dart' as chess;
 import 'package:chessground/chessground.dart' as cg;
 import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
@@ -35,7 +34,10 @@ void main() {
       'electronicBoard': 'chessnut-go',
       'clockPaused': true,
     });
-    final position = chess.Chess()..load_pgn('1. e4 e5 2. Nf3 Nc6 *');
+    dc.Position position = dc.Chess.initial;
+    for (final san in ['e4', 'e5', 'Nf3', 'Nc6']) {
+      position = playSan(position, san);
+    }
     final board = SimulatedElectronicBoard()..connectFen = position.fen;
     final locale = ValueNotifier(const Locale('ja'));
     addTearDown(locale.dispose);

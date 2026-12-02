@@ -1,7 +1,8 @@
+import 'package:dartchess/dartchess.dart' as dc;
+
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:chess/chess.dart' as chess;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -46,13 +47,12 @@ const _startingPayload = <int>[
   0x6a,
 ];
 
-Map<String, String> _after(chess.Chess game, String uci) {
-  final next = chess.Chess.fromFEN(game.fen);
-  final move = next
-      .moves({'asObjects': true})
-      .cast<chess.Move>()
-      .singleWhere((candidate) => MaiaEncoding.uci(candidate) == uci);
-  expect(next.move(move), isTrue);
+Map<String, String> _after(dc.Position game, String uci) {
+  dc.Position next = dc.Chess.fromSetup(dc.Setup.parseFen(game.fen));
+  final move = standardLegalMoves(next)
+      .singleWhere((candidate) => standardUci(next, candidate) == uci);
+  expect(next.isLegal(move), isTrue);
+  next = next.play(move);
   return ChessnutProtocol.pieceMapFromFen(next.fen);
 }
 
@@ -96,8 +96,7 @@ class _FakeElectronicBoard implements ElectronicBoardTransport {
       ),
     );
     position(
-      nextConnectPosition ??
-          ChessnutProtocol.pieceMapFromFen(chess.Chess.DEFAULT_POSITION),
+      nextConnectPosition ?? ChessnutProtocol.pieceMapFromFen(dc.kInitialFEN),
     );
     nextConnectPosition = null;
   }
@@ -264,9 +263,7 @@ void main() {
   });
 
   test('parses FEN piece placement', () {
-    final pieces = ChessnutProtocol.pieceMapFromFen(
-      chess.Chess.DEFAULT_POSITION,
-    );
+    final pieces = ChessnutProtocol.pieceMapFromFen(dc.kInitialFEN);
 
     expect(pieces, hasLength(32));
     expect(pieces['a2'], 'P');
@@ -274,16 +271,18 @@ void main() {
   });
 
   test('strictly infers quiet moves and captures', () {
-    final game = chess.Chess();
+    dc.Position game = dc.Chess.initial;
     expect(ChessnutProtocol.inferLegalMove(game, _after(game, 'e2e4')), 'e2e4');
-    game.move('e4');
-    game.move('d5');
+    game = game.play(game.parseSan('e4')!);
+    game = game.play(game.parseSan('d5')!);
     expect(ChessnutProtocol.inferLegalMove(game, _after(game, 'e4d5')), 'e4d5');
   });
 
   test('strictly infers castling only after king and rook are placed', () {
-    final game = chess.Chess.fromFEN(
-      'rnbqkbnr/pppppppp/8/8/8/5N2/PPPPBPPP/RNBQK2R w KQkq - 2 3',
+    dc.Position game = dc.Chess.fromSetup(
+      dc.Setup.parseFen(
+        'rnbqkbnr/pppppppp/8/8/8/5N2/PPPPBPPP/RNBQK2R w KQkq - 2 3',
+      ),
     );
     expect(ChessnutProtocol.inferLegalMove(game, _after(game, 'e1g1')), 'e1g1');
 
@@ -296,16 +295,19 @@ void main() {
   });
 
   test('strictly infers en passant and promotion piece identity', () {
-    final enPassant = chess.Chess();
+    dc.Position enPassant = dc.Chess.initial;
     for (final san in const ['e4', 'a6', 'e5', 'd5']) {
-      expect(enPassant.move(san), isTrue);
+      expect(enPassant.isLegal(enPassant.parseSan(san)!), isTrue);
+      enPassant = enPassant.play(enPassant.parseSan(san)!);
     }
     expect(
       ChessnutProtocol.inferLegalMove(enPassant, _after(enPassant, 'e5d6')),
       'e5d6',
     );
 
-    final promotion = chess.Chess.fromFEN('8/P7/8/8/8/8/7k/4K3 w - - 0 1');
+    final promotion = dc.Chess.fromSetup(
+      dc.Setup.parseFen('8/P7/8/8/8/8/7k/4K3 w - - 0 1'),
+    );
     expect(
       ChessnutProtocol.inferLegalMove(promotion, _after(promotion, 'a7a8q')),
       'a7a8q',
@@ -313,7 +315,7 @@ void main() {
   });
 
   test('does not flag a lifted piece as a complete move attempt', () {
-    final game = chess.Chess();
+    dc.Position game = dc.Chess.initial;
     final lifted = Map<String, String>.of(
       ChessnutProtocol.pieceMapFromFen(game.fen),
     )..remove('e2');
@@ -369,7 +371,7 @@ void main() {
       findsOneWidget,
     );
 
-    final game = chess.Chess();
+    dc.Position game = dc.Chess.initial;
     board.position(_after(game, 'e2e4'));
     await tester.pump();
     await tester.pump();
@@ -401,8 +403,8 @@ void main() {
       greaterThan(litMoveCommands),
     );
 
-    game.move('e4');
-    game.move('e5');
+    game = game.play(game.parseSan('e4')!);
+    game = game.play(game.parseSan('e5')!);
     board.position(ChessnutProtocol.pieceMapFromFen(game.fen));
     await tester.pump();
     expect(board.ledCommands.last, isEmpty);
@@ -482,7 +484,7 @@ void main() {
     await tester.tap(start);
     await tester.pump();
 
-    final afterE4 = _after(chess.Chess(), 'e2e4');
+    final afterE4 = _after(dc.Chess.initial, 'e2e4');
     board.position(afterE4);
     await tester.pump();
     await tester.pump();
@@ -531,7 +533,7 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Start game'));
       await tester.pump();
 
-      final game = chess.Chess();
+      dc.Position game = dc.Chess.initial;
       final lifted = Map<String, String>.of(
         ChessnutProtocol.pieceMapFromFen(game.fen),
       )..remove('e2');
@@ -594,9 +596,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Start game'));
     await tester.pump();
     final illegal =
-        Map<String, String>.of(
-            ChessnutProtocol.pieceMapFromFen(chess.Chess.DEFAULT_POSITION),
-          )
+        Map<String, String>.of(ChessnutProtocol.pieceMapFromFen(dc.kInitialFEN))
           ..remove('e2')
           ..['e5'] = 'P';
     board.position(illegal);
@@ -630,7 +630,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Start game'));
     await tester.pump();
 
-    final game = chess.Chess();
+    dc.Position game = dc.Chess.initial;
     final afterE4 = _after(game, 'e2e4');
     board.position(afterE4);
     await tester.pump();
@@ -654,9 +654,7 @@ void main() {
     await tester.pump();
     expect(board.ledCommands.last.toSet(), containsAll(const {'e2', 'e4'}));
 
-    board.position(
-      ChessnutProtocol.pieceMapFromFen(chess.Chess.DEFAULT_POSITION),
-    );
+    board.position(ChessnutProtocol.pieceMapFromFen(dc.kInitialFEN));
     await tester.pump();
     expect(
       find.text('Takeback complete. Your turn on Chessnut.'),
@@ -766,7 +764,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final before = chess.Chess.fromFEN(session.positions.last);
+    final before = dc.Chess.fromSetup(
+      dc.Setup.parseFen(session.positions.last),
+    );
     board.ready(ChessnutProtocol.pieceMapFromFen(before.fen));
     await tester.pump();
     board.position(_after(before, 'c4f7'));
@@ -816,7 +816,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final beforeCheck = chess.Chess.fromFEN(session.positions.last);
+    final beforeCheck = dc.Chess.fromSetup(
+      dc.Setup.parseFen(session.positions.last),
+    );
     board.ready(ChessnutProtocol.pieceMapFromFen(beforeCheck.fen));
     await tester.pump();
     board.position(_after(beforeCheck, 'c4f7'));
@@ -872,7 +874,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final beforeMate = chess.Chess.fromFEN(session.positions.last);
+    dc.Position beforeMate = dc.Chess.fromSetup(
+      dc.Setup.parseFen(session.positions.last),
+    );
     board.ready(ChessnutProtocol.pieceMapFromFen(beforeMate.fen));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
@@ -888,7 +892,8 @@ void main() {
       [1000, 200],
     ]);
 
-    expect(beforeMate.move('Qg2#'), isTrue);
+    expect(beforeMate.isLegal(beforeMate.parseSan('Qg2#')!), isTrue);
+    beforeMate = beforeMate.play(beforeMate.parseSan('Qg2#')!);
     board.position(ChessnutProtocol.pieceMapFromFen(beforeMate.fen));
     await tester.pump();
     await tester.pumpAndSettle();
@@ -933,7 +938,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final beforeMate = chess.Chess.fromFEN(session.positions.last);
+    dc.Position beforeMate = dc.Chess.fromSetup(
+      dc.Setup.parseFen(session.positions.last),
+    );
     board.ready(ChessnutProtocol.pieceMapFromFen(beforeMate.fen));
     await tester.pump();
     board.position(_after(beforeMate, 'd8h4'));
@@ -971,7 +978,10 @@ void main() {
 ''';
     final session = AnalysisSession.fromPgn(pgn);
     expect(session.sanMoves, const ['Rxe1#']);
-    expect(chess.Chess.fromFEN(session.positions.last).in_checkmate, isTrue);
+    expect(
+      dc.Chess.fromSetup(dc.Setup.parseFen(session.positions.last)).isCheckmate,
+      isTrue,
+    );
     await ActiveSessionStore.save({
       'type': 'game',
       'pgn': pgn,
@@ -1009,7 +1019,7 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(
         home: GamePage(
-          startingFen: chess.Chess.DEFAULT_POSITION,
+          startingFen: dc.kInitialFEN,
           startingSide: PlayerSide.white,
         ),
       ),

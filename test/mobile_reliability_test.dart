@@ -4,7 +4,6 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:chess/chess.dart' as chess;
 import 'package:chessground/chessground.dart' as cg;
 import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
@@ -12,6 +11,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
+
 import 'fixtures/immediate_maia_preferences.dart';
 
 class ManualStopwatch extends Stopwatch {
@@ -170,7 +170,7 @@ void main() {
       ('7k/8/8/8/8/8/8/KR6 b - - 0 1', '1-0'),
     ]) {
       expect(
-        timeoutGameResult(chess.Chess.fromFEN(fen)),
+        timeoutGameResult(dc.Chess.fromSetup(dc.Setup.parseFen(fen))),
         expected,
         reason: fen,
       );
@@ -183,7 +183,7 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(
         home: GamePage(
-          startingFen: chess.Chess.DEFAULT_POSITION,
+          startingFen: dc.kInitialFEN,
           startingSide: PlayerSide.white,
         ),
       ),
@@ -228,7 +228,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: GamePage(
-          startingFen: chess.Chess.DEFAULT_POSITION,
+          startingFen: dc.kInitialFEN,
           startingSide: PlayerSide.black,
           maiaEvaluator: (_, _) async {
             if (++attempts == 1) throw StateError('unavailable');
@@ -276,62 +276,67 @@ void main() {
     expect(restored['uciMoves'], ['e2e4', 'e7e5']);
   });
 
-  testWidgets('covered review resumes its analysis only when the app is visible', (
-    tester,
-  ) async {
-    final session = AnalysisSession.fromPgn('1. e4 e5 *');
-    final gate = Completer<StockfishReview>();
-    var calls = 0;
-    await tester.pumpWidget(
-      MaterialApp(
-        navigatorObservers: [maiaRouteObserver],
-        home: ReviewPage(
-          positions: session.positions,
-          uciMoves: session.uciMoves,
-          sanMoves: session.sanMoves,
-          pgn: session.pgn,
-          playerIsWhite: true,
-          onHome: () => true,
-          classifier: ({required scores, required positions, required uciMoves}) async => [],
-          evaluator: (_) {
-            if (++calls == 2) return gate.future;
-            return Future.value(StockfishReview(calls, 'e2e4'));
-          },
+  testWidgets(
+    'covered review resumes its analysis only when the app is visible',
+    (tester) async {
+      final session = AnalysisSession.fromPgn('1. e4 e5 *');
+      final gate = Completer<StockfishReview>();
+      var calls = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorObservers: [maiaRouteObserver],
+          home: ReviewPage(
+            positions: session.positions,
+            uciMoves: session.uciMoves,
+            sanMoves: session.sanMoves,
+            pgn: session.pgn,
+            playerIsWhite: true,
+            onHome: () => true,
+            classifier: ({
+              required scores,
+              required positions,
+              required uciMoves,
+            }) async => [],
+            evaluator: (_) {
+              if (++calls == 2) return gate.future;
+              return Future.value(StockfishReview(calls, 'e2e4'));
+            },
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('graph-tab')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('run-computer-analysis')));
-    await tester.pump();
-    expect(calls, 2);
-    final navigator = Navigator.of(tester.element(find.byType(ReviewPage)));
-    unawaited(
-      navigator.push(
-        MaterialPageRoute<void>(
-          builder: (_) => const Scaffold(body: Text('Editor')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('graph-tab')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('run-computer-analysis')));
+      await tester.pump();
+      expect(calls, 2);
+      final navigator = Navigator.of(tester.element(find.byType(ReviewPage)));
+      unawaited(
+        navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) => const Scaffold(body: Text('Editor')),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    gate.complete(const StockfishReview(0, 'e7e5'));
-    await tester.pumpAndSettle();
-    expect(calls, 2);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-    navigator.pop();
-    await tester.pumpAndSettle();
-    expect(calls, 2);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    await tester.pump();
-    await tester.pumpAndSettle();
-    final graph = tester.widget<AnalysisGraph>(find.byType(AnalysisGraph));
-    expect(graph.scores.map((s) => s.evaluation), [1, 3, 4]);
-  });
+      );
+      await tester.pumpAndSettle();
+      gate.complete(const StockfishReview(0, 'e7e5'));
+      await tester.pumpAndSettle();
+      expect(calls, 2);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(calls, 2);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      await tester.pumpAndSettle();
+      final graph = tester.widget<AnalysisGraph>(find.byType(AnalysisGraph));
+      expect(graph.scores.map((s) => s.evaluation), [1, 3, 4]);
+    },
+  );
 
   for (final (name, size, scale) in [
     ('portrait', const Size(360, 720), 1.0),
@@ -389,7 +394,7 @@ void main() {
                       maiaEvaluator: (_, _) async => 'e2e4',
                     )
                   : const GamePage(
-                      startingFen: chess.Chess.DEFAULT_POSITION,
+                      startingFen: dc.kInitialFEN,
                       startingSide: PlayerSide.white,
                     ),
             ),

@@ -1,4 +1,4 @@
-import 'package:chess/chess.dart' as chess;
+import 'package:dartchess/dartchess.dart' as dc;
 import 'package:chessground/chessground.dart' as cg;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -30,7 +30,7 @@ void main() {
                   child: child!,
                 ),
                 home: ReviewPage(
-                  positions: const [chess.Chess.DEFAULT_POSITION],
+                  positions: const [dc.kInitialFEN],
                   uciMoves: const [],
                   sanMoves: const [],
                   playerIsWhite: true,
@@ -180,7 +180,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: const [chess.Chess.DEFAULT_POSITION],
+          positions: const [dc.kInitialFEN],
           uciMoves: const [],
           sanMoves: const [],
           playerIsWhite: true,

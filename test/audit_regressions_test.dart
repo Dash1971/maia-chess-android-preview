@@ -1,7 +1,6 @@
 // Audit regressions: these assert intended behavior and expose current defects.
 import 'dart:async';
 
-import 'package:chess/chess.dart' as chess;
 import 'package:chessground/chessground.dart' as cg;
 import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
@@ -25,12 +24,12 @@ void main() {
       const [
         RecordedVariation(
           basePly: 0,
-          baseFen: chess.Chess.DEFAULT_POSITION,
+          baseFen: dc.kInitialFEN,
           sanMoves: ['e4', 'e5'],
         ),
         RecordedVariation(
           basePly: 0,
-          baseFen: chess.Chess.DEFAULT_POSITION,
+          baseFen: dc.kInitialFEN,
           sanMoves: ['d4', 'd5'],
         ),
       ],
@@ -59,7 +58,7 @@ void main() {
 
   test('audit: classify the first Black move from its actual side', () {
     const fen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 17';
-    final game = chess.Chess.fromFEN(fen)..move('e5');
+    final game = playSan(dc.Chess.fromSetup(dc.Setup.parseFen(fen)), 'e5');
     final result = MoveClassifier.classify(
       scores: const [StockfishReview(0, 'e7e5'), StockfishReview(500, 'e2e4')],
       positions: [fen, game.fen],
@@ -92,7 +91,7 @@ void main() {
           initialVariations: const [
             RecordedVariation(
               basePly: 0,
-              baseFen: chess.Chess.DEFAULT_POSITION,
+              baseFen: dc.kInitialFEN,
               sanMoves: ['e4', 'e5'],
             ),
           ],
@@ -113,7 +112,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: ReviewPage(
-            positions: const [chess.Chess.DEFAULT_POSITION],
+            positions: const [dc.kInitialFEN],
             uciMoves: const [],
             sanMoves: const [],
             pgn: '[Result "*"]\n\n*',
@@ -151,7 +150,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: GamePage(
-            startingFen: chess.Chess.DEFAULT_POSITION,
+            startingFen: dc.kInitialFEN,
             startingSide: PlayerSide.black,
             maiaEvaluator: (_, _) async =>
                 throw StateError('simulated inference failure'),
@@ -171,7 +170,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: const [chess.Chess.DEFAULT_POSITION],
+          positions: const [dc.kInitialFEN],
           uciMoves: const [],
           sanMoves: const [],
           pgn: '*',

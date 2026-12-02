@@ -1719,10 +1719,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get recentImportGames => 'Importar PGN';
 
   @override
-  String get pgnFirstGameOnly =>
-      'Solo se abrió la primera partida. Para importar todas las partidas, ve a Partidas recientes → Importar PGN.';
-
-  @override
   String get includeAnalysisAnnotations => 'Incluir análisis';
 
   @override
@@ -2015,4 +2011,25 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get scanFinishingPrevious =>
       'Finalizando el escaneo anterior. Vuelve a intentarlo en unos momentos.';
+
+  @override
+  String get claimADraw => 'Reclamar tablas';
+
+  @override
+  String get threefoldRepetition => 'Triple repetición';
+
+  @override
+  String get fiftyMovesWithoutProgress =>
+      'Cincuenta movimientos sin ningún progreso';
+
+  @override
+  String pgnGameCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Partidas',
+      one: '$count Partida',
+    );
+    return '$_temp0';
+  }
 }
