@@ -11,8 +11,8 @@ types and stateless clock display. Maia’s model/SAN boundary
 (`lib/src/standard_chess.dart`) and adjudication (`lib/src/offline_rules.dart`)
 are app-owned code outside this directory, not Lichess copies or ports. No
 upstream controller, Riverpod UI view or storage framework is imported.
-The parser row has its own dartchess pin and license, independently of the
-Lichess Mobile baseline.
+Public PGN parsing uses the installed dartchess dependency; its source reference
+and temporary Maia framing are documented separately below.
 
 As files land, keep upstream paths/names under `lib/src/lichess/` (for example,
 upstream `lib/src/model/common/node.dart` becomes
@@ -28,7 +28,6 @@ introduces or updates it:
 | `model/common/uci.dart` | adapted | [model/common/uci.dart](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/model/common/uci.dart), full pin above; SHA-256 `3bae315c7f6829de013bba209d157871cc6fb47c294c11cb07b1e505849772da` | Native base pair encoding and path operations retained. Local Maia bug fix for reproduced duplicate 25 basePair decoding failure and duplicate 32 UTF-16 overflow: duplicate IDs use two non-surrogate BMP units encoding index plus original move bytes, exact base recovery, and a checked capacity of 184,900 above the 20,000-node import limit. No API/schema change or reader for unreleased old native IDs. Local imports/header/format; unused JSON factories and copyWith/map/when generation disabled through supported Freezed options. Pair's concise toString is retained. Persistence stores path.value, not a second JSON value-object schema. | `dartchess`, `freezed_annotation`, local native node/move types; generated `uci.freezed.dart`. | Same bundled GPL-3.0 attribution. |
 | `model/common/san_move.dart` | adapted slice | [model/common/chess.dart](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/model/common/chess.dart), full pin above; SHA-256 `06f32c7926b818989fed7b624ae5b38fdef75b91475ae11a9d5c67014ad346eb` | Only SanMove and the UCIMove alias are copied; native Node imports kingTakesRookCastles from the shared upstream common/chess.dart excerpt. File/part renamed to preserve #316's small existing chess boundary. Variant-dependent methods, general converters, opening/variant/UI/Pick types are unused and excluded. No normalization shim replaces native tree behavior. Supported Freezed options disable unused copyWith/JSON/map/when APIs. | `dartchess`, `freezed_annotation`; generated `san_move.freezed.dart`. | Same bundled GPL-3.0 attribution. |
 | `model/common/{uci,san_move}.freezed.dart` | generated | Inputs are the two adapted files above, not copied upstream generated output. | Official Freezed 4.0.3 output; 224 physical lines combined. No handwritten immutable model or edited generated algorithm. build.yaml limits generation to those inputs. | `build_runner` 2.17.1, `freezed` 4.0.3, `freezed_annotation` 3.1.0, shared Dart 3.13.7. Reproduce with `flutter pub get --offline --enforce-lockfile` and `flutter pub run build_runner build` using the shared SDK/workspace procedure. | Same source provenance; generated-file markers preserved. |
-| `model/common/pgn.dart` | adapted parser slice + app wrapper | [dartchess `lib/src/pgn.dart`](https://github.com/lichess-org/dartchess/blob/a95e0bc430e81e352bd368eb105838278f313515/lib/src/pgn.dart), **v0.15.0**, commit `a95e0bc430e81e352bd368eb105838278f313515`; full-file SHA-256 `7e4fe80dbea08768dd4960f3dc8047f0359d058700cb79fada6a4d78c9b05102`; private source spans L688–698 and L738–971 | Native parser frames/state/token/comment/NAG semantics and native PgnGame/PgnNodeData outputs. Adds one-game visitor/raw spans, strict skipped-token/balance and 5MiB/64-depth/20k-move bounds, progress, no-move-node header mode, and fingerprint losslessness metadata. Removes unused chunk buffer; offset header matching avoids suffix allocation. Corrects the native draw-token trailing slash; `*` still preserves declared Result. Existing app scanners and raw fingerprint walk are deleted. No custom AST, schema or fallback public parser. Full adaptation/flow contract: [PGN parser port](../../../docs/PGN_PARSER_PORT.md). | Dart `convert` and existing `dartchess0.15.0`; no generated files/new packages. First48 lines are app-owned wrapper/bounds, remaining341 adapted native lines (including local changes); both counted explicitly. | Independently verified [dartchess license](https://github.com/lichess-org/dartchess/blob/a95e0bc430e81e352bd368eb105838278f313515/LICENSE), GPL-3.0, blob `f288702d2fa16d3cdf0035b15a9fcbc552cd88e7`; bytes equal bundled `LICENSE`. dartchess contributors; notice/About registration. |
 
 ### Mutable-tree slice and validation
 
@@ -132,6 +131,38 @@ reject stale actions/results, and master assistance still gates the action
 (D06). Existing row geometry, line count, search budgets, Maia behavior and hold
 navigation remain (D01/D48). This local glue is outside the copied-code inventory
 and its per-file upstream sync comparison.
+
+### Public PGN API dependency and temporary Maia framing
+
+PGN parsing uses the installed **dartchess 0.15.0 public APIs**, independently of
+this copied-code inventory. The inspected dependency source is
+[`lib/src/pgn.dart`](https://github.com/lichess-org/dartchess/blob/a95e0bc430e81e352bd368eb105838278f313515/lib/src/pgn.dart),
+commit `a95e0bc430e81e352bd368eb105838278f313515`, full-file SHA-256
+`7e4fe80dbea08768dd4960f3dc8047f0359d058700cb79fada6a4d78c9b05102`.
+It remains the API reference, not a claim that a private parser is imported.
+The dependency's GPL-3.0 license and About attribution remain.
+
+The previous 389-line private parser fork is **deleted** following
+[review](https://github.com/Dash1971/maia-chess-android-preview/pull/340#issuecomment-7354705919).
+Its [dated source at 3ba5530](https://github.com/Dash1971/maia-chess-android-preview/blob/3ba5530cad4397a757acd88872a013758190b83b/lib/src/lichess/model/common/pgn.dart)
+and full-source comparison remain historical evidence only.
+
+`lib/src/pgn_parser.dart`, outside `lichess/`, is entirely app-owned. It uses
+native lazy headers/raw records and public `parsePgn` with empty headers where
+D44 requires missing historical metadata to remain missing. Its temporary
+boundary adapter repairs the native header-in-comment split, headerless result
+boundaries and bare-draw Result defect. It copies no SAN, NAG, comment parser or
+AST. Native grammar is lenient; legality/FEN checks, 5 MiB input preflight,
+64-level resource bounds and post-parse node counting before position-tree
+construction are separate; the native AST has already been allocated.
+D44 raw archive/duplicate identity and honest progress remain.
+
+Upstream report drafts are prepared but **not posted**; third-party posting is
+not authorized. Remove the temporary adapter when a released public API passes
+those framing/result cases, raw-source/identity regressions and the complete
+chooser/selected Analysis/atomic Recent flow. See
+[the PGN API contract](../../../docs/PGN_PARSER_PORT.md) for boundaries and counts.
+No new dependency, generated source, schema or build helper is introduced.
 
 ## Licensing and dependency boundary
 

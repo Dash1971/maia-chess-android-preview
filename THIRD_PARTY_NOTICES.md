@@ -178,14 +178,16 @@ Mobile Maia as a combined application remains AGPL-3.0-only under section 13.
 - Copyright: dartchess contributors.
 - Verified license: [GPL-3.0](https://github.com/lichess-org/dartchess/blob/a95e0bc430e81e352bd368eb105838278f313515/LICENSE).
 
-Mobile Maia uses dartchess directly for positions, legal moves and native PGN
-models. `lib/src/lichess/model/common/pgn.dart` also adapts the private parser in
-[`lib/src/pgn.dart`](https://github.com/lichess-org/dartchess/blob/a95e0bc430e81e352bd368eb105838278f313515/lib/src/pgn.dart),
-with strict bounds/diagnostics, raw game spans, header-only reading and progress.
-It replaces the app's separate PGN scanners. The verified license bytes match
+Mobile Maia uses dartchess directly for positions, legal moves and public PGN
+models, lazy headers, raw records, parsing and serialization. No private PGN
+parser is copied into the application. The app-owned `lib/src/pgn_parser.dart`
+temporarily repairs record boundaries and draw-result metadata around those
+public APIs; it does not implement move or annotation grammar.
+The verified dependency license bytes match
 [lib/src/lichess/LICENSE](lib/src/lichess/LICENSE), bundled and registered in
-About. [The inventory](lib/src/lichess/UPSTREAM.md) records source hashes and
-adaptations separately from Lichess Mobile. The combined app remains AGPL-3.0-only.
+About. [The inventory](lib/src/lichess/UPSTREAM.md) records the inspected API source
+and temporary adapter separately from copied Lichess code. The combined app
+remains AGPL-3.0-only.
 
 ## Lichess chess opening names
 

@@ -327,7 +327,9 @@ void main() {
             body: Builder(
               builder: (context) => TextButton(
                 onPressed: () {
-                  operation = PgnFiles.importText(context, 'not a PGN')
+                  // Unknown text is lenient native PGN; an illegal move still
+                  // exercises the real failure route and its no-write contract.
+                  operation = PgnFiles.importText(context, '1. e5 *')
                       .then<void>(
                         (_) {},
                         onError: (Object e) {

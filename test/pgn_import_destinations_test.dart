@@ -8,7 +8,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 const first = '[Event "First"]\n\n1. e4 {keep} e5 (1... c5) *';
 const second = '[Event "Second"]\n\n1. d4 d5 *';
-const invalid = '[Event "Invalid"]\n\n1. e9 *';
+// Native PGN skips e9; an illegal standard move retains failure-path coverage.
+const invalid = '[Event "Invalid"]\n\n1. e5 *';
 
 Future<void> until(WidgetTester tester, bool Function() done) async {
   for (var i = 0; i < 200 && !done(); i++) {
