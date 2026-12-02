@@ -314,4 +314,366 @@ extension GameControllerCommands on GameController {
     _premoves.clear();
     presentation?.clearPremove();
   }
+
+  Future<void> startGame({
+    bool archiveCurrent = true,
+    bool resetChessnutBoard = false,
+    bool waitForBoardSetup = false,
+  }) async {
+    if (_storageBlocked || _startingGame || _disposed) {
+      return;
+    }
+    if (_useChessnutGo &&
+        !resetChessnutBoard &&
+        !waitForBoardSetup &&
+        !_chessnutStartPositionReady) {
+      final message = !_chessnutReady
+          ? _PlayMessage.connectChessnutFirst
+          : _PlayMessage.chessnutStartingPosition;
+      _updateBoardUi(() => _chessnutMessage = message);
+      final observed = _chessnutPosition;
+      if (_chessnutReady && observed != null) {
+        unawaited(
+          _setChessnutLeds(
+            ChessnutProtocol.mismatchSquares(
+              observed,
+              ChessnutProtocol.pieceMapFromFen(dc.kInitialFEN),
+            ),
+          ),
+        );
+      }
+      presentation?.showMessage(message);
+      return;
+    }
+    // Defense in depth: the toggle normally sets Unlimited and disables the
+    // selector, but preference loading or a future navigation path must never
+    // allow a Chessnut game to inherit a timed preset.
+    if (_useChessnutGo && timePreset != TimePreset.unlimited) {
+      _updateBoardUi(() => timePreset = TimePreset.unlimited);
+    }
+    _updateBoardUi(() => _startingGame = true);
+    final gameStartedAt = DateTime.now();
+    final wasRunning = _started && !clock.paused && !finished;
+    pause();
+    final generation = _generation;
+    try {
+      // A reset has already discarded its checkpoint. Saving it again here
+      // would resurrect the discarded game before the new one starts.
+      if (archiveCurrent) await saveGame(allowDuringStart: true);
+      if (_disposed || generation != _generation) return;
+      await ActiveSessionStore.startNew(gameStartedAt: gameStartedAt);
+      // Storage has committed the new identity. Finish this transition even
+      // if a dialog or a lifecycle event changed the current route meanwhile.
+      if (_disposed) return;
+      _updateBoardUi(() => _storageFailed = false);
+      // Preserve the archived opponent rating; only the new game uses current bounds.
+      samplingGameId = SamplingCapture.newId();
+      samplingStartedAt = gameStartedAt.toUtc();
+      elo = normalizeMaiaRating(elo);
+      presentation?.cancelClaim();
+      presentation?.cancelFeedback();
+      _stopChessnutLedRefresh();
+      if (!resetChessnutBoard) {
+        final randomWhite = Random().nextBool();
+        _playerColor = switch (sideChoice) {
+          PlayerSide.white => dc.Side.white,
+          PlayerSide.black => dc.Side.black,
+          PlayerSide.random => randomWhite ? dc.Side.white : dc.Side.black,
+        };
+      }
+      _updateBoardUi(() {
+        final initial = resetChessnutBoard || startingFen == null
+            ? dc.Chess.initial
+            : dc.Chess.fromSetup(dc.Setup.parseFen(startingFen!));
+        if (!resetChessnutBoard) {
+          sampling = MaiaPlaySettings(
+            temperature: temperature,
+            topP: topP,
+            maxOpeningVariety: maxOpeningVariety,
+          );
+          useMoveHistory = startingUseMoveHistory ?? useMoveHistoryPreference;
+        }
+        final startingHistory = startingPositionHistory;
+        historyPrefix =
+            !resetChessnutBoard &&
+                startingHistory != null &&
+                startingHistory.isNotEmpty &&
+                sameChessPosition(startingHistory.last, initial.fen)
+            ? restoreMaiaHistoryPrefix(
+                startingHistory.sublist(
+                  max(0, startingHistory.length - 8),
+                  startingHistory.length - 1,
+                ),
+                initial.fen,
+              )
+            : const [];
+        if (!resetChessnutBoard) _boardFlipped = false;
+        presentation?.resetGameView();
+        drawOfferEvaluating = false;
+        lastDrawOfferFen = null;
+        savedAsIncomplete = false;
+        importedPgn = false;
+        _chessnutGameActive = _useChessnutGo;
+        _pendingPhysicalMaiaMove = null;
+        _chessnutTakebackRestoreActive = false;
+        _chessnutResetPending = resetChessnutBoard || waitForBoardSetup;
+        _lastChessnutIllegalPosition = null;
+        final date = gameStartedAt;
+        final dateTag =
+            '${date.year.toString().padLeft(4, '0')}.'
+            '${date.month.toString().padLeft(2, '0')}.'
+            '${date.day.toString().padLeft(2, '0')}';
+        startNewGame(
+          initialPosition: initial,
+          playerSide: _playerColor,
+          whiteMillis: baseMinutes * 60000,
+          blackMillis: baseMinutes * 60000,
+          incrementMillis: incrementSeconds * 1000,
+          timed: clockEnabled,
+          activated: clocksActivated,
+          headers: {
+            'Event': 'Mobile Maia Game',
+            'Site': 'Mobile Maia',
+            'Date': dateTag,
+            'Round': '-',
+            'White': playerIsWhite ? 'Player' : 'Maia-3 79M ($elo)',
+            'Black': playerIsWhite ? 'Maia-3 79M ($elo)' : 'Player',
+            'Result': '*',
+            if (!resetChessnutBoard &&
+                startingFen != null &&
+                startingFen != dc.kInitialFEN) ...{
+              'SetUp': '1',
+              'FEN': startingFen!,
+            },
+          },
+        );
+        _status = finished
+            ? _resultText
+            : _chessnutResetPending
+            ? _PlayMessage.restoreLitSquares
+            : _chessnutGameActive && isPlayerTurn
+            ? _PlayMessage.yourMoveChessnut
+            : isPlayerTurn
+            ? _PlayMessage.yourMove
+            : _PlayMessage.gameInProgress;
+      });
+      presentation?.syncBoard(animate: false, resetPremove: true);
+      await saveGame(allowDuringStart: true);
+      if (!await _startSquareOffGame()) return;
+    } catch (error, stackTrace) {
+      handleStorageFailure(error, stackTrace);
+      if (wasRunning &&
+          !_disposed &&
+          generation == _generation &&
+          _gameCanRun) {
+        _updateBoardUi(() => _startingGame = false);
+        resume();
+      }
+      return;
+    } finally {
+      if (!_disposed) _updateBoardUi(() => _startingGame = false);
+    }
+    if (!_disposed && !_storageFailed) {
+      if (finished) {
+        presentation?.conclusion(playFeedback: false);
+        return;
+      }
+      if (_chessnutResetPending) {
+        _startChessnutLedRefresh(immediate: true);
+        final observed = _chessnutPosition;
+        if (observed != null) _queueChessnutPosition(observed);
+      }
+      _resumeStartedGameWhenVisible = true;
+      if (_gameCanRun) resume();
+    }
+  }
+
+  Future<bool> goHome() async {
+    if (_startingGame || _clearingGameSession) {
+      return false;
+    }
+    // A lifecycle autosave after clear() would create a new ID for this same
+    // game. Keep autosaves suspended until Home has stopped owning the game.
+    _clearingGameSession = true;
+    try {
+      _cancelBoardInteractions();
+      _boardSetupConfirmed = false;
+      pause();
+      savedAsIncomplete = !finished;
+      updateSamplingGame();
+      final record = snapshot();
+      await ActiveSessionStore.save(record);
+      await ActiveSessionStore.clear();
+      if (_disposed) return false;
+      _generation++;
+      inferenceScope.invalidate();
+      clock.stop();
+      _stopChessnutLedRefresh();
+      if (_chessnutGameActive) {
+        await _setChessnutLeds(const []);
+      }
+      _updateBoardUi(() {
+        _started = false;
+        _settingsOpen = false;
+        _thinking = false;
+        drawOfferEvaluating = false;
+        lastDrawOfferFen = null;
+        _chessnutGameActive = false;
+        _pendingPhysicalMaiaMove = null;
+        _chessnutTakebackRestoreActive = false;
+        _chessnutResetPending = false;
+        _lastChessnutIllegalPosition = null;
+        timePreset = _useChessnutGo
+            ? TimePreset.unlimited
+            : preferredTimePreset;
+        customMinutes = preferredCustomMinutes;
+        customIncrement = preferredCustomIncrement;
+        _status = _PlayMessage.chooseSettings;
+      });
+      presentation?.syncBoard(animate: false, resetPremove: true);
+      return true;
+    } finally {
+      _clearingGameSession = false;
+    }
+  }
+
+  Future<void> takeBack() async {
+    if (_startingGame) return;
+    if (_genericBoards &&
+        _chessnutGameActive &&
+        _boardKind == BoardKind.squareOff) {
+      _boardFailure(
+        StateError('Square Off motor history cannot safely take back'),
+        StackTrace.current,
+      );
+      return;
+    }
+    _cancelBoardInteractions();
+    if (!_started || !canTakeBack) return;
+    final chessnutTakeback = _chessnutGameActive;
+    final observed = _chessnutPosition;
+    presentation?.cancelClaim();
+    if (chessnutTakeback) _stopChessnutLedRefresh();
+    final plies = chessnutTakeback
+        ? (_thinking ? 1 : min(2, ply))
+        : !isPlayerTurn
+        ? 1
+        : min(2, ply);
+    takeback(plies);
+    final generation = _generation;
+    _updateBoardUi(() {
+      _pendingPhysicalMaiaMove = null;
+      _chessnutTakebackRestoreActive = chessnutTakeback;
+      _lastChessnutIllegalPosition = null;
+      _status = chessnutTakeback
+          ? _PlayMessage.restoreLitSquares
+          : _PlayMessage.moveTakenBack;
+    });
+    presentation?.syncBoard(animate: false, resetPremove: true);
+    if (chessnutTakeback) {
+      final target = ChessnutProtocol.pieceMapFromFen(position.fen);
+      final mismatch = observed == null
+          ? target.keys.toList(growable: false)
+          : ChessnutProtocol.mismatchSquares(observed, target);
+      await _setChessnutLeds(mismatch);
+      if (_disposed || generation != _generation || !_chessnutGameActive) {
+        return;
+      }
+      if (mismatch.isEmpty) {
+        _updateBoardUi(() {
+          _chessnutTakebackRestoreActive = false;
+          _status = isPlayerTurn
+              ? _PlayMessage.takebackCompleteYourMove
+              : _PlayMessage.takebackCompleteThinking;
+        });
+        if (!isPlayerTurn && !_thinking) {
+          unawaited(playMaiaMove());
+        }
+      } else {
+        _startChessnutLedRefresh();
+      }
+    }
+    unawaited(saveGame());
+  }
+
+  Future<void> offerDraw() async {
+    if (_startingGame || !canOfferDraw) return;
+    final fen = position.fen;
+    final generation = _generation;
+    final request = drawOfferRequest = Object();
+    _updateBoardUi(() {
+      drawOfferEvaluating = true;
+      lastDrawOfferFen = fen;
+      _status = _PlayMessage.consideringDraw;
+    });
+    unawaited(saveGame());
+
+    try {
+      final review = drawEvaluator != null
+          ? await drawEvaluator!(fen)
+          : await StockfishAnalyzer.instance.evaluate(
+              fen,
+              scope: inferenceScope,
+              background: true,
+            );
+      if (_disposed || !identical(request, drawOfferRequest)) return;
+      if (generation != _generation || fen != position.fen || finished) {
+        _updateBoardUi(() {
+          drawOfferEvaluating = false;
+          if (fen == position.fen && !finished) {
+            lastDrawOfferFen = null;
+          }
+        });
+        unawaited(saveGame());
+        return;
+      }
+      final accepted = shouldMaiaAcceptDraw(
+        fen: fen,
+        maiaIsWhite: !playerIsWhite,
+        whiteEvaluation: review.evaluation,
+        whiteMate: review.mate,
+      );
+      if (!accepted) {
+        _updateBoardUi(() {
+          drawOfferEvaluating = false;
+          _status = _PlayMessage.maiaDeclinedDraw;
+        });
+        unawaited(saveGame());
+        presentation?.showMessage(_PlayMessage.maiaDeclinedDraw);
+        return;
+      }
+
+      if (!agreeDraw()) return;
+      _stopChessnutLedRefresh();
+      drawOfferEvaluating = false;
+      presentation?.syncBoard(animate: false, resetPremove: true);
+      if (_chessnutGameActive) {
+        unawaited(_setChessnutLeds(const []));
+      }
+      unawaited(saveGame());
+      presentation?.conclusion();
+    } catch (error, stackTrace) {
+      if (_disposed || !identical(request, drawOfferRequest)) return;
+      if (generation != _generation || fen != position.fen || finished) {
+        _updateBoardUi(() {
+          drawOfferEvaluating = false;
+          if (fen == position.fen && !finished) {
+            lastDrawOfferFen = null;
+          }
+        });
+        unawaited(saveGame());
+        return;
+      }
+      unawaited(
+        AppDiagnostics.record('draw-offer-evaluation', error, stackTrace),
+      );
+      _updateBoardUi(() {
+        drawOfferEvaluating = false;
+        lastDrawOfferFen = null;
+        _status = _PlayMessage.couldNotEvaluateDraw;
+      });
+      unawaited(saveGame());
+      presentation?.showMessage(_PlayMessage.couldNotEvaluateDraw);
+    }
+  }
 }

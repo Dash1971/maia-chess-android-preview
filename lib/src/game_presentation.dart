@@ -17,6 +17,7 @@ typedef GamePresentation = ({
   Future<String?> Function(List<String>) chooseMove,
   Future<String?> Function(String, String?) confirmMotor,
   VoidCallback cancelBoardDialog,
+  void Function(_PlayMessage) showMessage,
   VoidCallback cancelClaim,
   VoidCallback resetGameView,
   VoidCallback promptRestoredClaim,

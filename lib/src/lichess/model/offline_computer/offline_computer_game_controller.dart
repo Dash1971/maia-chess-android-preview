@@ -13,8 +13,12 @@ class GameController extends ChangeNotifier {
   GameController({
     Stopwatch Function()? clockFactory,
     this.drill,
+    this.startingFen,
+    this.startingUseMoveHistory,
+    this.startingPositionHistory,
     Random? humanTimingRandom,
     this.maiaEvaluator,
+    this.drawEvaluator,
     BoardConnectionLease? startingBoardLease,
     ElectronicBoardTransport? transport,
     this.returnToPrevious = false,
@@ -101,6 +105,16 @@ class GameController extends ChangeNotifier {
 
   final Random _timingRandom;
   final Future<Float32List> Function(List<String>, int)? maiaEvaluator;
+  final String? startingFen;
+  final bool? startingUseMoveHistory;
+  final List<String>? startingPositionHistory;
+  PlayerSide sideChoice = PlayerSide.white;
+  bool useMoveHistoryPreference = false;
+  bool maxOpeningVariety = defaultMaxOpeningVariety;
+  TimePreset preferredTimePreset = TimePreset.unlimited;
+  int preferredCustomMinutes = 10, preferredCustomIncrement = 0;
+
+  final Future<StockfishReview> Function(String)? drawEvaluator;
   final EndgameDrillController? drill;
   double temperature = defaultMaiaTemperature, topP = defaultMaiaTopP;
   int elo = defaultMaiaPlayElo;
@@ -799,6 +813,7 @@ class GameController extends ChangeNotifier {
   }
 
   void _changed() {
+    if (!drawClaimAvailable) _claimPromptSuppressed = false;
     if (!_disposed) notifyListeners();
   }
 
@@ -864,7 +879,9 @@ class GameController extends ChangeNotifier {
   }
 
   bool claimDraw() {
-    if (!drawClaimAvailable) return false;
+    if (!drawClaimAvailable || _physicalMoveInProgress || _pendingPhysicalMaiaMove != null) {
+      return false;
+    }
     clock.pause();
     _invalidate();
     _setEnding(
@@ -878,7 +895,7 @@ class GameController extends ChangeNotifier {
   }
 
   bool resign() {
-    if (!_started || finished || _thinking) return false;
+    if (!_started || finished) return false;
     clock.checkFlag();
     if (finished) return false;
     clock.pause();
