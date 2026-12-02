@@ -5,7 +5,8 @@ This is a planning record, not a published release.
 
 - Offline board scanning with Open Board Scanner, on the [documented licensing basis](../decisions/2026-11-30-board-scanner-stable.md).
 - Redesigned Home with direct drill/scanner shortcuts, clearer board connection
-  controls and layouts for phones and tablets.
+  controls and layouts for phones and tablets. A draft follow-up adds one-tap
+  return to on-screen play from Home after a board disconnects.
 - Reset drill settings without losing games or resumable attempts; protect drill
   result actions from accidental taps.
 - Endgame practice with sixteen drills, technique tips, faster default clocks,
