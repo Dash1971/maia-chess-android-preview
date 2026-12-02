@@ -110,9 +110,6 @@ Future<void> main() async {
     ], await rootBundle.loadString('lib/src/lichess/LICENSE'));
   });
   LicenseRegistry.addLicense(() async* {
-    yield LicenseEntryWithLineBreaks(['Lichess Mobile offline tree'], await rootBundle.loadString('lib/src/lichess/LICENSE'));
-  });
-  LicenseRegistry.addLicense(() async* {
     for (final file in [
       'lila-COPYING.md',
       'chess-art-MIT.txt',
