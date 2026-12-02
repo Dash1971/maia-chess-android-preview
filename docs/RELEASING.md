@@ -15,6 +15,10 @@ own [authoritative procedure](https://github.com/Dash1971/maia-chess-android/blo
    packages. Record the check date, versions, advisory/release sources and what
    was upgraded or deferred, with reasons, in the release evidence. Investigate
    known security findings before release; do not update every dependency blindly.
+   Complete the [Lichess offline-core sync review](../lib/src/lichess/UPSTREAM.md#release-cycle-sync)
+   in the same release cycle: pin the inspected current upstream commit, compare
+   inventoried files and record changes taken or declined/deferred with reasons.
+   An empty inventory or a bootstrap comparison is not a completed core sync.
 3. Prepare the version and release notes. Review all living docs and synchronize
    affected feature pages using [shared ownership](SHARED_BUILD_PROCESS.md#documentation-paths-and-promotion-sync),
    then freeze the full source commit.
