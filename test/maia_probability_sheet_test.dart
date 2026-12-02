@@ -1,4 +1,3 @@
-import 'package:dartchess/dartchess.dart' as dc;
 import 'package:chessground/chessground.dart' as cg;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -30,11 +29,9 @@ void main() {
                   child: child!,
                 ),
                 home: ReviewPage(
-                  positions: const [dc.kInitialFEN],
-                  uciMoves: const [],
-                  sanMoves: const [],
+                  source: NativeTree.fromPgn('*'),
                   playerIsWhite: true,
-                  pgn: '*',
+                  onSessionChanged: (_, _, _) async {},
                   onHome: () => true,
                   maiaElo: 1600,
                   secondMaiaElo: secondary ? 2400 : null,
@@ -180,11 +177,9 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: const [dc.kInitialFEN],
-          uciMoves: const [],
-          sanMoves: const [],
+          source: NativeTree.fromPgn('*'),
           playerIsWhite: true,
-          pgn: '*',
+          onSessionChanged: (_, _, _) async {},
           onHome: () => true,
           maiaElo: 1600,
           secondMaiaElo: 2400,

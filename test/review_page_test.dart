@@ -33,6 +33,8 @@ void main() {
     expect(session.uciMoves, ['e2e4', 'e7e5', 'g1f3']);
     expect(session.sanMoves, ['e4', 'e5', 'Nf3']);
     expect(session.positions, hasLength(4));
+    expect(session.positions.length, session.sanMoves.length + 1);
+    expect(() => NativeTree.fromPgn('1. e4 e4 *'), throwsFormatException);
   });
 
   test('root analysis line exports as playable PGN mainline', () {
@@ -1458,17 +1460,12 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-    const after =
-        'rnbqkbnr/pppp1ppp/8/4p3/1P6/8/P1PPPPPP/RNBQKBNR w KQkq - 0 2';
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: const [start, after],
-          uciMoves: const ['b2b4'],
-          sanMoves: const ['b4'],
+          source: NativeTree.fromPgn('1. b4'),
           playerIsWhite: true,
-          pgn: '1. b4',
+          onSessionChanged: (_, _, _) async {},
           onHome: () => true,
           evaluator: (_) async => const StockfishReview(0, 'e2e4'),
         ),
@@ -1544,11 +1541,9 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: const [dc.kInitialFEN],
-          uciMoves: const [],
-          sanMoves: const [],
+          source: NativeTree.fromPgn('*'),
           playerIsWhite: true,
-          pgn: '*',
+          onSessionChanged: (_, _, _) async {},
           onHome: () => true,
           evaluator: (_) async => const StockfishReview(25, 'e2e4'),
         ),
@@ -1602,11 +1597,9 @@ void main() {
         data: const MediaQueryData(textScaler: TextScaler.linear(2)),
         child: MaterialApp(
           home: ReviewPage(
-            positions: const [dc.kInitialFEN],
-            uciMoves: const [],
-            sanMoves: const [],
+            source: NativeTree.fromPgn('*'),
             playerIsWhite: true,
-            pgn: '*',
+            onSessionChanged: (_, _, _) async {},
             onHome: () => true,
             evaluator: (_) async => const StockfishReview(25, 'e2e4'),
           ),
@@ -1628,17 +1621,14 @@ void main() {
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    dc.Position replay = playSan(dc.Chess.initial, 'e4');
     final stalled = Completer<StockfishReview>();
     var evaluations = 0;
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: [dc.kInitialFEN, replay.fen],
-          uciMoves: const ['e2e4'],
-          sanMoves: const ['e4'],
+          source: NativeTree.fromPgn('1. e4 *'),
           playerIsWhite: true,
-          pgn: '1. e4 *',
+          onSessionChanged: (_, _, _) async {},
           onHome: () => true,
           evaluator: (_) {
             evaluations++;
@@ -1681,16 +1671,13 @@ void main() {
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    dc.Position game = playSan(dc.Chess.initial, 'e4');
     final stalled = Completer<List<ClassifiedMove>>();
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: [dc.kInitialFEN, game.fen],
-          uciMoves: const ['e2e4'],
-          sanMoves: const ['e4'],
+          source: NativeTree.fromPgn('1. e4 *'),
           playerIsWhite: true,
-          pgn: '1. e4 *',
+          onSessionChanged: (_, _, _) async {},
           onHome: () => true,
           evaluator: (_) async => const StockfishReview(0, 'e2e4'),
           classifier: ({
@@ -1765,11 +1752,9 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: [dc.kInitialFEN, afterF3],
-          uciMoves: const ['f2f3'],
-          sanMoves: const ['f3'],
+          source: NativeTree.fromPgn('1. f3'),
           playerIsWhite: true,
-          pgn: '1. f3',
+          onSessionChanged: (_, _, _) async {},
           onHome: () => true,
           evaluator: (fen) async => fen == afterF3
               ? const StockfishReview(-250, 'e7e5')
@@ -1833,14 +1818,9 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: ReviewPage(
-            positions: const [start],
-            uciMoves: const [],
-            sanMoves: const [],
+            source: NativeTree.fromPgn(moves.join(' ')),
             playerIsWhite: true,
-            pgn: '*',
-            initialTree: TreeFixture.native('*', const [
-              LegacyVariation(basePly: 0, baseFen: start, sanMoves: moves),
-            ]),
+            onSessionChanged: (_, _, _) async {},
             onHome: () => true,
             evaluator: (fen) async {
               evaluated.add(fen);
@@ -1882,20 +1862,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: const [dc.kInitialFEN],
-          uciMoves: const [],
-          sanMoves: const [],
+          source: NativeTree.fromPgn('1. f3 *'),
           playerIsWhite: true,
-          pgn: '*',
-          initialTree: TreeFixture.native('*', const [
-            LegacyVariation(
-              basePly: 0,
-              baseFen: dc.kInitialFEN,
-              sanMoves: ['f3'],
-            ),
-          ]),
           onHome: () => true,
-          onSessionChanged: (_, _, _, _, _) async {},
+          onSessionChanged: (_, _, _) async {},
           evaluator: (fen) async => fen == afterF3
               ? const StockfishReview(-250, 'e7e5')
               : const StockfishReview(0, 'e2e4'),
@@ -1939,13 +1909,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: positions,
-          uciMoves: uciMoves,
-          sanMoves: const ['e4', 'e5'],
+          source: NativeTree.fromPgn('[Result "*"]\n\n1. e4 e5 *'),
           playerIsWhite: true,
-          pgn: '[Result "*"]\n\n1. e4 e5 *',
           onHome: () => true,
-          onSessionChanged: (_, _, variations, _, _) async {
+          onSessionChanged: (variations, _, _) async {
             savedTree = fixtureLines(variations);
           },
           evaluator: (_) async => const StockfishReview(0, 'g1f3'),
@@ -1987,16 +1954,12 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: [positions.first],
-          uciMoves: const [],
-          sanMoves: const [],
+          source: NativeTree.fromPgn('1. e4 e5 2. Nf3 *'),
           playerIsWhite: true,
-          pgn: '[Result "*"]\n\n*',
-          initialTree: TreeFixture.native('*', [root]),
 
           initialCurrentFen: positions[1],
           onHome: () => true,
-          onSessionChanged: (_, _, _, _, _) async {},
+          onSessionChanged: (_, _, _) async {},
           evaluator: (_) async => const StockfishReview(0, 'e2e4'),
           maiaEvaluator: (_, _) async => null,
         ),
@@ -2026,12 +1989,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: positions,
-          uciMoves: const ['e2e4', 'e7e5', 'g1f3'],
-          sanMoves: const ['e4', 'e5', 'Nf3'],
+          source: NativeTree.fromPgn('[Result "*"]\n\n1. e4 e5 2. Nf3 *'),
           playerIsWhite: true,
-          pgn: '[Result "*"]\n\n1. e4 e5 2. Nf3 *',
           initialCurrentFen: positions[1],
+          onSessionChanged: (_, _, _) async {},
           onHome: () => true,
           evaluator: (_) async => const StockfishReview(0, 'e2e4'),
           maiaEvaluator: (_, _) async => null,
@@ -2054,7 +2015,6 @@ void main() {
     tester,
   ) async {
     dc.Position game = dc.Chess.initial;
-    final start = game.fen;
     final move = standardLegalMoves(game)
         .firstWhere((candidate) => standardUci(game, candidate) == 'f2f3');
     expect(game.isLegal(move), isTrue);
@@ -2063,11 +2023,9 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: [start, game.fen],
-          uciMoves: const ['f2f3'],
-          sanMoves: const ['f3'],
+          source: NativeTree.fromPgn('[Result "*"]\n\n1. f3 *'),
           playerIsWhite: true,
-          pgn: '[Result "*"]\n\n1. f3 *',
+          onSessionChanged: (_, _, _) async {},
           onHome: () => true,
           evaluator: (_) async => const StockfishReview(0, 'e2e4'),
           classifier: ({
@@ -2143,11 +2101,9 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: const [start],
-          uciMoves: const [],
-          sanMoves: const [],
+          source: NativeTree.fromPgn(AnalysisSession.fromFen(start).pgn),
           playerIsWhite: true,
-          pgn: '*',
+          onSessionChanged: (_, _, _) async {},
           onHome: () => true,
           evaluator: (_) async => const StockfishReview(0, '0000'),
         ),
@@ -2162,16 +2118,13 @@ void main() {
   testWidgets('moving on the review board creates an analyzed variation', (
     tester,
   ) async {
-    const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
     final maiaHistoryLengths = <int>[];
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: const [start],
-          uciMoves: const [],
-          sanMoves: const [],
+          source: NativeTree.fromPgn('[Result "*"]\n\n*'),
           playerIsWhite: true,
-          pgn: '[Result "*"]\n\n*',
+          onSessionChanged: (_, _, _) async {},
           onHome: () => true,
           evaluator: (_) async => const StockfishReview(20, 'e7e5'),
           maiaEvaluator: (positions, _) async {
@@ -2238,35 +2191,11 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: const [dc.kInitialFEN],
-          uciMoves: const [],
-          sanMoves: const [],
+          source: NativeTree.fromPgn('1. e4 e5 (1... c5 2. Nf3 (2. Nc3)) *'),
           playerIsWhite: true,
-          pgn: '*',
-          initialTree: TreeFixture.native('*', [
-            LegacyVariation(
-              basePly: 0,
-              baseFen: dc.kInitialFEN,
-              sanMoves: const ['e4', 'e5'],
-              children: [
-                LegacyVariation(
-                  basePly: 1,
-                  baseFen: expectedHistory[1],
-                  sanMoves: const ['c5', 'Nf3'],
-                  children: [
-                    LegacyVariation(
-                      basePly: 2,
-                      baseFen: expectedHistory[2],
-                      sanMoves: const ['Nc3'],
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ]),
           initialCurrentFen: expectedHistory.last,
           onHome: () => true,
-          onSessionChanged: (_, _, _, _, _) async {},
+          onSessionChanged: (_, _, _) async {},
           evaluator: (_) async => const StockfishReview(0, 'a2a3'),
           maiaEvaluator: (positions, _) async {
             histories.add(List.of(positions));
@@ -2291,17 +2220,14 @@ void main() {
   testWidgets('variation analysis is reused when navigating an explored line', (
     tester,
   ) async {
-    const start = dc.kInitialFEN;
     var stockfishCalls = 0;
     var maiaCalls = 0;
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: const [start],
-          uciMoves: const [],
-          sanMoves: const [],
+          source: NativeTree.fromPgn('[Result "*"]\n\n*'),
           playerIsWhite: true,
-          pgn: '[Result "*"]\n\n*',
+          onSessionChanged: (_, _, _) async {},
           onHome: () => true,
           evaluator: (fen) async {
             stockfishCalls++;
@@ -2341,16 +2267,13 @@ void main() {
   testWidgets('Maia engine row is stable when its arrow matches Stockfish', (
     tester,
   ) async {
-    const start = dc.kInitialFEN;
     final maia = Completer<String?>();
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: const [start],
-          uciMoves: const [],
-          sanMoves: const [],
+          source: NativeTree.fromPgn('[Result "*"]\n\n*'),
           playerIsWhite: true,
-          pgn: '[Result "*"]\n\n*',
+          onSessionChanged: (_, _, _) async {},
           onHome: () => true,
           evaluator: (_) async => const StockfishReview(20, 'e2e4'),
           maiaEvaluator: (_, _) => maia.future,
@@ -2406,11 +2329,9 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: ReviewPage(
-            positions: const [start],
-            uciMoves: const [],
-            sanMoves: const [],
+            source: NativeTree.fromPgn(AnalysisSession.fromFen(start).pgn),
             playerIsWhite: true,
-            pgn: '*',
+            onSessionChanged: (_, _, _) async {},
             onHome: () => true,
             evaluator: (_) async => const StockfishReview(20, 'e2e4'),
             maiaPolicyEvaluator: (_, _) async => policy,
@@ -2454,11 +2375,9 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: [dc.kInitialFEN, afterE4],
-          uciMoves: const ['e2e4'],
-          sanMoves: const ['e4'],
+          source: NativeTree.fromPgn('1. e4 *'),
           playerIsWhite: true,
-          pgn: '1. e4 *',
+          onSessionChanged: (_, _, _) async {},
           onHome: () => true,
           evaluator: (fen) async =>
               StockfishReview(0, fen == afterE4 ? 'e7e5' : 'e2e4'),
@@ -2500,11 +2419,9 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: [dc.kInitialFEN, afterE4],
-          uciMoves: const ['e2e4'],
-          sanMoves: const ['e4'],
+          source: NativeTree.fromPgn('1. e4 *'),
           playerIsWhite: true,
-          pgn: '1. e4 *',
+          onSessionChanged: (_, _, _) async {},
           onHome: () => true,
           maiaElo: 1600,
           secondMaiaElo: 2400,
@@ -2559,11 +2476,9 @@ void main() {
           child: child!,
         ),
         home: ReviewPage(
-          positions: const [dc.kInitialFEN],
-          uciMoves: const [],
-          sanMoves: const [],
+          source: NativeTree.fromPgn('*'),
           playerIsWhite: true,
-          pgn: '*',
+          onSessionChanged: (_, _, _) async {},
           onHome: () => true,
           evaluator: (_) async => const StockfishReview(20, 'e2e4'),
           maiaPolicyEvaluator: (_, _) async => policy,
@@ -2607,11 +2522,9 @@ void main() {
           // separate contrast coverage in app_appearance_test.dart.
           theme: appTheme(const AppAppearance(), Brightness.dark),
           home: ReviewPage(
-            positions: const [dc.kInitialFEN],
-            uciMoves: const [],
-            sanMoves: const [],
+            source: NativeTree.fromPgn('*'),
             playerIsWhite: true,
-            pgn: '*',
+            onSessionChanged: (_, _, _) async {},
             onHome: () => true,
             maiaElo: 1600,
             secondMaiaElo: 2400,
@@ -2660,11 +2573,9 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: const [dc.kInitialFEN],
-          uciMoves: const [],
-          sanMoves: const [],
+          source: NativeTree.fromPgn('*'),
           playerIsWhite: true,
-          pgn: '*',
+          onSessionChanged: (_, _, _) async {},
           onHome: () => true,
           maiaElo: 1600,
           secondMaiaElo: 2400,
@@ -2702,11 +2613,9 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: const [dc.kInitialFEN],
-          uciMoves: const [],
-          sanMoves: const [],
+          source: NativeTree.fromPgn('*'),
           playerIsWhite: true,
-          pgn: '*',
+          onSessionChanged: (_, _, _) async {},
           onHome: () => true,
           maiaElo: 1600,
           secondMaiaElo: 2400,
@@ -2739,11 +2648,9 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: const [dc.kInitialFEN],
-          uciMoves: const [],
-          sanMoves: const [],
+          source: NativeTree.fromPgn('*'),
           playerIsWhite: true,
-          pgn: '*',
+          onSessionChanged: (_, _, _) async {},
           onHome: () => true,
           maiaElo: 1600,
           secondMaiaElo: 2400,
@@ -2773,11 +2680,9 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: const [dc.kInitialFEN],
-          uciMoves: const [],
-          sanMoves: const [],
+          source: NativeTree.fromPgn('*'),
           playerIsWhite: true,
-          pgn: '*',
+          onSessionChanged: (_, _, _) async {},
           onHome: () => true,
           maiaElo: 1600,
           secondMaiaElo: 2400,
@@ -2810,11 +2715,9 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: ReviewPage(
-            positions: const [start],
-            uciMoves: const [],
-            sanMoves: const [],
+            source: NativeTree.fromPgn(AnalysisSession.fromFen(start).pgn),
             playerIsWhite: true,
-            pgn: '*',
+            onSessionChanged: (_, _, _) async {},
             onHome: () => true,
             evaluator: (_) async => const StockfishReview(
               20,
@@ -2861,15 +2764,12 @@ void main() {
   testWidgets(
     'analysis root is an unbracketed mainline and paths survive branching',
     (tester) async {
-      const start = dc.kInitialFEN;
       await tester.pumpWidget(
         MaterialApp(
           home: ReviewPage(
-            positions: const [start],
-            uciMoves: const [],
-            sanMoves: const [],
+            source: NativeTree.fromPgn('[Result "*"]\n\n*'),
             playerIsWhite: true,
-            pgn: '[Result "*"]\n\n*',
+            onSessionChanged: (_, _, _) async {},
             onHome: () => true,
             evaluator: (_) async => const StockfishReview(20, 'a2a3'),
           ),
@@ -2943,13 +2843,10 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: ReviewPage(
-            positions: const [dc.kInitialFEN],
-            uciMoves: const [],
-            sanMoves: const [],
+            source: NativeTree.fromPgn('[Result "*"]\n\n*'),
             playerIsWhite: true,
-            pgn: '[Result "*"]\n\n*',
             onHome: () => true,
-            onSessionChanged: (_, _, variations, _, _) async {
+            onSessionChanged: (variations, _, _) async {
               saved = fixtureLines(variations);
             },
             evaluator: (_) async => const StockfishReview(0, 'a2a3'),
@@ -2984,19 +2881,12 @@ void main() {
   testWidgets('branching from a variation creates a nested clickable line', (
     tester,
   ) async {
-    const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-    const afterE4 =
-        'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
-    const afterE4E5 =
-        'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: const [start, afterE4, afterE4E5],
-          uciMoves: const ['e2e4', 'e7e5'],
-          sanMoves: const ['e4', 'e5'],
+          source: NativeTree.fromPgn('[Result "*"]\n\n1. e4 e5 *'),
           playerIsWhite: true,
-          pgn: '[Result "*"]\n\n1. e4 e5 *',
+          onSessionChanged: (_, _, _) async {},
           onHome: () => true,
           evaluator: (_) async => const StockfishReview(0, ''),
         ),
@@ -3040,21 +2930,11 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: session.positions,
-          uciMoves: session.uciMoves,
-          sanMoves: session.sanMoves,
+          source: NativeTree.fromPgn('[Event "Analysis"]\n[Result "*"]\n\n1. e4 e5 (1... c5 2. Nf3) 2. Nf3 *'),
           playerIsWhite: true,
-          pgn: session.pgn,
-          initialTree: TreeFixture.native(session.pgn, [
-            LegacyVariation(
-              basePly: 1,
-              baseFen: afterE4,
-              sanMoves: const ['c5', 'Nf3'],
-            ),
-          ]),
           onHome: () => true,
           evaluator: (_) async => const StockfishReview(0, 'a2a3'),
-          onSessionChanged: (_, _, variations, _, _) async {
+          onSessionChanged: (variations, _, _) async {
             saved = fixtureLines(variations);
           },
         ),
@@ -3087,14 +2967,11 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: session.positions,
-          uciMoves: session.uciMoves,
-          sanMoves: session.sanMoves,
+          source: NativeTree.fromPgn(session.pgn),
           playerIsWhite: true,
-          pgn: session.pgn,
           onHome: () => true,
           evaluator: (_) async => const StockfishReview(0, 'a2a3'),
-          onSessionChanged: (_, _, variations, _, _) async {
+          onSessionChanged: (variations, _, _) async {
             saved = fixtureLines(variations);
           },
         ),
@@ -3116,17 +2993,14 @@ void main() {
     tester,
   ) async {
     const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-    const after = 'rnbqkbnr/pppp1ppp/8/4p3/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 2';
     final firstEvaluation = Completer<StockfishReview>();
     var startEvaluations = 0;
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: const [start, after],
-          uciMoves: const ['e2e4'],
-          sanMoves: const ['e4'],
+          source: NativeTree.fromPgn('1. e4 *'),
           playerIsWhite: true,
-          pgn: '1. e4 *',
+          onSessionChanged: (_, _, _) async {},
           onHome: () => true,
           evaluator: (fen) {
             if (fen == start) {
@@ -3159,51 +3033,6 @@ void main() {
     expect(startEvaluations, 1);
   });
 
-  testWidgets('graph selection is bounded by per-ply SAN labels', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1080, 2400);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    const position = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-    await tester.pumpWidget(
-      MaterialApp(
-        home: ReviewPage(
-          positions: List.filled(100, position),
-          uciMoves: List.filled(99, 'e2e4'),
-          // Reproduces v1.6.6 diagnostics: graph/position data reached ply
-          // 98 while the grouped SAN list only had indices 0..60.
-          sanMoves: List.filled(61, 'e4'),
-          playerIsWhite: true,
-          pgn: '*',
-          onHome: () => true,
-          evaluator: (_) async => const StockfishReview(0, 'e2e4'),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Computer analysis'));
-    await tester.pump();
-    await tester.tap(find.byKey(const ValueKey('run-computer-analysis')));
-    await tester.pumpAndSettle();
-
-    final graph = find.byType(AnalysisGraph);
-    await tester.ensureVisible(graph);
-    await tester.pumpAndSettle();
-    final gesture = find.descendant(
-      of: graph,
-      matching: find.byType(GestureDetector),
-    );
-    final rect = tester.getRect(gesture);
-    await tester.tapAt(Offset(rect.right - 1, rect.center.dy));
-    await tester.pumpAndSettle();
-
-    expect(tester.widget<AnalysisGraph>(graph).selectedPly, 61);
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('evaluation bar renders forced mate at both extremes', (
     tester,
   ) async {
@@ -3231,9 +3060,6 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-    const beforeMate =
-        'rnbqkbnr/pppppppp/8/8/8/5P2/PPPPP1PP/RNBQKBNR b KQkq - 0 1';
     const checkmate =
         'rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3';
 
@@ -3244,11 +3070,9 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: const [start, beforeMate, checkmate],
-          uciMoves: const ['f2f3', 'd8h4'],
-          sanMoves: const ['f3', 'Qh4#'],
+          source: NativeTree.fromPgn('1. f3 e5 2. g4 Qh4#'),
           playerIsWhite: true,
-          pgn: '1. f3 e5 2. g4 Qh4#',
+          onSessionChanged: (_, _, _) async {},
           onHome: () => true,
           evaluator: evaluator,
         ),
@@ -3256,10 +3080,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('next-move-button')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('next-move-button')));
-    await tester.pumpAndSettle();
+    for (var ply = 0; ply < 4; ply++) {
+      await tester.tap(find.byKey(const ValueKey('next-move-button')));
+      await tester.pumpAndSettle();
+    }
     expect(find.text('#-1'), findsWidgets);
     expect(tester.takeException(), isNull);
 
@@ -3311,11 +3135,9 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: positions,
-          uciMoves: uciMoves,
-          sanMoves: sanMoves,
+          source: NativeTree.fromPgn(pgn),
           playerIsWhite: true,
-          pgn: pgn,
+          onSessionChanged: (_, _, _) async {},
           onHome: () => true,
           evaluator: (_) async => const StockfishReview(0, 'e2e4'),
         ),

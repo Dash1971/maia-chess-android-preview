@@ -243,9 +243,12 @@ void main() {
       );
       await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
       await tester.pumpAndSettle();
-      expect(tester.widget<ReviewPage>(find.byType(ReviewPage)).positions, [
-        target,
-      ]);
+      expect(
+        AnalysisSession.fromTree(
+          tester.widget<ReviewPage>(find.byType(ReviewPage)).source,
+        ).positions,
+        [target],
+      );
       expect(find.byType(GamePage), findsNothing);
       await dispose(tester);
     },
@@ -380,9 +383,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(GamePage), findsNothing);
     expect(board.disconnects, 1);
-    expect(tester.widget<ReviewPage>(find.byType(ReviewPage)).positions, [
-      target,
-    ]);
+    expect(
+      AnalysisSession.fromTree(
+        tester.widget<ReviewPage>(find.byType(ReviewPage)).source,
+      ).positions,
+      [target],
+    );
     await dispose(tester);
   });
 

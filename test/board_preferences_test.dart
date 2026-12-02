@@ -220,12 +220,10 @@ void main() {
           controller: prefs,
           child: MaterialApp(
             home: ReviewPage(
-              positions: session.positions,
-              uciMoves: session.uciMoves,
-              sanMoves: session.sanMoves,
-              pgn: session.pgn,
+              source: NativeTree.fromPgn(session.pgn),
               playerIsWhite: true,
               initialCurrentFen: session.positions[40],
+              onSessionChanged: (_, _, _) async {},
               onHome: () => true,
               evaluator: (_) async => const StockfishReview(0, 'e5b8'),
               maiaEvaluator: (_, _) async => null,

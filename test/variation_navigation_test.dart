@@ -1,4 +1,5 @@
 import 'support/legacy_tree_fixture.dart';
+
 import 'dart:async';
 
 import 'package:chessground/chessground.dart' as cg;
@@ -73,15 +74,10 @@ Future<void> _open(
               maiaEvaluator: (_, _) async => null,
             )
           : ReviewPage(
-              positions: session.positions,
-              sanMoves: session.sanMoves,
-              uciMoves: session.uciMoves,
-              pgn: session.pgn,
+              source: NativeTree.fromPgn(session.pgn),
               playerIsWhite: true,
-              initialTree: TreeFixture.native(session.pgn, TreeFixture.parseTree(session.pgn)
-                  .single
-                  .children),
               initialCurrentFen: fen,
+              onSessionChanged: (_, _, _) async {},
               onHome: () => true,
               evaluator: (_) async => const StockfishReview(0, ''),
               maiaEvaluator: (_, _) async => null,
@@ -243,8 +239,7 @@ void main() {
     final saved = (await ActiveSessionStore.load())!;
     final tree = fixtureJson(saved)
         .map(
-          (v) =>
-              LegacyVariation.fromJson(Map<String, dynamic>.from(v as Map)),
+          (v) => LegacyVariation.fromJson(Map<String, dynamic>.from(v as Map)),
         )
         .toList();
     await tester.pumpWidget(const SizedBox.shrink());
@@ -255,7 +250,10 @@ void main() {
           initialSession: AnalysisSession.fromJson(
             Map<String, dynamic>.from(saved['session'] as Map),
           ),
-          initialTree: TreeFixture.native((saved['session'] as Map)['pgn'] as String, tree),
+          initialTree: TreeFixture.native(
+            (saved['session'] as Map)['pgn'] as String,
+            tree,
+          ),
 
           initialCurrentFen: saved['currentFen'] as String,
           initialFlipped: saved['flipped'] as bool,
@@ -543,10 +541,7 @@ void main() {
       final session = AnalysisSession.fromPgn(
         '1. e4 e5 2. Nf3 (2. Bc4 Nc6) Nc6 *',
       );
-      final branch = TreeFixture.parseTree(session.pgn)
-          .single
-          .children
-          .single;
+      final branch = TreeFixture.parseTree(session.pgn).single.children.single;
       await _open(tester, session, _fen(branch, 1));
       await tester.longPress(_back);
       await tester.pumpAndSettle();
@@ -564,10 +559,7 @@ void main() {
       final session = AnalysisSession.fromPgn(
         '1. e4 e5 (1... c5 2. Nf3) 2. Nc3 *',
       );
-      final branch = TreeFixture.parseTree(session.pgn)
-          .single
-          .children
-          .single;
+      final branch = TreeFixture.parseTree(session.pgn).single.children.single;
       final pending = <Completer<StockfishReview>>[];
       await tester.pumpWidget(
         MaterialApp(
@@ -659,10 +651,7 @@ void main() {
                 ? '1. e4 e5 2. Nf3 (2. $moves) Nc6 3. Bb5 a6 *'
                 : '1. e4 e5 (1... $moves) 2. Nf3 Nc6 3. Bb5 a6 *';
             final session = AnalysisSession.fromPgn(pgn);
-            final branch = TreeFixture.parseTree(pgn)
-                .single
-                .children
-                .single;
+            final branch = TreeFixture.parseTree(pgn).single.children.single;
             final destination = branch.basePly + 1;
             await _open(
               tester,

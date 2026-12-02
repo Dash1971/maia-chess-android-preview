@@ -147,12 +147,10 @@ void main() {
       await pumpIo(
         tester,
         () => ActiveSessionStore.save({
+          'schema': 2,
           'type': 'review',
           'session': session.toJson(),
-          'treeIsAuthoritative': true,
-          'variations': TreeFixture.parseTree(session.pgn)
-              .map((line) => line.toJson())
-              .toList(),
+          'tree': NativeTree.fromPgn(session.pgn).toJson(),
           'currentFen': branch.fen,
           'playerIsWhite': false,
           'flipped': false,

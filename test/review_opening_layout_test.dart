@@ -72,13 +72,11 @@ Widget review({
     ),
     home: ReviewPage(
       title: 'Analysis Board',
-      positions: session.positions,
-      sanMoves: session.sanMoves,
-      uciMoves: session.uciMoves,
+      source: NativeTree.fromPgn(fixture.pgn),
       initialCurrentFen: session.positions.last,
       playerIsWhite: true,
-      pgn: fixture.pgn,
       secondMaiaElo: twoEngines ? 2400 : null,
+      onSessionChanged: (_, _, _) async {},
       onHome: () => true,
       // Deterministic display fixtures; this test does not run chess engines.
       evaluator: (_) async => StockfishReview(

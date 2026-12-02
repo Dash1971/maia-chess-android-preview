@@ -230,12 +230,14 @@ void main() {
             find.byType(ReviewPage).evaluate().length == 1 &&
             tester
                     .widget<ReviewPage>(find.byType(ReviewPage))
+                    .source
+                    .mainline
                     .sanMoves
                     .length ==
                 2,
       );
       final page = tester.widget<ReviewPage>(find.byType(ReviewPage));
-      expect(page.sanMoves, ['d4', 'd5']);
+      expect(page.source.mainline.sanMoves, ['d4', 'd5']);
       expect(
         await tester.runAsync(() => SessionRepository(dir).recent()),
         isEmpty,

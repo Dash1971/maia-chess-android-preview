@@ -34,17 +34,16 @@ void main() {
         return reply.future;
       }
 
+      final source = NativeTree.fromPgn(AnalysisSession.fromFen(fen).pgn);
       Widget page(bool mode) => MaterialApp(
         home: ReviewPage(
-          positions: [fen],
+          source: source,
           historyPrefix: prefix,
           useMoveHistory: mode,
-          uciMoves: const [],
-          sanMoves: const [],
           playerIsWhite: true,
-          pgn: '*',
           maiaElo: 600,
           secondMaiaElo: 700,
+          onSessionChanged: (_, _, _) async {},
           onHome: () => true,
           evaluator: (_) async => const StockfishReview(0, 'e7e5'),
           maiaPolicyEvaluator: evaluate,
@@ -101,12 +100,10 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: ReviewPage(
-            positions: const [dc.kInitialFEN],
-            uciMoves: const [],
-            sanMoves: const [],
+            source: NativeTree.fromPgn('*'),
             playerIsWhite: true,
-            pgn: '*',
             useMoveHistory: true,
+            onSessionChanged: (_, _, _) async {},
             onHome: () => true,
             evaluator: (_) async => const StockfishReview(0, ''),
             maiaEvaluator: (positions, _) async {

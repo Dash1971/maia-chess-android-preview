@@ -24,15 +24,12 @@ ReviewPage review(
   String? initialCurrentFen,
   MoveClassificationRunner? classifier,
 }) {
-  final session = AnalysisSession.fromPgn(pgn);
   return ReviewPage(
     key: key,
     initialCurrentFen: initialCurrentFen,
-    positions: session.positions,
-    uciMoves: session.uciMoves,
-    sanMoves: session.sanMoves,
+    source: NativeTree.fromPgn(pgn),
     playerIsWhite: true,
-    pgn: pgn,
+    onSessionChanged: (_, _, _) async {},
     onHome: () => true,
     evaluator: evaluate,
     maiaEvaluator: (_, _) async => null,

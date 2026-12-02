@@ -12,21 +12,16 @@ void main() {
       ) async {
         final tree = NativeTree.fromPgn('1. e4 (1. d4 d5) e5 2. Nf3 *');
         tree.playedPath = tree.playedPath.truncate(1);
-        final session = AnalysisSession.fromTree(tree);
         NativeTree? saved;
         await tester.pumpWidget(
           MaterialApp(
             home: ReviewPage(
-              positions: session.positions,
-              uciMoves: session.uciMoves,
-              sanMoves: session.sanMoves,
-              pgn: session.pgn,
+              source: tree,
               playerIsWhite: true,
-              initialTree: tree,
               editableMainline: editable,
               onHome: () => true,
               evaluator: (_) async => const StockfishReview(0, 'a2a3'),
-              onSessionChanged: (_, _, value, _, _) async {
+              onSessionChanged: (value, _, _) async {
                 saved = value.copy();
               },
             ),

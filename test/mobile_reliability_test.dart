@@ -301,11 +301,9 @@ void main() {
         MaterialApp(
           navigatorObservers: [maiaRouteObserver],
           home: ReviewPage(
-            positions: session.positions,
-            uciMoves: session.uciMoves,
-            sanMoves: session.sanMoves,
-            pgn: session.pgn,
+            source: NativeTree.fromPgn(session.pgn),
             playerIsWhite: true,
+            onSessionChanged: (_, _, _) async {},
             onHome: () => true,
             classifier: ({
               required scores,
@@ -386,11 +384,9 @@ void main() {
               ),
               home: review
                   ? ReviewPage(
-                      positions: session.positions,
-                      uciMoves: session.uciMoves,
-                      sanMoves: session.sanMoves,
-                      pgn: session.pgn,
+                      source: NativeTree.fromPgn(session.pgn),
                       playerIsWhite: true,
+                      onSessionChanged: (_, _, _) async {},
                       onHome: () => true,
                       evaluator: (_) async => const StockfishReview(
                         23,

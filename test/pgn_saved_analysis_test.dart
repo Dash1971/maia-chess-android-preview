@@ -239,11 +239,8 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: ReviewPage(
-            positions: session.positions,
-            uciMoves: session.uciMoves,
-            sanMoves: session.sanMoves,
+            source: NativeTree.fromPgn(game),
             playerIsWhite: true,
-            pgn: game,
             onHome: () => true,
             evaluator: (fen) async {
               fullCalls++;
@@ -255,8 +252,7 @@ void main() {
               required positions,
               required uciMoves,
             }) async => marks,
-            onSessionChanged: (fen, flipped, variations, pgn, _) async =>
-                saved = pgn,
+            onSessionChanged: (tree, _, _) async => saved = tree.export(),
           ),
         ),
       );
@@ -274,16 +270,13 @@ void main() {
       expect(fullCalls, session.positions.length);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
-      final reopened = AnalysisSession.fromPgn(originalSaved);
       var reopenCalls = 0;
       await tester.pumpWidget(
         MaterialApp(
           home: ReviewPage(
-            positions: reopened.positions,
-            uciMoves: reopened.uciMoves,
-            sanMoves: reopened.sanMoves,
+            source: NativeTree.fromPgn(originalSaved),
             playerIsWhite: true,
-            pgn: originalSaved,
+            onSessionChanged: (_, _, _) async {},
             onHome: () => true,
             evaluator: (_) async {
               reopenCalls++;
@@ -315,11 +308,8 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: ReviewPage(
-            positions: session.positions,
-            uciMoves: session.uciMoves,
-            sanMoves: session.sanMoves,
+            source: NativeTree.fromPgn(session.pgn),
             playerIsWhite: true,
-            pgn: session.pgn,
             onHome: () => true,
             evaluator: (_) async => const StockfishReview(20, ''),
             maiaEvaluator: (_, _) async => null,
@@ -328,8 +318,7 @@ void main() {
               required positions,
               required uciMoves,
             }) => labels.future,
-            onSessionChanged: (fen, flipped, variations, pgn, _) async =>
-                saved = pgn,
+            onSessionChanged: (tree, _, _) async => saved = tree.export(),
           ),
         ),
       );
@@ -412,14 +401,9 @@ void main() {
         final output = annotate(original);
         final page = tester.widget<ReviewPage>(find.byType(ReviewPage));
         var committed = false;
+        final annotatedTree = NativeTree.fromPgn(output);
         final operation = page
-            .onSessionChanged!(
-              session.positions.last,
-              false,
-              NativeTree.fromPgn(output),
-              output,
-              NativeTree.fromPgn(output).playedPath,
-            )
+            .onSessionChanged!(annotatedTree, annotatedTree.playedPath, false)
             .then((_) => committed = true);
         await pumpUntil(tester, () => committed);
         await operation;
@@ -484,7 +468,6 @@ void main() {
       '${share ? 'Share' : 'Save'} honors Include analysis without changing the stored PGN',
       (tester) async {
         final pgn = annotate(game);
-        final session = AnalysisSession.fromPgn(pgn);
         String? sent;
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(maiaEngineChannel, (call) async {
@@ -497,11 +480,9 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             home: ReviewPage(
-              positions: session.positions,
-              uciMoves: session.uciMoves,
-              sanMoves: session.sanMoves,
+              source: NativeTree.fromPgn(pgn),
               playerIsWhite: true,
-              pgn: pgn,
+              onSessionChanged: (_, _, _) async {},
               onHome: () => true,
               evaluator: (_) async => const StockfishReview(0, ''),
               maiaEvaluator: (_, _) async => null,
@@ -592,15 +573,11 @@ void main() {
   testWidgets(
     'failed persistence reports an error without preventing graph display',
     (tester) async {
-      final session = AnalysisSession.fromPgn(game);
       await tester.pumpWidget(
         MaterialApp(
           home: ReviewPage(
-            positions: session.positions,
-            uciMoves: session.uciMoves,
-            sanMoves: session.sanMoves,
+            source: NativeTree.fromPgn(game),
             playerIsWhite: true,
-            pgn: game,
             onHome: () => true,
             evaluator: (_) async => const StockfishReview(0, ''),
             maiaEvaluator: (_, _) async => null,
@@ -609,7 +586,7 @@ void main() {
               required positions,
               required uciMoves,
             }) async => [],
-            onSessionChanged: (_, _, _, _, _) async =>
+            onSessionChanged: (_, _, _) async =>
                 throw const FileSystemException('test write failed'),
           ),
         ),

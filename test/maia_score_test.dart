@@ -143,6 +143,7 @@ void main() {
   });
 
   final session = AnalysisSession.fromPgn('1. e4 e5 2. Nf3 Nc6 *');
+  final source = NativeTree.fromPgn(session.pgn);
   Widget app(
     MaiaScoreController controller, {
     int elo = 1500,
@@ -163,11 +164,11 @@ void main() {
         child: child!,
       ),
       home: ReviewPage(
-        positions: (positionSession ?? session).positions,
-        uciMoves: (positionSession ?? session).uciMoves,
-        sanMoves: (positionSession ?? session).sanMoves,
-        pgn: (positionSession ?? session).pgn,
+        source: positionSession == null
+            ? source
+            : NativeTree.fromPgn(positionSession.pgn),
         playerIsWhite: true,
+        onSessionChanged: (_, _, _) async {},
         onHome: () => true,
         maiaElo: elo,
         secondMaiaElo: second,
@@ -201,7 +202,10 @@ void main() {
       );
       await tester.pumpWidget(app(controller));
       await tester.pumpAndSettle();
-      final fen = tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).controller.pieces;
+      final fen = tester
+          .widget<cg.Chessboard>(find.byType(cg.Chessboard))
+          .controller
+          .pieces;
       await tester.tap(find.byKey(const ValueKey('maia-score-details')));
       await tester.pumpAndSettle();
       expect(links.where((call) => call.method == 'openUrl'), isEmpty);
@@ -217,7 +221,13 @@ void main() {
       );
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).controller.pieces, fen);
+      expect(
+        tester
+            .widget<cg.Chessboard>(find.byType(cg.Chessboard))
+            .controller
+            .pieces,
+        fen,
+      );
       expect(controller.enabled, isTrue);
       expect(tester.takeException(), isNull);
     },
@@ -310,15 +320,20 @@ void main() {
       await controller.select(true);
       final pending = <int, Completer<MaiaInferenceResult?>>{};
       final requests = <int>[];
-      await tester.pumpWidget(app(controller, infer: (history, elo) {
-        requests.add(history.length);
-        if (history.length == 1) {
-          return pending.putIfAbsent(elo, () => Completer()).future;
-        }
-        return Future.value(
-          elo == 1500 ? result(.1, .2, .7) : result(.2, .2, .6),
-        );
-      }));
+      await tester.pumpWidget(
+        app(
+          controller,
+          infer: (history, elo) {
+            requests.add(history.length);
+            if (history.length == 1) {
+              return pending.putIfAbsent(elo, () => Completer()).future;
+            }
+            return Future.value(
+              elo == 1500 ? result(.1, .2, .7) : result(.2, .2, .6),
+            );
+          },
+        ),
+      );
       await tester.pumpAndSettle();
       expect(pending.keys, unorderedEquals([1500, 2600]));
       final toggle = find.byKey(const ValueKey('analysis-engine-toggle'));
@@ -596,10 +611,7 @@ void main() {
             tester.getRect(find.byKey(const ValueKey('analysis-engine-lines'))),
             engineRect,
           );
-          expect(
-            tester.getRect(panel),
-            moveRect,
-          );
+          expect(tester.getRect(panel), moveRect);
           expect(tester.takeException(), isNull);
           await tester.pumpWidget(
             MaiaScoreScope(

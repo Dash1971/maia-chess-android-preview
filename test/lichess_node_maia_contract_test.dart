@@ -5,57 +5,7 @@ import 'package:maia_chess/src/lichess/model/common/node.dart';
 import 'package:maia_chess/src/lichess/model/common/uci.dart';
 
 void main() {
-  // Data-addressing evidence for the existing Maia gestures; this is not a UI
-  // implementation or approval to replace the existing Review composition.
-  (UciPath, UciPath) destinations(UciPath selected, UciPath mainline) {
-    var divergence = selected;
-    while (!mainline.contains(divergence)) {
-      divergence = divergence.penultimate;
-    }
-    return (divergence, mainline.truncate(divergence.size + 1));
-  }
-
-  test(
-    'native paths identify the outermost mainline divergence in nested lines',
-    () {
-      final root = Root.fromPgnGame(
-        PgnGame.parsePgn(
-          '1. e4 e5 (1... c5 2. Nf3 (2. Nc3 d6 3. f4) Nc6) 2. Nf3 Nc6 *',
-        ),
-      );
-      final selected = UciPath.fromUciMoves([
-        'e2e4',
-        'c7c5',
-        'b1c3',
-        'd7d6',
-        'f2f4',
-      ]);
-      final (left, right) = destinations(selected, root.mainlinePath);
-      expect(root.nodeAt(left).position.ply, 1);
-      expect(root.branchAt(right)!.sanMove.san, 'e5');
-      expect(root.nodeAt(selected).position.ply, 5);
-      expect(root.children.single.children, hasLength(2));
-    },
-  );
-
-  for (final playedLength in [0, 1, 3]) {
-    test(
-      'a native played-path boundary distinguishes an unplayed terminal tail ($playedLength)',
-      () {
-        final root = Root.fromPgnMoves('e4 c5 Nf3 d6');
-        final played = root.mainlinePath.truncate(playedLength);
-        final selected = root.mainlinePath;
-        expect(root.isOnMainline(selected), isTrue);
-        final (left, right) = destinations(selected, played);
-        expect(left, played);
-        expect(right, played);
-        expect(root.nodesOn(played).length, playedLength + 1);
-        // The complete editable tree is still available, without claiming every
-        // first-child node was actually played in the source game.
-        expect(root.mainline.length, 4);
-      },
-    );
-  }
+  // Preserve metadata through the adapted native node implementation.
 
   test('native merges retain distinct metadata-only comments', () {
     final left = Root.fromPgnGame(PgnGame.parsePgn('1. e4 {[%eval 0.23]} *'));

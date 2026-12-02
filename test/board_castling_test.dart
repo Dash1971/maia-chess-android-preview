@@ -1,4 +1,5 @@
 import 'support/legacy_tree_fixture.dart';
+
 import 'package:chessground/chessground.dart' as cg;
 import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
@@ -70,18 +71,15 @@ void main() {
                     '${white ? '1.' : '1...'} Rb${white ? '1' : '8'} *',
                   );
                   page = ReviewPage(
-                    positions: session.positions,
-                    uciMoves: session.uciMoves,
-                    sanMoves: session.sanMoves,
+                    source: NativeTree.fromPgn(session.pgn),
                     playerIsWhite: white,
-                    pgn: session.pgn,
                     initialCurrentFen: fen,
                     maiaElo: 1600,
                     evaluator: (_) async => const StockfishReview(0, ''),
                     maiaEvaluator: (_, _) async => null,
                     onHome: () => true,
-                    onSessionChanged: (_, _, _, pgn, _) async {
-                      reviewPgn = pgn;
+                    onSessionChanged: (tree, _, _) async {
+                      reviewPgn = tree.export();
                     },
                   );
                 } else {

@@ -43,14 +43,11 @@ Future<void> mount(
               maiaEvaluator: (_, _) async => null,
             )
           : ReviewPage(
-              positions: session.positions,
-              initialTree: initialTree,
-              uciMoves: session.uciMoves,
-              sanMoves: session.sanMoves,
-              pgn: pgn,
+              source: initialTree ?? NativeTree.fromPgn(pgn),
               playerIsWhite: true,
               evaluator: (_) => pending.future,
               maiaEvaluator: (_, _) async => null,
+              onSessionChanged: (_, _, _) async {},
               onHome: () => true,
             ),
     ),

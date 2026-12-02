@@ -111,34 +111,18 @@ void main() {
           'graph-invalidation',
         ]) {
           SharedPreferences.setMockInitialValues({});
+          final source = NativeTree.fromPgn('[FEN "$heavyFen"]\n\n1. Bxc6 *');
+          if (action == 'graph-invalidation') {
+            source.playedPath = source.playedPath.truncate(0);
+          }
           await tester.pumpWidget(
             MaterialApp(
               navigatorObservers: [maiaRouteObserver],
               home: ReviewPage(
-                positions: action == 'graph-invalidation'
-                    ? [heavyFen]
-                    : [
-                        heavyFen,
-                        (playSan(
-                          dc.Chess.fromSetup(dc.Setup.parseFen(heavyFen)),
-                          'Bxc6',
-                        )).fen,
-                      ],
-                initialTree: action == 'graph-invalidation'
-                    ? NativeTree.fromPgn('[FEN "$heavyFen"]\n\n1. Bxc6 *')
-                    : null,
-                uciMoves: action == 'graph-invalidation'
-                    ? const []
-                    : const ['d5c6'],
-                sanMoves: action == 'graph-invalidation'
-                    ? const []
-                    : const ['Bxc6'],
+                source: source,
                 playerIsWhite: true,
-                pgn: '*',
                 onHome: () => true,
-                onSessionChanged: action == 'graph-invalidation'
-                    ? (_, _, _, _, _) async {}
-                    : null,
+                onSessionChanged: (_, _, _) async {},
                 evaluator: (_) async => reviews.first,
                 maiaEvaluator: (_, _) async => null,
               ),

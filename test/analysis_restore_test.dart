@@ -76,16 +76,7 @@ void main() {
             initialSession: AnalysisSession.fromJson(
               Map<String, dynamic>.from(saved['session'] as Map),
             ),
-            initialTree: TreeFixture.native(
-              (saved['session'] as Map)['pgn'] as String,
-              fixtureJson(saved)
-                  .map(
-                    (v) => LegacyVariation.fromJson(
-                      Map<String, dynamic>.from(v as Map),
-                    ),
-                  )
-                  .toList(),
-            ),
+            initialTree: NativeTree.fromJson(saved['tree'] as Map),
 
             initialCurrentFen: saved['currentFen'] as String,
             initialFlipped: saved['flipped'] as bool,

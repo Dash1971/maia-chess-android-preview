@@ -292,15 +292,19 @@ void main() {
               () =>
                   find.byType(PgnGamesPage).evaluate().isEmpty &&
                   find.byType(ReviewPage).evaluate().isNotEmpty &&
-                  tester
-                          .widget<ReviewPage>(find.byType(ReviewPage))
-                          .positions
-                          .last ==
+                  AnalysisSession.fromTree(
+                        tester
+                            .widget<ReviewPage>(find.byType(ReviewPage))
+                            .source,
+                      ).positions.last ==
                       expected.positions.last,
             );
             final page = tester.widget<ReviewPage>(find.byType(ReviewPage));
-            expect(page.positions, expected.positions);
-            expect(page.pgn, expected.pgn);
+            expect(
+              AnalysisSession.fromTree(page.source).positions,
+              expected.positions,
+            );
+            expect(page.source.export(), expected.pgn);
             await tester.binding.handlePopRoute();
             await tester.pumpAndSettle();
             expect(find.byType(PgnGamesPage), findsOneWidget);

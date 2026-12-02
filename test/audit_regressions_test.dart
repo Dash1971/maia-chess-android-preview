@@ -1,4 +1,5 @@
 import 'support/legacy_tree_fixture.dart';
+
 // Audit regressions: these assert intended behavior and expose current defects.
 import 'dart:async';
 
@@ -19,22 +20,18 @@ void main() {
   });
 
   test('audit: root PGN siblings attach to the initial position', () {
-    final exported = TreeFixture.export(
-      '[Result "*"]\n\n*',
-      const [],
-      const [
-        LegacyVariation(
-          basePly: 0,
-          baseFen: dc.kInitialFEN,
-          sanMoves: ['e4', 'e5'],
-        ),
-        LegacyVariation(
-          basePly: 0,
-          baseFen: dc.kInitialFEN,
-          sanMoves: ['d4', 'd5'],
-        ),
-      ],
-    );
+    final exported = TreeFixture.export('[Result "*"]\n\n*', const [], const [
+      LegacyVariation(
+        basePly: 0,
+        baseFen: dc.kInitialFEN,
+        sanMoves: ['e4', 'e5'],
+      ),
+      LegacyVariation(
+        basePly: 0,
+        baseFen: dc.kInitialFEN,
+        sanMoves: ['d4', 'd5'],
+      ),
+    ]);
     final parsed = dc.PgnGame.parsePgn(exported);
     expect(parsed.moves.children, hasLength(2), reason: exported);
   });
@@ -84,20 +81,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: session.positions,
-          uciMoves: session.uciMoves,
-          sanMoves: session.sanMoves,
-          pgn: session.pgn,
+          source: NativeTree.fromPgn('[Result "*"]\n\n1. d4 (1. e4 e5) d5 *'),
           playerIsWhite: true,
-          initialTree: TreeFixture.native(session.pgn, const [
-            LegacyVariation(
-              basePly: 0,
-              baseFen: dc.kInitialFEN,
-              sanMoves: ['e4', 'e5'],
-            ),
-          ]),
           onHome: () => true,
-          onSessionChanged: (_, _, _, _, _) async {},
+          onSessionChanged: (_, _, _) async {},
           evaluator: (_) async => const StockfishReview(0, 'e2e4'),
         ),
       ),
@@ -113,13 +100,10 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: ReviewPage(
-            positions: const [dc.kInitialFEN],
-            uciMoves: const [],
-            sanMoves: const [],
-            pgn: '[Result "*"]\n\n*',
+            source: NativeTree.fromPgn('[Result "*"]\n\n*'),
             playerIsWhite: true,
             onHome: () => true,
-            onSessionChanged: (_, _, _, _, _) async {},
+            onSessionChanged: (_, _, _) async {},
             evaluator: (_) async => const StockfishReview(0, 'e2e4'),
           ),
         ),
@@ -171,11 +155,9 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: const [dc.kInitialFEN],
-          uciMoves: const [],
-          sanMoves: const [],
-          pgn: '*',
+          source: NativeTree.fromPgn('*'),
           playerIsWhite: true,
+          onSessionChanged: (_, _, _) async {},
           onHome: () => true,
           evaluator: (_) async => const StockfishReview(0, 'e2e4'),
         ),
@@ -198,11 +180,9 @@ void main() {
       Navigator.of(tester.element(find.byType(GamePage))).push(
         MaterialPageRoute<void>(
           builder: (_) => ReviewPage(
-            positions: session.positions,
-            uciMoves: session.uciMoves,
-            sanMoves: session.sanMoves,
-            pgn: session.pgn,
+            source: NativeTree.fromPgn(session.pgn),
             playerIsWhite: true,
+            onSessionChanged: (_, _, _) async {},
             onHome: () => true,
             evaluator: (fen) {
               evaluated.add(fen);

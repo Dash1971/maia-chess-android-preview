@@ -68,6 +68,8 @@ void main() {
               find.byType(ReviewPage).evaluate().length == 1 &&
               tester
                       .widget<ReviewPage>(find.byType(ReviewPage))
+                      .source
+                      .mainline
                       .sanMoves
                       .first ==
                   'e4',
@@ -144,14 +146,16 @@ void main() {
                 find.byType(PgnGamesPage).evaluate().isEmpty &&
                 tester
                         .widget<ReviewPage>(find.byType(ReviewPage))
+                        .source
+                        .mainline
                         .sanMoves
                         .first ==
                     'd4',
           );
           final page = tester.widget<ReviewPage>(find.byType(ReviewPage));
-          expect(page.sanMoves, ['d4', 'd5']);
-          expect(page.pgn, contains('Keep my note'));
-          expect(page.pgn, contains('Nf6'));
+          expect(page.source.mainline.sanMoves, ['d4', 'd5']);
+          expect(page.source.export(), contains('Keep my note'));
+          expect(page.source.export(), contains('Nf6'));
           expect(
             find.byType(PgnGamesPage, skipOffstage: false),
             findsOneWidget,
@@ -165,10 +169,14 @@ void main() {
             tester,
             () => find.byType(ReviewPage).evaluate().isNotEmpty,
           );
-          expect(tester.widget<ReviewPage>(find.byType(ReviewPage)).sanMoves, [
-            'e4',
-            'e5',
-          ]);
+          expect(
+            tester
+                .widget<ReviewPage>(find.byType(ReviewPage))
+                .source
+                .mainline
+                .sanMoves,
+            ['e4', 'e5'],
+          );
           await tester.binding.handlePopRoute();
           await tester.pumpAndSettle();
           await tester.binding.handlePopRoute();
