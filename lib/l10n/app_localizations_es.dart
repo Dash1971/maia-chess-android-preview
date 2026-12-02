@@ -2011,4 +2011,8 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get scanStillProcessing =>
       'El procesamiento continúa en tu dispositivo…';
+
+  @override
+  String get scanFinishingPrevious =>
+      'Finalizando el escaneo anterior. Vuelve a intentarlo en unos momentos.';
 }

@@ -48,7 +48,9 @@ void main() {
     draft.load('4k3/8/8/3pP3/8/8/8/4K3');
     expect(draft.fen, before);
     draft.turn = dc.Side.black;
-    expect(draft.fen, endsWith('b - d6 17 42'));
+    expect(draft.enPassant, 'd6'); // The editor selection survives.
+    expect(draft.fen, endsWith('b - d6 17 42')); // Copy/Share remain raw.
+    expect(draft.validatedFen(), endsWith('b - - 17 42')); // Handoff is legal.
   });
   test(
     'draft permits missing/extra kings but validates only a final position',

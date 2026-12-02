@@ -35,12 +35,12 @@ The review follows the whole source path rather than just the camera button:
 | Entry and source sheet | Camera beside Share; Take a photo / Choose a photo. | Aligned. Home Scan board is an additional approved entry into the same editor flow. |
 | Gallery | The locked Android plugin uses Photo Picker on API 36+, default image `ACTION_GET_CONTENT` below it. | Fixed: replaced document-only `ACTION_OPEN_DOCUMENT` with that gallery policy. A missing/broken Photo Picker falls back to image providers. Single selected URI, temporary read access and no new permissions. |
 | Canonical placement and viewing side | Reader returns both; editor loads placement and sets the returned orientation. | Fixed: native `whiteAtBottom` now crosses the bridge and selects White/Black at the bottom. It changes the view, not FEN square coordinates, colors, or side to move. The old bridge discarded this result. |
-| Editor → analysis | Passes editor orientation along with the position. | Fixed: both Home-scanner and analysis-editor returns carry FEN plus viewing side into Analysis Board. No second 180° placement transformation is applied. |
-| Placement-only metadata | Keeps side to move, castling selections, en-passant target and counters; recalculates piece availability for exported rights. | Fixed earlier in #305: scanning now replaces pieces only. Explicitly disabled rights remain disabled. A fresh editor starts with its ordinary defaults. |
+| Editor → analysis | Passes editor orientation along with the position. | Fixed: both Home-scanner and analysis-editor returns carry FEN plus viewing side into Analysis Board. No second 180° placement transformation is applied. This includes manual flips without scanning, explicitly accepted by the owner on December 2, 2026. |
+| Placement-only metadata | Keeps side to move, castling selections, en-passant target and counters; analysis uses `position.fen` rather than the raw editor FEN. | Scanning replaces pieces only. Copy/Share keep selected metadata. Analysis/play normalize the en-passant field through the legal position, matching the upstream PGN handoff and preventing phantom captures in Maia. Explicitly disabled castling rights remain disabled. |
 | Full-FEN castling initialization | Derives selected rights with `Castles.fromSetup`, dropping rights for absent rooks while allowing illegal drafts. | Fixed in this audit: use the same constructor. Otherwise an impossible selected right could reappear when a later scan supplied the rook. A dedicated regression mirrors upstream's missing-rook/illegal-draft cases. |
 | Editing and validation | Reads directly into the existing editor; incomplete/illegal positions can be corrected; analysis requires a usable position. | Same scan acceptance/handoff contract for standard chess. No added review checkbox, confirmation step, automatic side-to-move inference or auto-play. Maia's existing engine limits remain. See the adjacent editor UI differences below. |
 | Recognition errors | Keeps photo and error in the dialog until Close or Back. | Fixed: errors no longer disappear into a short snackbar. Existing localized no-board/size/read messages remain more specific than upstream's generic read error. |
-| Dismissal | Outside taps blocked; no extra Back blocker in the read dialog. Disposed dialogs do not deliver a late result. | Fixed: Back dismisses; late success, failure and status updates cannot overwrite or cover the editor. The current native job finishes and releases its resources; the camera stays disabled until that single job drains. This retained single-job limit avoids overlapping native image/model allocations. |
+| Dismissal | Outside taps blocked; no extra Back blocker in the read dialog. Disposed dialogs do not deliver a late result. | Fixed: Back dismisses; late success, failure and status updates cannot overwrite or cover the editor. Progress polling stops when the dialog closes or editor is disposed. The current native job finishes and releases its resources; the camera stays disabled until that single job drains. A fresh editor re-entry reports that the previous scan is still finishing instead of blaming a new photo. This retained single-job limit avoids overlapping native image/model allocations. |
 | Source failure/cancel | Picker cancellation does not replace the draft; picker exceptions are logged. | Cancellation aligned. A localized source-error snackbar is retained as useful feedback when no photo dialog exists. No raw picker error enters our diagnostics. |
 | Preview/layout | Rounded photo, 160 px high, above recognition state; Android Material dialog. | Rounded 8 px preview now matches. Scrollable content and a 72 px landscape preview are retained for large text/small screens. All messages are localized. |
 | Progress | Spinner for recognition; a percentage for model download only. | Intentional, owner-requested addition: actual stage count, elapsed time and reassurance. The bar is not an estimate of remaining time. |
@@ -50,7 +50,7 @@ The review follows the whole source path rather than just the camera button:
 | Privacy and recovery | Upstream fine logging includes placement/orientation; generic warnings can include raw errors/stacks. | Intentional, owner-requested difference: fixed stage/outcome/failure categories and durations only, in bounded local diagnostics. No photo, FEN, orientation, token, URI, EXIF or raw error data. Existing private-image cleanup, EXIF orientation handling, memory/native-error recovery and stale camera-result discard remain. |
 | Position rotation / continuation | Ordinary view flip; Lichess-specific variants and play destinations. | Retain Maia's existing Rotate position 180° correction separately from view flip, and the shared Maia/electronic-board continuation flow. Those product capabilities are not replaced by Lichess's variants/challenges. |
 
-## Adjacent editor UI differences retained
+## Adjacent editor parity gaps
 
 The general Board Editor also differs from the current upstream screen. These
 pre-existing controls are outside the photo-reading implementation and are
@@ -64,16 +64,40 @@ UI parity:
 - Lichess uses castling choice chips and derives possible en-passant choices
   from pieces/side to move. Maia uses castling checkboxes and an explicit
   advanced FEN panel with en-passant targets and move counters. The scan preserves
-  those settings; it does not prove that an en-passant target is applicable.
+  those selections. As in Lichess's PGN handoff, analysis/play use a normalized
+  en-passant field; the raw Copy/Share FEN does not establish last-move history.
 - Maia's Share FEN / Copy FEN sheet, extra position-rotation correction, standard
   chess scope and Maia/electronic-board continuation destinations remain its
   established manual-editor features.
 
-These are disclosed retained behaviors, not claims that upstream was copied or
-that every original difference had a documented design decision. A separate
-editor-layout/action-parity change should preserve the extra FEN functionality
-and existing unsafe-position feedback tests rather than remove controls as a
-side effect of a scanner change.
+These are recorded parity gaps, not approved exceptions merely because they
+already exist. The owner's default is to match Lichess behavior unless an
+explicit design decision records a departure. These broader editor UI items
+remain for alignment or an explicit design decision; this scanner review does
+not approve them. Preserve the existing unsafe-position guards and verify the
+whole editor flow when aligning its controls.
+
+## PR feedback follow-up — December 2, 2026
+
+[Review of 0df5c47](https://github.com/Dash1971/maia-chess-android-preview/pull/305#issuecomment-7334081601)
+identified busy re-entry feedback, stale en passant reaching Maia, and polling
+continuing after dismissal. The fixes add a localized busy-specific message,
+stop only the UI polling on Back/dispose (native ownership still drains), and
+match Lichess's existing normalization boundary: preserve raw editor metadata,
+then use the legal position's en-passant field for analysis/play. The pinned
+controller was re-fetched and its manifest hash verified; its `pgn` getter puts
+`position.fen` in the analysis FEN header. No blanket metadata reset or broader
+Copy/Share behavior change was introduced.
+
+The regression reproduces a phantom `exd6` with the real `chess.dart` Maia move
+generator when the allegedly captured pawn is absent, then verifies the editor
+handoff excludes it. Other cases keep legal captures for either side and omit
+pinned, wrong-side or unavailable captures. Raw metadata and incomplete-draft
+editing remain available. Lifecycle tests leave native replies pending while
+checking that polling stops on Back/dispose and late in-flight status is ignored.
+Re-entry is exercised through Home, with successful retry after native release.
+The review's manual-flip note is an accepted behavior, including the non-scan
+editor flow; it is not a regression to undo.
 
 ## Verification limits and maintenance
 

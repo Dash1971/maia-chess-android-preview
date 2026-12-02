@@ -103,9 +103,15 @@ class BoardEditorDraft {
 
   String validatedFen() {
     final value = fen;
-    dc.Chess.fromSetup(dc.Setup.parseFen(value));
-    AnalysisSession.validateFen(value);
-    return value;
+    final position = dc.Chess.fromSetup(dc.Setup.parseFen(value));
+    // Like Lichess's editor pgn handoff, use the legal position's EP field for
+    // analysis/play. Keep raw editor/Copy/Share metadata unchanged. chess.dart
+    // otherwise generates phantom captures from stale targets.
+    final fields = value.split(' ');
+    fields[3] = position.fen.split(' ')[3];
+    final effective = fields.join(' ');
+    AnalysisSession.validateFen(effective);
+    return effective;
   }
 }
 
@@ -128,6 +134,7 @@ class BoardEditorPage extends StatefulWidget {
 }
 
 class _BoardEditorPageState extends State<BoardEditorPage> {
+  final _disposed = Completer<void>();
   late final BoardEditorDraft _draft = BoardEditorDraft(widget.initialFen);
   cg.EditorPointerMode _mode = cg.EditorPointerMode.drag;
   dc.Piece? _placement;
@@ -145,6 +152,12 @@ class _BoardEditorPageState extends State<BoardEditorPage> {
         if (mounted) unawaited(_scanBoard(closeOnCancel: true));
       });
     }
+  }
+
+  @override
+  void dispose() {
+    _disposed.complete();
+    super.dispose();
   }
 
   void _change(VoidCallback change) => setState(() {
@@ -286,6 +299,7 @@ class _BoardEditorPageState extends State<BoardEditorPage> {
       dialogClosed = navigator.push<void>(progress);
       final reading = await widget.scanner.recognize(
         image,
+        stopProgress: Future.any<void>([dialogClosed, _disposed.future]),
         onProgress: (value) {
           if (mounted && progress?.isActive == true) status.value = value;
         },
@@ -301,6 +315,7 @@ class _BoardEditorPageState extends State<BoardEditorPage> {
       if (mounted) {
         final strings = l10n(context);
         final message = switch (error) {
+          PlatformException(code: 'scan_busy') => strings.scanFinishingPrevious,
           PlatformException(code: 'scan_no_board') => strings.scanNoBoard,
           PlatformException(code: 'scan_too_large') =>
             strings.scanImageTooLarge,

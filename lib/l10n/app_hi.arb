@@ -554,5 +554,6 @@
   "scanReadingPieces": "मोहरों को पहचाना जा रहा है…",
   "scanStageProgress": "चरण {current}/{total}",
   "scanElapsed": "बीता समय: {seconds} सेकंड",
-  "scanStillProcessing": "आपके डिवाइस पर प्रक्रिया जारी है…"
+  "scanStillProcessing": "आपके डिवाइस पर प्रक्रिया जारी है…",
+  "scanFinishingPrevious": "पिछला स्कैन पूरा हो रहा है। थोड़ी देर बाद फिर कोशिश करें।"
 }

@@ -554,5 +554,6 @@
   "scanReadingPieces": "Figuren werden erkannt…",
   "scanStageProgress": "Schritt {current} von {total}",
   "scanElapsed": "Vergangene Zeit: {seconds} s",
-  "scanStillProcessing": "Die Verarbeitung auf deinem Gerät läuft weiter…"
+  "scanStillProcessing": "Die Verarbeitung auf deinem Gerät läuft weiter…",
+  "scanFinishingPrevious": "Der vorherige Scan wird noch abgeschlossen. Versuche es gleich erneut."
 }

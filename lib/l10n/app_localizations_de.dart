@@ -2017,4 +2017,8 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get scanStillProcessing =>
       'Die Verarbeitung auf deinem Gerät läuft weiter…';
+
+  @override
+  String get scanFinishingPrevious =>
+      'Der vorherige Scan wird noch abgeschlossen. Versuche es gleich erneut.';
 }

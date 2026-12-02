@@ -554,5 +554,6 @@
   "scanReadingPieces": "Lendo peças…",
   "scanStageProgress": "Etapa {current} de {total}",
   "scanElapsed": "Tempo decorrido: {seconds} s",
-  "scanStillProcessing": "O processamento continua no seu dispositivo…"
+  "scanStillProcessing": "O processamento continua no seu dispositivo…",
+  "scanFinishingPrevious": "Finalizando a leitura anterior. Tente novamente em instantes."
 }

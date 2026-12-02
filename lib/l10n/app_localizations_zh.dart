@@ -1826,4 +1826,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get scanStillProcessing => '仍在您的设备上处理…';
+
+  @override
+  String get scanFinishingPrevious => '正在完成上一次扫描。请稍后重试。';
 }

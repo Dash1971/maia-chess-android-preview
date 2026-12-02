@@ -554,5 +554,6 @@
   "scanReadingPieces": "駒を読み取り中…",
   "scanStageProgress": "ステップ {current}/{total}",
   "scanElapsed": "経過時間: {seconds}秒",
-  "scanStillProcessing": "端末で処理を続けています…"
+  "scanStillProcessing": "端末で処理を続けています…",
+  "scanFinishingPrevious": "前のスキャンを終了処理中です。少し待ってからもう一度お試しください。"
 }

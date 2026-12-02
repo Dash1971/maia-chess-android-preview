@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -18,6 +19,8 @@ void main() {
   final discarded = <String>[];
   bool cancelImage = false, failReading = false, whiteAtBottom = true;
   String? clipboard;
+  Completer<Map<String, Object>>? pendingReading;
+  var nativeBusy = false;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -27,14 +30,26 @@ void main() {
     failReading = false;
     whiteAtBottom = true;
     clipboard = null;
+    pendingReading = null;
+    nativeBusy = false;
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(maiaEngineChannel, (call) async {
       if (call.method == 'pickBoardScanImage') {
+        if (nativeBusy) throw PlatformException(code: 'scan_busy');
         picks.add(call.arguments['camera'] as bool);
         return cancelImage ? null : {'token': 'home-image', 'preview': preview};
       }
       if (call.method == 'recognizeBoardScanImage') {
+        final pending = pendingReading;
+        if (pending != null) {
+          nativeBusy = true;
+          try {
+            return await pending.future;
+          } finally {
+            nativeBusy = false;
+          }
+        }
         if (failReading) throw PlatformException(code: 'scan_no_board');
         return {'placement': placement, 'whiteAtBottom': whiteAtBottom};
       }
@@ -219,6 +234,54 @@ void main() {
       );
     }
   }
+
+  testWidgets(
+    'Back to Home and re-entry reports the previous scan as busy, then retries',
+    (tester) async {
+      await mount(tester);
+      final pending = Completer<Map<String, Object>>();
+      pendingReading = pending;
+      await openScanner(tester);
+      await tester.tap(find.text('Choose a photo'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(nativeBusy, isTrue);
+      await tester.binding.handlePopRoute(); // Reading dialog.
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute(); // Editor.
+      await tester.pumpAndSettle();
+      expect(find.byType(BoardEditorPage), findsNothing);
+      await openScanner(tester);
+      await tester.tap(find.text('Choose a photo'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Finishing the previous scan. Try again shortly.'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Could not read the board from this photo.'),
+        findsNothing,
+      );
+      expect(picks, [false]); // No second photo was picked.
+      pending.complete({'placement': placement, 'whiteAtBottom': true});
+      pendingReading = null;
+      await tester.pumpAndSettle();
+      expect(
+        find.byType(BoardEditorPage),
+        findsOneWidget,
+      ); // Old job cannot pop the new editor.
+      ScaffoldMessenger.of(tester.element(find.byType(BoardEditorPage)))
+          .removeCurrentSnackBar();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('editor-camera')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Take a photo'));
+      await tester.pumpAndSettle();
+      expect(picks, [false, true]);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('Home scan failure leaves an editor that can retry', (
     tester,

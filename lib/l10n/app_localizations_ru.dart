@@ -2040,4 +2040,8 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get scanStillProcessing =>
       'Обработка на вашем устройстве продолжается…';
+
+  @override
+  String get scanFinishingPrevious =>
+      'Предыдущее сканирование ещё завершается. Повторите попытку чуть позже.';
 }

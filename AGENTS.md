@@ -4,6 +4,12 @@ Mobile Maia follows Lichess as its baseline for clear, uncluttered chess UI/UX
 and free/open-source design philosophy. Shared terminology is part of that
 approach; Maia-specific capabilities retain their own meaning.
 
+Match Lichess app behavior by default. Departures require an explicit design
+decision with its rationale recorded; an existing difference is not evidence
+that it was approved. Compare the complete user flow and downstream handoff
+before introducing a local workaround, and distinguish approved differences
+from unresolved parity gaps in documentation and PRs.
+
 
 Lichess is authoritative in **every supported language** where the chess concept
 or UI action has a direct equivalent. Read `docs/LICHESS_TERMINOLOGY.md` and use

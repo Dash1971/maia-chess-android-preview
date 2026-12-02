@@ -554,5 +554,6 @@
   "scanReadingPieces": "Lecture des pièces…",
   "scanStageProgress": "Étape {current} sur {total}",
   "scanElapsed": "Temps écoulé : {seconds} s",
-  "scanStillProcessing": "Le traitement se poursuit sur votre appareil…"
+  "scanStillProcessing": "Le traitement se poursuit sur votre appareil…",
+  "scanFinishingPrevious": "La numérisation précédente se termine. Réessayez dans un instant."
 }

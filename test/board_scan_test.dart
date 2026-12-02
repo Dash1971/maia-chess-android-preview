@@ -14,8 +14,10 @@ class FakeScanner extends BoardScanner {
   final reading = Completer<String>();
   final cameras = <bool>[];
   final discarded = <String>[];
+  bool busy = false;
   @override
   Future<BoardScanImage?> pick({required bool camera}) {
+    if (busy) throw PlatformException(code: 'scan_busy');
     cameras.add(camera);
     return pickResult.future;
   }
@@ -26,6 +28,7 @@ class FakeScanner extends BoardScanner {
   Future<BoardScanReading> recognize(
     BoardScanImage image, {
     ValueChanged<BoardScanProgress>? onProgress,
+    Future<void>? stopProgress,
   }) {
     this.onProgress = onProgress;
     return reading.future.then(
@@ -40,7 +43,7 @@ class FakeScanner extends BoardScanner {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const original = '4k3/8/8/3pP3/8/8/8/4K3 b - d6 17 42';
+  const original = '4k3/8/8/8/3pP3/8/8/4K3 b - e3 17 42';
   const recognized = '6r1/3k4/8/3KP3/8/8/7R/8';
   final preview = Uint8List.fromList(
     File('third_party/chessground/assets/piece_sets/cburnett/wK.webp')
@@ -138,7 +141,7 @@ void main() {
         expect(find.byType(AlertDialog), findsNothing);
         expect(scanner.discarded, ['one-image']);
         await copyFen(tester);
-        expect(clipboard, '$recognized b - d6 17 42');
+        expect(clipboard, '$recognized b - e3 17 42');
       },
     );
   }
@@ -160,7 +163,7 @@ void main() {
         await copyFen(tester);
         expect(
           clipboard,
-          '$recognized b - d6 17 42',
+          '$recognized b - e3 17 42',
         ); // View flip does not repair placement.
         final orientation = tester
             .widget<cg.ChessboardEditor>(find.byType(cg.ChessboardEditor))
@@ -241,7 +244,7 @@ void main() {
         expect(picks, 2);
         expect(discards, phase == 'pick' ? 1 : 2);
         await copyFen(tester);
-        expect(clipboard, '$recognized b - d6 17 42');
+        expect(clipboard, '$recognized b - e3 17 42');
         expect(tester.takeException(), isNull);
       },
     );
@@ -310,6 +313,121 @@ void main() {
     expect(clipboard, original);
   });
 
+  testWidgets(
+    'Copy keeps the EP selection while scanned analysis handoff removes a phantom capture',
+    (tester) async {
+      const prior = 'k7/8/8/3pP3/8/8/8/4K3 w - d6 17 42';
+      const scanned = 'k7/8/8/4P3/8/8/8/4K3';
+      BoardEditorResult? result;
+      scanner = FakeScanner();
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async {
+                result = await Navigator.of(context).push<BoardEditorResult>(
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        BoardEditorPage(initialFen: prior, scanner: scanner),
+                  ),
+                );
+              },
+              child: const Text('Open editor'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open editor'));
+      await tester.pumpAndSettle();
+      await select(tester);
+      scanner.pickResult.complete(photo());
+      await tester.pump();
+      scanner.reading.complete(scanned);
+      await tester.pumpAndSettle();
+      await copyFen(tester);
+      expect(clipboard, '$scanned w - d6 17 42');
+      await tester.tap(find.byKey(const ValueKey('editor-analyze')));
+      await tester.pumpAndSettle();
+      expect(result!.fen, '$scanned w - - 17 42');
+      expect(
+        AnalysisSession.fromFen(result!.fen).positions.single,
+        result!.fen,
+      );
+    },
+  );
+
+  testWidgets('a scan keeps a legal en-passant capture in the same position', (
+    tester,
+  ) async {
+    await mount(tester);
+    await select(tester);
+    scanner.pickResult.complete(photo());
+    await tester.pump();
+    scanner.reading.complete(original.split(' ').first);
+    await tester.pumpAndSettle();
+    await copyFen(tester);
+    expect(clipboard, original);
+  });
+
+  for (final dismiss in ['back', 'dispose']) {
+    testWidgets(
+      'real bridge stops progress polling on $dismiss before native replies',
+      (tester) async {
+        final native = Completer<Map<String, Object>>();
+        var polls = 0;
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(maiaEngineChannel, (call) async {
+              if (call.method == 'pickBoardScanImage') {
+                return {'token': 'owned', 'preview': preview};
+              }
+              if (call.method == 'recognizeBoardScanImage') {
+                return native.future;
+              }
+              if (call.method == 'boardScanProgress') {
+                polls++;
+                return {'stage': 'finding_board', 'durationMs': 500};
+              }
+              return null;
+            });
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const BoardEditorPage(initialFen: original),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await select(tester);
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(polls, greaterThan(0));
+        if (dismiss == 'back') {
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+        } else {
+          await tester.pumpWidget(
+            const MaterialApp(home: Text('Other screen')),
+          );
+          await tester.pump();
+        }
+        final stoppedAt = polls;
+        await tester.pump(const Duration(seconds: 2));
+        expect(native.isCompleted, isFalse);
+        expect(polls, stoppedAt);
+        native.complete({'placement': recognized, 'whiteAtBottom': true});
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(find.byType(SnackBar), findsNothing);
+        if (dismiss == 'back') {
+          await copyFen(tester);
+          expect(clipboard, original);
+        }
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
   for (final orientation in dc.Side.values) {
     testWidgets(
       'scan uses detected $orientation view without changing FEN metadata',
@@ -331,7 +449,7 @@ void main() {
           orientation,
         );
         await copyFen(tester);
-        expect(clipboard, '$recognized b - d6 17 42');
+        expect(clipboard, '$recognized b - e3 17 42');
       },
     );
   }
@@ -415,7 +533,7 @@ void main() {
     await tester.pumpAndSettle();
     await copyFen(tester);
     // The existing position had no selected rights. Scanning cannot infer history.
-    expect(clipboard, '$castlePosition b - d6 17 42');
+    expect(clipboard, '$castlePosition b - e3 17 42');
 
     await tester.pumpWidget(const SizedBox());
     scanner = FakeScanner();
@@ -596,7 +714,16 @@ void main() {
             await tester.tap(find.byKey(const ValueKey('scan-error-close')));
             await tester.pumpAndSettle();
             expect(find.byType(AlertDialog), findsNothing);
+            scanner.busy = true;
+            await tester.tap(find.byKey(const ValueKey('editor-camera')));
+            await tester.pumpAndSettle();
+            await tester.tap(find.text(strings.scanChoosePhoto));
+            await tester.pumpAndSettle();
+            expect(find.text(strings.scanFinishingPrevious), findsOneWidget);
             expect(tester.takeException(), isNull);
+            ScaffoldMessenger.of(tester.element(find.byType(BoardEditorPage)))
+                .removeCurrentSnackBar();
+            await tester.pumpAndSettle();
           } finally {
             semantics.dispose();
           }

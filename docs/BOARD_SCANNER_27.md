@@ -42,7 +42,7 @@ summary. Elapsed recognition time and a message after 15 seconds reassure users
 while a long stage runs. All labels and the bar's accessibility value are
 localized. The preview shrinks in landscape, and the dialog scrolls for large text.
 Missing or late status responses cannot fail recognition or update a completed
-scan. There is no additional confirmation screen.
+scan. Polling also stops on Back or editor disposal, independently of the native reply. There is no additional confirmation screen.
 
 Compact diagnostics remain on the device in the existing log (14 days, 40
 entries, 8,000 characters per entry, 128,000 total), shared only through the
@@ -64,7 +64,9 @@ process may leave only its start/last observed stage; it cannot write a terminal
 summary after termination. Automatic detailed Dev tracing is unchanged.
 
 The same follow-up matches Lichess's placement-only scan handoff: it preserves
-side to move, selected castling rights, en-passant target and move counters.
+side to move, selected castling rights, en-passant selection and move counters. Copy/Share
+retain that raw selection; analysis/play use the legal position’s normalized
+en-passant field, as Lichess does for its analysis PGN.
 A fresh Home/editor starts with White to move and default castling selections;
 FEN export includes a selected right only when the corresponding king and rook
 occupy their starting squares. Previously disabled rights stay disabled. A photo
@@ -95,22 +97,33 @@ history, the side to move or move counters.
 Outside taps do not dismiss recognition. After Back, native work finishes and
 cleans up without changing the editor; the camera stays unavailable until that
 single worker releases its resources. Existing manual editing remains available.
+Re-entry from Home while an earlier job is active explains that the previous
+scan is still finishing; it does not report a read failure for a new photo.
 A failure before a photo dialog exists keeps the localized source-error snackbar.
 Model choice, bounded image pipeline, offline bundled delivery, session teardown,
 progress feedback, privacy limits and Maia continuation remain explicit,
 documented differences. No model, inference or geometry algorithm was changed.
 
+The [PR feedback follow-up](BOARD_SCANNER_LICHESS_AUDIT.md#pr-feedback-follow-up--december-2-2026)
+also confirms that manual flips carry into analysis without scanning, reports
+busy re-entry separately from a read failure, and stops progress polling on
+Back/dispose without waiting for native completion. The pinned Lichess PGN
+handoff uses normalized `position.fen`: Maia now follows that boundary for
+en passant while keeping the raw selection for Copy/Share.
+
 ### Follow-up validation — December 2, 2026
 
-289 focused Flutter host tests passed, including both viewing sides, scanner
+322 focused Flutter host tests passed, including the PR feedback regressions,
+raw-editor versus normalized analysis/play en-passant handling, busy Home
+re-entry/retry, stopping polling before native completion, both viewing sides, scanner
 error/dismissal and analysis handoffs, and every progress stage in all ten
 languages at 200% text on compact phone, landscape and tablet layouts with
 accessibility enabled. They cover castling/metadata preservation, failure/retry,
 late disposal, bounded polling and diagnostic allowlists, plus editor/Home and
 localization regressions. Static analysis, formatting, localization/terminology
-contracts (555 messages per catalog) and 14 asset/catalog Python tests pass.
+contracts (556 messages per catalog) and 14 asset/catalog Python tests pass.
 
-69 JVM checks passed on Linux using the existing JDK/Kotlin cache: 17 timing and
+69 JVM checks passed for native audit source `0df5c47` on Linux using the existing JDK/Kotlin cache (native code is unchanged by the Dart-only PR-feedback fixes): 17 timing and
 failure-boundary checks, 22 image-adapter checks with explicit Android/inference
 substitutes, and 30 production-core checks using ONNX Runtime 1.24.3 and the
 three pinned generated fixtures. Placements, orientations and the existing

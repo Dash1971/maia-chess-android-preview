@@ -2018,4 +2018,8 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get scanStillProcessing =>
       'O processamento continua no seu dispositivo…';
+
+  @override
+  String get scanFinishingPrevious =>
+      'Finalizando a leitura anterior. Tente novamente em instantes.';
 }

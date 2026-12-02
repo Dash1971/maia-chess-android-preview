@@ -240,9 +240,10 @@ class BoardScanner {
   Future<BoardScanReading> recognize(
     BoardScanImage image, {
     ValueChanged<BoardScanProgress>? onProgress,
+    Future<void>? stopProgress,
   }) async {
     final timer = Stopwatch()..start();
-    var active = true, polling = false;
+    var active = true, polling = false, progressStopped = false;
     var stage = BoardScanStage.preparingPhoto;
     var elapsed = 0;
     Object? diagnostics;
@@ -250,14 +251,14 @@ class BoardScanner {
     var code = 'other';
     unawaited(AppDiagnostics.recordEvent('board-scan-start'));
     final poller = Timer.periodic(const Duration(milliseconds: 250), (_) async {
-      if (!active || polling) return;
+      if (!active || progressStopped || polling) return;
       polling = true;
       try {
         final value = await maiaEngineChannel.invokeMethod<Object?>(
           'boardScanProgress',
           {'token': image.token},
         );
-        if (!active) return;
+        if (!active || progressStopped) return;
         final next = BoardScanProgress.parse(value);
         if (next == null ||
             next.stage.index < stage.index ||
@@ -280,6 +281,21 @@ class BoardScanner {
         polling = false;
       }
     });
+    void stopPolling() {
+      progressStopped = true;
+      poller.cancel();
+    }
+
+    // Dismissing the UI stops observation, not native inference/ownership. A
+    // late or absent native reply must not leave a periodic timer behind.
+    if (stopProgress != null) {
+      unawaited(
+        stopProgress.then<void>(
+          (_) => stopPolling(),
+          onError: (Object _, StackTrace _) => stopPolling(),
+        ),
+      );
+    }
     try {
       final value = await maiaEngineChannel.invokeMapMethod<String, dynamic>(
         'recognizeBoardScanImage',
@@ -310,7 +326,7 @@ class BoardScanner {
       rethrow;
     } finally {
       active = false;
-      poller.cancel();
+      stopPolling();
       timer.stop();
       final preparation = _scanMilliseconds(image.preparationMs);
       unawaited(

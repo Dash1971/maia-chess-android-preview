@@ -255,4 +255,50 @@ void main() {
       },
     );
   }
+
+  for (final inFlight in [false, true]) {
+    test(
+      'UI stop cancels polling without waiting for native completion (inFlight=$inFlight)',
+      () async {
+        final native = Completer<Map<String, Object>>();
+        final uiClosed = Completer<void>();
+        final poll = Completer<Object?>();
+        var polls = 0, updates = 0;
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(maiaEngineChannel, (call) async {
+              if (call.method == 'recognizeBoardScanImage') {
+                return native.future;
+              }
+              polls++;
+              return inFlight ? poll.future : snapshot('finding_board', 30);
+            });
+        final reading = const BoardScanner().recognize(
+          image,
+          stopProgress: uiClosed.future,
+          onProgress: (_) => updates++,
+        );
+        if (inFlight) {
+          await Future<void>.delayed(const Duration(milliseconds: 300));
+        }
+        uiClosed.complete();
+        await Future<void>.delayed(Duration.zero);
+        final count = polls;
+        await Future<void>.delayed(const Duration(milliseconds: 600));
+        expect(native.isCompleted, isFalse);
+        expect(polls, count);
+        expect(updates, 0);
+        if (inFlight) {
+          poll.complete(snapshot('reading_pieces', 50));
+          await Future<void>.delayed(Duration.zero);
+          expect(updates, 0);
+        }
+        native.complete({'placement': placement, 'whiteAtBottom': true});
+        expect(
+          (await reading).placement,
+          placement,
+        ); // Native ownership still drains normally.
+        await entries();
+      },
+    );
+  }
 }

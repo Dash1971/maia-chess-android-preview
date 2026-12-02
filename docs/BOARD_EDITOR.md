@@ -74,3 +74,11 @@ through Analysis Board. Full-FEN loading derives castling selections with
 export by the king/rook starting squares. The scan failure dialog keeps its
 photo until Close/Back, and Back during recognition discards late results.
 These changes are not in published beta.5 or Stable 2.6.
+
+
+In the draft, **manual** view flips also carry into Analysis Board when no scan
+was used; this is accepted Lichess parity. Copy/Share preserve the raw editor
+metadata. Analysis/play instead normalize the en-passant field through the
+legal position, matching Lichess's PGN handoff. This prevents stale targets from
+creating phantom Maia captures while preserving valid en-passant captures and
+without resetting the user's selection in the editor.

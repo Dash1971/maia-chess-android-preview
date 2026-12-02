@@ -1986,4 +1986,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scanStillProcessing => 'Still processing on your device…';
+
+  @override
+  String get scanFinishingPrevious =>
+      'Finishing the previous scan. Try again shortly.';
 }

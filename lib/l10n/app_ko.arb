@@ -554,5 +554,6 @@
   "scanReadingPieces": "기물 읽는 중…",
   "scanStageProgress": "{total}단계 중 {current}단계",
   "scanElapsed": "경과 시간: {seconds}초",
-  "scanStillProcessing": "기기에서 계속 처리하고 있습니다…"
+  "scanStillProcessing": "기기에서 계속 처리하고 있습니다…",
+  "scanFinishingPrevious": "이전 스캔을 마무리하고 있습니다. 잠시 후 다시 시도하세요."
 }

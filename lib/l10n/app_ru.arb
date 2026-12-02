@@ -554,5 +554,6 @@
   "scanReadingPieces": "Распознавание фигур…",
   "scanStageProgress": "Этап {current} из {total}",
   "scanElapsed": "Прошло: {seconds} с",
-  "scanStillProcessing": "Обработка на вашем устройстве продолжается…"
+  "scanStillProcessing": "Обработка на вашем устройстве продолжается…",
+  "scanFinishingPrevious": "Предыдущее сканирование ещё завершается. Повторите попытку чуть позже."
 }
