@@ -352,7 +352,7 @@ void main() {
     await until(
       () => find.text(strings.gameStorageFailed).evaluate().isNotEmpty,
     );
-    expect(clocks.length, initialClocks + 1);
+    expect(clocks.length, initialClocks);
     expect(clocks.last.isRunning, isTrue);
     expect(find.text('e4'), findsOneWidget);
     expect(find.text('e5'), findsOneWidget);

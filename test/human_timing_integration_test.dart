@@ -19,12 +19,23 @@ class LongPauseRandom implements Random {
 }
 
 class ElapsedClock extends Stopwatch {
-  ElapsedClock(this.milliseconds);
+  ElapsedClock(this.initialMilliseconds) : milliseconds = initialMilliseconds;
+  final int initialMilliseconds;
   int milliseconds;
   @override
   int get elapsedMilliseconds => milliseconds;
   @override
   Duration get elapsed => Duration(milliseconds: milliseconds);
+  @override
+  void reset() {
+    milliseconds = 0;
+  }
+
+  @override
+  void start() {
+    super.start();
+    milliseconds = initialMilliseconds;
+  }
 }
 
 void main() {
@@ -207,6 +218,7 @@ void main() {
       final clocks = <ElapsedClock>[];
       await ActiveSessionStore.save(
         gameRecord(
+          pgn: '1. Nf3 Nf6 *',
           preset: 'bullet',
           playerWhite: false,
           white: 1000,
@@ -237,9 +249,9 @@ void main() {
       final timeout = (await ActiveSessionStore.load())!;
       expect(timeout['forcedResult'], '0-1');
       expect(timeout['whiteMillis'], 0);
-      expect(timeout['uciMoves'], isEmpty);
+      expect(timeout['uciMoves'], ['g1f3', 'g8f6']);
       await tester.pump(const Duration(seconds: 4));
-      expect((await ActiveSessionStore.load())!['uciMoves'], isEmpty);
+      expect((await ActiveSessionStore.load())!['uciMoves'], ['g1f3', 'g8f6']);
       expect(maia.requests, hasLength(1));
       await disposeGame(tester);
     },

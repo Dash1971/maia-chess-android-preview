@@ -44,7 +44,7 @@ void main() {
       expect(maia.requests, isEmpty);
       final paused = await ActiveSessionStore.load();
       expect(paused!['clockPaused'], isTrue);
-      expect(paused['whiteMillis'], 7000);
+      expect(paused['whiteMillis'], 5000);
       expect(paused['blackMillis'], 5000);
       await tester.pump(const Duration(seconds: 30));
       await choose(tester, 'Claim a draw');
@@ -104,7 +104,7 @@ void main() {
                   ? 6900
                   : 7000,
             );
-            expect(saved['blackMillis'], 7000);
+            expect(saved['blackMillis'], 5000);
             await disposeGame(tester);
           },
         );

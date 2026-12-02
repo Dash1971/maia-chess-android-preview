@@ -3,147 +3,191 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/src/lichess/model/common/local_game_clock.dart';
 
 class ManualWatch extends Stopwatch {
-  ManualWatch([this.millis = 0]);
-  int millis;
+  Duration time = Duration.zero;
+  int resets = 0;
   @override
-  int get elapsedMilliseconds => millis;
+  Duration get elapsed => time;
+  @override
+  int get elapsedMilliseconds => time.inMilliseconds;
+  @override
+  void reset() {
+    time = Duration.zero;
+    resets++;
+  }
 }
 
 List<int> pair(ClockSnapshot clock) => [clock.whiteMillis, clock.blackMillis];
 
 void main() {
-  testWidgets(
-    'normal start charges time before the first move and adds increment',
-    (tester) async {
-      final watches = <ManualWatch>[];
-      final clock = LocalGameClock(
-        clockFactory: () {
-          final watch = ManualWatch(17);
-          watches.add(watch);
-          return watch;
-        },
-        onFlag: (_) => fail('unexpected flag'),
-      );
-      clock.setupClock(
-        whiteMillis: 60000,
-        blackMillis: 60000,
-        incrementMillis: 2000,
-        enabled: true,
-        turn: Side.white,
-      );
-      expect(pair(clock.value), [60000, 60000]);
-      clock.resume(Side.white);
-      expect(pair(clock.value), [59983, 60000]);
-      expect(clock.value.activeClock, Side.white);
-      expect(clock.switchSide(newSideToMove: Side.black), isTrue);
-      expect(pair(clock.committedSnapshot), [61983, 60000]);
-      expect(pair(clock.value), [61983, 59983]);
-      expect(watches, hasLength(2));
-      await tester.pump(const Duration(seconds: 1));
-      expect(pair(clock.value), [61983, 59983]);
-      expect(pair(clock.committedSnapshot), [61983, 60000]);
-      clock.dispose();
-    },
-  );
+  testWidgets('normal first move is free and receives no increment', (
+    tester,
+  ) async {
+    final watch = ManualWatch();
+    var created = 0;
+    final clock = LocalGameClock(
+      clockFactory: () {
+        created++;
+        return watch;
+      },
+      onFlag: (_) => fail('flag'),
+    );
+    clock.setupClock(
+      whiteMillis: 60000,
+      blackMillis: 60000,
+      incrementMillis: 2000,
+      enabled: true,
+      turn: Side.white,
+    );
+    clock.resume(Side.white);
+    await tester.pump(const Duration(minutes: 1));
+    expect(pair(clock.value), [60000, 60000]);
+    expect(clock.value.activeClock, isNull);
+    expect(watch.isRunning, isFalse);
+    expect(clock.switchSide(newSideToMove: Side.black), isTrue);
+    expect(pair(clock.committedSnapshot), [60000, 60000]);
+    expect(clock.value.activeClock, Side.black);
+    watch.time = const Duration(milliseconds: 17);
+    expect(clock.switchSide(newSideToMove: Side.white), isTrue);
+    expect(pair(clock.committedSnapshot), [60000, 61983]);
+    expect(created, 1);
+    clock.dispose();
+  });
 
-  testWidgets(
-    'ticks publish monotonic readings every 100 ms without double charge',
-    (tester) async {
+  testWidgets('100 ms ticks flush/reset one watch and retain fractional time', (
+    tester,
+  ) async {
+    final watch = ManualWatch();
+    final clock = LocalGameClock(
+      clockFactory: () => watch,
+      onFlag: (_) => fail('flag'),
+    );
+    clock.setupClock(
+      whiteMillis: 5000,
+      blackMillis: 7000,
+      incrementMillis: 0,
+      enabled: true,
+      turn: Side.black,
+      paused: false,
+      activated: true,
+    );
+    watch.time = const Duration(microseconds: 1234500);
+    await tester.pump(const Duration(milliseconds: 99));
+    expect(pair(clock.value), [5000, 7000]);
+    final before = watch.resets;
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(watch.resets, before + 1);
+    expect(watch.time, Duration.zero);
+    expect(pair(clock.value), [5000, 5765]);
+    watch.time = const Duration(microseconds: 500);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(pair(clock.value), [5000, 5765]);
+    await tester.pump(const Duration(seconds: 1));
+    expect(pair(clock.value), [5000, 5765]);
+    clock.dispose();
+  });
+
+  testWidgets('drill inspection is free and its first move gets increment', (
+    tester,
+  ) async {
+    final clock = LocalGameClock(onFlag: (_) => fail('flag'));
+    clock.setupClock(
+      whiteMillis: 30000,
+      blackMillis: 60000,
+      incrementMillis: 2000,
+      enabled: true,
+      turn: Side.white,
+    );
+    clock.resume(Side.white);
+    await tester.pump(const Duration(minutes: 1));
+    expect(pair(clock.value), [30000, 60000]);
+    expect(clock.value.activeClock, isNull);
+    expect(
+      clock.switchSide(newSideToMove: Side.black, addIncrement: true),
+      isTrue,
+    );
+    expect(pair(clock.committedSnapshot), [32000, 60000]);
+    expect(clock.activated, isTrue);
+    clock.dispose();
+  });
+
+  for (final (penalty, expected) in [(null, 5500), (100, 5700)]) {
+    testWidgets('premove charge $penalty after ticks and a paused interval', (
+      tester,
+    ) async {
       final watch = ManualWatch();
       final clock = LocalGameClock(
         clockFactory: () => watch,
-        onFlag: (_) => fail('unexpected flag'),
+        onFlag: (_) => fail('flag'),
       );
       clock.setupClock(
         whiteMillis: 5000,
         blackMillis: 7000,
-        incrementMillis: 0,
-        enabled: true,
-        turn: Side.black,
-        paused: false,
-      );
-      watch.millis = 1234;
-      await tester.pump(const Duration(milliseconds: 99));
-      expect(pair(clock.value), [5000, 7000]);
-      await tester.pump(const Duration(milliseconds: 1));
-      expect(pair(clock.value), [5000, 5766]);
-      await tester.pump(const Duration(seconds: 1));
-      expect(pair(clock.value), [5000, 5766]);
-      watch.millis = 1500;
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(pair(clock.value), [5000, 5500]);
-      clock.dispose();
-    },
-  );
-
-  testWidgets(
-    'drill inspection has no running watch; its first move gets increment',
-    (tester) async {
-      var created = 0;
-      final clock = LocalGameClock(
-        clockFactory: () {
-          created++;
-          return ManualWatch(17);
-        },
-        onFlag: (_) => fail('unexpected flag'),
-      );
-      clock.setupClock(
-        whiteMillis: 30000,
-        blackMillis: 60000,
         incrementMillis: 2000,
         enabled: true,
         turn: Side.white,
-        activated: false,
+        paused: false,
+        activated: true,
       );
+      watch.time = const Duration(milliseconds: 1000);
+      await tester.pump(const Duration(milliseconds: 100));
+      watch.time = const Duration(milliseconds: 200);
+      clock.pause();
+      expect(pair(clock.value), [3800, 7000]);
       clock.resume(Side.white);
-      await tester.pump(const Duration(minutes: 1));
-      expect(pair(clock.value), [30000, 60000]);
-      expect(clock.value.activeClock, isNull);
-      expect(created, 0);
-      expect(clock.switchSide(newSideToMove: Side.black), isTrue);
-      expect(clock.activated, isTrue);
-      expect(pair(clock.committedSnapshot), [32000, 60000]);
-      expect(pair(clock.value), [32000, 59983]);
-      expect(created, 1);
+      watch.time = const Duration(milliseconds: 300);
+      expect(
+        clock.switchSide(
+          newSideToMove: Side.black,
+          premoveChargeMillis: penalty,
+        ),
+        isTrue,
+      );
+      expect(pair(clock.committedSnapshot), [expected, 7000]);
       clock.dispose();
-    },
-  );
+    });
+  }
 
-  for (final (penalty, expected) in [(null, 6000), (100, 6900)]) {
+  for (final allowance in [99, 100, 101]) {
     testWidgets(
-      'premove charge $penalty preserves elapsed/penalty accounting',
+      'fixed premove boundary $allowance ms is checked before elapsed flag',
       (tester) async {
+        final watch = ManualWatch();
+        final flags = <Side>[];
         final clock = LocalGameClock(
-          clockFactory: () => ManualWatch(1000),
-          onFlag: (_) => fail('unexpected flag'),
+          clockFactory: () => watch,
+          onFlag: flags.add,
         );
         clock.setupClock(
-          whiteMillis: 5000,
+          whiteMillis: allowance,
           blackMillis: 7000,
           incrementMillis: 2000,
           enabled: true,
           turn: Side.white,
           paused: false,
+          activated: true,
         );
+        watch.time = const Duration(seconds: 5);
         expect(
-          clock.switchSide(
-            newSideToMove: Side.black,
-            premoveChargeMillis: penalty,
-          ),
-          isTrue,
+          clock.switchSide(newSideToMove: Side.black, premoveChargeMillis: 100),
+          allowance > 100,
         );
-        expect(pair(clock.committedSnapshot), [expected, 7000]);
+        expect(pair(clock.committedSnapshot), [
+          allowance > 100 ? 2001 : 0,
+          7000,
+        ]);
+        expect(flags, allowance > 100 ? isEmpty : [Side.white]);
         clock.dispose();
       },
     );
   }
 
   testWidgets(
-    'flagged commit returns false before increment and reports once',
+    'fixed premove refunds earlier ticks but cannot revive an existing flag',
     (tester) async {
+      final watch = ManualWatch();
       final flags = <Side>[];
       final clock = LocalGameClock(
-        clockFactory: () => ManualWatch(5000),
+        clockFactory: () => watch,
         onFlag: flags.add,
       );
       clock.setupClock(
@@ -153,45 +197,29 @@ void main() {
         enabled: true,
         turn: Side.white,
         paused: false,
+        activated: true,
       );
-      expect(clock.switchSide(newSideToMove: Side.black), isFalse);
-      expect(pair(clock.committedSnapshot), [0, 7000]);
-      expect(flags, [Side.white]);
-      clock.resume(Side.white);
-      expect(clock.switchSide(newSideToMove: Side.black), isFalse);
-      await tester.pump(const Duration(seconds: 1));
-      expect(flags, [Side.white]);
-      clock.dispose();
-    },
-  );
-
-  testWidgets(
-    'pause at zero retains the reading; resume adjudicates the flag',
-    (tester) async {
-      final flags = <Side>[];
-      final clock = LocalGameClock(
-        clockFactory: () => ManualWatch(5000),
-        onFlag: flags.add,
+      watch.time = const Duration(milliseconds: 1200);
+      await tester.pump(const Duration(milliseconds: 100));
+      watch.time = const Duration(seconds: 10);
+      expect(
+        clock.switchSide(newSideToMove: Side.black, premoveChargeMillis: 100),
+        isTrue,
       );
-      clock.setupClock(
-        whiteMillis: 7000,
-        blackMillis: 5000,
-        incrementMillis: 0,
-        enabled: true,
-        turn: Side.black,
-        paused: false,
+      expect(pair(clock.committedSnapshot), [6900, 7000]);
+      watch.time = const Duration(seconds: 7);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(flags, [Side.black]);
+      expect(
+        clock.switchSide(newSideToMove: Side.white, premoveChargeMillis: 100),
+        isFalse,
       );
-      clock.pause();
-      expect(pair(clock.value), [7000, 0]);
-      expect(flags, isEmpty);
-      expect(clock.value.activeClock, isNull);
-      clock.resume(Side.black);
       expect(flags, [Side.black]);
       clock.dispose();
     },
   );
 
-  testWidgets('the periodic deadline flags once and disposal cancels ticks', (
+  testWidgets('move deadline flags before increment and reports once', (
     tester,
   ) async {
     final watch = ManualWatch();
@@ -204,61 +232,113 @@ void main() {
       enabled: true,
       turn: Side.white,
       paused: false,
+      activated: true,
     );
-    watch.millis = 5000;
-    await tester.pump(const Duration(milliseconds: 99));
-    expect(flags, isEmpty);
-    await tester.pump(const Duration(milliseconds: 1));
+    watch.time = const Duration(milliseconds: 5000);
+    expect(clock.switchSide(newSideToMove: Side.black), isFalse);
+    expect(pair(clock.committedSnapshot), [0, 7000]);
     expect(flags, [Side.white]);
-    expect(pair(clock.value), [0, 7000]);
-    expect(clock.value.activeClock, isNull);
+    clock.resume(Side.white);
+    clock.checkFlag();
+    expect(clock.switchSide(newSideToMove: Side.black), isFalse);
     await tester.pump(const Duration(seconds: 1));
     expect(flags, [Side.white]);
+    clock.dispose();
+  });
+
+  testWidgets('pause flushes the fraction of a tick and flags at zero', (
+    tester,
+  ) async {
+    final watch = ManualWatch();
+    final flags = <Side>[];
+    final clock = LocalGameClock(clockFactory: () => watch, onFlag: flags.add);
     clock.setupClock(
-      whiteMillis: 9000,
-      blackMillis: 8000,
+      whiteMillis: 7000,
+      blackMillis: 5000,
       incrementMillis: 0,
       enabled: true,
       turn: Side.black,
       paused: false,
+      activated: true,
     );
+    watch.time = const Duration(milliseconds: 5000);
+    clock.pause();
+    expect(pair(clock.value), [7000, 0]);
+    expect(flags, [Side.black]);
+    expect(clock.value.activeClock, isNull);
+    clock.resume(Side.black);
+    expect(flags, [Side.black]);
     clock.dispose();
-    watch.millis = 99999;
+  });
+
+  testWidgets('periodic flag, restored pair and disposal', (tester) async {
+    final watch = ManualWatch();
+    final flags = <Side>[];
+    final clock = LocalGameClock(clockFactory: () => watch, onFlag: flags.add);
+    clock.setupClock(
+      whiteMillis: 5000,
+      blackMillis: 7000,
+      incrementMillis: 0,
+      enabled: true,
+      turn: Side.white,
+      paused: false,
+      activated: true,
+    );
+    watch.time = const Duration(milliseconds: 5000);
+    await tester.pump(const Duration(milliseconds: 99));
+    expect(flags, isEmpty);
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(flags, [Side.white]);
+    clock.setupClock(
+      whiteMillis: 30000,
+      blackMillis: 60000,
+      incrementMillis: 2000,
+      enabled: true,
+      turn: Side.black,
+    );
+    expect(clock.flagSide, isNull);
+    expect(pair(clock.value), [30000, 60000]);
+    clock.resume(Side.black, activated: true);
+    watch.time = const Duration(milliseconds: 17);
+    expect(clock.switchSide(newSideToMove: Side.white), isTrue);
+    expect(pair(clock.committedSnapshot), [30000, 61983]);
+    clock.dispose();
+    watch.time = const Duration(days: 1);
     await tester.pump(const Duration(seconds: 1));
     expect(flags, [Side.white]);
   });
 
-  testWidgets(
-    'pause/resume use a fresh watch and publish equal-time phase changes',
-    (tester) async {
-      final clock = LocalGameClock(
-        clockFactory: () => ManualWatch(),
-        onFlag: (_) => fail('unexpected flag'),
-      );
-      clock.setupClock(
-        whiteMillis: 5000,
-        blackMillis: 7000,
-        incrementMillis: 0,
-        enabled: true,
-        turn: Side.white,
-      );
-      final active = <Side?>[];
-      clock.addListener(() => active.add(clock.value.activeClock));
-      clock.resume(Side.white);
-      clock.pause();
-      clock.resume(Side.white);
-      expect(active, [Side.white, null, Side.white]);
-      expect(pair(clock.value), [5000, 7000]);
-      clock.dispose();
-    },
-  );
-
-  testWidgets('natural ending freezes the paired increment checkpoint', (
+  testWidgets('equal-time phase changes notify without ticking the board', (
     tester,
   ) async {
+    final watch = ManualWatch();
     final clock = LocalGameClock(
-      clockFactory: () => ManualWatch(17),
-      onFlag: (_) => fail('unexpected flag'),
+      clockFactory: () => watch,
+      onFlag: (_) => fail('flag'),
+    );
+    clock.setupClock(
+      whiteMillis: 5000,
+      blackMillis: 7000,
+      incrementMillis: 0,
+      enabled: true,
+      turn: Side.white,
+      activated: true,
+    );
+    final phases = <Side?>[];
+    clock.addListener(() => phases.add(clock.value.activeClock));
+    clock.resume(Side.white);
+    clock.pause();
+    clock.resume(Side.white);
+    expect(phases, [Side.white, null, Side.white]);
+    expect(pair(clock.value), [5000, 7000]);
+    clock.dispose();
+  });
+
+  testWidgets('natural ending freezes the post-increment pair', (tester) async {
+    final watch = ManualWatch();
+    final clock = LocalGameClock(
+      clockFactory: () => watch,
+      onFlag: (_) => fail('flag'),
     );
     clock.setupClock(
       whiteMillis: 60000,
@@ -267,8 +347,11 @@ void main() {
       enabled: true,
       turn: Side.white,
       paused: false,
+      activated: true,
     );
+    watch.time = const Duration(milliseconds: 17);
     expect(clock.switchSide(newSideToMove: Side.black), isTrue);
+    watch.time = const Duration(milliseconds: 99);
     clock.stop();
     expect(pair(clock.value), [61983, 60000]);
     expect(clock.value.activeClock, isNull);
@@ -277,60 +360,20 @@ void main() {
     clock.dispose();
   });
 
-  testWidgets(
-    'restore resets a previous flag and restores an exact paired snapshot',
-    (tester) async {
-      final flags = <Side>[];
-      final clock = LocalGameClock(
-        clockFactory: () => ManualWatch(17),
-        onFlag: flags.add,
-      );
-      clock.setupClock(
-        whiteMillis: 0,
-        blackMillis: 7000,
-        incrementMillis: 2000,
-        enabled: true,
-        turn: Side.white,
-      );
-      clock.resume(Side.white);
-      expect(flags, [Side.white]);
-      clock.setupClock(
-        whiteMillis: 30000,
-        blackMillis: 60000,
-        incrementMillis: 2000,
-        enabled: true,
-        turn: Side.black,
-      );
-      expect(pair(clock.committedSnapshot), [30000, 60000]);
-      clock.resume(Side.black);
-      expect(clock.switchSide(newSideToMove: Side.white), isTrue);
-      expect(pair(clock.committedSnapshot), [30000, 61983]);
-      expect(flags, [Side.white]);
-      clock.dispose();
-    },
-  );
-
-  testWidgets(
-    'unlimited games activate on a move without creating a watch or timer',
-    (tester) async {
-      final clock = LocalGameClock(
-        clockFactory: () => throw StateError('unlimited watch'),
-        onFlag: (_) => fail('unlimited flag'),
-      );
-      clock.setupClock(
-        whiteMillis: 0,
-        blackMillis: 0,
-        incrementMillis: 2000,
-        enabled: false,
-        turn: Side.black,
-        activated: false,
-      );
-      clock.resume(Side.black);
-      expect(clock.switchSide(newSideToMove: Side.white), isTrue);
-      expect(clock.activated, isTrue);
-      expect(pair(clock.value), [0, 0]);
-      expect(clock.value.activeClock, isNull);
-      clock.dispose();
-    },
-  );
+  testWidgets('unlimited games remain untimed', (tester) async {
+    final clock = LocalGameClock(onFlag: (_) => fail('unlimited flag'));
+    clock.setupClock(
+      whiteMillis: 0,
+      blackMillis: 0,
+      incrementMillis: 2000,
+      enabled: false,
+      turn: Side.black,
+    );
+    clock.resume(Side.black);
+    expect(clock.switchSide(newSideToMove: Side.white), isTrue);
+    expect(clock.activated, isTrue);
+    expect(pair(clock.value), [0, 0]);
+    expect(clock.value.activeClock, isNull);
+    clock.dispose();
+  });
 }

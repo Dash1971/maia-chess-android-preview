@@ -16,38 +16,40 @@ class ClockSnapshot {
   final Side? activeClock;
 }
 
-/// The one clock of a locally played game.
-///
-/// Retains upstream's setup/switch/pause/resume ownership. Maia keeps its current
-/// 100 ms presentation cadence, a fresh injected watch per turn/resume, normal
-/// start timing, and a drill's inspection period and first-move increment.
-/// Ticks publish derived readings; they never repeatedly deduct/reset elapsed
-/// time or notify a game/board listener.
+/// Lichess's local elapsed-flush clock with a concrete Flutter listener bridge.
+/// Maia adds paired undo readings, drill inspection/first increment, and the
+/// optional fixed premove charge. Clock ticks never notify the game/board.
 class LocalGameClock extends ValueNotifier<ClockSnapshot> {
   LocalGameClock({Stopwatch Function()? clockFactory, required this.onFlag})
-    : _clockFactory = clockFactory ?? Stopwatch.new,
+    : _stopwatch = (clockFactory ?? Stopwatch.new)(),
       super(const ClockSnapshot(0, 0));
 
-  final Stopwatch Function() _clockFactory;
+  final Stopwatch _stopwatch;
   final void Function(Side) onFlag;
-  Stopwatch? _watch;
   Timer? _updateTimer;
-  int _whiteMillis = 0, _blackMillis = 0, _incrementMillis = 0;
+  Duration _whiteTimeLeft = Duration.zero, _blackTimeLeft = Duration.zero;
+  Duration _increment = Duration.zero, _chargedThisTurn = Duration.zero;
   Side _turn = Side.white;
   Side? _flagSide;
-  bool _enabled = false, _activated = true, _paused = true;
+  bool _enabled = false, _activated = false, _paused = true;
 
   bool get enabled => _enabled;
   bool get activated => _activated;
   bool get paused => _paused;
-  int get incrementMillis => _incrementMillis;
+  int get incrementMillis => _increment.inMilliseconds;
   Side? get flagSide => _flagSide;
-  Side? get activeClock =>
-      _enabled && _activated && !_paused && _flagSide == null ? _turn : null;
+  Side? get activeClock => _enabled && _activated && !_paused && _flagSide == null ? _turn : null;
+  Duration _timeLeft(Side side) => side == Side.white ? _whiteTimeLeft : _blackTimeLeft;
+  void _setTimeLeft(Side side, Duration time) {
+    if (side == Side.white) {
+      _whiteTimeLeft = time;
+    } else {
+      _blackTimeLeft = time;
+    }
+  }
 
-  /// Baselines after the mover's increment, before charging the next watch.
   ClockSnapshot get committedSnapshot =>
-      ClockSnapshot(_whiteMillis, _blackMillis);
+      ClockSnapshot(max(0, _whiteTimeLeft.inMilliseconds), max(0, _blackTimeLeft.inMilliseconds));
 
   void setupClock({
     required int whiteMillis,
@@ -56,72 +58,81 @@ class LocalGameClock extends ValueNotifier<ClockSnapshot> {
     required bool enabled,
     required Side turn,
     bool paused = true,
-    bool activated = true,
+    bool activated = false,
   }) {
-    _updateTimer?.cancel();
-    _watch?.stop();
-    _whiteMillis = max(0, whiteMillis);
-    _blackMillis = max(0, blackMillis);
-    _incrementMillis = incrementMillis;
+    _stopwatch.stop();
+    _stopwatch.reset();
+    _whiteTimeLeft = Duration(milliseconds: max(0, whiteMillis));
+    _blackTimeLeft = Duration(milliseconds: max(0, blackMillis));
+    _increment = Duration(milliseconds: incrementMillis);
     _enabled = enabled;
     _turn = turn;
     _paused = paused;
     _activated = activated;
     _flagSide = null;
-    _watch = enabled && activated && !paused
-        ? (_clockFactory()..start())
-        : null;
-    _ensureTimer();
+    _chargedThisTurn = Duration.zero;
+    if (activeClock != null) _stopwatch.start();
+    _updateTimer ??= Timer.periodic(const Duration(milliseconds: 100), (_) => _flushElapsed());
     _publish();
   }
 
-  int liveMillis(Side side) {
-    final base = side == Side.white ? _whiteMillis : _blackMillis;
-    return activeClock == side && _watch != null
-        ? max(0, base - _watch!.elapsedMilliseconds)
-        : base;
+  int liveMillis(Side side) => max(
+    0,
+    (_timeLeft(side) -
+            (activeClock == side && _stopwatch.isRunning ? _stopwatch.elapsed : Duration.zero))
+        .inMilliseconds,
+  );
+
+  /// Charge/reset the same watch on each tick and before stopping or switching.
+  /// Duration arithmetic preserves submillisecond remainders between flushes.
+  void _flushElapsed() {
+    final activeClock = this.activeClock;
+    if (!_stopwatch.isRunning || activeClock == null) return;
+
+    final elapsed = _stopwatch.elapsed;
+    final newTime = _timeLeft(activeClock) - elapsed;
+    _chargedThisTurn += elapsed;
+    _stopwatch.reset();
+    _setTimeLeft(activeClock, newTime);
+    if (newTime <= Duration.zero) {
+      _flagSide = activeClock;
+      stop();
+      onFlag(activeClock);
+    } else {
+      _publish();
+    }
   }
 
-  /// Commit the current mover before a move is added to the native tree.
-  ///
-  /// Only an enabled premove penalty supplies [premoveChargeMillis] (100).
-  /// Penalty-off premoves retain the ordinary elapsed-time accounting.
-  bool switchSide({required Side newSideToMove, int? premoveChargeMillis}) {
-    if (_paused || _flagSide != null) return false;
-    assert(newSideToMove != _turn);
-    _activated = true;
-    if (!_enabled) {
-      _turn = newSideToMove;
-      _publish();
-      return true;
+  /// The ordinary first move has no increment; drills explicitly add it.
+  bool switchSide({required Side newSideToMove, bool? addIncrement, int? premoveChargeMillis}) {
+    if (_flagSide != null) return false;
+    final increment = (addIncrement ?? _activated) ? _increment : Duration.zero;
+    if (premoveChargeMillis != null && activeClock != null) {
+      // Replace this turn's charged elapsed time with the approved fixed cost.
+      _setTimeLeft(
+        _turn,
+        _timeLeft(_turn) + _chargedThisTurn - Duration(milliseconds: premoveChargeMillis),
+      );
+      _stopwatch.reset();
     }
-    final mover = _turn;
-    final base = mover == Side.white ? _whiteMillis : _blackMillis;
-    final remaining = premoveChargeMillis == null
-        ? liveMillis(mover)
-        : base - premoveChargeMillis;
-    if (remaining <= 0) {
-      _flag(mover);
-      return false;
-    }
-    if (mover == Side.white) {
-      _whiteMillis = remaining + _incrementMillis;
-    } else {
-      _blackMillis = remaining + _incrementMillis;
-    }
-    _watch?.stop();
+    _flushElapsed();
+    if (_flagSide != null) return false;
+    if (_enabled) _setTimeLeft(_turn, _timeLeft(_turn) + increment);
     _turn = newSideToMove;
-    _watch = _clockFactory()..start();
+    _paused = false;
+    _activated = true;
+    _chargedThisTurn = Duration.zero;
+    _stopwatch.reset();
+    if (_enabled) _stopwatch.start();
     _publish();
     return true;
   }
 
-  /// Captures elapsed time without adjudicating a flag during suspension.
   void pause() {
-    _whiteMillis = liveMillis(Side.white);
-    _blackMillis = liveMillis(Side.black);
-    _watch?.stop();
-    _watch = null;
+    if (_stopwatch.isRunning) {
+      _flushElapsed();
+      _stopwatch.stop();
+    }
     _paused = true;
     _publish();
   }
@@ -131,67 +142,28 @@ class LocalGameClock extends ValueNotifier<ClockSnapshot> {
     _turn = turn;
     _activated = activated ?? _activated;
     _paused = false;
-    _watch?.stop();
-    _watch = _enabled && _activated ? (_clockFactory()..start()) : null;
-    _ensureTimer();
-    _tick();
+    _chargedThisTurn = Duration.zero;
+    _stopwatch.reset();
+    if (activeClock != null) _stopwatch.start();
     _publish();
   }
 
-  /// A natural ending freezes committed baselines, including the increment.
-  /// It must not charge the next side's newly created watch.
+  /// Natural endings freeze the post-move pair without charging the opponent.
   void stop({bool captureElapsed = false}) {
-    if (captureElapsed) {
-      _whiteMillis = liveMillis(Side.white);
-      _blackMillis = liveMillis(Side.black);
-    }
-    _watch?.stop();
-    _watch = null;
+    if (captureElapsed) _flushElapsed();
+    _stopwatch.stop();
+    _stopwatch.reset();
     _paused = true;
-    _updateTimer?.cancel();
-    _updateTimer = null;
     _publish();
   }
 
-  void _ensureTimer() {
-    if (!_enabled || _updateTimer?.isActive == true) return;
-    _updateTimer = Timer.periodic(
-      const Duration(milliseconds: 100),
-      (_) => _tick(),
-    );
-  }
-
-  void _tick() {
-    if (activeClock == null) return;
-    if (liveMillis(_turn) <= 0) {
-      _flag(_turn);
-    } else {
-      _publish();
-    }
-  }
-
-  /// Recheck before an ending command, rather than granting a draw/resignation
-  /// after a deadline that fell between presentation ticks.
-  void checkFlag() => _tick();
-
-  void _flag(Side side) {
-    if (_flagSide != null) return;
-    if (side == Side.white) {
-      _whiteMillis = 0;
-    } else {
-      _blackMillis = 0;
-    }
-    _flagSide = side;
-    stop();
-    onFlag(side);
-  }
+  /// Ending commands must observe a deadline between presentation ticks.
+  void checkFlag() => _flushElapsed();
 
   void _publish() {
     final white = liveMillis(Side.white), black = liveMillis(Side.black);
     final active = activeClock;
-    if (value.whiteMillis != white ||
-        value.blackMillis != black ||
-        value.activeClock != active) {
+    if (value.whiteMillis != white || value.blackMillis != black || value.activeClock != active) {
       value = ClockSnapshot(white, black, activeClock: active);
     }
   }
@@ -199,7 +171,7 @@ class LocalGameClock extends ValueNotifier<ClockSnapshot> {
   @override
   void dispose() {
     _updateTimer?.cancel();
-    _watch?.stop();
+    _stopwatch.stop();
     super.dispose();
   }
 }

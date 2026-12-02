@@ -43,6 +43,13 @@ class ManualWatch extends Stopwatch {
   int millis = 0;
   bool running = false;
   @override
+  bool get isRunning => running;
+  @override
+  void reset() {
+    millis = 0;
+  }
+
+  @override
   int get elapsedMilliseconds => millis;
   @override
   Duration get elapsed => Duration(milliseconds: millis);

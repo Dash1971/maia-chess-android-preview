@@ -254,8 +254,9 @@ class GameController extends ChangeNotifier {
     required int blackMillis,
     required int incrementMillis,
     required bool timed,
-    bool activated = true,
+    bool activated = false,
   }) {
+    clearPremoves();
     _invalidate();
     _tree = NativeTree(nt.Root(position: initialPosition), Map.of(headers), [], UciPath.empty);
     _playerColor = playerSide;
@@ -291,6 +292,7 @@ class GameController extends ChangeNotifier {
     String? forcedResult,
     bool maiaFailed = false,
   }) {
+    clearPremoves();
     _invalidate();
     _tree = tree;
     _restoreClockCheckpoints(clockHistory);
@@ -329,12 +331,17 @@ class GameController extends ChangeNotifier {
   /// Truncate only the played endpoint. Native children retain editable notes.
   void takeback(int plies) {
     if (!_started || finished || plies <= 0 || plies > ply) return;
-    final fallback = ClockSnapshot(
-      clock.liveMillis(dc.Side.white),
-      clock.liveMillis(dc.Side.black),
-    );
-    _invalidate();
     final target = max(0, ply - plies);
+    final targetPath = _tree.playedPath.truncate(target);
+    if (clock.activeClock != null &&
+        !clock.switchSide(
+          newSideToMove: _tree.root.nodeAt(targetPath).position.turn,
+          addIncrement: false,
+        )) {
+      return;
+    }
+    clearPremoves();
+    _invalidate();
     final branches = playedMoves.toList();
     for (final branch in branches.skip(target)) {
       branch.localClockCheckpoint = null;
@@ -347,17 +354,7 @@ class GameController extends ChangeNotifier {
       };
       applyNativeNote(branch, PgnClockExporter.withoutClockTags(note));
     }
-    _tree.playedPath = _tree.playedPath.truncate(target);
-    final restored = clockAt(target) ?? fallback;
-    clock.setupClock(
-      whiteMillis: restored.whiteMillis,
-      blackMillis: restored.blackMillis,
-      incrementMillis: clock.incrementMillis,
-      enabled: clock.enabled,
-      turn: position.turn,
-      paused: false,
-      activated: clock.activated,
-    );
+    _tree.playedPath = targetPath;
     _naturalEnding = false;
     _maiaFailed = false;
     _tree.headers['Result'] = '*';
@@ -504,6 +501,7 @@ class GameController extends ChangeNotifier {
     if (savedAt != null &&
         preset != TimePreset.unlimited &&
         saved['clockPaused'] != true &&
+        (drill?.clockActivated ?? !parsedTree.playedPath.isEmpty) &&
         restoredForcedResult == null &&
         repairedNaturalResult == null &&
         !restored.isGameOver) {
@@ -555,7 +553,7 @@ class GameController extends ChangeNotifier {
         incrementMillis: incrementSeconds * 1000,
         timed: clockEnabled,
         paused: paused || saved['maiaFailed'] == true || saved['chessnutResetPending'] == true,
-        activated: clocksActivated,
+        activated: drill?.clockActivated ?? !parsedTree.playedPath.isEmpty,
         savedStatus: saved['statusCode'] ?? saved['status'],
         recordedResult: recordedResult,
         forcedResult: restoredForcedResult,
@@ -781,6 +779,7 @@ class GameController extends ChangeNotifier {
   }
 
   void clearGame() {
+    clearPremoves();
     _invalidate();
     clock.stop();
     _tree = NativeTree(nt.Root(position: dc.Chess.initial), {'Result': '*'}, [], UciPath.empty);
@@ -817,6 +816,7 @@ class GameController extends ChangeNotifier {
   }
 
   void _setEnding(String result, {bool natural = false, String? termination}) {
+    clearPremoves();
     _naturalEnding = natural;
     _tree.headers['Result'] = result;
     if (termination != null) _tree.headers['Termination'] = termination;
@@ -862,6 +862,7 @@ class GameController extends ChangeNotifier {
     if (finished || !position.isLegal(move)) return false;
     if (!clock.switchSide(
       newSideToMove: position.turn.opposite,
+      addIncrement: drill != null || clock.activated,
       premoveChargeMillis: penalizedPremove ? 100 : null,
     )) {
       return false;

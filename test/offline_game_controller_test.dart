@@ -3,10 +3,23 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 
 class ManualTurnWatch extends Stopwatch {
-  ManualTurnWatch(this.millis);
+  ManualTurnWatch(this.initial) : millis = initial;
+  final int initial;
   int millis;
   @override
   int get elapsedMilliseconds => millis;
+  @override
+  Duration get elapsed => Duration(milliseconds: millis);
+  @override
+  void reset() {
+    millis = 0;
+  }
+
+  @override
+  void start() {
+    super.start();
+    millis = initial;
+  }
 }
 
 List<int>? pair(ClockSnapshot? value) =>
@@ -159,10 +172,8 @@ void main() {
           controller.tree.mainline.branches.single.clock,
           const Duration(seconds: 9),
         );
-        expect(
-          pair(controller.clock.value),
-          unknown ? [7000, 8983] : [61001, 59983],
-        );
+        expect(pair(controller.clock.value), [7000, 9000]);
+        expect(controller.clock.paused, isTrue);
         expect(pair(controller.clockAt(1)), unknown ? null : [61001, 60000]);
         expect(controller.tree.root.mainline.last.localClockCheckpoint, isNull);
         expect(controller.tree.export(), contains('Keep note'));
@@ -173,38 +184,35 @@ void main() {
     );
   }
 
-  testWidgets(
-    'Black-to-move arbitrary root keeps its paired drill checkpoint',
-    (tester) async {
-      const fen = '4k3/8/8/8/8/8/p7/4K3 b - - 0 1';
-      final controller = GameController(
-        clockFactory: () => ManualTurnWatch(17),
-      );
-      controller.loadGame(
-        tree: NativeTree.fromPgn(AnalysisSession.fromFen(fen).pgn),
-        clockHistory: [
-          [30000, 60000],
-        ],
-        playerSide: dc.Side.black,
-        whiteMillis: 30000,
-        blackMillis: 60000,
-        incrementMillis: 2000,
-        timed: true,
-        paused: true,
-        activated: false,
-        savedStatus: 'gameInProgress',
-      );
-      controller.resume(activated: false);
-      await tester.pump(const Duration(seconds: 10));
-      expect(pair(controller.clock.value), [30000, 60000]);
-      expect(pair(controller.clockAt(0)), [30000, 60000]);
-      expect(controller.makeMove(dc.Move.parse('a2a1q')!), isTrue);
-      expect(pair(controller.clockAt(1)), [30000, 62000]);
-      expect(pair(controller.clockAt(0)), [30000, 60000]);
-      expect(controller.uciMoves, ['a2a1q']);
-      controller.dispose();
-    },
-  );
+  testWidgets('free first move preserves the Black-to-move root checkpoint', (
+    tester,
+  ) async {
+    const fen = '4k3/8/8/8/8/8/p7/4K3 b - - 0 1';
+    final controller = GameController(clockFactory: () => ManualTurnWatch(17));
+    controller.loadGame(
+      tree: NativeTree.fromPgn(AnalysisSession.fromFen(fen).pgn),
+      clockHistory: [
+        [30000, 60000],
+      ],
+      playerSide: dc.Side.black,
+      whiteMillis: 30000,
+      blackMillis: 60000,
+      incrementMillis: 2000,
+      timed: true,
+      paused: true,
+      activated: false,
+      savedStatus: 'gameInProgress',
+    );
+    controller.resume(activated: false);
+    await tester.pump(const Duration(seconds: 10));
+    expect(pair(controller.clock.value), [30000, 60000]);
+    expect(pair(controller.clockAt(0)), [30000, 60000]);
+    expect(controller.makeMove(dc.Move.parse('a2a1q')!), isTrue);
+    expect(pair(controller.clockAt(1)), [30000, 60000]);
+    expect(pair(controller.clockAt(0)), [30000, 60000]);
+    expect(controller.uciMoves, ['a2a1q']);
+    controller.dispose();
+  });
   testWidgets(
     'Review annotations retain source headers and local clock pairs',
     (tester) async {
@@ -253,6 +261,156 @@ void main() {
       controller.dispose();
     },
   );
+  testWidgets(
+    'live takeback keeps charged time and historical metadata distinct',
+    (tester) async {
+      final watch = ManualTurnWatch(0);
+      final controller = GameController(clockFactory: () => watch);
+      controller.loadGame(
+        tree: NativeTree.fromPgn('1. e4 e5 *'),
+        clockHistory: [
+          [60000, 60000],
+          [60000, 60000],
+          [60000, 62000],
+        ],
+        playerSide: dc.Side.white,
+        whiteMillis: 5000,
+        blackMillis: 7000,
+        incrementMillis: 2000,
+        timed: true,
+        paused: false,
+        activated: true,
+        savedStatus: 'gameInProgress',
+      );
+      watch.millis = 500;
+      controller.takeback(2);
+      expect(controller.ply, 0);
+      expect(pair(controller.clock.value), [4500, 7000]);
+      expect(controller.clock.value.activeClock, dc.Side.white);
+      expect(pair(controller.clockAt(0)), [60000, 60000]);
+      expect(controller.savedClockHistory, [
+        [60000, 60000],
+      ]);
+      watch.millis = 100;
+      controller.pause();
+      controller.resume();
+      expect(pair(controller.clock.value), [4400, 7000]);
+      expect(controller.clock.value.activeClock, isNull);
+      expect(controller.makeMove(dc.Move.parse('e2e4')!), isTrue);
+      expect(pair(controller.clockAt(1)), [4400, 7000]);
+      controller.dispose();
+    },
+  );
+
+  testWidgets(
+    'paused drill takeback preserves its pair and activation without starting a watch',
+    (tester) async {
+      final watch = ManualTurnWatch(0);
+      final drill = EndgameDrillController()
+        ..config = const DrillConfig(kind: EndgameKind.queen, seconds: 30);
+      final controller = GameController(
+        clockFactory: () => watch,
+        drill: drill,
+      );
+      controller.loadGame(
+        tree: NativeTree.fromPgn('1. e4 e5 *'),
+        clockHistory: [
+          [60000, 60000],
+        ],
+        playerSide: dc.Side.white,
+        whiteMillis: 5000,
+        blackMillis: 7000,
+        incrementMillis: 2000,
+        timed: true,
+        paused: false,
+        activated: true,
+        savedStatus: 'gameInProgress',
+      );
+      watch.millis = 500;
+      controller.pause();
+      await controller.takeBack();
+      expect(controller.ply, 0);
+      expect(pair(controller.clock.value), [4500, 7000]);
+      expect(controller.clock.paused, true);
+      expect(controller.clock.activated, true);
+      expect(watch.isRunning, false);
+      controller.resume();
+      expect(controller.clock.value.activeClock, dc.Side.white);
+      expect(controller.clock.activated, true);
+      expect(pair(controller.clock.value), [4500, 7000]);
+      controller.dispose();
+      drill.dispose();
+    },
+  );
+
+  testWidgets(
+    'zero-move restore keeps saved pairs and uses free-first policy',
+    (tester) async {
+      final watch = ManualTurnWatch(0);
+      final controller = GameController(clockFactory: () => watch);
+      await controller.restoreGameRecord({
+        'type': 'game',
+        'pgn': NativeTree.fromPgn('*').export(),
+        'timePreset': 'custom',
+        'customMinutes': 1,
+        'customIncrement': 2,
+        'playerIsWhite': true,
+        'whiteMillis': 12345,
+        'blackMillis': 23456,
+        'clockPaused': false,
+        'savedAt': '2001-01-01T00:00:00Z',
+        'clockHistory': [
+          [60000, 60000],
+        ],
+      });
+      expect(pair(controller.clock.value), [12345, 23456]);
+      expect(pair(controller.clockAt(0)), [60000, 60000]);
+      expect(controller.clock.value.activeClock, isNull);
+      watch.millis = 900000;
+      await tester.pump(const Duration(minutes: 1));
+      expect(pair(controller.clock.value), [12345, 23456]);
+      expect(controller.makeMove(dc.Move.parse('e2e4')!), isTrue);
+      expect(pair(controller.clockAt(1)), [12345, 23456]);
+      expect(controller.clock.value.activeClock, dc.Side.black);
+      controller.dispose();
+    },
+  );
+
+  for (final publicCommand in [false, true]) {
+    testWidgets(
+      'takeback public=$publicCommand cannot replace an expired position or its timeout material',
+      (tester) async {
+        final watch = ManualTurnWatch(0);
+        final controller = GameController(clockFactory: () => watch);
+        controller.loadGame(
+          tree: NativeTree.fromPgn(
+            '[SetUp "1"]\n[FEN "4k3/8/8/8/8/8/8/R3K3 w - - 0 1"]\n\n1. Ra2 Kd7 *',
+          ),
+          clockHistory: null,
+          playerSide: dc.Side.white,
+          whiteMillis: 1000,
+          blackMillis: 7000,
+          incrementMillis: 2000,
+          timed: true,
+          paused: false,
+          activated: true,
+          savedStatus: 'gameInProgress',
+        );
+        watch.millis = 1000;
+        if (publicCommand) {
+          await controller.takeBack();
+        } else {
+          controller.takeback(1);
+        }
+        expect(controller.ply, 2);
+        expect(controller.result, '1/2-1/2');
+        expect(controller.statusCode, 'timeoutInsufficientMaterial');
+        expect(controller.tree.headers['Termination'], 'Time forfeit');
+        expect(pair(controller.clock.value), [0, 7000]);
+        controller.dispose();
+      },
+    );
+  }
   testWidgets('claim command checks deadline before presentation tick', (
     tester,
   ) async {
@@ -260,7 +418,6 @@ void main() {
     final controller = GameController(
       clockFactory: () => watch = ManualTurnWatch(0),
     );
-    addTearDown(controller.dispose);
     controller.startNewGame(
       initialPosition: dc.Chess.fromSetup(
         dc.Setup.parseFen('4k2r/8/8/8/8/8/8/R3K3 w - - 100 1'),
@@ -280,5 +437,6 @@ void main() {
     expect(controller.tree.headers['Termination'], 'Time forfeit');
     expect(controller.ply, 0);
     expect(pair(controller.clock.value), [0, 7000]);
+    controller.dispose();
   });
 }

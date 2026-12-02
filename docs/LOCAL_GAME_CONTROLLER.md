@@ -1,0 +1,102 @@
+# One local game controller
+
+Private controller migration for issue322. This document describes implemented
+source; it does not claim publication, final CI qualification or a code reduction.
+
+The comparison uses Lichess Mobile
+`d675ab834b246d1fffdb8b4e7ee770738929533d`. Exact upstream paths, hashes,
+dependencies and notices are in [the inventory](../lib/src/lichess/UPSTREAM.md).
+The controller/clock ports remain app-maintained. The command/board/reset/drill
+extensions outside that directory are local Maia code belonging to the same
+controller instance, not additional controllers or upstream copies.
+
+## State and lifetime
+
+One GameController owns one NativeTree, its actual playedPath, active clock,
+Maia requests, result, physical-board lease/protocol and game repository work.
+Normal games and endgame drills use that same owner. GamePage renders state and
+owns Flutter observation, Chessground gestures/projection, feedback presentation,
+preferences/forms, routes/dialogs and the distinct Review route checkpoint.
+
+SAN/UCI/FEN arrays and clockHistory are derived views at external boundaries.
+They are not parallel mutable game state. Native node localClockCheckpoint is
+absent, explicit unknown or an exact paired reading, including arbitrary-FEN
+root. Imported PGN clock comments remain authoritative for PGN export and never
+synthesize local pairs. Native copy and annotation/source return transfer exact
+node metadata and the exact source played path, including duplicate contexts.
+
+The controller owns stale request/generation, connection/session/motor delivery
+and physical confirmation guards. A committed physical human move releases its
+input transaction before awaiting a check beep; backgrounding during that await
+cannot leave the next input blocked. Route return requeues pending reset only;
+foreground return requeues an active board position. Those different predicates
+remain in controller visibility entrypoints. Flutter and wake-lock observation
+stay in the page.
+
+## Actual upstream flow and adaptations
+
+| Upstream source | Implemented boundary |
+| --- | --- |
+| startNewGame259–276 installs clock only; screen FocusDetector returns through resumeClock174–179, which refuses a one-step/root game | Ordinary first move is free and gets no increment, including custom-FEN continuation and zero-move saved games. No normal ever-started wire key or old-watch reader. |
+| LocalGameClock51–68 flushes Duration elapsed and resets the same stopwatch on 100 ms ticks; switchSide86–111 flushes before increment/handoff; pause118–124 flushes before stopping | Retain that actual accounting kernel with ClockSnapshot/ValueNotifier instead of Riverpod/Freezed. Fractional remainders survive flushes. Flags discovered during pause are adjudicated. Tick notifications reach clock widgets, not game/board listeners. |
+| onMove114–116 adds increment only when the clock was already active | D10 drills retain free first-human inspection plus the explicitly configured first increment and Maia's asymmetric allowance. Existing drill activation survives pause/recovery/root undo. |
+| Upstream has no premoves in this screen | D04 retains the optional fixed100 ms charge, applied before flag adjudication; prior tick charges since the turn/resume baseline are replaced using one runtime Duration accumulator. Already flagged clocks cannot revive. Penalty-off uses ordinary elapsed time. |
+| takeback724–750 retains current live time and switches active side without increment | Live takeback refunds neither elapsed time nor increments. Pause is preserved when the clock is inactive. Active in-session root undo remains active; a later ordinary zero-move resume follows the upstream root guard. Historical local pairs remain available for Review/PGN, not live refunds. |
+| applyMove311–325 commits the clock before storing a step | Commit must succeed before native playedPath changes. An expired takeback is rejected before truncating the position, and the outer public command preserves the timeout status. Natural endings freeze the post-increment pair without charging the next side. |
+| Upstream board-only repetition equality and unconditional timeout loss | D47 retains full native identity, current-position claims, mandatory fivefold/150 halfmoves, mate precedence and side-specific timeout material; D21 offers remain. No copied repetition bug. |
+| Upstream engine/storage/online service graph | Existing bundled Maia model, rating/history/sampling/pacing/capture, SessionRepository and board leases are the concrete boundaries. Cloud/auth/practice/hints/opponent selection and upstream storage/provider framework are omitted. |
+
+Complete pinned UI comparison: the screen153–179 restores a saved played game
+and saves on foreground loss; screen232–244 FocusDetector invokes suspend/resume;
+screen364–367 Takeback is direct, not a popup command. The normal menu and Flip
+keep clocks running. D10 reviewed drill scope specifically requires menus to
+pause clocks. The drill-only menu suspension invalidates pending inference and
+resumes only the same previously running attempt in live play. An already
+paused failure, Settings/Review, backgrounding, exit and a replacement attempt
+cannot be resumed by the menu's completion.
+
+## Decision evidence and saved data
+
+No direct owner approval was found for ordinary pre-first-move charging or live
+snapshot refunds. Existing code/tests and later implementation descriptions do
+not establish approval. Issue9 requests historical Review display; issue10
+requests PGN clock alignment and stripping abandoned move clocks. Neither
+approves refunds. The [reviewed drill scope](https://github.com/Dash1971/maia-chess-android-preview/issues/285#issuecomment-7250859581)
+explicitly forbids refunds and renewed inspection after root takeback, and
+requires menu pauses. The owner baseline instruction therefore resolves these
+implementation gaps toward the complete pinned flow and explicit drill scope.
+
+Existing saved remaining pairs, per-ply pairs, PGN annotations, original identity
+and dates remain. For old normal zero-move games, the recorded remaining pair is
+retained, further pre-first-move wall-clock recovery stops, and the next first
+move is free without increment. No save deletion/reset, extra phase key or
+legacy accounting implementation is added. Root is tracking this concrete old-save timing effect for owner review
+and issue77. Current native records
+use the same root/played-path-derived ordinary phase; drill phase remains its
+existing explicit field.
+
+The historical snapshot-refund tests now assert honest metadata separately from
+no-refund live readings. Deadline tests use already-played positions rather than
+asserting a pre-first-move flag. Stopwatch fixtures implement elapsed, reset and
+isRunning; production no longer preserves a per-turn factory call count.
+The obsolete exporter-prose assertions now inspect the exact saved native tail,
+notes/NAGs/clock stripping and actual played PGN endpoint.
+
+## Verification and counts
+
+The review correction group covers clock fractions/deadlines, fixed-cost
+boundaries, public undo/claim admission, native checkpoint/PGN metadata,
+ordinary/drill first moves, no-refund undo, actual drill menu routes/stale work,
+physical human check-alert lifecycle, startup/recovery and restored Review.
+Exact commands, source heads, results and raw file/hash counts are retained in
+`/private/tmp/maia-game-controller-evidence`; final qualification is reported
+separately from earlier private checkpoints. No APK/model/toolchain download is
+part of this controller task.
+
+The frozen5697 candidate added516 maintained production Dart lines relative to
+integration169eb43. The first review correction pass still has the same net516
+line increase: actual clock/undo deletions were offset by the required drill menu
+fix and ownership cleanup. All controller/clock lines count as app-maintained;
+existing copied/adapted source, generated localization/Freezed and renderer code
+are reported separately. This is not a completed shrink claim. Further concrete
+removal must preserve the verified behavior and source ownership above.

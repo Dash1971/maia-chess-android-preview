@@ -1,4 +1,5 @@
 import 'support/legacy_tree_fixture.dart';
+
 import 'dart:convert';
 import 'dart:async';
 import 'dart:io';
@@ -19,6 +20,12 @@ class ManualStopwatch extends Stopwatch {
   int milliseconds = 0;
   @override
   int get elapsedMilliseconds => milliseconds;
+  @override
+  Duration get elapsed => Duration(milliseconds: milliseconds);
+  @override
+  void reset() {
+    milliseconds = 0;
+  }
 }
 
 void main() {
@@ -99,12 +106,12 @@ void main() {
     tester,
   ) async {
     final clock = ManualStopwatch();
-    final session = AnalysisSession.start();
+    final session = AnalysisSession.fromPgn('1. e4 e5 *');
     await ActiveSessionStore.save({
       'type': 'game',
       'pgn': session.pgn,
       'positions': session.positions,
-      'uciMoves': [],
+      'uciMoves': session.uciMoves,
       'timePreset': 'blitz',
       'whiteMillis': 50,
       'blackMillis': 180000,
@@ -117,11 +124,11 @@ void main() {
     await tester.pumpAndSettle();
     clock.milliseconds = 51;
     tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).onMove!(
-      dc.NormalMove.fromUci('e2e4'),
+      dc.NormalMove.fromUci('g1f3'),
     );
     await tester.pumpAndSettle();
     final saved = await ActiveSessionStore.load();
-    expect(saved!['uciMoves'], isEmpty);
+    expect(saved!['uciMoves'], ['e2e4', 'e7e5']);
     expect(saved['whiteMillis'], 0);
     expect(saved['forcedResult'], '0-1');
   });
@@ -131,10 +138,12 @@ void main() {
       '${whiteFlags ? 'White' : 'Black'} flagging against a bare king draws',
       (tester) async {
         final clock = ManualStopwatch();
-        final session = AnalysisSession.fromFen(
-          whiteFlags
-              ? '7k/8/8/8/8/8/P7/K7 w - - 0 1'
-              : '7k/7p/8/8/8/8/8/K7 b - - 0 1',
+        final root = whiteFlags
+            ? '7k/8/8/8/8/8/P7/K7 w - - 0 1'
+            : '7k/7p/8/8/8/8/8/K7 b - - 0 1';
+        final session = AnalysisSession.fromPgn(
+          '[SetUp "1"]\n[FEN "$root"]\n\n'
+          '${whiteFlags ? '1. Kb1 Kg8' : '1... Kg8 2. Kb1'} *',
         );
         await ActiveSessionStore.save({
           'type': 'game',

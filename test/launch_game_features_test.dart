@@ -1,4 +1,5 @@
 import 'support/legacy_tree_fixture.dart';
+
 import 'dart:typed_data';
 
 import 'package:dartchess/dartchess.dart' as dc;
@@ -136,7 +137,7 @@ void main() {
             final history = saved['clockHistory'] as List;
             expect(
               history[2],
-              unlimited ? [5000, 5000] : [6983, penalty ? 6900 : 6983],
+              unlimited ? [5000, 5000] : [5000, penalty ? 6900 : 6983],
             );
             expect(maia.requests.length, 2);
             if (multiple) {
@@ -361,7 +362,7 @@ void main() {
       final saved = (await ActiveSessionStore.load())!;
       expect(saved['uciMoves'], ['d3b1']);
       expect(saved['whiteMillis'], 4983);
-      expect((saved['clockHistory'] as List).last, [5000, 6983]);
+      expect((saved['clockHistory'] as List).last, [5000, 5000]);
       expect(saved['forcedResult'], isNull);
       expect(find.byKey(const ValueKey('premove-queue')), findsNothing);
       expect(
@@ -708,7 +709,10 @@ void main() {
           AnalysisSession.fromPgn(saved['pgn'] as String).uciMoves,
           isEmpty,
         );
-        expect(NativeTree.fromJson(saved['tree'] as Map).root.children, isNotEmpty);
+        expect(
+          NativeTree.fromJson(saved['tree'] as Map).root.children,
+          isNotEmpty,
+        );
         // This checkpoint must restore the actual starting position, not the unplayed line.
         await disposeGame(tester);
         await tester.pumpWidget(
@@ -760,7 +764,7 @@ void main() {
         await tester.pumpAndSettle();
         final saved = (await ActiveSessionStore.load())!;
         expect(saved['uciMoves'], [scenario.$3, scenario.$4]);
-        expect((saved['clockHistory'] as List).last, [6900, 6983]);
+        expect((saved['clockHistory'] as List).last, [6900, 5000]);
         await disposeGame(tester);
       },
     );
@@ -773,8 +777,10 @@ void main() {
         const fen = '4k3/pp6/8/8/8/8/PP6/4K3 w - - 0 1';
         await ActiveSessionStore.save(
           gameRecord(
-            pgn: AnalysisSession.fromFen(fen).pgn,
+            pgn: '[SetUp "1"]\n[FEN "$fen"]\n\n1. a3 a6 *',
             history: [
+              [5000, 5000],
+              [5000, 5000],
               [5000, 5000],
             ],
           ),
@@ -805,6 +811,8 @@ void main() {
         expect(saved['whiteMillis'], 3766);
         expect(saved['blackMillis'], 5000);
         expect(saved['clockHistory'], [
+          [5000, 5000],
+          [5000, 5000],
           [5000, 5000],
         ]);
         clock.milliseconds = 4999;
@@ -862,7 +870,7 @@ void main() {
       final parsed = dc.PgnGame.parsePgn(saved['pgn'] as String);
       final moves = parsed.moves.mainline().toList();
       expect(moves.map((move) => move.san), ['e4', 'e5', 'Bc4']);
-      expect(moves.last.comments, ['[%clk 0:01:02.984]']);
+      expect(moves.last.comments, ['[%clk 0:00:06.966]']);
       expect(saved['pgn'], contains('Keep knight note'));
       final branches = TreeFixture.parseTree(saved['pgn'] as String)
           .single
@@ -910,7 +918,11 @@ void main() {
       final exported = saved['pgn'] as String;
       expect(RegExp(r'\[%clk ').allMatches(exported).length, 2);
       expect(AnalysisSession.fromPgn(exported).uciMoves, ['e2e4', 'e7e5']);
-      expect(exported, contains('Unplayed takeback line after ply 2'));
+      final native = NativeTree.fromJson(saved['tree'] as Map);
+      expect(
+        native.root.nodeAt(native.playedPath).children.single.sanMove.san,
+        'Nf3',
+      );
       expect(exported, contains('Keep knight note'));
       expect(exported, contains(r'$1'));
       final branch = fixtureJson(saved)
@@ -940,10 +952,10 @@ void main() {
       boardOf(tester).onMove!(dc.NormalMove.fromUci('f1c4'));
       await tester.pumpAndSettle();
       final continued = (await ActiveSessionStore.load())!['pgn'] as String;
-      // Untyped historical prose remains author data; only typed native nodes
-      // determine the played endpoint and editable continuation.
-      expect(continued, contains('Unplayed takeback line after ply 2'));
-      expect(RegExp('Keep knight note').allMatches(continued), hasLength(2));
+      // Native continuation retains the original annotation once, without
+      // synthesizing the old exporter's duplicated unplayed-line prose.
+      expect(continued, contains('2. Nf3'));
+      expect(RegExp('Keep knight note').allMatches(continued), hasLength(1));
       expect(TreeFixture.parseTree(continued).single.children.single.sanMoves, [
         'Nf3',
         'Nc6',
@@ -1034,7 +1046,7 @@ void main() {
   testWidgets(
     'completed history never starts the clock and Chessnut never queues premoves',
     (tester) async {
-      var clocks = 0;
+      final clocks = <TestClock>[];
       await ActiveSessionStore.save(
         gameRecord(pgn: '1. e4 e5 1-0', result: '1-0'),
       );
@@ -1042,8 +1054,9 @@ void main() {
         MaterialApp(
           home: GamePage(
             clockFactory: () {
-              clocks++;
-              return TestClock(0);
+              final clock = TestClock(0);
+              clocks.add(clock);
+              return clock;
             },
           ),
         ),
@@ -1059,7 +1072,8 @@ void main() {
         find.byKey(const ValueKey('game-next-move-button')),
       );
       await tester.pumpAndSettle();
-      expect(clocks, 0);
+      expect(clocks, hasLength(1));
+      expect(clocks.single.isRunning, isFalse);
       await disposeGame(tester);
       setImmediateMaiaPreferences({
         'multiplePremoves': true,

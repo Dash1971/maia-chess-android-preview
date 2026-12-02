@@ -252,6 +252,35 @@ extension GameControllerCommands on GameController {
     }
   }
 
+  void routeVisibilityChanged(bool visible) {
+    if (!visible) {
+      _cancelBoardInteractions();
+      return;
+    }
+    if (_resumeStartedGameWhenVisible && _gameCanRun) resume();
+    _resumeBoardInput();
+    final position = _chessnutPosition;
+    if (_chessnutResetPending && position != null) {
+      _queueChessnutPosition(position);
+    }
+  }
+
+  void appLifecycleChanged(AppLifecycleState state) {
+    _traceGrandKingdom('lifecycle-${state.name}');
+    if (state == AppLifecycleState.resumed) {
+      resume();
+      _resumeBoardInput();
+      final position = _chessnutPosition;
+      if (_chessnutGameActive && position != null) {
+        _queueChessnutPosition(position);
+      }
+    } else {
+      _cancelBoardInteractions();
+      pause();
+      if (!_reviewOpen) unawaited(saveGame());
+    }
+  }
+
   void pause({bool preservePremoves = false}) {
     presentation?.cancelFeedback();
     if (!_started || clock.paused || finished) {
@@ -273,8 +302,10 @@ extension GameControllerCommands on GameController {
         (drill != null && _storageFailed) ||
         (presentation != null &&
             (!_feedbackForeground ||
-                (_resumeStartedGameWhenVisible && !_gameCanRun))) ||
+                ((drill != null || _resumeStartedGameWhenVisible) &&
+                    !_gameCanRun))) ||
         _reviewOpen ||
+        _settingsOpen ||
         _claimDialogOpen ||
         finished ||
         _maiaFailed ||
@@ -290,7 +321,10 @@ extension GameControllerCommands on GameController {
     }
     final resumedNewGame = _resumeStartedGameWhenVisible;
     _resumeStartedGameWhenVisible = false;
-    clock.resume(position.turn, activated: activated ?? clocksActivated);
+    clock.resume(
+      position.turn,
+      activated: activated ?? (drill != null ? clocksActivated : ply > 0),
+    );
     _changed();
     if (resumedNewGame) {
       unawaited(
@@ -429,7 +463,6 @@ extension GameControllerCommands on GameController {
           blackMillis: baseMinutes * 60000,
           incrementMillis: incrementSeconds * 1000,
           timed: clockEnabled,
-          activated: clocksActivated,
           headers: {
             'Event': 'Mobile Maia Game',
             'Site': 'Mobile Maia',
@@ -561,6 +594,7 @@ extension GameControllerCommands on GameController {
         ? 1
         : min(2, ply);
     takeback(plies);
+    if (finished) return;
     final generation = _generation;
     _updateBoardUi(() {
       _pendingPhysicalMaiaMove = null;
@@ -686,6 +720,7 @@ extension GameControllerCommands on GameController {
       return null;
     }
     pause(preservePremoves: true);
+    if (!drawClaimAvailable) return true;
     final generation = _generation;
     final fen = position.fen;
     _claimDialogOpen = true;
