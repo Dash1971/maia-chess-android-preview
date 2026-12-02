@@ -1,5 +1,10 @@
 # Lichess terminology baseline — 2026-10-06
 
+The draft PGN analysis chooser uses the pinned baseline's `nbGames` plural
+message in all ten catalogs (`pgnGameCount`). Its search field and Back control
+use Flutter's localized platform labels. The chooser changes selection only;
+it does not change PGN import terminology or import collections automatically.
+
 Mobile Maia follows Lichess as its baseline for clear, uncluttered chess UI/UX
 and free/open-source design philosophy. Consistent terminology is part of that
 approach. Lichess is authoritative for direct equivalents in **all ten supported languages**.

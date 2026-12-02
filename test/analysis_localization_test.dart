@@ -17,17 +17,17 @@ void main() {
                 .copyWith(textScaler: const TextScaler.linear(2)),
             child: child!,
           ),
-          home: const BoardEditorPage(initialFen: chess.Chess.DEFAULT_POSITION),
+          home: BoardEditorPage(
+            onAnalyze: (_) async {},
+            initialFen: chess.Chess.DEFAULT_POSITION,
+          ),
         ),
       );
       await tester.pumpAndSettle();
       final context = tester.element(find.byType(BoardEditorPage));
       final strings = AppLocalizations.of(context)!;
       expect(find.text(strings.boardEditor), findsOneWidget);
-      expect(
-        find.byTooltip(strings.editorWhiteKing),
-        findsOneWidget,
-      );
+      expect(find.byTooltip(strings.editorWhiteKing), findsOneWidget);
       expect(find.byKey(const ValueKey('editor-move-white')), findsOneWidget);
       expect(find.text('Edit Board'), findsNothing);
       expect(tester.takeException(), isNull);

@@ -122,6 +122,7 @@ void main() {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: BoardEditorPage(
+            onAnalyze: (_) async {},
             initialFen: fen,
             onContinue: (_) async {
               continued = true;

@@ -2021,4 +2021,15 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get scanFinishingPrevious =>
       'Der vorherige Scan wird noch abgeschlossen. Versuche es gleich erneut.';
+
+  @override
+  String pgnGameCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Partien',
+      one: '$count Partie',
+    );
+    return '$_temp0';
+  }
 }

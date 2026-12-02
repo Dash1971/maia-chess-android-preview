@@ -555,5 +555,6 @@
   "scanStageProgress": "第 {current} 步，共 {total} 步",
   "scanElapsed": "已用时：{seconds} 秒",
   "scanStillProcessing": "仍在您的设备上处理…",
-  "scanFinishingPrevious": "正在完成上一次扫描。请稍后重试。"
+  "scanFinishingPrevious": "正在完成上一次扫描。请稍后重试。",
+  "pgnGameCount": "{count, plural, other{{count} 场对局}}"
 }

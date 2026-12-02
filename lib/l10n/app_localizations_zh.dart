@@ -1829,4 +1829,14 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get scanFinishingPrevious => '正在完成上一次扫描。请稍后重试。';
+
+  @override
+  String pgnGameCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 场对局',
+    );
+    return '$_temp0';
+  }
 }

@@ -3453,6 +3453,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Finishing the previous scan. Try again shortly.'**
   String get scanFinishingPrevious;
+
+  /// Title of the multi-game PGN analysis chooser. Lichess nbGames at pinned terminology revision.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} game} other{{count} games}}'**
+  String pgnGameCount(int count);
 }
 
 class _AppLocalizationsDelegate

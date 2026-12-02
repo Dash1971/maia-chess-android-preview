@@ -621,6 +621,7 @@ class AnalysisBoardPage extends StatefulWidget {
     this.initialTreeIsAuthoritative = false,
     this.initialCurrentFen,
     this.initialFlipped = false,
+    this.returnToPrevious = false,
     this.gameAnalysisQuality = GameAnalysisQuality.fast,
     this.evaluator,
     this.maiaEvaluator,
@@ -639,6 +640,7 @@ class AnalysisBoardPage extends StatefulWidget {
   final bool initialTreeIsAuthoritative;
   final String? initialCurrentFen;
   final bool initialFlipped;
+  final bool returnToPrevious;
   final GameAnalysisQuality gameAnalysisQuality;
   final Future<StockfishReview> Function(String fen)? evaluator;
   final Future<String?> Function(List<String> positions, int elo)?
@@ -673,6 +675,8 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
   }
 
   String? _persistedPgn;
+  Map<String, Object?>? _checkpoint;
+  bool _checkpointSuspended = false;
 
   Future<void> _saveAnalysisState(
     String currentFen,
@@ -681,7 +685,7 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
     String? pgn,
   ]) {
     if (pgn != null) _persistedPgn = pgn;
-    return ActiveSessionStore.save({
+    _checkpoint = {
       'type': 'analysis',
       'treeIsAuthoritative': true,
       'session': {..._session.toJson(), 'pgn': _persistedPgn ?? _session.pgn},
@@ -692,7 +696,10 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
       'maiaUseMoveHistory': widget.useMoveHistory,
       'historyPrefix': _revision == 0 ? widget.historyPrefix : const <String>[],
       if (widget.secondMaiaElo != null) 'secondMaiaElo': widget.secondMaiaElo,
-    });
+    };
+    return _checkpointSuspended
+        ? Future<void>.value()
+        : ActiveSessionStore.save(_checkpoint!);
   }
 
   void _replace(AnalysisSession session, {bool flipped = false}) {
@@ -778,17 +785,60 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
     }
   }
 
-  Future<void> _editBoard(String fen) async {
-    final edited = await Navigator.of(context).push<BoardEditorResult>(
-      MaterialPageRoute(
-        builder: (_) => BoardEditorPage(
-          initialFen: fen,
-          onContinue: (edited) => _playFrom(edited, [edited]),
+  Future<void> _editBoard(String fen, bool flipped) async {
+    _checkpointSuspended = true;
+    try {
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => BoardEditorPage(
+            initialFen: fen,
+            initialFlipped: flipped,
+            onContinue: (edited) => _playFrom(edited, [edited]),
+            onAnalyze: (position) async {
+              await Navigator.of(context).push<void>(
+                MaterialPageRoute(
+                  builder: (_) => AnalysisBoardPage(
+                    initialSession: AnalysisSession.fromFen(position.fen),
+                    initialFlipped: position.flipped,
+                    returnToPrevious: true,
+                    maiaElo: widget.maiaElo,
+                    secondMaiaElo: widget.secondMaiaElo,
+                    useMoveHistory: widget.useMoveHistory,
+                    gameAnalysisQuality: widget.gameAnalysisQuality,
+                    evaluator: widget.evaluator,
+                    maiaEvaluator: widget.maiaEvaluator,
+                    maiaPolicyEvaluator: widget.maiaPolicyEvaluator,
+                    electronicBoardTransport: widget.electronicBoardTransport,
+                  ),
+                ),
+              );
+              await _restoreCheckpoint();
+            },
+          ),
         ),
-      ),
-    );
-    if (mounted && edited != null) {
-      _replace(AnalysisSession.fromFen(edited.fen), flipped: edited.flipped);
+      );
+    } finally {
+      _checkpointSuspended = false;
+      await _restoreCheckpoint();
+    }
+  }
+
+  Future<void> _restoreCheckpoint() async {
+    // Home removes the entire stack. A route that is leaving must never
+    // resurrect its checkpoint after the Home tombstone has been written.
+    if (mounted &&
+        ModalRoute.of(context)?.isActive == true &&
+        _checkpoint != null) {
+      try {
+        await ActiveSessionStore.save(_checkpoint!);
+      } catch (error, stack) {
+        unawaited(AppDiagnostics.record('analysis-return-save', error, stack));
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(l10n(context).analysisSaveFailed)),
+          );
+        }
+      }
     }
   }
 
@@ -807,38 +857,44 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
   }
 
   @override
-  Widget build(BuildContext context) => ReviewPage(
-    key: ValueKey(_revision),
-    positions: _session.positions,
-    uciMoves: _session.uciMoves,
-    sanMoves: _session.sanMoves,
-    playerIsWhite: true,
-    pgn: _session.pgn,
-    initialVariations: _initialVariations,
-    initialTreeIsAuthoritative:
-        _revision == 0 && widget.initialTreeIsAuthoritative,
-    initialCurrentFen: _initialCurrentFen,
-    initialFlipped: _initialFlipped,
-    gameAnalysisQuality: widget.gameAnalysisQuality,
-    onSessionChanged: _saveAnalysisState,
-    maiaElo: widget.maiaElo,
-    secondMaiaElo: widget.secondMaiaElo,
-    useMoveHistory: widget.useMoveHistory,
-    historyPrefix: _revision == 0 ? widget.historyPrefix : const [],
-    evaluator: widget.evaluator,
-    maiaEvaluator: widget.maiaEvaluator,
-    maiaPolicyEvaluator: widget.maiaPolicyEvaluator,
-    title: l10n(context).analysisBoard,
-    onHome: () async {
-      await ActiveSessionStore.clear();
-      return true;
+  Widget build(BuildContext context) => PopScope<void>(
+    onPopInvokedWithResult: (didPop, _) {
+      if (didPop) _checkpointSuspended = true;
     },
-    onLoadFen: _loadFen,
-    onLoadPgn: _loadPgn,
-    onLoadPgnFile: _loadPgnFile,
-    onClearMoves: _clearMoves,
-    onEditBoard: _editBoard,
-    onPlayFromHistory: _playFrom,
+    child: ReviewPage(
+      key: ValueKey(_revision),
+      positions: _session.positions,
+      uciMoves: _session.uciMoves,
+      sanMoves: _session.sanMoves,
+      playerIsWhite: true,
+      pgn: _session.pgn,
+      initialVariations: _initialVariations,
+      initialTreeIsAuthoritative:
+          _revision == 0 && widget.initialTreeIsAuthoritative,
+      initialCurrentFen: _initialCurrentFen,
+      initialFlipped: _initialFlipped,
+      returnToPrevious: widget.returnToPrevious,
+      gameAnalysisQuality: widget.gameAnalysisQuality,
+      onSessionChanged: _saveAnalysisState,
+      maiaElo: widget.maiaElo,
+      secondMaiaElo: widget.secondMaiaElo,
+      useMoveHistory: widget.useMoveHistory,
+      historyPrefix: _revision == 0 ? widget.historyPrefix : const [],
+      evaluator: widget.evaluator,
+      maiaEvaluator: widget.maiaEvaluator,
+      maiaPolicyEvaluator: widget.maiaPolicyEvaluator,
+      title: l10n(context).analysisBoard,
+      onHome: () async {
+        await ActiveSessionStore.clear();
+        return true;
+      },
+      onLoadFen: _loadFen,
+      onLoadPgn: _loadPgn,
+      onLoadPgnFile: _loadPgnFile,
+      onClearMoves: _clearMoves,
+      onEditBoard: _editBoard,
+      onPlayFromHistory: _playFrom,
+    ),
   );
 }
 

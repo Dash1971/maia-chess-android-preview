@@ -2044,4 +2044,17 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get scanFinishingPrevious =>
       'Предыдущее сканирование ещё завершается. Повторите попытку чуть позже.';
+
+  @override
+  String pgnGameCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count игр',
+      many: '$count игр',
+      few: '$count игры',
+      one: '$count игра',
+    );
+    return '$_temp0';
+  }
 }

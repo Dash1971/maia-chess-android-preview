@@ -2017,4 +2017,15 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get scanFinishingPrevious =>
       'La numérisation précédente se termine. Réessayez dans un instant.';
+
+  @override
+  String pgnGameCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count parties',
+      one: '$count partie',
+    );
+    return '$_temp0';
+  }
 }

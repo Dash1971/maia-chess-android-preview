@@ -1837,18 +1837,19 @@ class _GamePageState extends State<GamePage>
     }
   }
 
-  Future<void> _openAnalysisBoard({
+  Future<bool> _openAnalysisBoard({
     String? initialFen,
     bool initialFlipped = false,
+    bool returnToPrevious = false,
   }) async {
-    if (_storageBlocked || _startingGame) return;
+    if (_storageBlocked || _startingGame) return false;
     try {
       await ActiveSessionStore.startNew();
     } catch (error, stackTrace) {
       _handleStorageFailure(error, stackTrace);
-      return;
+      return false;
     }
-    if (!mounted) return;
+    if (!mounted) return false;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (context) => AnalysisBoardPage(
@@ -1857,6 +1858,7 @@ class _GamePageState extends State<GamePage>
               ? AnalysisSession.start()
               : AnalysisSession.fromFen(initialFen),
           initialFlipped: initialFlipped,
+          returnToPrevious: returnToPrevious,
           useMoveHistory: _useMoveHistory,
           maiaElo: _analysisElo,
           secondMaiaElo: _secondMaiaEnabled ? _secondMaiaElo : null,
@@ -1865,15 +1867,25 @@ class _GamePageState extends State<GamePage>
         ),
       ),
     );
+    return true;
   }
 
   Future<void> _scanBoardFromHome() async {
     if (!_initialized || _storageBlocked || _startingGame) return;
-    final position = await Navigator.of(context).push<BoardEditorResult>(
+    var analyzed = false;
+    await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => BoardEditorPage(
           initialFen: chess.Chess.DEFAULT_POSITION,
           scanOnOpen: true,
+          onAnalyze: (position) async {
+            final opened = await _openAnalysisBoard(
+              initialFen: position.fen,
+              initialFlipped: position.flipped,
+              returnToPrevious: true,
+            );
+            analyzed |= opened;
+          },
           onContinue: (fen) => _continueFromPosition(
             context,
             fen,
@@ -1884,11 +1896,9 @@ class _GamePageState extends State<GamePage>
         ),
       ),
     );
-    if (!mounted || position == null) return;
-    await _openAnalysisBoard(
-      initialFen: position.fen,
-      initialFlipped: position.flipped,
-    );
+    if (analyzed && mounted && ModalRoute.of(context)?.isCurrent == true) {
+      await ActiveSessionStore.clear();
+    }
   }
 
   Future<void> _openHomeDrills() async {

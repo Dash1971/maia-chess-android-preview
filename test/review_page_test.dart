@@ -287,8 +287,11 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      const MaterialApp(
-        home: BoardEditorPage(initialFen: chess.Chess.DEFAULT_POSITION),
+      MaterialApp(
+        home: BoardEditorPage(
+          onAnalyze: (_) async {},
+          initialFen: chess.Chess.DEFAULT_POSITION,
+        ),
       ),
     );
 
@@ -323,8 +326,11 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      const MaterialApp(
-        home: BoardEditorPage(initialFen: chess.Chess.DEFAULT_POSITION),
+      MaterialApp(
+        home: BoardEditorPage(
+          onAnalyze: (_) async {},
+          initialFen: chess.Chess.DEFAULT_POSITION,
+        ),
       ),
     );
 

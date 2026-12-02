@@ -2561,5 +2561,14 @@
   "scanFinishingPrevious": "Finishing the previous scan. Try again shortly.",
   "@scanFinishingPrevious": {
     "description": "Board scanner: a previous native image/recognition job still owns the scanner after its UI was dismissed. Re-entry is temporarily busy; this is not a failure of a newly selected photo. No estimated remaining time."
+  },
+  "pgnGameCount": "{count, plural, =1{{count} game} other{{count} games}}",
+  "@pgnGameCount": {
+    "description": "Title of the multi-game PGN analysis chooser. Lichess nbGames at pinned terminology revision.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

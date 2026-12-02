@@ -114,6 +114,7 @@ class ReviewPage extends StatefulWidget {
     this.onPlayFromHistory,
     required this.onHome,
     this.returnToGame = false,
+    this.returnToPrevious = false,
     this.evaluator,
     this.stockfishAnalyzer,
     this.maiaEvaluator,
@@ -150,6 +151,7 @@ class ReviewPage extends StatefulWidget {
   // False means the owner canceled leaving; preserve this route.
   final FutureOr<bool> Function() onHome;
   final bool returnToGame;
+  final bool returnToPrevious;
   final Future<StockfishReview> Function(String fen)? evaluator;
 
   /// Injectable engine boundary; preserves the complete production pipeline.
@@ -166,7 +168,7 @@ class ReviewPage extends StatefulWidget {
   final Future<void> Function()? onLoadPgn;
   final Future<void> Function()? onLoadPgnFile;
   final Future<void> Function()? onClearMoves;
-  final Future<void> Function(String fen)? onEditBoard;
+  final Future<void> Function(String fen, bool flipped)? onEditBoard;
   final Future<void> Function(String fen)? onPlayFromPosition;
   final String? initialCurrentFen;
   final bool initialFlipped;
@@ -3344,7 +3346,10 @@ class _ReviewPageState extends State<ReviewPage>
       case 'clear':
         await widget.onClearMoves?.call();
       case 'edit':
-        await widget.onEditBoard?.call(_currentFen);
+        await widget.onEditBoard?.call(
+          _currentFen,
+          widget.playerIsWhite ? _flipped : !_flipped,
+        );
       case 'continue':
         if (widget.onPlayFromHistory != null) {
           await widget.onPlayFromHistory!(
@@ -3672,7 +3677,7 @@ class _ReviewPageState extends State<ReviewPage>
       automaticallyImplyLeading: false,
       leading: IconButton(
         onPressed: () async {
-          if (widget.returnToGame) {
+          if (widget.returnToGame || widget.returnToPrevious) {
             Navigator.of(context).pop();
             return;
           }
@@ -3682,10 +3687,14 @@ class _ReviewPageState extends State<ReviewPage>
           }
         },
         icon: Icon(
-          widget.returnToGame ? Icons.arrow_back : Icons.home_outlined,
+          widget.returnToGame || widget.returnToPrevious
+              ? Icons.arrow_back
+              : Icons.home_outlined,
         ),
         tooltip: (widget.returnToGame
             ? l10n(context).backToGame
+            : widget.returnToPrevious
+            ? MaterialLocalizations.of(context).backButtonTooltip
             : l10n(context).home),
       ),
       title: _analysisTitle(),

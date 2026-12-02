@@ -2749,6 +2749,22 @@
           "reason": "Pawn-ending collection title combined with its win/defend goal; no equivalent combined upstream action."
         }
       }
+    },
+    "pgnGameCount": {
+      "upstream_key": "nbGames",
+      "upstream": {
+        "en": "{count, plural, =1{{count} game} other{{count} games}}",
+        "ja": "{count, plural, other{{count} 局}}",
+        "zh": "{count, plural, other{{count} 场对局}}",
+        "ko": "{count, plural, other{{count}개의 대국}}",
+        "es": "{count, plural, =1{{count} Partida} other{{count} Partidas}}",
+        "de": "{count, plural, =1{{count} Partie} other{{count} Partien}}",
+        "fr": "{count, plural, =1{{count} partie} other{{count} parties}}",
+        "ru": "{count, plural, =1{{count} игра} few{{count} игры} many{{count} игр} other{{count} игр}}",
+        "hi": "{count, plural, =1{{count} खेल} other{{count} खेल}}",
+        "pt": "{count, plural, =1{{count} partida} other{{count} partidas}}"
+      },
+      "adaptations": {}
     }
   }
 }

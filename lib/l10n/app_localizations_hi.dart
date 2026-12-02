@@ -2005,4 +2005,15 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get scanFinishingPrevious =>
       'पिछला स्कैन पूरा हो रहा है। थोड़ी देर बाद फिर कोशिश करें।';
+
+  @override
+  String pgnGameCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count खेल',
+      one: '$count खेल',
+    );
+    return '$_temp0';
+  }
 }

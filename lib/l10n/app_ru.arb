@@ -555,5 +555,6 @@
   "scanStageProgress": "Этап {current} из {total}",
   "scanElapsed": "Прошло: {seconds} с",
   "scanStillProcessing": "Обработка на вашем устройстве продолжается…",
-  "scanFinishingPrevious": "Предыдущее сканирование ещё завершается. Повторите попытку чуть позже."
+  "scanFinishingPrevious": "Предыдущее сканирование ещё завершается. Повторите попытку чуть позже.",
+  "pgnGameCount": "{count, plural, =1{{count} игра} few{{count} игры} many{{count} игр} other{{count} игр}}"
 }

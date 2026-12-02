@@ -91,7 +91,11 @@ void main() {
               .copyWith(textScaler: TextScaler.linear(scale)),
           child: child!,
         ),
-        home: BoardEditorPage(initialFen: original, scanner: scanner),
+        home: BoardEditorPage(
+          onAnalyze: (_) async {},
+          initialFen: original,
+          scanner: scanner,
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -220,7 +224,10 @@ void main() {
           MaterialApp(
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
-            home: const BoardEditorPage(initialFen: original),
+            home: BoardEditorPage(
+              onAnalyze: (_) async {},
+              initialFen: original,
+            ),
           ),
         );
         await tester.pumpAndSettle();
@@ -327,10 +334,15 @@ void main() {
           home: Builder(
             builder: (context) => TextButton(
               onPressed: () async {
-                result = await Navigator.of(context).push<BoardEditorResult>(
+                await Navigator.of(context).push<void>(
                   MaterialPageRoute(
-                    builder: (_) =>
-                        BoardEditorPage(initialFen: prior, scanner: scanner),
+                    builder: (_) => BoardEditorPage(
+                      onAnalyze: (position) async {
+                        result = position;
+                      },
+                      initialFen: prior,
+                      scanner: scanner,
+                    ),
                   ),
                 );
               },
@@ -395,7 +407,10 @@ void main() {
           MaterialApp(
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
-            home: const BoardEditorPage(initialFen: original),
+            home: BoardEditorPage(
+              onAnalyze: (_) async {},
+              initialFen: original,
+            ),
           ),
         );
         await tester.pumpAndSettle();
@@ -542,6 +557,7 @@ void main() {
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: BoardEditorPage(
+          onAnalyze: (_) async {},
           initialFen: '$castlePosition w Kq - 0 1',
           scanner: scanner,
         ),
@@ -566,6 +582,7 @@ void main() {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: BoardEditorPage(
+            onAnalyze: (_) async {},
             initialFen: AnalysisSession.start().positions.first,
             scanner: scanner,
           ),

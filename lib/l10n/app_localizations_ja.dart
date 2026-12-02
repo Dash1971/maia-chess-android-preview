@@ -1863,4 +1863,14 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get scanFinishingPrevious => '前のスキャンを終了処理中です。少し待ってからもう一度お試しください。';
+
+  @override
+  String pgnGameCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 局',
+    );
+    return '$_temp0';
+  }
 }

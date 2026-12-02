@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'dart:async';
 
+import 'package:chessground/chessground.dart' as cg;
+import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -229,6 +231,18 @@ void main() {
                 .initialFlipped,
             !whiteView,
           );
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          expect(find.byType(BoardEditorPage), findsOneWidget);
+          final editor = tester.widget<cg.ChessboardEditor>(
+            find.byType(cg.ChessboardEditor),
+          );
+          expect(cg.writeFen(editor.pieces), placement);
+          expect(editor.orientation, whiteView ? dc.Side.white : dc.Side.black);
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          expect(find.byType(BoardEditorPage), findsNothing);
+          expect(await ActiveSessionStore.load(), isNull);
           expect(tester.takeException(), isNull);
         },
       );

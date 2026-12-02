@@ -1990,4 +1990,15 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get scanFinishingPrevious =>
       'Finishing the previous scan. Try again shortly.';
+
+  @override
+  String pgnGameCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count games',
+      one: '$count game',
+    );
+    return '$_temp0';
+  }
 }

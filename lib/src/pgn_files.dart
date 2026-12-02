@@ -71,9 +71,7 @@ class PgnFiles {
     final reveal = Timer(const Duration(milliseconds: 300), route.reveal);
     PgnImportResult? result;
     try {
-      final parser = destination == PgnDestination.analysis
-          ? PgnCollection.parseFirst
-          : (_testParser ?? PgnCollection.parse);
+      final parser = _testParser ?? PgnCollection.parse;
       final collection = await parser(
         text,
         onProgress: (update) => progress.value = update.fraction / 2,
@@ -82,20 +80,23 @@ class PgnFiles {
       if (destination == PgnDestination.analysis ||
           (destination == PgnDestination.automatic &&
               collection.games.length == 1)) {
+        var selected = 0;
+        if (collection.games.length > 1) {
+          reveal.cancel();
+          if (navigator.mounted && route.isActive) navigator.removeRoute(route);
+          if (!context.mounted) return null;
+          final choice = await Navigator.of(context).push<int>(
+            MaterialPageRoute(
+              builder: (_) => PgnGamesPage(collection: collection),
+            ),
+          );
+          if (choice == null || !context.mounted) return null;
+          selected = choice;
+        }
         final session = await AnalysisSession.fromPgnAsync(
-          collection.games.single,
+          collection.games[selected],
         );
         progress.value = 1;
-        if (collection.hasMoreGames && context.mounted) {
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(
-              SnackBar(
-                content: Text(l10n(context).pgnFirstGameOnly),
-                duration: const Duration(seconds: 10),
-              ),
-            );
-        }
         return session;
       }
       if (!context.mounted) return null;
@@ -136,6 +137,91 @@ class PgnFiles {
     return text == null || !context.mounted
         ? null
         : importText(context, text, destination: destination);
+  }
+}
+
+/// Select a game for analysis without adding the collection to saved games.
+class PgnGamesPage extends StatefulWidget {
+  const PgnGamesPage({required this.collection, super.key});
+  final PgnCollection collection;
+
+  @override
+  State<PgnGamesPage> createState() => _PgnGamesPageState();
+}
+
+class _PgnGamesPageState extends State<PgnGamesPage> {
+  String _query = '';
+
+  String _players(Map<String, String> headers) =>
+      '${headers['White'] ?? l10n(context).white} — '
+      '${headers['Black'] ?? l10n(context).black}';
+
+  String _details(Map<String, String> headers) =>
+      [
+            headers['Event'],
+            headers['Site'],
+            headers['Date'],
+            headers['Round'],
+            headers['Result'],
+          ]
+          .whereType<String>()
+          .where((value) => value.isNotEmpty && value != '?')
+          .join(' · ');
+
+  @override
+  Widget build(BuildContext context) {
+    final collection = widget.collection;
+    final indices = [
+      for (var i = 0; i < collection.games.length; i++)
+        if (_query.isEmpty ||
+            '${_players(collection.headers[i])} ${collection.headers[i].values.join(' ')}'
+                .toLowerCase()
+                .contains(_query))
+          i,
+    ];
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l10n(context).pgnGameCount(collection.games.length)),
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            if (collection.games.length > 5)
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: TextField(
+                  key: const ValueKey('pgn-games-search'),
+                  decoration: InputDecoration(
+                    labelText: MaterialLocalizations.of(context)
+                        .searchFieldLabel,
+                    prefixIcon: const Icon(Icons.search),
+                  ),
+                  onChanged: (value) =>
+                      setState(() => _query = value.trim().toLowerCase()),
+                ),
+              ),
+            Expanded(
+              child: ListView.separated(
+                itemCount: indices.length,
+                separatorBuilder: (_, _) => const Divider(height: 1),
+                itemBuilder: (context, row) {
+                  final index = indices[row];
+                  final headers = collection.headers[index];
+                  final details = _details(headers);
+                  return ListTile(
+                    key: ValueKey('pgn-game-$index'),
+                    leading: Text(displayNumber(context, index + 1)),
+                    title: Text(_players(headers)),
+                    subtitle: details.isEmpty ? null : Text(details),
+                    onTap: () => Navigator.of(context).pop(index),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -213,28 +299,20 @@ class PgnExportGameTooLarge implements Exception {
 
 /// Validated PGNs only: comments and variations cannot create game boundaries.
 class PgnCollection {
-  PgnCollection._(this.games, this.headers, {this.hasMoreGames = false});
-  final bool hasMoreGames;
+  PgnCollection._(this.games, this.headers);
   final List<String> games;
   final List<Map<String, String>> headers;
 
   static Future<PgnCollection> parse(
     String source, {
     void Function(PgnImportProgress)? onProgress,
-  }) => _parseAsync(source, onProgress, firstOnly: false);
-
-  /// Validate only the first game. Later games cannot prevent it opening.
-  static Future<PgnCollection> parseFirst(
-    String source, {
-    void Function(PgnImportProgress)? onProgress,
-  }) => _parseAsync(source, onProgress, firstOnly: true);
+  }) => _parseAsync(source, onProgress);
 
   static Future<PgnCollection> _parseAsync(
     String source,
-    void Function(PgnImportProgress)? onProgress, {
-    required bool firstOnly,
-  }) async {
-    if (onProgress == null) return _runParser(source, null, firstOnly);
+    void Function(PgnImportProgress)? onProgress,
+  ) async {
+    if (onProgress == null) return _runParser(source, null);
     final port = ReceivePort();
     final finished = Completer<void>();
     final subscription = port.listen((message) {
@@ -244,7 +322,7 @@ class PgnCollection {
     });
     try {
       onProgress(PgnImportProgress(0, source.length));
-      final parsed = await _runParser(source, port.sendPort, firstOnly);
+      final parsed = await _runParser(source, port.sendPort);
       // Drain the worker's ordered progress stream before handing off phases.
       await finished.future;
       onProgress(const PgnImportProgress(1, 1));
@@ -256,17 +334,10 @@ class PgnCollection {
   }
 
   // Keep this closure separate from callbacks/ports in the coordinating isolate.
-  static Future<PgnCollection> _runParser(
-    String source,
-    SendPort? progress,
-    bool firstOnly,
-  ) => Isolate.run(() => _parse(source, progress, firstOnly));
+  static Future<PgnCollection> _runParser(String source, SendPort? progress) =>
+      Isolate.run(() => _parse(source, progress));
 
-  static PgnCollection _parse(
-    String source,
-    SendPort? progress,
-    bool firstOnly,
-  ) {
+  static PgnCollection _parse(String source, SendPort? progress) {
     if (source.length > AnalysisSession.maxPgnBytes ||
         utf8.encode(source).length > AnalysisSession.maxPgnBytes) {
       throw const FormatException('PGN exceeds 5 MB.');
@@ -329,14 +400,6 @@ class PgnCollection {
       }
       if (depth == 0 && ((c == '[' && seenMove) || ended)) {
         add(i);
-        if (firstOnly) {
-          report(text.length, force: true);
-          return PgnCollection._(
-            List.unmodifiable(games),
-            List.unmodifiable(headers),
-            hasMoreGames: true,
-          );
-        }
         start = i;
         seenMove = ended = false;
       }

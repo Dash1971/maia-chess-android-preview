@@ -45,17 +45,16 @@ void main() {
   });
 
   test(
-    'first-game parser preserves annotations and ignores an invalid later game',
+    'analysis collection preserves annotations and validates every game',
     () async {
       final progress = <double>[];
-      final parsed = await PgnCollection.parseFirst(
-        '$first\n\n$invalid',
+      final parsed = await PgnCollection.parse(
+        '$first\n\n$second',
         onProgress: (update) => progress.add(update.fraction),
       );
-      expect(parsed.games, [first]);
-      expect(parsed.hasMoreGames, isTrue);
+      expect(parsed.games, [first, second]);
       expect(progress.last, 1);
-      final session = AnalysisSession.fromPgn(parsed.games.single);
+      final session = AnalysisSession.fromPgn(parsed.games.first);
       expect(session.sanMoves, ['e4', 'e5']);
       expect(session.pgn, contains('keep'));
       expect(session.pgn, contains('c5'));
@@ -67,27 +66,20 @@ void main() {
   );
 
   test(
-    'first-game parser does not mistake comments and variations for games',
+    'analysis collection does not mistake comments and variations for games',
     () async {
       const source = '1. e4 { [Event "Fake"] 1-0 } e5 (1... c5 { * }) *';
-      final parsed = await PgnCollection.parseFirst(source);
+      final parsed = await PgnCollection.parse(source);
       expect(parsed.games, [source]);
-      expect(parsed.hasMoreGames, isFalse);
-      await expectLater(
-        PgnCollection.parseFirst(invalid),
-        throwsFormatException,
-      );
+      await expectLater(PgnCollection.parse(invalid), throwsFormatException);
     },
   );
 
   test(
-    'first-game analysis still enforces the complete file size limit',
+    'analysis chooser still enforces the complete file size limit',
     () async {
       final source = '$first\n\n{${'x' * AnalysisSession.maxPgnBytes}}';
-      await expectLater(
-        PgnCollection.parseFirst(source),
-        throwsFormatException,
-      );
+      await expectLater(PgnCollection.parse(source), throwsFormatException);
     },
   );
 
@@ -217,7 +209,7 @@ void main() {
   );
 
   testWidgets(
-    'Analysis Board file menu opens the first game without importing the collection',
+    'Analysis Board file menu selects any game without importing the collection',
     (tester) async {
       picked = '$first\n\n$second';
       await tester.pumpWidget(
@@ -236,11 +228,9 @@ void main() {
       await tester.tap(find.text('Open PGN file'));
       await until(
         tester,
-        () => find
-            .textContaining('Only the first game was opened.')
-            .evaluate()
-            .isNotEmpty,
+        () => find.byType(PgnGamesPage).evaluate().isNotEmpty,
       );
+      await tester.tap(find.byKey(const ValueKey('pgn-game-1')));
       await until(
         tester,
         () =>
@@ -251,7 +241,7 @@ void main() {
             2,
       );
       final page = tester.widget<ReviewPage>(find.byType(ReviewPage));
-      expect(page.sanMoves, ['e4', 'e5']);
+      expect(page.sanMoves, ['d4', 'd5']);
       expect(
         await tester.runAsync(() => SessionRepository(dir).recent()),
         isEmpty,
@@ -264,14 +254,14 @@ void main() {
 
   for (final locale in AppLocalizations.supportedLocales) {
     testWidgets(
-      'analysis first-game notice and empty-list import at 320px/200% ${locale.languageCode}',
+      'analysis game chooser and empty-list import at 320px/200% ${locale.languageCode}',
       (tester) async {
         tester.view.physicalSize = const Size(320, 720);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
         final strings = await AppLocalizations.delegate.load(locale);
-        picked = '$first\n\n$invalid';
+        picked = '$first\n\n$second';
         await recent(tester, locale: locale, large: true);
         expect(find.text(strings.recentImportGames), findsOneWidget);
         expect(tester.takeException(), isNull);
@@ -292,7 +282,7 @@ void main() {
                 builder: (context) => TextButton(
                   onPressed: () async {
                     final session = await PgnFiles.open(context);
-                    expect(session!.sanMoves, ['e4', 'e5']);
+                    expect(session!.sanMoves, ['d4', 'd5']);
                   },
                   child: const Text('Open'),
                 ),
@@ -303,8 +293,10 @@ void main() {
         await tester.tap(find.text('Open'));
         await until(
           tester,
-          () => find.text(strings.pgnFirstGameOnly).evaluate().isNotEmpty,
+          () => find.text(strings.pgnGameCount(2)).evaluate().isNotEmpty,
         );
+        await tester.tap(find.byKey(const ValueKey('pgn-game-1')));
+        await until(tester, () => find.byType(PgnGamesPage).evaluate().isEmpty);
         expect(await tester.runAsync(store.recent), isEmpty);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
