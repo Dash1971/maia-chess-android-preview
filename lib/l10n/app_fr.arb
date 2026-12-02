@@ -558,5 +558,13 @@
   "claimADraw": "Revendiquer la partie nulle",
   "threefoldRepetition": "Triple répétition",
   "fiftyMovesWithoutProgress": "Cinquante coups joués sans progrès",
-  "pgnGameCount": "{count, plural, =1{{count} partie} other{{count} parties}}"
+  "pgnGameCount": "{count, plural, =1{{count} partie} other{{count} parties}}",
+  "exportRecoveryFiles": "Exporter les fichiers de récupération",
+  "@exportRecoveryFiles": {
+    "description": "Explicit export of preserved original saved-game files for recovery; not PGN import or automatic sharing."
+  },
+  "savedGameRecoveryPreserved": "Une partie enregistrée n’a pas pu être restaurée. Ses fichiers d’origine sont conservés. Vous pouvez continuer à jouer. Exportez les fichiers de récupération depuis les paramètres si vous avez besoin d’aide pour récupérer la partie.",
+  "@savedGameRecoveryPreserved": {
+    "description": "Known saved-tree conversion failed, original bytes verified and preserved, active slot released. User can continue and explicitly export originals from Settings for support."
+  }
 }

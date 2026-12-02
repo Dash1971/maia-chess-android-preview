@@ -2033,4 +2033,11 @@ class AppLocalizationsFr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get exportRecoveryFiles => 'Exporter les fichiers de récupération';
+
+  @override
+  String get savedGameRecoveryPreserved =>
+      'Une partie enregistrée n’a pas pu être restaurée. Ses fichiers d’origine sont conservés. Vous pouvez continuer à jouer. Exportez les fichiers de récupération depuis les paramètres si vous avez besoin d’aide pour récupérer la partie.';
 }

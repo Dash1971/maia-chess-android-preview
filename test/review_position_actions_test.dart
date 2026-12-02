@@ -312,7 +312,9 @@ void main() {
         await tester.tap(find.text('Make main line'));
         await settle(tester);
         if (deleteSource) {
-          await tester.longPress(variationStart().first);
+          // Read-only Game Review retains the source played path even after a
+          // structural promotion; delete that exact main-pane source context.
+          await tester.longPress(find.byKey(const ValueKey('mainline-move-0')));
           await settle(tester);
           await tester.tap(find.text('Delete from here'));
           await settle(tester);
