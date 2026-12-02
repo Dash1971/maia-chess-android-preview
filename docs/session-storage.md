@@ -33,8 +33,8 @@ Android uses app-private session files. The existing version-1 envelope retains
 - `clockHistory` is the boundary serialization of exact/unknown paired native
   node readings for historical Review and PGN metadata. Live undo retains current
   remaining time and adds no increment; it does not refund a historical pair.
-  See the [controller source correction](LOCAL_GAME_CONTROLLER.md) for published
-  behavior differences and concrete old-save effects.
+  See [clock accounting](ARCHITECTURE.md#clock-accounting-and-display) for the
+  source behavior and concrete old-save effects.
 - The envelope ID identifies the game across its game/review representations.
   PGN content, date, engine rating, and filename modification time are not IDs.
 
@@ -94,7 +94,9 @@ An unsupported envelope, session schema, or history version is not corruption.
 Check the primary, previous, and pending generations before overwriting or
 deleting them. Refuse the operation instead of silently falling back and
 destroying newer-format data. Missing schema in legacy file payloads remains
-allowed; preference migration retains its existing schema-1 requirement.
+allowed. Preview native readers accept supported preference schemas 1/2 and
+preflight them even beside a current file/Home checkpoint before preference
+removal, conversion or writes.
 Corrupt JSON can still recover from a valid previous generation. A directory
 obstructing the pending path must fail writes without hiding the readable last
 checkpoint; other unreadable-file errors must not be treated as missing saves.
@@ -139,6 +141,57 @@ Stop, engine-off and settings/line changes discard the pending run. This is
 separate from saving completed evaluation/quality annotations in PGN, delivered
 in beta.13; see [PGN analysis](PGN_ANALYSIS.md). PGN import transfers games and
 supported annotations, not live clocks, motor sessions or all app preferences.
+
+## Native schema and conversion
+
+Preview 2.7 uses session schema 2 and a native tree record with version 2, complete
+editable PGN and sibling-index playedPath. Checkpoint currentPath/sourcePath use
+ordinals in their corresponding tree. Envelope/history versions remain 1; drill
+checkpoints use version 3. Released schema 1/old drill
+versions 1/2 use their supported readers. Earlier unreleased native version 1 is
+rejected, not supported by a second ID decoder. Old apps reject schema 2; portable
+PGN is the interchange route and arbitrary downgrades are not promised.
+
+D50's one-time reader restores JSON-only takeback branches directly into native
+nodes, validating SAN, parent context, FEN, depth and move budget. Existing PGN
+engine evaluations/quality/clocks stay authoritative; JSON-only human prose,
+diagrams/unknown commands/general NAGs survive. Remove only exact recovered
+legacy generated descriptions, never authored prefix-like prose or prose parsed
+as a hidden tree. Preserve identity/history (including unknown dates), played
+endpoint/result/clocks and source ownership. Convert nested payloads before any
+atomic write, and only on actual load/selected open/save. Listing, fingerprints
+and preflight remain read-only. Retirement needs its own #77 decision and fixtures.
+
+## Selected Recent-only failure recovery
+
+The owner chose D57 after rejecting the full opaque-generation/manifest/ZIP/
+Settings-export proposal. Adopted [source `8673e33`](https://github.com/Dash1971/maia-chess-android-preview/commit/8673e33ca89549471b48ef7e0ab62203cf9f4f5d)
+passed [CI 46987617333](https://github.com/Dash1971/maia-chess-android-preview/actions/runs/46987617333)
+(Android skipped); [public cost/qualification evidence](https://github.com/Dash1971/maia-chess-android-preview/issues/77#issuecomment-7361784211)
+records 69 maintained + 46 generated incremental lines beyond the retained
+173-line reader + 8-line original exception. The exclusive family is 250 maintained
+(173 reader + 11 current exception + 66 other) + 46 generated, versus the rejected
+historical 396 + 82: 146 maintained and 36 generated lines removed.
+
+This documentation base's app source does not include that rewrite. Its source CI
+is not final coherent-source qualification or publication; integration remains
+tracked in [#337](https://github.com/Dash1971/maia-chess-android-preview/pull/337).
+No new decoder/support-export service is selected. A single honest warning must
+allow startup/queued PGN delivery to complete without claiming unavailable recovery.
+
+| Known descriptor-conversion failure | Selected retained data and accepted loss |
+| --- | --- |
+| Ordinary game | Archive the logical game in existing Recent with its envelope ID, updatedAt/history, PGN, clocks/clockHistory and raw JSON descriptors; freeze live state as incomplete/paused before the active tombstone. No byte-format or all-generation guarantee. Invalid JSON-only tails remain unopenable and are not PGN-exported. |
+| Review | Retain its nested activeGame as above; outer Review edits, annotations, selection/orientation and checkpoint progress can be lost. |
+| Standalone Analysis | Clear only its known-failed checkpoint; current selection/edits can be lost. |
+| Drill | Clear only its known-failed active attempt/nested game/current clocks/progress; saved setup/preferences and the separate normal slot remain. |
+
+Failed Recent opens remain local and preserve that archive. A read-only fallback
+may validate/export its original recorded PGN, not failed JSON-only tails; success
+continues through the normal native conversion path. Unsupported future formats,
+D56 unsupported setups and malformed source PGN stay outside this known-descriptor
+catch: reject without automatic release/reset or saved-data writes. Existing
+transaction failures must not destroy originals or falsely report recovery.
 
 ## Required regression coverage
 

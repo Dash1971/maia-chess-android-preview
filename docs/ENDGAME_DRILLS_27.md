@@ -10,7 +10,7 @@ The shared GamePage behavior below is published in beta.2 from [PR #290](https:/
 
 **Controller migration source (unpublished):** clock/undo/menu/background
 corrections are marked below. The release links describe published builds;
-[source ownership and decision evidence](LOCAL_GAME_CONTROLLER.md) are separate.
+[source ownership and decision evidence](ARCHITECTURE.md#clock-accounting-and-display) are separate.
 
 ## Setup, reset and result controls published in beta.4
 
@@ -166,7 +166,7 @@ Returning resumes play when no background Resume requirement is pending; menu
 completion and Review return cannot clear that requirement. Foreground Retry/New
 position resets its attempt normally, while preparation completed after a later
 background transition stays paused. These source corrections are not a release
-claim; [the controller guide](LOCAL_GAME_CONTROLLER.md) records exact flows.
+claim; [the controller guide](ARCHITECTURE.md#clock-accounting-and-display) records exact flows.
 
 During New position or Retry preparation, the game menu is disabled;
 Back cancels preparation, and setup also provides Cancel. A storage error offers **Retry**:

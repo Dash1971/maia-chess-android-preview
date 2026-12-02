@@ -4,6 +4,22 @@ Plan: [Preview #327][plan]. Baseline: Lichess Mobile
 [`d675ab834b246d1fffdb8b4e7ee770738929533d`][baseline]. The inventory records
 only code actually imported; other planned ports are not claimed complete.
 
+Selected behavior/ownership is consolidated in [the architecture map](../../../docs/ARCHITECTURE.md);
+saved-data scope is in [the storage contract](../../../docs/session-storage.md).
+This file remains the source/license/dependency record.
+
+## Preview package pins
+
+These are the Preview 2.7 pins at this source, not Stable 2.6 promotion or a claim
+that all future upstream assets/dependencies are approved. Artwork allowlists,
+[packaged checks](../../../docs/BOARD_PREFERENCES.md#asset-audit-and-packaging)
+and existing notices remain mandatory; renderer source matches upstream blobs.
+
+| Primary source | Exact source / official archive SHA-256 |
+| --- | --- |
+| [Chessground11.1.0](https://pub.dev/packages/chessground/versions/11.1.0) | Tag v11.1.0 `6acd24eeec642c146a26b414ecb9211008ddf6a2`; archive `5e5dd75413f683c2969be9352f9874280f685e11fb850baf5b59f8b5b330ca32`. |
+| [dartchess0.15.0](https://pub.dev/packages/dartchess/versions/0.15.0) | Archive `7f3a8bea6256441779718449f813a4f877592cc7186a938a16dca76a245e8dcd`; actual lockfile remains authoritative. |
+
 ## Production inventory
 
 The inventory below contains copied notation helpers, mutable node/path/move
@@ -30,7 +46,7 @@ introduces or updates it:
 | `model/common/uci.dart` | adapted | [model/common/uci.dart](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/model/common/uci.dart), full pin above; SHA-256 `3bae315c7f6829de013bba209d157871cc6fb47c294c11cb07b1e505849772da` | Native base pair encoding and path operations retained. Local Maia bug fix for reproduced duplicate 25 basePair decoding failure and duplicate 32 UTF-16 overflow: duplicate IDs use two non-surrogate BMP units encoding index plus original move bytes, exact base recovery, and a checked capacity of 184,900 above the 20,000-node import limit. No API/schema change or reader for unreleased old native IDs. Local imports/header/format; unused JSON factories and copyWith/map/when generation disabled through supported Freezed options. Pair's concise toString is retained. Native live IDs remain internal; tree-version2 wire paths use child ordinals, so future codec corrections do not require persisted-ID migration. No reader for unreleased tree-version1 IDs. | `dartchess`, `freezed_annotation`, local native node/move types; generated `uci.freezed.dart`. | Same bundled GPL-3.0 attribution. |
 | `model/common/san_move.dart` | adapted slice | [model/common/chess.dart](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/model/common/chess.dart), full pin above; SHA-256 `06f32c7926b818989fed7b624ae5b38fdef75b91475ae11a9d5c67014ad346eb` | Only SanMove and the UCIMove alias are copied; native Node imports kingTakesRookCastles from the shared upstream common/chess.dart excerpt. File/part renamed to preserve #316's small existing chess boundary. Variant-dependent methods, general converters, opening/variant/UI/Pick types are unused and excluded. No normalization shim replaces native tree behavior. Supported Freezed options disable unused copyWith/JSON/map/when APIs. | `dartchess`, `freezed_annotation`; generated `san_move.freezed.dart`. | Same bundled GPL-3.0 attribution. |
 | `model/common/{uci,san_move}.freezed.dart` | generated | Inputs are the two adapted files above, not copied upstream generated output. | Official Freezed 4.0.3 output; 224 physical lines combined. No handwritten immutable model or edited generated algorithm. build.yaml limits generation to those inputs. | `build_runner` 2.17.1, `freezed` 4.0.3, `freezed_annotation` 3.1.0, shared Dart 3.13.7. Reproduce with `flutter pub get --offline --enforce-lockfile` and `flutter pub run build_runner build` using the shared SDK/workspace procedure. | Same source provenance; generated-file markers preserved. |
-| `model/common/local_game_clock.dart` | ported, app-maintained | [model/common/local_game_clock.dart](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/model/common/local_game_clock.dart), full pin above; SHA-256 `8585139f05b6abbf8306b959f5a8ef74bd06d3a47f8db2a243db12945bd001b1` | Retains actual Duration elapsed-flush/reset, one stopwatch, 100 ms timer, switch/pause/resume structure. Replace Notifier/Freezed state with existing ClockSnapshot/ValueNotifier. Add D10 drill first increment/activation, D04 optional fixed charge before flag adjudication, precise historical pairs and terminal snapshot admission. No fresh-watch accounting algorithm or normal-clock legacy phase reader. [Full flow and mapping](../../../docs/LOCAL_GAME_CONTROLLER.md). | Flutter foundation, dartchess, Dart async/math; no generated code/new package. | Lichess contributors, GPL-3.0; pinned license and existing About registration. |
+| `model/common/local_game_clock.dart` | ported, app-maintained | [model/common/local_game_clock.dart](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/model/common/local_game_clock.dart), full pin above; SHA-256 `8585139f05b6abbf8306b959f5a8ef74bd06d3a47f8db2a243db12945bd001b1` | Retains actual Duration elapsed-flush/reset, one stopwatch, 100 ms timer, switch/pause/resume structure. Replace Notifier/Freezed state with existing ClockSnapshot/ValueNotifier. Add D10 drill first increment/activation, D04 optional fixed charge before flag adjudication, precise historical pairs and terminal snapshot admission. No fresh-watch accounting algorithm or normal-clock legacy phase reader. [Full flow and mapping](../../../docs/ARCHITECTURE.md#game-ownership-and-lifecycle). | Flutter foundation, dartchess, Dart async/math; no generated code/new package. | Lichess contributors, GPL-3.0; pinned license and existing About registration. |
 
 ### Local controller behavior reference
 
@@ -39,7 +55,7 @@ command/board/reset/drill parts. It is not imported production code and is not
 included in the inventory above. The [pinned upstream offline controller](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/model/offline_computer/offline_computer_game_controller.dart)
 (full-file SHA-256 `3119b3267491912b1a02a58b2f6e3c58dfe34804c7dc4e8e1ce0085c55aecfe5`)
 is a behavior reference for the complete start/load/move/undo/focus flow. The
-[comparison guide](../../../docs/LOCAL_GAME_CONTROLLER.md) records those choices.
+[comparison guide](../../../docs/ARCHITECTURE.md#game-ownership-and-lifecycle) records those choices.
 Only LocalGameClock retains a ported implementation kernel here. Both the local
 controller and that clock remain fully included in maintained source totals.
 
@@ -57,7 +73,7 @@ replaced by native recorded-PGN eval/clock/prose merge regressions. Two branches
 view assertions are omitted; updateAt/updateAll exercise collapse metadata in
 place of unused client-eval attachments. Native annotations, played boundaries,
 D01 and actual save/restore/handoff tests cover the Maia boundary separately.
-See [the migration contract](../../../docs/NATIVE_MOVE_TREE.md).
+See [the migration contract](../../../docs/ARCHITECTURE.md#native-tree-and-analysis-handoffs).
 
 Use **verbatim** for unchanged source bytes, **adapted** for a copied file with
 small marked Maia changes, or **ported** only when the implementation follows
@@ -87,7 +103,7 @@ not copied. D47 includes turn, castling and legally available en passant in
 identity, retains eligibility at >=3, and uses mandatory fivefold/75-move endings
 with mate precedence. Actual surviving played FENs supply occurrences; an
 arbitrary starting FEN and Maia's neural-history prefix invent no earlier ones.
-See [the migration contract](../../../docs/DARTCHESS_MIGRATION.md) for claim,
+See [the migration contract](../../../docs/ARCHITECTURE.md#rules-and-model-boundaries) for claim,
 restore, UCI, probability and captured-order boundaries. This is Maia policy in `lib/src/offline_rules.dart`, using native Position
 outcomes and `zobristHash()` with legal EP. It is not presented as copied
 Lichess adjudication. No independent chess engine or compatibility facade remains.
@@ -121,7 +137,7 @@ countdown/lifecycle implementation.
   loading follow the complete pinned flow; D10 drill activation/first increment,
   menu pause/explicit background Resume and D04 fixed premove cost are narrow
   adaptations. Human move-delay distributions stay unchanged. See the
-  [controller comparison](../../../docs/LOCAL_GAME_CONTROLLER.md).
+  [controller comparison](../../../docs/ARCHITECTURE.md#game-ownership-and-lifecycle).
 
 | Supporting source slice | Full upstream file SHA-256 |
 | --- | --- |
@@ -179,7 +195,7 @@ Upstream report drafts are prepared but **not posted**; third-party posting is
 not authorized. Remove the temporary adapter when a released public API passes
 those framing/result cases, raw-source/identity regressions and the complete
 chooser/selected Analysis/atomic Recent flow. See
-[the PGN API contract](../../../docs/PGN_PARSER_PORT.md) for boundaries and counts.
+[the PGN API contract](../../../docs/ARCHITECTURE.md#pgn-entry-and-resource-boundaries) for boundaries and counts.
 No new dependency, generated source, schema or build helper is introduced.
 
 ## Licensing and dependency boundary
