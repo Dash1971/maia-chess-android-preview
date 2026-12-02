@@ -255,11 +255,13 @@ it without consolidating the transactions. This review adds no lifecycle or
 preference behavior change for those paths.
 
 
-### Current review baseline and maintained totals
+### Qualified parent `5e85c3c` maintained totals
 
-Against frozen review base `2e8cd061cb4eff394b1532405f2443d4c0a73a8a`, the
-canonical physical source accounting includes app-production Kotlin as well as
-production Dart. Tests/tools/assets are excluded; comments and blank lines count.
+This retained historical table describes qualified controller parent
+`5e85c3c2dfc48dbe9e78d15d158e7e4b22d88850`, against frozen review base
+`2e8cd061cb4eff394b1532405f2443d4c0a73a8a`. Canonical physical source accounting
+includes app-production Kotlin and Dart. Tests/tools/assets are excluded;
+comments and blank lines count. These are parent counts, before the cleanup below.
 
 | Category | Review base | Corrected controller | Delta |
 | --- | ---: | ---: | ---: |
@@ -276,6 +278,16 @@ The maintained app/core sum is 36,690 → 37,250 lines, an increase of 560 lines
 relocation creates no reduction. The previous `09d6fd5` evidence and its historical
 classification remain retained separately. The failed-turn undo correction and shared physical admission guard add four
 lines to the previous 556-line maintained delta.
+
+### Typed takeback-comment cleanup
+
+Cleanup runtime source `045a966b9815936df6a9ed54a228e55866c7fc4d` removes
+15 maintained Dart lines /500 bytes relative to that qualified parent, including
+all helper changes. GameController is now 964 lines. App/core maintained runtime
+is 37,235 lines and total runtime is 68,475; generated, renderer, copied-upstream
+and Kotlin counts are unchanged. The cleanup adds 95 test lines, reported
+separately rather than credited as a total-source reduction. The historical
+parent qualification does not qualify a later app source for release.
 
 
 Physical takeback restoration uses one shared Maia admission check. A failed-turn
