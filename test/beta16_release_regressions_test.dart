@@ -30,7 +30,9 @@ void main() {
     'legacy game variation survives equivalent en-passant FEN notation',
     (tester) async {
       final session = AnalysisSession.fromPgn('1. e4 e5 1-0');
-      final legacyFen = session.positions[1].replaceFirst(' - ', ' e3 ');
+      final fields = session.positions[1].split(' ');
+      fields[3] = 'e3';
+      final legacyFen = fields.join(' ');
       expect(legacyFen, isNot(session.positions[1]));
       await ActiveSessionStore.save({
         ...gameRecord(pgn: session.pgn, result: '1-0'),
@@ -63,13 +65,15 @@ void main() {
     'takeback nests a legacy continuation under its abandoned parent',
     (tester) async {
       final session = AnalysisSession.fromPgn('1. e4 e5 2. d4 d5 *');
+      final fields = session.positions[3].split(' ');
+      fields[3] = 'd3';
+      final legacyFen = fields.join(' ');
       await ActiveSessionStore.save({
         ...gameRecord(pgn: session.pgn),
         'variations': [
           LegacyVariation(
             basePly: 3,
-            baseFen: dc.Chess.fromSetup(dc.Setup.parseFen(session.positions[3]))
-                .fen,
+            baseFen: legacyFen,
             sanMoves: const ['c5'],
             annotations: const [
               {

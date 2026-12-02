@@ -163,8 +163,7 @@ class SamplingReportDecision {
     final fen = r['fen'] as String;
     final game = AnalysisSession.validateFen(fen);
     final moves = {
-      for (final m in standardLegalMoves(game))
-        standardUci(game, m): m,
+      for (final m in standardLegalMoves(game)) standardUci(game, m): m,
     };
     final trace = r['sampling'] as Map?;
     double? setting(String name) {

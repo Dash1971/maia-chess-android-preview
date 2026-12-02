@@ -589,7 +589,8 @@ class MoveClassifier {
           materialBefore = materialEvaluator.evaluate(positions[ply - 1]);
           materialAfter = -materialEvaluator.evaluate(positions[ply]);
           final isSacrifice =
-              !dc.Chess.fromSetup(dc.Setup.parseFen(positions[ply])).isGameOver &&
+              !dc.Chess.fromSetup(dc.Setup.parseFen(positions[ply]))
+                  .isGameOver &&
               materialBefore > materialAfter + 100;
           if (_winChance(best) - _winChance(second) > 10 &&
               uciMoves[ply - 1] == lines[0].moves.first) {
@@ -904,7 +905,10 @@ class _NaiveMaterialEvaluator {
     if (moves.isEmpty) return position.isCheckmate ? -10000 : 0;
     var best = -10000;
     for (final move in moves) {
-      best = max(best, -_captureSearch(position.playUnchecked(move), -10000, 10000));
+      best = max(
+        best,
+        -_captureSearch(position.playUnchecked(move), -10000, 10000),
+      );
     }
     return best;
   });
@@ -924,12 +928,16 @@ class _NaiveMaterialEvaluator {
             .where((move) => capturedRole(position, move) != null)
             .toList(growable: false)
           ..sort(
-            (a, b) =>
-                MoveClassifier._pieceValue(capturedRole(position, b)!)
-                    .compareTo(MoveClassifier._pieceValue(capturedRole(position, a)!)),
+            (a, b) => MoveClassifier._pieceValue(
+              capturedRole(position, b)!,
+            ).compareTo(MoveClassifier._pieceValue(capturedRole(position, a)!)),
           );
     for (final capture in captures) {
-      final value = -_captureSearch(position.playUnchecked(capture), -beta, -lower);
+      final value = -_captureSearch(
+        position.playUnchecked(capture),
+        -beta,
+        -lower,
+      );
       if (value >= beta) return beta;
       lower = max(lower, value);
     }

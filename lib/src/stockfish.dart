@@ -274,7 +274,8 @@ class StockfishAnalyzer {
     var bestMove = '';
     final snapshots = StockfishSearchSnapshots(
       legalMoves: standardLegalMoves(position)
-          .map((move) => standardUci(position, move)).toSet(),
+          .map((move) => standardUci(position, move))
+          .toSet(),
     );
     late StreamSubscription<String> subscription;
     subscription = engine.stdout.listen(

@@ -145,7 +145,7 @@ AGPL-3.0-only as permitted by section 13 of AGPL-3.0.
 - Project: <https://github.com/lichess-org/mobile>
 - Revision: `d675ab834b246d1fffdb8b4e7ee770738929533d`
 - Copyright: Lichess Mobile contributors
-- Licence: GNU General Public License v3.0
+- License: GNU General Public License v3.0
 
 The adapted helpers in `lib/src/lichess/` follow the upstream immutable
 Position/SAN and offline adjudication patterns. The mutable move tree, compact
@@ -178,7 +178,10 @@ A–E source files. The bundled CC0 legal text is retained beside the dataset.
 - Android runtime version: `1.24.3`, pinned in `android/app/build.gradle.kts`.
 - Licence: MIT
 
-## chess.dart
+## Removed dependency: chess.dart
+
+Previous releases used this dependency. The dartchess migration removes it from
+the current application; the historical attribution is retained below.
 
 - Project: <https://github.com/davecom/chess.dart>
 - Copyright: David Kopec and contributors
