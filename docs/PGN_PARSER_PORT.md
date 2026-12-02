@@ -1,121 +1,139 @@
-# Shared native PGN parser
+# Public native PGN API path
 
-Draft source work for [#320](https://github.com/Dash1971/maia-chess-android-preview/issues/320),
-stacked on the native tree in [#337](https://github.com/Dash1971/maia-chess-android-preview/pull/337).
-No release, merge or installed-device qualification is claimed.
+Draft source for [#320](https://github.com/Dash1971/maia-chess-android-preview/issues/320),
+stacked on [#337](https://github.com/Dash1971/maia-chess-android-preview/pull/337).
+No publication or installed-device qualification is claimed.
 
-## Complete flow and source reference
+## Complete flow and API dependency
 
-Pinned Lichess Mobile `d675ab834b246d1fffdb8b4e7ee770738929533d` uses
-[Import PGN](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/view/more/import_pgn_screen.dart)
-through native lazy games to its
-[game chooser](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/view/analysis/pgn_games_list_screen.dart).
-One game opens Analysis; several games retain a chooser and validate the selected
-native game. Mobile Maia retains its existing file/text/shared import entry
-points, Analysis/Recent destination, approved fixed panes, orientation, Back/Home
-ownership and Maia/e-board capabilities. D01 holds, D15 recorded analysis,
-D48 layout and D50 conversion remain unchanged.
+Pinned Lichess Mobile `d675ab834b246d1fffdb8b4e7ee770738929533d` calls public
+[parseMultiGameLazy from Import PGN](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/view/more/import_pgn_screen.dart).
+One record opens Analysis with the original input. Several records open its
+[header-only chooser](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/view/analysis/pgn_games_list_screen.dart).
+Selection passes the record's raw PGN to
+[AnalysisController's public parsePgn](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/model/analysis/analysis_controller.dart#L228)
+and native position tree.
 
-The app now has one PGN lexer. AnalysisSession, native tree import/copy, collection
-framing, Recent single-game validation/export, import fingerprints and portable
-analysis annotation reads/writes use it. The collection visitor validates/discards
-one native AST at a time instead of retaining every game's parsed move tree.
-Analysis listing reads headers without allocating move nodes; a bad unselected
-game remains selectable and fails only when selected. Archive import strictly
-validates all games before publishing any files. Progress advances after validated
-games and remains monotonic through the existing import phases.
+Maia follows that public-API path, retaining file/pasted/shared entry points,
+Analysis/Recent destinations, fixed panes, orientation, Back/Home ownership and
+Maia/e-board capabilities. Listing allocates headers and empty native root
+placeholders, not move ASTs. Only selected Analysis records construct moves and
+positions. Explicit Recent import validates every record before atomic commit
+and writes original raw text. An invalid unselected game does not block another
+Analysis choice. Lichess's compared import chain has no local collection-to-Recent
+action; Maia's D44 archive and cancellation contracts are separate app boundaries.
 
-Deleted implementations: AnalysisSession._validatePgnTokens,
-PgnCollection's character splitter, RecentGamesPgn._validateSingleGame, and the
-fingerprint header/comment walk. No custom guard followed by a second public
-parser remains. Existing native PGN models and serializers remain authoritative;
-no app AST, persisted schema, controller, preferences or compatibility reader is
-added. Ordinary import/export retains native PgnGame serialization, avoiding a
-Root comment-metadata reordering that would change import identities.
-
-## Small scoped upstream adaptation
-
-The source is dartchess **v0.15.0**, commit
-[`a95e0bc430e81e352bd368eb105838278f313515`](https://github.com/lichess-org/dartchess/tree/a95e0bc430e81e352bd368eb105838278f313515),
-not the Mobile source pin. Its
-[`lib/src/pgn.dart`](https://github.com/lichess-org/dartchess/blob/a95e0bc430e81e352bd368eb105838278f313515/lib/src/pgn.dart)
+The installed dependency is **dartchess 0.15.0**, commit
+[`a95e0bc430e81e352bd368eb105838278f313515`](https://github.com/lichess-org/dartchess/tree/a95e0bc430e81e352bd368eb105838278f313515).
+The inspected [public API source](https://github.com/lichess-org/dartchess/blob/a95e0bc430e81e352bd368eb105838278f313515/lib/src/pgn.dart)
 SHA-256 is `7e4fe80dbea08768dd4960f3dc8047f0359d058700cb79fada6a4d78c9b05102`.
-The copied private frame/state and parser/helper slice is246 lines, from
-L688–698 and L738–971. Public node/comment/serializer classes stay in the existing
-dartchess dependency. No extra package or generator is introduced. A nested analysis_options.yaml
-keeps copied Dart at the pinned upstream100-column width; app code retains its
-existing formatter settings and SDK pin.
+It is an API reference, not imported private parser code.
 
-The public native helpers cannot meet all retained contracts: parsePgn skips
-unrecognized movetext; parseMultiGameLazy splits tag-looking text inside comments
-and combines multiple headerless games. A retained primary-source probe and tests
-reproduce these cases. The scoped copy keeps the native lexer and frame/comment/
-NAG behavior, adding only:
+## Temporary boundary repair
 
-- Raw game spans and visitor emission for correct collection framing, including
-  headerless records and innocent tag/result text inside comments.
-- Strict skipped-token, unclosed-comment/variation, depth64 and20k-move diagnostics;
-  the existing5MiB UTF-8 boundary applies before parsing. Header-only chooser
-  traversal uses a depth counter and allocates no move nodes.
-- Progress offsets and bounded source records; no app-specific syntax tree.
-- Native lexer metadata for duplicate headers, conflicting Result declarations,
-  line comments and escape lines. Fingerprinting keeps raw identity whenever the
-  serializer would discard information, without another token walk.
-- Offset header matching and removal of unused streaming/chunk buffering.
-- Correction of the native draw-result regex's extra trailing slash. An asterisk
-  still preserves a declared Result, matching the existing native semantics.
+The 389-line private fork is deleted. Its
+[dated source](https://github.com/Dash1971/maia-chess-android-preview/blob/3ba5530cad4397a757acd88872a013758190b83b/lib/src/lichess/model/common/pgn.dart)
+and full-source comparison remain historical evidence only. No copied parser
+frames, SAN/token regex, NAG/comment grammar or custom AST remains.
 
-Semicolon comments and percent escape lines retain the native parser's existing
-serialization behavior; raw archived imports and raw fingerprints preserve their
-source. Brace comments, unknown embedded commands, NAGs, clocks and evaluations
-retain native round-trip support. This port does not add annotation visibility
-controls or mistake practice. Readability is separate #311 work.
+The entirely app-owned `lib/src/pgn_parser.dart` uses native lazy headers/raw
+records and public `parsePgn`. It passes `emptyHeaders` directly because
+`PgnLazyGame.toPgnGame()` otherwise swaps back to default headers. This avoids
+inventing missing historical archive metadata; display fallbacks remain separate.
 
-## License and source accounting
+A temporary raw-record framer repairs three reproduced native defects:
 
-The [dartchess GPL-3.0 license](https://github.com/lichess-org/dartchess/blob/a95e0bc430e81e352bd368eb105838278f313515/LICENSE)
-is independently pinned at blob `f288702d2fa16d3cdf0035b15a9fcbc552cd88e7`.
-Its bytes match the already bundled [GPL text](../lib/src/lichess/LICENSE), and the
-parser is separately attributed in notices/About. Mobile Maia remains AGPL-3.0-only.
-The [upstream inventory](../lib/src/lichess/UPSTREAM.md) records this source and
-every adaptation separately from Lichess Mobile.
+- Header-looking lines in brace comments must not create false games.
+- Top-level results separate headerless games, including following SAN without
+  move numbers. Trailing comments and NAGs stay with their game.
+- A bare draw token must retain its Result despite the native regex's extra slash.
+  Asterisk still preserves a declared Result.
 
-Physical Dart lines against corrected #337 head `f21eef4`, including comments and
-blanks. The new389-line file is48 app-owned wrapper/import/bounds lines and341
-adapted native parser lines. That section grows 95 physical lines over the
-246-line assembled excerpt, including local strictness/framing changes and
-formatting; it is not 341 verbatim upstream lines. Copied/adapted code still
-requires sync review. No growth is hidden in
-generated files. Tests include their own list convenience helper.
+Native code owns move/comment/NAG parsing, ASTs and serialization. Raw strings
+and ordered offsets survive repeated identical records. CR/CRLF are normalized
+only for native parsing. Upstream report drafts are prepared, **not posted**.
+Remove the temporary adapter when a released public API passes these framing,
+result, source-identity and complete chooser/Analysis/Recent regressions.
+The [inventory](../lib/src/lichess/UPSTREAM.md) separates this local glue from
+copied production code.
 
-| Category | Parent | Parser port | Change |
+## Leniency, integrity and resource bounds
+
+Movetext follows native Lichess leniency: unknown tokens such as `GARBAGE` and
+`e9` are skipped, and incomplete comments/variations receive native handling.
+Strict skipped-token/balance tests were implementation assumptions, not owner
+decisions. They now assert native results. Error-route fixtures use genuinely
+illegal standard moves, retaining atomic error/no-write/cancellation assertions.
+
+All-unknown text can open an empty native game. Text after a top-level result
+can form another native-empty raw record. Raw identity keeps opaque legacy
+content distinct from a real empty game; this behavior is explicit rather than
+hidden behind another local grammar.
+
+Resource and data-integrity checks are separate:
+
+- The shared 5 MiB UTF-8 preflight runs before native/lazy parsing.
+- A 64-level variation resource bound is collected without moves and checked
+  before selected/full native parsing. Listing a deep unselected record remains
+  possible; selecting it fails the resource check.
+- Native parsing first constructs the selected record's complete AST. An
+  iterative count rejects over 20,000 nodes before expensive position-tree
+  construction. This is **not incremental native node admission** or a parser
+  allocation budget. Input bytes bound the work; host memory/heartbeat evidence
+  is not a phone performance guarantee.
+- Standard FEN and all-branch legality checks run before engine use and before
+  atomic Recent commit. Lexical leniency does not bypass position safety.
+  Mutation/readability limits remain the #337 native-tree boundary.
+- Progress reports completed validated records, drains before writes and remains
+  monotonic. It does not claim native token-by-token progress or a time estimate.
+
+D44 comparison uses native serialization where it preserves content. Raw fallback
+protects source-only line/escape comments, duplicate headers, conflicting results
+and opaque empty legacy content. The framer already observes those delimiters;
+no separate fingerprint lexer remains. Imports and comparison do not rewrite
+existing stored games.
+
+## Source accounting
+
+Physical Dart lines include imports, comments and blanks. Against previous parser
+head `3ba5530`, the old module had 48 app-maintained wrapper lines and 341
+adapted/copied lines. All **200** replacement lines are app-maintained; calling
+public APIs does not classify them as upstream code.
+
+| Parser bucket | Old fork | Public API adapter | Change |
 | --- | ---: | ---: | ---: |
-| App-owned runtime | 32,366 | 32,136 | -230 |
-| Copied/adapted runtime | 8,143 | 8,484 | +341 |
-| Generated runtime | 23,624 | 23,624 | 0 |
-| **Runtime total** | **64,133** | **64,244** | **+111** |
-| Tests/integration | 49,786 | 49,927 | +141 |
-| Dart tools/fixtures | 1,069 | 1,069 | 0 |
-| **All Dart** | **114,988** | **115,240** | **+252** |
+| App-maintained | 48 | 200 | +152 |
+| Copied/adapted | 341 | 0 | -341 |
+| Generated | 0 | 0 | 0 |
+| **Module total** | **389** | **200** | **-189** |
 
-The port removes four app token walks while sharing one maintained upstream
-parser. Shared parsed-tree construction and immutable native snapshots already
-belong to the parent; this parser port does not count that reduction twice. Total runtime source grows111 lines;
-future controller deletions are not counted before they exist. The earlier tree
-converter remains157 maintained lines plus its8-line exception, separately
-tracked under [#77](https://github.com/Dash1971/maia-chess-android-preview/issues/77).
-This parser adds no legacy reader or reset/drop policy.
+One obsolete integration argument removes one additional runtime line:
+
+| Full checkout | Prior parser head | Replacement | Change |
+| --- | ---: | ---: | ---: |
+| App-owned runtime | 32,133 | 32,284 | +151 |
+| Copied/adapted runtime | 8,484 | 8,143 | -341 |
+| Generated runtime | 23,624 | 23,624 | 0 |
+| **Runtime total** | **64,241** | **64,051** | **-190** |
+| Tests/integration | 49,930 | 50,030 | +100 |
+| Dart tools/fixtures | 1,069 | 1,069 | 0 |
+| **All Dart** | **115,240** | **115,150** | **-90** |
+
+The three test-driver lines formerly included in runtime are classified as tests
+on both sides; that correction creates no reduction. Future parent/controller
+deletions are not counted. Package pins, dependencies, generated output, persisted
+schema and shared build helpers are unchanged. The direct dartchess dependency
+keeps its GPL-3.0 license/notice/About entry; the framer is not a copied parser.
 
 ## Validation and channel boundary
 
-Required checks cover strict/lazy framing, annotated round trips, multi-game and
-selected-game rejection, metadata-safe duplicate detection,5MiB UTF-8 boundaries,
-depth/move budgets, progress/heartbeat, source/editor/Continue ownership, clocks,
-portable grades, unsafe FENs and the native tree oracle. Whole-checkout analysis
-includes tool/integration sources; exact results and cleanup hashes belong in the
-PR evidence. Host checks are not APK, device or installed-upgrade qualification.
+Coverage includes native defaults/missing headers, lenient tokens, annotations,
+raw duplicates/offsets, fake comment headers followed by real game metadata,
+byte/depth/node boundaries, selected-only replay, atomic import/dedup, progress,
+10,000 near-limit games, export, recovery and child ownership. Failed intermediate
+runs remain evidence. No deadline is increased.
 
 This is a Preview app migration. Stable needs the coherent rules/tree/import
-feature promotion and its own checks; an isolated parser/tooling port would not
-provide that app behavior. Shared build, verification and cleanup helpers are
-unchanged, so no tooling companion PR applies. No channel publication is authorized.
+promotion and its own application checks; an isolated parser port cannot provide
+that behavior. Shared tooling is unchanged. No merge, publication, physical-device
+or installed-upgrade acceptance is claimed.

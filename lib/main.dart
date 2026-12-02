@@ -36,7 +36,7 @@ export 'src/endgame_positions.dart';
 import 'src/lichess/model/common/chess.dart';
 import 'src/lichess/model/common/node.dart' as nt;
 import 'src/lichess/model/common/uci.dart';
-import 'src/lichess/model/common/pgn.dart' as pg;
+import 'src/pgn_parser.dart' as pg;
 import 'src/standard_chess.dart';
 
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
@@ -111,7 +111,7 @@ Future<void> main() async {
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks([
       'Lichess Mobile offline tree',
-      'dartchess PGN parser',
+      'dartchess',
     ], await rootBundle.loadString('lib/src/lichess/LICENSE'));
   });
   LicenseRegistry.addLicense(() async* {
