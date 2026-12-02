@@ -1,0 +1,195 @@
+import 'dart:async';
+
+import 'package:dartchess/dartchess.dart' as dc;
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:maia_chess/main.dart';
+import 'package:maia_chess/src/lichess/widgets/pgn_annotations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+const source =
+    '[Event "Explanations"]\n[Result "*"]\n\n'
+    '{Root 日本語} 1. e4 \$1 \$14 {White plan [%clk 0:05:00] [%eval 0.2]} '
+    '({Branch introduction} 1. d4 \$10 {Queen pawn} d5 '
+    '(1... Nf6 \$13 {Nested explanation})) '
+    'e5 \$999 {Black reply} *';
+
+Future<void> mount(
+  WidgetTester tester,
+  String pgn, {
+  bool standalone = false,
+  double scale = 1,
+}) async {
+  final session = AnalysisSession.fromPgn(pgn);
+  final pending = Completer<StockfishReview>();
+  await tester.pumpWidget(
+    MaterialApp(
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(scale)),
+        child: child!,
+      ),
+      home: standalone
+          ? AnalysisBoardPage(
+              maiaElo: defaultMaiaPlayElo,
+              initialSession: session,
+              evaluator: (_) => pending.future,
+              maiaEvaluator: (_, _) async => null,
+            )
+          : ReviewPage(
+              positions: session.positions,
+              uciMoves: session.uciMoves,
+              sanMoves: session.sanMoves,
+              pgn: pgn,
+              playerIsWhite: true,
+              evaluator: (_) => pending.future,
+              maiaEvaluator: (_, _) async => null,
+              onHome: () => true,
+            ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('analysis-engine-toggle')));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    await ActiveSessionStore.clear();
+  });
+  tearDown(() async {
+    await ActiveSessionStore.clear();
+  });
+
+  test('upstream NAG symbols and safe unknown fallback', () {
+    expect(moveAnnotationChar([1, 2, 3, 4, 5, 6]), '!?!!??!??!');
+    expect(
+      moveAnnotationChar([8, 10, 11, 13, 14, 15, 16, 17, 18, 19]),
+      '□==∞⩲⩱±∓+--+',
+    );
+    expect(
+      moveAnnotationChar([22, 32, 36, 44, 132, 138, 140, 146]),
+      '⨀⟳↑=∞⇆⊕∆N',
+    );
+    expect(moveAnnotationChar([0, 999, 14]), '⩲');
+  });
+
+  for (final standalone in [false, true]) {
+    testWidgets(
+      'comments and all contexts readable without engine: $standalone',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        try {
+          await mount(tester, source, standalone: standalone);
+          for (final text in [
+            'Root 日本語',
+            'White plan',
+            'Branch introduction',
+            'Queen pawn',
+            'Nested explanation',
+            'Black reply',
+          ]) {
+            expect(find.text(text), findsOneWidget);
+          }
+          expect(find.text('e4!⩲'), findsOneWidget);
+          expect(find.text('d4='), findsOneWidget);
+          expect(find.text('Nf6∞'), findsOneWidget);
+          expect(find.text('e5'), findsOneWidget);
+          expect(find.textContaining('[%clk'), findsNothing);
+          expect(find.textContaining('[%eval'), findsNothing);
+          expect(
+            tester.getSemantics(find.text('Root 日本語')),
+            matchesSemantics(
+              label: 'Root 日本語',
+              textDirection: TextDirection.ltr,
+            ),
+          );
+          expect(
+            tester.getTopLeft(find.text('White plan')).dy,
+            lessThan(tester.getTopLeft(find.text('e5')).dy),
+          );
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox.shrink());
+        } finally {
+          semantics.dispose();
+        }
+      },
+    );
+  }
+
+  testWidgets(
+    'Analysis checkpoint reopens readable prose and exact glyph data',
+    (tester) async {
+      await mount(tester, source, standalone: true);
+      await tester.ensureVisible(find.text('e4!⩲'));
+      await tester.tap(find.text('e4!⩲'));
+      await tester.pumpAndSettle();
+      final saved = (await ActiveSessionStore.load())!;
+      final tree = NativeTree.fromJson(saved['tree'] as Map);
+      final pgn = tree.export();
+      final parsed = dc.PgnGame.parsePgn(pgn);
+      expect(parsed.headers['Event'], 'Explanations');
+      expect(parsed.moves.children.first.data.nags, [1, 14]);
+      expect(parsed.moves.children.first.children.first.data.nags, [999]);
+      expect(pgn, contains('[%clk 0:05:00]'));
+      await tester.pumpWidget(const SizedBox.shrink());
+      await mount(tester, pgn, standalone: true);
+      expect(find.text('Root 日本語'), findsOneWidget);
+      expect(find.text('Nested explanation'), findsOneWidget);
+      expect(find.text('e4!⩲'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'reanalysis and analysis-free export preserve readable explanations',
+    (tester) async {
+      final session = AnalysisSession.fromPgn(source);
+      final annotated = PgnAnalysisAnnotations.write(
+        source,
+        scores: [
+          for (final _ in session.positions) const StockfishReview(42, ''),
+        ],
+        positions: session.positions,
+        uciMoves: session.uciMoves,
+        classifications: const [
+          ClassifiedMove(ply: 1, classification: MoveClassification.blunder),
+        ],
+      );
+      await mount(tester, annotated);
+      expect(find.text('e4⩲??'), findsOneWidget);
+      expect(find.text('White plan'), findsOneWidget);
+      expect(find.text('Nested explanation'), findsOneWidget);
+      final clean = PgnAnalysisAnnotations.withoutAnalysis(annotated);
+      expect(clean, contains(r'$14'));
+      expect(clean, contains(r'$999'));
+      expect(clean, contains('White plan'));
+      expect(clean, contains('Nested explanation'));
+      expect(clean, contains('[%clk 0:05:00]'));
+      expect(clean, isNot(contains('[%eval')));
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  for (final size in [const Size(320, 568), const Size(568, 320)]) {
+    testWidgets('long Unicode explanations wrap at 200%: $size', (
+      tester,
+    ) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final text = List.filled(12, 'Strategic explanation 日本語 ♞ 👑').join(' ');
+      await mount(tester, '{Intro} 1. e4 {$text} e5 *', scale: 2);
+      expect(find.text(text), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('analysis-move-scroll')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+}

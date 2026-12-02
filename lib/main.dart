@@ -29,6 +29,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'l10n/app_localizations.dart';
 import 'src/brilliant_exchange.dart';
+import 'src/lichess/widgets/pgn_annotations.dart';
 
 import 'src/endgame_positions.dart';
 export 'src/endgame_positions.dart';
