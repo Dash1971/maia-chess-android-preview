@@ -1878,4 +1878,11 @@ class AppLocalizationsJa extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get exportRecoveryFiles => '復旧用ファイルをエクスポート';
+
+  @override
+  String get savedGameRecoveryPreserved =>
+      '保存した対局を復元できませんでした。元のファイルは保持されています。引き続きプレイできます。対局の復旧についてサポートが必要な場合は、設定から復旧用ファイルをエクスポートしてください。';
 }

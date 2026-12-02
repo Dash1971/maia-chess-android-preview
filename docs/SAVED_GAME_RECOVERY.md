@@ -1,0 +1,74 @@
+# Preserved saved-game recovery — draft proposal
+
+Draft recovery proposal included in PR #337 for review, not a published release
+or recorded owner approval of the additional recovery UI/cost. The owner-approved
+D50 choice remains one-time conversion with original preservation on failure.
+The failed-active-record flow and explicit access to its preserved originals
+are the concrete follow-up proposal discussed in [#77](https://github.com/Dash1971/maia-chess-android-preview/issues/77#issuecomment-7355681292).
+The earlier export-only branch was publicly pushed; it was not a release.
+
+Known conversion failures preserve verified opaque primary/previous/pending
+bytes and original identity/checksums before writing an active Home tombstone.
+Old preference JSON is preserved verbatim. Future-format preflights are separate
+and never quarantine or overwrite anything. Archive selection failures stay
+listed and untouched. Copy failures leave the original active slot available
+for retry. Diagnostics are best-effort and contain sanitized metadata only;
+verified copies, the durable tombstone and the UI exception govern recovery.
+
+The recovery warning permits normal initialization and queued Open-with PGN
+delivery to finish. It explains that originals are preserved and links to
+**Export recovery files**, also available in Settings. The existing Android
+PgnDocuments picker/result/IO executor streams a ZIP from the fixed private
+`sessions/recovery` directory. No caller supplies a source path. The 32-line
+pure Kotlin helper reads opaque bytes, without a new save decoder or screen.
+Canceling or successfully exporting never deletes originals. There is no
+automatic sharing.
+
+Only an atomically completed manifest makes a verified batch exportable.
+Unfinished `.copy-*`/manifest files stay retained and are excluded from readiness
+and ZIP export. Export includes only the known original-generation filenames
+and completed manifests; no partial batch is presented as a complete recovery.
+The two app-specific messages have all ten translations and official Flutter
+generated output. This is editorial translation, not native-speaker certification.
+
+Additional runtime source against the previous #337 head `f21eef4`:
+
+| Recovery component | Maintained lines added |
+| --- | ---: |
+| Opaque preservation/load/preference-recovery block | 91 |
+| Sanitized exception and old-preference bridge | 9 |
+| Export access/readiness and Android ZIP path | 75 |
+| Recovered-state warning/initialization | 23 |
+| **New maintained runtime** | **198** |
+| **Generated localization** | **82** |
+| **Total additional recovery runtime** | **280** |
+
+The 198 maintained lines comprise 159 Dart and 39 Kotlin lines. This is separate
+from the existing one-time converter (157 lines at `f21eef4`, plus its original
+eight-line exception). The converter now occupies 173 lines after 16 exact legacy-note cleanup lines.
+Current-feature ordinal paths/promotion/admission are counted separately; none are hidden as copied or
+generated code. The initial export-only 70-line estimate was not the all-in cost.
+
+Exclusive current maintained blocks are **reader 173 + exception 11 + other
+recovery 195 = 379 lines**, with 82 generated localization lines separately.
+The 198 incremental recovery total includes the exception's three-line growth;
+its remaining 195 lines are the writer/preference bridge/export/UI. Existing
+generic repository/schema infrastructure remains in the overall source totals.
+No automatic expiry, original deletion or perpetual second tree is introduced.
+
+Focused real-file/widget tests cover preserved bytes/identity, idempotent
+recovery, interrupted copying, all-generation future-format guards, failed
+archive selection, fresh start/save/reopen, warning behavior, queued PGN delivery
+and explicit/canceled export. The warning alone is capped at 25% of usable
+viewport height and scrolls independently, retaining its live-region semantics.
+All ten locales at 200% text scale pass portrait 320×640 and landscape 640×320
+checks for overflow, enabled/reachable Start and Analysis, and canceled export. Native ZIP tests cover invalid UTF-8 bytes,
+repeat export, partial batches, unchanged originals and outside-link rejection.
+Prior export-only `e64e73a` completed existing full CI 46948118269 successfully;
+that result does not qualify the later writer/manifest/UI source. Exact final
+checks are reported with their commit, without an APK claim.
+
+This is a Preview 2.7 app recovery proposal. Stable 2.6 lacks the native tree and
+D50 converter, so there is no standalone Stable tooling port. Carry the same
+export/test helper with a coherent 2.7 app promotion and qualify channels
+separately; this draft authorizes no merge, promotion or release.

@@ -558,5 +558,13 @@
   "claimADraw": "引き分けを申し立てる",
   "threefoldRepetition": "同形三復",
   "fiftyMovesWithoutProgress": "50 手中駒取りもポーンの手もなし",
-  "pgnGameCount": "{count, plural, other{{count} 局}}"
+  "pgnGameCount": "{count, plural, other{{count} 局}}",
+  "exportRecoveryFiles": "復旧用ファイルをエクスポート",
+  "@exportRecoveryFiles": {
+    "description": "Explicit export of preserved original saved-game files for recovery; not PGN import or automatic sharing."
+  },
+  "savedGameRecoveryPreserved": "保存した対局を復元できませんでした。元のファイルは保持されています。引き続きプレイできます。対局の復旧についてサポートが必要な場合は、設定から復旧用ファイルをエクスポートしてください。",
+  "@savedGameRecoveryPreserved": {
+    "description": "Known saved-tree conversion failed, original bytes verified and preserved, active slot released. User can continue and explicitly export originals from Settings for support."
+  }
 }

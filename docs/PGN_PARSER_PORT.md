@@ -96,28 +96,35 @@ existing stored games.
 ## Source accounting
 
 Physical Dart lines include imports, comments and blanks. Against previous parser
-head `3ba5530`, the old module had 48 app-maintained wrapper lines and 341
-adapted/copied lines. All **200** replacement lines are app-maintained; calling
-public APIs does not classify them as upstream code.
+head `3ba5530`, the old module had 48 app-owned wrapper lines and 341
+adapted/copied lines by source origin. **All 389 modified private-fork lines
+required local maintenance.** All **200** replacement lines are app-maintained;
+calling public APIs does not classify them as upstream code.
 
-| Parser bucket | Old fork | Public API adapter | Change |
+| Parser source-origin bucket | Old fork | Public API adapter | Change |
 | --- | ---: | ---: | ---: |
-| App-maintained | 48 | 200 | +152 |
+| App-owned | 48 | 200 | +152 |
 | Copied/adapted | 341 | 0 | -341 |
 | Generated | 0 | 0 | 0 |
 | **Module total** | **389** | **200** | **-189** |
 
-One obsolete integration argument removes one additional runtime line:
+At the frozen correction `be3590a`, one obsolete integration argument removed
+one additional line: runtime -190 versus `3ba5530` (app +151, copied/adapted -341,
+generated unchanged). Tests added 100 lines, giving -90 across all Dart. The
+copied/adapted reduction is the deleted fork's 341-line source-origin slice;
+all 389 old lines still required local maintenance.
 
-| Full checkout | Prior parser head | Replacement | Change |
+The current whole PR against corrected #337 parent `3467e335` measures:
+
+| Full checkout | Corrected parent | Public API adapter | Change |
 | --- | ---: | ---: | ---: |
-| App-owned runtime | 32,133 | 32,284 | +151 |
-| Copied/adapted runtime | 8,484 | 8,143 | -341 |
-| Generated runtime | 23,624 | 23,624 | 0 |
-| **Runtime total** | **64,241** | **64,051** | **-190** |
-| Tests/integration | 49,930 | 50,030 | +100 |
+| App-owned runtime | 32,624 | 32,548 | -76 |
+| Copied/adapted runtime | 8,137 | 8,137 | 0 |
+| Generated runtime | 23,706 | 23,706 | 0 |
+| **Runtime total** | **64,467** | **64,391** | **-76** |
+| Tests/integration | 50,526 | 50,767 | +241 |
 | Dart tools/fixtures | 1,069 | 1,069 | 0 |
-| **All Dart** | **115,240** | **115,150** | **-90** |
+| **All Dart** | **116,062** | **116,227** | **+165** |
 
 The three test-driver lines formerly included in runtime are classified as tests
 on both sides; that correction creates no reduction. Future parent/controller

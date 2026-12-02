@@ -2062,4 +2062,11 @@ class AppLocalizationsRu extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get exportRecoveryFiles => 'Экспортировать файлы восстановления';
+
+  @override
+  String get savedGameRecoveryPreserved =>
+      'Не удалось восстановить сохранённую партию. Исходные файлы сохранены. Можно продолжать играть. Если нужна помощь с восстановлением партии, экспортируйте файлы восстановления в настройках.';
 }
