@@ -279,6 +279,8 @@ class SessionRepository {
       // a pending write, but must not hide the last readable saved game.
       if (error.osError?.errorCode == 21) return null; // Is a directory.
       rethrow; // An unreadable save must not be treated as disposable/missing.
+    } on UnsupportedCastlingSetupException {
+      rethrow;
     } on FormatException {
       return null;
     }
@@ -297,6 +299,7 @@ class SessionRepository {
     final primary = await _readFile(file);
     await _readFile(File('${file.path}.previous'));
     await _readFile(File('${file.path}.pending'));
+    validateSessionSchema(envelope['data']);
     await file.parent.create(recursive: true);
     final payload = envelope;
     final encoded = _inWorker

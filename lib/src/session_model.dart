@@ -301,7 +301,9 @@ class AnalysisSession {
           fullmoves > 100000) {
         throw const FormatException('Move counters exceed engine limits.');
       }
-      final position = dc.Chess.fromSetup(dc.Setup.parseFen(value));
+      final setup = dc.Setup.parseFen(value);
+      validateStandardCastling(setup.board, dc.Castles.fromSetup(setup));
+      final position = dc.Chess.fromSetup(setup);
       for (final side in dc.Side.values) {
         final pieces = position.board.pieces.where(
           (entry) => entry.$2.color == side,
@@ -326,6 +328,8 @@ class AnalysisSession {
         throw const FormatException('Expected standard castling rights.');
       }
       return position;
+    } on UnsupportedCastlingSetupException {
+      rethrow;
     } catch (error) {
       throw FormatException('Invalid chess position: $error');
     }

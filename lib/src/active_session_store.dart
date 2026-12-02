@@ -76,6 +76,8 @@ class ActiveSessionStore {
     if (_usingRepository && await (await repository).hasCheckpoint()) return;
     try {
       validateSessionSchema(jsonDecode(source));
+    } on UnsupportedCastlingSetupException {
+      rethrow;
     } on FormatException {
       // Malformed legacy JSON is handled by the normal recovery path.
     }
@@ -160,6 +162,8 @@ class ActiveSessionStore {
         return null;
       }
       return decoded;
+    } on UnsupportedCastlingSetupException {
+      rethrow;
     } on UnsupportedSessionFormatException {
       rethrow;
     } catch (error, stackTrace) {
@@ -189,6 +193,8 @@ class ActiveSessionStore {
       decoded = Map<String, dynamic>.from(jsonDecode(legacy) as Map);
       validateSessionSchema(decoded);
       if (decoded['schema'] != 1) return null;
+    } on UnsupportedCastlingSetupException {
+      rethrow;
     } on UnsupportedSessionFormatException {
       rethrow;
     } catch (error, stack) {

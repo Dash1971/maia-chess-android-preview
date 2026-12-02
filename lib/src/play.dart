@@ -83,6 +83,8 @@ List<String> restoreMaiaHistoryPrefix(Object? value, String initialFen) {
       if (!connected) return const [];
     }
     return List.unmodifiable(prefix);
+  } on UnsupportedCastlingSetupException {
+    rethrow;
   } catch (_) {
     return const [];
   }
@@ -1851,6 +1853,10 @@ class _GamePageState extends State<GamePage>
   void _handleStorageFailure(Object error, StackTrace stackTrace) {
     unawaited(AppDiagnostics.record('game-storage', error, stackTrace));
     if (!mounted) return;
+    if (error is UnsupportedCastlingSetupException) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n(context).invalidPosition)));
+    }
     setState(() {
       _storageBlocked =
           _storageBlocked || error is UnsupportedSessionFormatException;
@@ -3368,6 +3374,17 @@ class _GamePageState extends State<GamePage>
     bool waitForBoardSetup = false,
   }) async {
     if (_storageBlocked || _startingGame || !mounted) return;
+    if (!resetChessnutBoard && widget.startingFen != null) {
+      try {
+        AnalysisSession.validateFen(widget.startingFen!);
+        _validateStoredCastling({
+          'historyPrefix': widget.startingPositionHistory,
+        });
+      } on FormatException catch (error, stack) {
+        _handleStorageFailure(error, stack);
+        return;
+      }
+    }
     if (_useChessnutGo &&
         !resetChessnutBoard &&
         !waitForBoardSetup &&
