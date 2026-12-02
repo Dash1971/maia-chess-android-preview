@@ -179,6 +179,7 @@ class _GamePageState extends State<GamePage>
   bool _engineThinking = false;
   String? _forcedResult;
   bool _humanTiming = defaultHumanMoveTiming;
+  ClockTenths _clockTenths = ClockTenths.lessThan10s;
   bool _useMoveHistory = false;
   bool _gameUseMoveHistory = false;
   List<String> _gameHistoryPrefix = const [];
@@ -1270,6 +1271,14 @@ class _GamePageState extends State<GamePage>
       fallback: defaultHumanMoveTiming,
       decode: (value) => value is bool ? value : null,
     );
+    final clockTenths = _readValidatedPreference<ClockTenths>(
+      preferences,
+      'clockTenths',
+      fallback: ClockTenths.lessThan10s,
+      decode: (value) => value is String
+          ? ClockTenths.values.where((mode) => mode.name == value).firstOrNull
+          : null,
+    );
     final premovesEnabled = _readValidatedPreference<bool>(
       preferences,
       'premovesEnabled',
@@ -1368,6 +1377,7 @@ class _GamePageState extends State<GamePage>
       _customIncrement =
           widget.startingCustomIncrement ?? _preferredCustomIncrement;
       _humanTiming = humanTiming;
+      _clockTenths = clockTenths;
       _useMoveHistory = useMoveHistory;
       _premovesEnabled = premovesEnabled;
       _premovePenalty = premovePenalty;
@@ -1427,6 +1437,7 @@ class _GamePageState extends State<GamePage>
     final preferences = await SharedPreferences.getInstance();
     await Future.wait([
       preferences.setBool('humanTiming', _humanTiming),
+      preferences.setString('clockTenths', _clockTenths.name),
       preferences.setBool('premovesEnabled', _premovesEnabled),
       preferences.setBool('premovePenalty', _premovePenalty),
       preferences.setBool('multiplePremoves', _multiplePremoves),
@@ -1510,6 +1521,7 @@ class _GamePageState extends State<GamePage>
     setState(() {
       _resettingSettings = true;
       _humanTiming = defaultHumanMoveTiming;
+      _clockTenths = ClockTenths.lessThan10s;
       _useMoveHistory = false;
       _premovesEnabled = true;
       _premovePenalty = false;
@@ -5728,6 +5740,41 @@ class _GamePageState extends State<GamePage>
             value: _gameHapticsEnabled,
             onChanged: (value) => unawaited(_setGameHapticsEnabled(value)),
           ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: DropdownButtonFormField<ClockTenths>(
+              key: const ValueKey('clock-tenths-setting'),
+              initialValue: _clockTenths,
+              isExpanded: true,
+              itemHeight: null,
+              decoration: InputDecoration(
+                labelText: l10n(context).tenthsOfSeconds,
+              ),
+              items: ClockTenths.values
+                  .map(
+                    (mode) => DropdownMenuItem(
+                      value: mode,
+                      child: Text(
+                        switch (mode) {
+                          ClockTenths.never => l10n(context).never,
+                          ClockTenths.lessThan10s => l10n(
+                            context,
+                          ).whenTimeRemainingLessThanTenSeconds,
+                          ClockTenths.always => l10n(context).always,
+                        },
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  )
+                  .toList(growable: false),
+              onChanged: (mode) {
+                if (mode == null) return;
+                setState(() => _clockTenths = mode);
+                unawaited(_saveEnginePreferences());
+              },
+            ),
+          ),
           SwitchListTile(
             key: const ValueKey('premoves-setting'),
             title: Text(l10n(context).premoves),
@@ -6308,51 +6355,36 @@ class _GamePageState extends State<GamePage>
         final milliseconds = color == dc.Side.white
             ? snapshot?.whiteMillis
             : snapshot?.blackMillis;
-        final urgent = milliseconds != null && milliseconds < 10000;
-        return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: _game.turn == color && !_gameFinished
-                ? const Color(0xfff0f0f0)
-                : const Color(0xff343735),
-            borderRadius: BorderRadius.circular(6),
-          ),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              milliseconds == null ? '—' : _formatClock(milliseconds),
-              key: ValueKey(
-                color == dc.Side.white ? 'white-clock' : 'black-clock',
-              ),
-              style: TextStyle(
-                color: urgent
-                    ? Colors.redAccent
-                    : _game.turn == color && !_gameFinished
-                    ? Colors.black
-                    : Colors.white70,
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-          ),
+        final baseSeconds = _drill == null
+            ? _baseMinutes * 60
+            : color == _playerColor
+            ? _drill!.config!.seconds
+            : _drill!.maiaInitialMillis ~/ 1000;
+        return KeyedSubtree(
+          key: ValueKey(color == dc.Side.white ? 'white-clock' : 'black-clock'),
+          child: milliseconds == null
+              ? const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  child: Text(
+                    '—',
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                  ),
+                )
+              : Clock(
+                  timeLeft: Duration(milliseconds: max(0, milliseconds)),
+                  active: _game.turn == color && !_gameFinished,
+                  emergencyThreshold: clockEmergencyThreshold(baseSeconds),
+                  clockTenths: _clockTenths,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                ),
         );
       },
     );
-  }
-
-  String _formatClock(int milliseconds) {
-    final safe = max(0, milliseconds);
-    final minutes = safe ~/ 60000;
-    final seconds = (safe % 60000) ~/ 1000;
-    if (safe < 10000) {
-      final tenths = (safe % 1000) ~/ 100;
-      final decimalSeparator = NumberFormat.decimalPattern(
-        l10n(context).localeName,
-      ).symbols.DECIMAL_SEP;
-      return '$minutes:${seconds.toString().padLeft(2, '0')}$decimalSeparator$tenths';
-    }
-    return '$minutes:${seconds.toString().padLeft(2, '0')}';
   }
 
   Widget _premoveStrip() => SizedBox(

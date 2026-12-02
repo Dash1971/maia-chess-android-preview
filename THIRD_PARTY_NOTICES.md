@@ -5,10 +5,10 @@
 - Official API: <https://github.com/chessnutech/Chessnut_eBoards>
 - Official EasyLinkSDK: <https://github.com/chessnutech/EasyLinkSDK>
 - EasyLinkSDK copyright: Copyright (c) 2022 chessnutech
-- EasyLinkSDK licence: MIT License
+- EasyLinkSDK license: MIT License
 - Reference implementation: <https://github.com/rmarabini/chessnutair>
 - Reference implementation copyright: Roberto Marabini and contributors
-- Reference implementation licence: GNU General Public License v3.0
+- Reference implementation license: GNU General Public License v3.0
 
 Mobile Maia's Chessnut Bluetooth protocol constants, board-position decoding,
 and LED mapping follow Chessnut's published API and were cross-checked against
@@ -18,7 +18,7 @@ Dart game integration are new adaptations for Mobile Maia and are
 distributed with the combined application under AGPL-3.0-only as permitted by
 section 13 of AGPL-3.0.
 
-The EasyLinkSDK licence notice follows:
+The EasyLinkSDK license notice follows:
 
 > MIT License
 >
@@ -61,7 +61,7 @@ mapping and supported workflows.
 - Pinned source commit: `6f2d2628f0fbe11cb62a7dd2f9c102bb52907d53`
 - Relevant source: [`src/utils/score.ts`](https://github.com/franciscoBSalgueiro/en-croissant/blob/v0.15.0/src/utils/score.ts) and [`src-tauri/src/chess.rs`](https://github.com/franciscoBSalgueiro/en-croissant/blob/v0.15.0/src-tauri/src/chess.rs)
 - Copyright: Francisco Salgueiro and En Croissant contributors
-- Licence: GNU General Public License v3.0
+- License: GNU General Public License v3.0
 
 Mobile Maia's Game Review move-classification and sacrifice-detection
 heuristics are adapted and translated to Dart from the linked En Croissant
@@ -81,11 +81,11 @@ outcome-channel and website references are in [docs/MAIA_SCORE.md](docs/MAIA_SCO
 - Project: <https://github.com/CSSLab/maia3>
 - Model: <https://huggingface.co/UofTCSSLab/Maia3-79M>
 - Copyright: University of Toronto CSSLab contributors
-- Licence: GNU Affero General Public License v3.0
+- License: GNU Affero General Public License v3.0
 
 `assets/models/maia3-79m.onnx` is a converted form of the released Maia-3 79M
 checkpoint. The corresponding architecture, original checkpoint, inference
-source, and licence are available from the link above. The conversion tool is
+source, and license are available from the link above. The conversion tool is
 included in `tool/export_maia3_onnx.py`. Exact source revisions, checkpoint and
 conversion hashes, and reproduction instructions are recorded in
 `MODEL_PROVENANCE.md`.
@@ -94,7 +94,7 @@ conversion hashes, and reproduction instructions are recorded in
 
 - Stockfish: <https://github.com/official-stockfish/Stockfish>
 - multistockfish: <https://github.com/lichess-org/dart-multistockfish>
-- Licence: GNU General Public License v3.0
+- License: GNU General Public License v3.0
 
 The Android application uses Stockfish 19 Light through multistockfish 0.7.1
 and its multistockfish_light 0.2.1 native package. Corresponding source and
@@ -104,10 +104,10 @@ build instructions are available in the linked repositories.
 
 - Project: <https://github.com/lichess-org/flutter-chessground>
 - Copyright: Lichess contributors
-- Licence: GNU General Public License v3.0
+- License: GNU General Public License v3.0
 
 The game board uses the unmodified Chessground 11.1.0 renderer, with a filtered
-offline artwork catalogue. Brown and Cburnett remain the default designs.
+offline artwork catalog. Brown and Cburnett remain the default designs.
 
 ## Lichess icon font
 
@@ -115,13 +115,26 @@ offline artwork catalogue. Brown and Cburnett remain the default designs.
 - Pinned source commit: `a98315df95ca7dade9afe3bc826072ee159a60a0`
 - Font source: `assets/fonts/LichessIcons.ttf`
 - Copyright: Lichess contributors and the original FlutterIcon/Fontello icon authors
-- Licences: GNU General Public License v3.0 for Lichess Mobile; component icons
+- Licenses: GNU General Public License v3.0 for Lichess Mobile; component icons
   include Font Awesome and Entypo glyphs under the SIL Open Font License
 
 `assets/fonts/LichessIcons.ttf` is the unmodified upstream font. Mobile Maia
 uses its Font Awesome chess-piece glyphs for the Lichess-style material
 difference display. The upstream generated icon declaration records the
-component authors and licence links.
+component authors and license links.
+
+## Lichess clock display
+
+- Project: <https://github.com/lichess-org/mobile>
+- Pinned source commit: `d675ab834b246d1fffdb8b4e7ee770738929533d`
+- Copyright: Lichess Mobile contributors
+- License: GNU General Public License v3.0, retained in `lib/src/lichess/LICENSE`
+
+`lib/src/lichess/widgets/clock.dart` adapts the stateless clock display and
+themed style, plus small source slices for screen size, tenths and the offline
+low-time rule. The exact inputs and changes are recorded in
+[`lib/src/lichess/UPSTREAM.md`](lib/src/lichess/UPSTREAM.md).
+Mobile Maia remains AGPL-3.0-only as permitted by section 13 of AGPL-3.0.
 
 ## Lichess game sounds
 
@@ -129,7 +142,7 @@ component authors and licence links.
 - Pinned source commit: `56eddc238fe485eb49beb6f3c4b483afd3624b93`
 - Sound assets: `assets/sounds/standard/{move,capture,error,dong}.mp3`
 - Copyright: Lichess Mobile contributors
-- Licence: GNU General Public License v3.0 or later for Lichess Mobile
+- License: GNU General Public License v3.0 or later for Lichess Mobile
 
 The four audio clips are unmodified files from the pinned Lichess Mobile
 revision. Mobile Maia uses them for accepted moves, captures, rejected input,
@@ -158,7 +171,7 @@ Mobile Maia as a combined application remains AGPL-3.0-only under section 13.
 
 - Project: <https://github.com/lichess-org/dartchess>
 - Copyright: Lichess contributors
-- Licence: GNU General Public License v3.0
+- License: GNU General Public License v3.0
 
 Mobile Maia uses dartchess 0.15.0 directly for chess positions, move generation, and
 game-tree operations.
@@ -167,7 +180,7 @@ game-tree operations.
 
 - Project: <https://github.com/lichess-org/chess-openings>
 - Pinned source commit: `4b8622759e7ae6f93f011cc6c83a3823401ab45e`
-- Licence: CC0 1.0 Universal / public domain dedication
+- License: CC0 1.0 Universal / public domain dedication
 
 `assets/openings/lichess_openings.tsv` is generated from the project's ECO
 A–E source files. The bundled CC0 legal text is retained beside the dataset.
@@ -176,7 +189,7 @@ A–E source files. The bundled CC0 legal text is retained beside the dataset.
 
 - Project: <https://github.com/microsoft/onnxruntime>
 - Android runtime version: `1.24.3`, pinned in `android/app/build.gradle.kts`.
-- Licence: MIT
+- License: MIT
 
 ## Removed dependency: chess.dart
 
@@ -185,12 +198,12 @@ the current application; the historical attribution is retained below.
 
 - Project: <https://github.com/davecom/chess.dart>
 - Copyright: David Kopec and contributors
-- Licence: MIT; based on chess.js under the BSD licence
+- License: MIT; based on chess.js under the BSD license
 
 ## Flutter
 
 - Project: <https://github.com/flutter/flutter>
-- Licence: BSD 3-Clause
+- License: BSD 3-Clause
 
 ## Lichess UI translations
 
@@ -198,7 +211,7 @@ the current application; the historical attribution is retained below.
 - Pinned source: `99dd3e0e4859afc7de37290b3f1905045af92004`
 - Source catalogs: `lib/l10n/app_{en,ja,zh,ko,es,de,fr,ru,hi,pt_BR}.arb`
 - Copyright: Lichess contributors and community translators
-- Licence: GNU General Public License v3.0 or later
+- License: GNU General Public License v3.0 or later
 
 Shared chess and UI terminology is adapted from these catalogs. The exact
 reference strings and context adaptations are recorded in
@@ -211,7 +224,7 @@ permitted by section 13 of AGPL-3.0.
 
 - Project: <https://github.com/dart-lang/core/tree/main/pkgs/crypto>
 - Copyright: The Dart project authors
-- Licence: BSD 3-Clause (included in Flutter's generated package licences)
+- License: BSD 3-Clause (included in Flutter's generated package licenses)
 - Used for local sampling-export SHA-256 checksums; no network functionality.
 
 Readable sampling reports embed the existing Cburnett pieces as WebP images.
@@ -226,14 +239,14 @@ No external image requests are made when opening a report.
 - Project: <https://github.com/material-foundation/flutter-packages/tree/main/packages/dynamic_color>
 - Package: `dynamic_color` 1.9.0
 - Copyright: The Material Flutter authors
-- Licence: Apache License 2.0 (included in Flutter's generated package licences)
+- License: Apache License 2.0 (included in Flutter's generated package licenses)
 - Reads Android's system palette locally for the optional appearance setting.
 
 ## Board and piece artwork (Preview #177)
 
-The offline catalogue uses byte-identical assets from flutter-chessground 11.1.0,
+The offline catalog uses byte-identical assets from flutter-chessground 11.1.0,
 commit `6acd24eeec642c146a26b414ecb9211008ddf6a2`. All previously approved
-artwork and notices are unchanged from the reviewed 10.1.1 catalogue. Its renderer remains GPL-3.0;
+artwork and notices are unchanged from the reviewed 10.1.1 catalog. Its renderer remains GPL-3.0;
 only its asset declarations have been filtered. Asset-specific terms follow
 [Lila COPYING.md at `995e7ccc4a719bf45923202a1e8d55121df78283`](https://github.com/lichess-org/lila/blob/995e7ccc4a719bf45923202a1e8d55121df78283/COPYING.md).
 The exact source paths, Git blobs, SHA-256 hashes, exclusions and changes are
@@ -300,7 +313,7 @@ section 13. The existing bundled GPL license text is available in license inform
 ## package_info_plus
 
 - Package/version: [package_info_plus 10.2.1](https://pub.dev/packages/package_info_plus/versions/10.2.1)
-- Licence: BSD-3-Clause. The locked source package retains the following notice:
+- License: BSD-3-Clause. The locked source package retains the following notice:
 
 > Copyright 2017 The Chromium Authors. All rights reserved.
 >
@@ -333,7 +346,7 @@ section 13. The existing bundled GPL license text is available in license inform
 ## shared_preferences
 
 - Package/version: [shared_preferences 2.5.5](https://pub.dev/packages/shared_preferences/versions/2.5.5)
-- Licence: BSD-3-Clause. The locked source package retains the following notice:
+- License: BSD-3-Clause. The locked source package retains the following notice:
 
 > Copyright 2013 The Flutter Authors
 >
@@ -364,7 +377,7 @@ section 13. The existing bundled GPL license text is available in license inform
 ## intl
 
 - Package/version: [intl 0.20.3](https://pub.dev/packages/intl/versions/0.20.3)
-- Licence: BSD-3-Clause. The locked source package retains the following notice:
+- License: BSD-3-Clause. The locked source package retains the following notice:
 
 > Copyright 2013, the Dart project authors.
 >
@@ -397,7 +410,7 @@ section 13. The existing bundled GPL license text is available in license inform
 ## cupertino_icons
 
 - Package/version: [cupertino_icons 1.0.9](https://pub.dev/packages/cupertino_icons/versions/1.0.9)
-- Licence: MIT. The locked source package retains the following notice:
+- License: MIT. The locked source package retains the following notice:
 
 > The MIT License (MIT)
 >

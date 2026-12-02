@@ -558,5 +558,9 @@
   "claimADraw": "Потребовать ничью",
   "threefoldRepetition": "Троекратное повторение позиции",
   "fiftyMovesWithoutProgress": "Пятьдесят ходов без прогресса",
-  "pgnGameCount": "{count, plural, =1{{count} игра} few{{count} игры} many{{count} игр} other{{count} игр}}"
+  "pgnGameCount": "{count, plural, =1{{count} игра} few{{count} игры} many{{count} игр} other{{count} игр}}",
+  "tenthsOfSeconds": "Десятые доли секунд",
+  "whenTimeRemainingLessThanTenSeconds": "Когда остаётся меньше 10 секунд",
+  "always": "Всегда",
+  "never": "Никогда"
 }

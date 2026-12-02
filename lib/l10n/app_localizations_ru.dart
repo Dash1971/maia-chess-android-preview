@@ -2062,4 +2062,17 @@ class AppLocalizationsRu extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get tenthsOfSeconds => 'Десятые доли секунд';
+
+  @override
+  String get whenTimeRemainingLessThanTenSeconds =>
+      'Когда остаётся меньше 10 секунд';
+
+  @override
+  String get always => 'Всегда';
+
+  @override
+  String get never => 'Никогда';
 }

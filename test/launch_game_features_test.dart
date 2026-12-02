@@ -441,9 +441,17 @@ void main() {
       final savedBefore = await ActiveSessionStore.load();
       final previous = find.byKey(const ValueKey('game-previous-move-button'));
       final next = find.byKey(const ValueKey('game-next-move-button'));
-      String clock(String side) =>
-          tester.widget<Text>(find.byKey(ValueKey('$side-clock'))).data!;
-      if (completed) expect(clock('black'), '0:00.0');
+      String clock(String side) {
+        final text = tester.widget<Text>(
+          find.descendant(
+            of: find.byKey(ValueKey('$side-clock')),
+            matching: find.byType(Text),
+          ),
+        );
+        return text.data ?? text.textSpan!.toPlainText();
+      }
+
+      if (completed) expect(clock('black'), '0:00.00');
       await tester.tap(previous);
       await tester.pumpAndSettle();
       expect(
@@ -478,7 +486,7 @@ void main() {
       expect(tester.widget<InkResponse>(next).onLongPress, isNull);
       if (completed) {
         expect(clock('white'), '1:01');
-        expect(clock('black'), '0:00.0');
+        expect(clock('black'), '0:00.00');
       }
       expect(await ActiveSessionStore.load(), savedBefore);
       expect(maia.requests, isEmpty);
@@ -802,7 +810,15 @@ void main() {
         clock.milliseconds = 4999;
         await tester.pump(const Duration(seconds: 1));
         expect(
-          tester.widget<Text>(find.byKey(const ValueKey('white-clock'))).data,
+          tester
+              .widget<Text>(
+                find.descendant(
+                  of: find.byKey(const ValueKey('white-clock')),
+                  matching: find.byType(Text),
+                ),
+              )
+              .textSpan!
+              .toPlainText(),
           '0:03.7',
         );
         await disposeGame(tester);

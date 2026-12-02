@@ -7,6 +7,7 @@ import 'package:dartchess/dartchess.dart' as chess_types;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 import 'package:maia_chess/l10n/app_localizations.dart';
+import 'package:maia_chess/src/lichess/widgets/clock.dart';
 
 import 'drill_board_interaction_test.dart' show DrillBoardFixture;
 import 'fixtures/immediate_maia_preferences.dart';
@@ -64,6 +65,22 @@ void main() {
           },
         );
         await f.mount(tester, const Size(390, 844));
+        if (seconds > 0) {
+          Clock clock(String side) => tester.widget<Clock>(
+            find.descendant(
+              of: find.byKey(ValueKey('$side-clock')),
+              matching: find.byType(Clock),
+            ),
+          );
+          expect(
+            clock('white').emergencyThreshold,
+            Duration(seconds: (seconds * .125).clamp(10, 60).toInt()),
+          );
+          expect(
+            clock('black').emergencyThreshold,
+            Duration(seconds: ((seconds + 30) * .125).clamp(10, 60).toInt()),
+          );
+        }
         await f.move(tester, 'd3d4');
         f.maia.reply('a7a6');
         await tester.pumpAndSettle();
@@ -121,7 +138,15 @@ void main() {
     f.watches.last.millis = 1200;
     await tester.pump(const Duration(milliseconds: 200));
     expect(
-      tester.widget<Text>(find.byKey(const ValueKey('white-clock'))).data,
+      tester
+          .widget<Text>(
+            find.descendant(
+              of: find.byKey(const ValueKey('white-clock')),
+              matching: find.byType(Text),
+            ),
+          )
+          .textSpan!
+          .toPlainText(),
       '0:28',
     );
     await tester.binding.handlePopRoute();
@@ -163,7 +188,15 @@ void main() {
     f.watches.last.millis = 1200;
     await tester.pump(const Duration(milliseconds: 200));
     expect(
-      tester.widget<Text>(find.byKey(const ValueKey('white-clock'))).data,
+      tester
+          .widget<Text>(
+            find.descendant(
+              of: find.byKey(const ValueKey('white-clock')),
+              matching: find.byType(Text),
+            ),
+          )
+          .textSpan!
+          .toPlainText(),
       '0:28',
     );
     expect(find.text('Resume drill'), findsNothing);
@@ -271,11 +304,27 @@ void main() {
     }
     await tester.pump(const Duration(seconds: 5));
     expect(
-      tester.widget<Text>(find.byKey(const ValueKey('white-clock'))).data,
+      tester
+          .widget<Text>(
+            find.descendant(
+              of: find.byKey(const ValueKey('white-clock')),
+              matching: find.byType(Text),
+            ),
+          )
+          .textSpan!
+          .toPlainText(),
       '0:30',
     );
     expect(
-      tester.widget<Text>(find.byKey(const ValueKey('black-clock'))).data,
+      tester
+          .widget<Text>(
+            find.descendant(
+              of: find.byKey(const ValueKey('black-clock')),
+              matching: find.byType(Text),
+            ),
+          )
+          .textSpan!
+          .toPlainText(),
       '1:00',
     );
     expect(f.controller.clockActivated, false);

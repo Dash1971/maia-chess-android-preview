@@ -1884,4 +1884,16 @@ class AppLocalizationsKo extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get tenthsOfSeconds => '남은 시간을 0.1초 단위로 표시';
+
+  @override
+  String get whenTimeRemainingLessThanTenSeconds => '남은 시간이 10초 미만일 때';
+
+  @override
+  String get always => '항상';
+
+  @override
+  String get never => '안 함';
 }

@@ -558,5 +558,9 @@
   "claimADraw": "宣布和棋",
   "threefoldRepetition": "三次重复局面",
   "fiftyMovesWithoutProgress": "五十步规则",
-  "pgnGameCount": "{count, plural, other{{count} 场对局}}"
+  "pgnGameCount": "{count, plural, other{{count} 场对局}}",
+  "tenthsOfSeconds": "显示十分之一秒",
+  "whenTimeRemainingLessThanTenSeconds": "当剩余时间小于 10 秒时",
+  "always": "总是",
+  "never": "从不"
 }

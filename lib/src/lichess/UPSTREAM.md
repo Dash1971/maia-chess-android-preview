@@ -7,9 +7,10 @@ only code actually imported; other planned ports are not claimed complete.
 ## Production inventory
 
 The standard-chess ports use immutable dartchess directly. The mutable node
-tree and required path/move value types are also imported below. Existing Maia
-code outside this directory is not retroactively classified as upstream code.
-No upstream controller, Riverpod UI view or storage framework is imported.
+and required path/move value types, plus the stateless clock display, are
+inventoried below. Existing Maia code outside this directory is not retroactively
+classified as upstream code. No upstream controller, Riverpod UI view or storage
+framework is imported.
 
 As files land, keep upstream paths/names under `lib/src/lichess/` (for example,
 upstream `lib/src/model/common/node.dart` becomes
@@ -18,6 +19,7 @@ introduces or updates it:
 
 | Local path | Kind | Upstream path / full commit / SHA-256 | Local changes, rationale and decision IDs | Dependencies / generated parts | Notices |
 | --- | --- | --- | --- | --- | --- |
+| `widgets/clock.dart` | adapted | [widgets/clock.dart](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/widgets/clock.dart), full pin above; SHA-256 `f6e99d9880240aae635da18eedf7c4f9aa5baa8f7930af3e41bc2346328711ca` | `Clock`/`ClockStyle` only; adaptations below. Replaces GamePage's hard-coded clock tile/formatter while preserving the established player rows (D48). | Flutter Material; no generated source, timer or package dependency added. | Lichess contributors, GPL-3.0; [LICENSE](LICENSE), app third-party notice. |
 | `model/common/chess.dart` | ported | [model/common/chess.dart](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/model/common/chess.dart), full pin above; SHA-256 `06f32c7926b818989fed7b624ae5b38fdef75b91475ae11a9d5c67014ad346eb` | Immutable Position, legal moves and SAN pattern; small standard-UCI castling/promotion boundary for Maia's model and saved/engine UCI (model vocabulary contract). Retains the approved king-onto-rook gesture normalization and existing layout (D48); removes the prior separate board-moves file and old rules dependency. No upstream Freezed model or serialization is copied. | `dartchess` only; no generated parts. | Lichess contributors, GPL-3.0; [pinned license][license], app third-party notice. |
 | `model/offline_computer/offline_rules.dart` | ported | [offline_computer_game_controller.dart](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/model/offline_computer/offline_computer_game_controller.dart), full pin above; SHA-256 `3119b3267491912b1a02a58b2f6e3c58dfe34804c7dc4e8e1ce0085c55aecfe5` | Pure adjudication boundary following `_applyMove`, `claimThreefoldDraw`, `_onFlag`; owner D47 corrects repetition identity and adds 50/75/fivefold thresholds, while D21 offers and side-specific timeout material remain. The existing single GamePage owns all modes. No controller/UI/dependency graph is copied. | `dartchess` only; no generated parts. | Lichess contributors, GPL-3.0; [pinned license][license], app third-party notice. |
 | `model/common/node.dart` | adapted | [model/common/node.dart](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/model/common/node.dart), full pin above; SHA-256 `5a07319c3efa9de2cc23195eb2cca17c0d87d9d34a912fe9b5c832b58e976b76` | Retains mutable tree/path insertion, traversal, normalization, deletion, promotion and annotated PGN export. Removes unused ViewNode/ViewRoot/ViewBranch/PgnTreeNotifier and makeLinePgn APIs; removes client eval/opening fields, attachments and live-eval injection into recorded PGN (D15 recorded-analysis semantics). Invalid-move diagnostics omit game content. Metadata-only comments merge by complete native makeComment value, preserving different eval/clock tags rather than conflating null prose. Imports/header/format adjusted. Existing panes and D01/D48 remain; native recorded-path boundary and D50 conversion are small Maia code outside this directory. | `dartchess`, `collection`, `fast_immutable_collections`, `logging`; local `uci.dart` and `san_move.dart`. No generated node view. | Lichess contributors, GPL-3.0; bundled `LICENSE`, third-party notice and About registration. |
@@ -70,6 +72,41 @@ See [the migration contract](../../../docs/DARTCHESS_MIGRATION.md) for claim,
 restore, UCI, probability and captured-order boundaries. These are small ports
 by pattern rather than unmodified upstream files; no independent chess engine
 or compatibility facade is retained.
+
+### Clock source boundary and adaptations
+
+All inputs below are from the same full baseline commit. The complete upstream
+clock file (including the unused countdown builder) was also inspected at
+`f480b38928103f3ba6d5679e34cf544093e42963`: byte-identical to the baseline.
+The local file keeps the display algorithm and themed style structure; its
+formatting follows this repository's formatter. It does not import a second
+countdown/lifecycle implementation.
+
+- Replace `material_ui`/app imports with Flutter Material and map upstream's
+  semantic emergency red to Maia's theme `ColorScheme.error`. No theme framework
+  or account settings controller is imported.
+- Keep the existing player-row padding, 20-point bold main digits via two small
+  style parameters. The widget retains upstream's scale-down, tabular digits,
+  one-line display and maximum text scale 1.94. Overall row composition stays.
+- Inline the upstream short-screen calculation and its two constants, and the
+  display-only `ClockTenths` enum without online-account serialization.
+- Guard paused hundredths with `showTenths`: upstream otherwise displays an
+  extra hundredths digit even under the explicit Never setting. A regression
+  verifies that Never actually hides fractional seconds.
+- Expose the offline screen's 12.5% initial-time rule as a pure helper. Each drill
+  side uses its own approved initial allowance, including Maia's extra 30s.
+  Existing clock ticking, elapsed-time accounting, history and restoration stay
+  owned by the shared GamePage logic.
+
+| Supporting source slice | Full upstream file SHA-256 |
+| --- | --- |
+| `lib/src/constants.dart`: text-scale/bottom-bar/short-screen constants | `bf39386b4d054d3a407edfe17b990ee18a072c259c7f878084b40363cc29d04e` |
+| `lib/src/utils/screen.dart`: `isShortVerticalScreen` calculation | `d813ef04e56fb70b1b6ab57b257c5a0d2c3654265c7ff5feffd0e2024fb78562` |
+| `lib/src/model/account/account_pref_types.dart`: ClockTenths names/default | `d4bba1dfcb06413a734a9591d23aefe80da94cc81ebf376446103ceca3369036` |
+
+The low-time call site is pinned at
+[`offline_computer_game_screen.dart` lines 576–586](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/view/offline_computer/offline_computer_game_screen.dart#L576-L586).
+New equivalent labels come from the recorded terminology catalog pin, by key.
 
 ## Licensing and dependency boundary
 

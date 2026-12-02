@@ -2021,4 +2021,17 @@ class AppLocalizationsHi extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get tenthsOfSeconds => 'सेकेंड का दसवाँ हिस्सा';
+
+  @override
+  String get whenTimeRemainingLessThanTenSeconds =>
+      'जब बचा हुआ समय < 10 सेकेंड';
+
+  @override
+  String get always => 'हमेशा';
+
+  @override
+  String get never => 'कभी नहीं';
 }
