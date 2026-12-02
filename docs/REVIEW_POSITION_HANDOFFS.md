@@ -56,7 +56,8 @@ editor UI, node-tree, PGN-parser or engine-settings parity.
   Opening or canceling the continuation dialog leaves the checkpoint and Recent
   games unchanged. Back waits for child initialization/storage to settle; a failed
   startup can return to the source. A leaving child suspends autosaves immediately,
-  including lifecycle events during its Back animation. Back archives any continued child game and
+  including lifecycle events during its Back animation. Drill preparation retains
+  its existing Back-to-cancel behavior. Back archives any continued child game and
   restores the exact source envelope, preserving its PGN, annotations, tree and
   game identity.
 - Source games therefore remain in Recent games even if the process stops in
