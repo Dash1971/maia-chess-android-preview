@@ -13,6 +13,7 @@ Start with the [app README](../README.md), [Stable user guide](https://github.co
 - [All-language translation scrub — 2 December 2026](TRANSLATION_SCRUB_2026_12_02.md)
 - [Model provenance](../MODEL_PROVENANCE.md)
 - [Testing Preview and promotion to Stable](TESTING_PREVIEW.md)
+- [Feature coverage and canonical test suites](TEST_COVERAGE.md)
 
 ## Build and release
 
