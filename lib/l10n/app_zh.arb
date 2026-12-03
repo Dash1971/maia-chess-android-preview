@@ -563,5 +563,5 @@
   "whenTimeRemainingLessThanTenSeconds": "当剩余时间小于 10 秒时",
   "always": "总是",
   "never": "从不",
-  "savedPositionRecoveryLimited": "无法恢复已保存的局面。可保留的棋局可在“最近的棋局”中导出为 PGN。分析、可编辑的变着或练习进度可能已丢失。你可以继续下棋。"
+  "savedPositionRecoveryLimited": "无法恢复已保存的局面。可保留的棋局在“最近的棋局”中。分析、可编辑的变着或练习进度可能已丢失。你可以继续下棋。"
 }

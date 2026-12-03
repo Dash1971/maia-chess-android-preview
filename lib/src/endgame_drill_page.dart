@@ -272,10 +272,10 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
     final text = switch (c.problem!) {
       DrillProblem.engine => s.maiaErrorPleaseRetry,
       DrillProblem.storage =>
-        c._checkpointError is UnsupportedCastlingSetupException
-            ? s.invalidPosition
-            : c.recoveredCheckpoint
+        c.recoveredCheckpoint
             ? s.savedPositionRecoveryLimited
+            : c._checkpointError is UnsupportedCastlingSetupException
+            ? s.invalidPosition
             : c.unsupportedCheckpoint
             ? s.savedGameVersionUnsupported
             : s.drillStorageError,

@@ -379,7 +379,9 @@ void main() {
           () => incoming
               ? find.byType(AnalysisBoardPage).evaluate().isNotEmpty
               : find
-                        .text('Invalid position. Check the board and FEN.')
+                        .textContaining(
+                          'A saved position could not be restored.',
+                        )
                         .evaluate()
                         .isNotEmpty &&
                     find
@@ -398,12 +400,12 @@ void main() {
           expect(reads, greaterThan(0));
         } else {
           expect(
-            find.text('Invalid position. Check the board and FEN.'),
-            findsWidgets,
+            find.textContaining('A saved position could not be restored.'),
+            findsOneWidget,
           );
           expect(
             find.textContaining('Any available game is in Recent games'),
-            findsNothing,
+            findsOneWidget,
           );
           await tester.tap(find.byKey(const ValueKey('home-start-game')));
           await waitFor(

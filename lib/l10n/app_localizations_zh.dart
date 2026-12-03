@@ -1861,5 +1861,5 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get savedPositionRecoveryLimited =>
-      '无法恢复已保存的局面。可保留的棋局可在“最近的棋局”中导出为 PGN。分析、可编辑的变着或练习进度可能已丢失。你可以继续下棋。';
+      '无法恢复已保存的局面。可保留的棋局在“最近的棋局”中。分析、可编辑的变着或练习进度可能已丢失。你可以继续下棋。';
 }

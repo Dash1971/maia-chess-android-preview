@@ -2595,8 +2595,8 @@
   "@never": {
     "description": "Clock tenths option: hide fractional seconds, matching Lichess"
   },
-  "savedPositionRecoveryLimited": "A saved position could not be restored. Any available game is in Recent games for PGN export. Analysis, editable variations or drill progress may be lost. You can continue playing.",
+  "savedPositionRecoveryLimited": "A saved position could not be restored. Any available game is in Recent games. Analysis, editable variations or drill progress may be lost. You can continue playing.",
   "@savedPositionRecoveryLimited": {
-    "description": "Known legacy branch conversion failed: any selected logical game is retained in Recent for validated PGN export, but full files/generations and failed Analysis/Review/drill progress are not preserved. Normal play can continue."
+    "description": "Known saved-position recovery: any available ordinary source game is retained in Recent before releasing the active slot. Analysis/Review/drill checkpoint progress may be lost. Unsupported setups still reject reopening/export; no full-file/generation guarantee. Normal play can continue."
   }
 }
