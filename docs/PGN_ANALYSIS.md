@@ -101,9 +101,9 @@ See [Stable 2.6.0 qualification](https://github.com/Dash1971/maia-chess-android/
 [Preview beta.13 qualification](https://github.com/Dash1971/maia-chess-android-preview/blob/main/docs/releases/preview-2.6.0-beta.13.md)
 for installed save/share/copy, restoration, near-limit export and signed-upgrade results.
 
-## Stockfish line taps — Preview draft
+## Stockfish line taps — merged for Preview beta.7
 
-In the 2.7 source under review, tapping either existing Stockfish row plays only
+In the merged 2.7 source, tapping either existing Stockfish row plays only
 the first move of that principal variation through the normal board/variation
 handler. An existing continuation is reused; the whole displayed line is not
 inserted. Imported comments and the original parent analysis remain intact.

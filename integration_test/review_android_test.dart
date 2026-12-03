@@ -213,7 +213,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('analysis-actions-menu')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Load PGN'));
+    await tester.tap(find.text('Import PGN'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), variationNavigationPgn);
     await tester.tap(find.widgetWithText(FilledButton, 'Load'));
@@ -678,11 +678,17 @@ void main() {
         for (var ply = 0; ply < 23; ply++) {
           parent = parent.children.first;
         }
+        // Native children share the replayed Qxe7 prefix. The actual
+        // divergence is the new Kg2 versus the retained Qe2 continuation.
+        expect(parent.children, hasLength(1));
+        expect(parent.children.single.data.san, 'Qxe7');
+        parent = parent.children.single;
         expect(parent.children, hasLength(2));
+        expect(parent.children.first.data.san, 'Kg2');
         final branch = parent.children[1];
         expect(
           [branch.data.san, ...branch.mainline().map((n) => n.san)],
-          ['Qxe7', 'Qe2', 'Qd7', 'Qe3'],
+          ['Qe2', 'Qd7', 'Qe3'],
         );
         expect(RegExp('Queen note').allMatches(pgn), hasLength(1));
         expect(RegExp('Reply note').allMatches(pgn), hasLength(1));
@@ -824,7 +830,7 @@ void main() {
               )
               .textSpan!
               .toPlainText(),
-          name == 'timeout' ? '0:00.0' : '0:56',
+          name == 'timeout' ? '0:00.00' : '0:56',
         );
         await tester.tap(find.byKey(const ValueKey('game-share-menu')));
         await tester.pumpAndSettle();
@@ -838,10 +844,10 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.byTooltip('New game'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Start new game'));
+        await tester.tap(find.widgetWithText(FilledButton, 'New game'));
         await waitFor(
           tester,
-          () => find.byTooltip('Reset game').evaluate().isNotEmpty,
+          () => find.byTooltip('Reset').evaluate().isNotEmpty,
         );
         final after = (await ActiveSessionStore.recent()).singleWhere(
           (record) => record.id == before.id,
@@ -880,7 +886,7 @@ void main() {
         () => find.text('Recent games').evaluate().isNotEmpty,
       );
       await openRecent(tester, old.id);
-      await tester.tap(find.byTooltip('Reset game'));
+      await tester.tap(find.byTooltip('Reset'));
       await tester.pumpAndSettle();
       expect(
         find.text('This game will be permanently erased.'),
@@ -892,7 +898,7 @@ void main() {
         (await ActiveSessionStore.recent()).any((game) => game.id == old.id),
         true,
       );
-      await tester.tap(find.byTooltip('Reset game'));
+      await tester.tap(find.byTooltip('Reset'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'Reset'));
       await waitFor(
@@ -966,12 +972,16 @@ void main() {
         if (saved != null && savedGameMoves(saved).length == 2) break;
       }
       expect(savedGameMoves(saved!).last, 'g8f6');
-      expect((saved['clockHistory'] as List).last, [6983, 6900]);
+      // Normal play's first move is free and earns no increment; the human
+      // premove still pays the approved 100 ms charge and earns its increment.
+      expect((saved['clockHistory'] as List).last, [5000, 6900]);
       final pgn = dc.PgnGame.parsePgn(saved['pgn'] as String);
       expect(pgn.headers['TimeControl'], '180+2');
       expect(
-        pgn.moves.mainline().last.comments,
-        contains('[%clk 0:00:06.900]'),
+        dc.PgnComment.fromPgn(
+          pgn.moves.mainline().last.comments!.single,
+        ).clock,
+        const Duration(milliseconds: 6900),
       );
       await tester.tap(find.byKey(const ValueKey('cancel-premoves')));
       await tester.pumpAndSettle();

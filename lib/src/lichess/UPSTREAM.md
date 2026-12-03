@@ -297,3 +297,7 @@ result are retained; no upstream checkout, model or source archive was created.
 [observed]: https://github.com/lichess-org/mobile/commit/f480b38928103f3ba6d5679e34cf544093e42963
 [node-baseline]: https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/model/common/node.dart
 [node-observed]: https://github.com/lichess-org/mobile/blob/f480b38928103f3ba6d5679e34cf544093e42963/lib/src/model/common/node.dart
+
+## Preview beta.7 release-cycle review — December 3, 2026
+
+Resolved current Mobile main to `4249baa8954f0c75cbcbc7909f6e9d8b647d3c0f` and freshly compared all 13 recorded inventory/support files. Imported source, adapted tests, clock/controller references and license are unchanged from the complete December 2 comparison. Only the upstream pubspec changes its app version and adds Objective-C/websocket dependencies outside these imported offline slices. No source/pin change applies; preserve the documented local adaptations. The release evidence retains source hashes and the actual diff. This is inventory sync, not whole-app parity or Stable promotion.

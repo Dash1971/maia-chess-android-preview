@@ -133,6 +133,109 @@ void main() {
     }
   }
 
+  test(
+    'released PGN continuation is not reattached to another clock context',
+    () {
+      final converted = convertLegacySessionTrees({
+        'schema': 1,
+        'type': 'game',
+        'pgn': '1. e4 {[%clk 0:14:59.900]} (1. e4 c5 {Keep this note}) e5 *',
+        'variations': [
+          {
+            'basePly': 0,
+            'baseFen': AnalysisSession.start().positions.first,
+            'sanMoves': ['e4', 'c5'],
+            'annotations': [
+              <String, Object>{},
+              {
+                'comments': ['Keep this note'],
+              },
+            ],
+          },
+        ],
+      });
+      final tree = NativeTree.fromJson(converted['tree'] as Map);
+      expect(tree.root.children, hasLength(2));
+      final played = tree.root.children.first;
+      final alternative = tree.root.children.last;
+      expect(played.clock, const Duration(milliseconds: 899900));
+      expect(played.children.map((n) => n.sanMove.san), ['e5']);
+      expect(alternative.children.map((n) => n.sanMove.san), ['c5']);
+      expect(
+        alternative.children.single.comments!.single.text,
+        'Keep this note',
+      );
+      expect(tree.uciMoves, ['e2e4', 'e7e5']);
+      expect(convertLegacySessionTrees(converted), converted);
+    },
+  );
+
+  test('ambiguous existing legacy continuations are not guessed', () {
+    expect(
+      () => convertLegacySessionTrees({
+        'schema': 1,
+        'type': 'game',
+        'pgn': '1. e4 {[%clk 0:00:01]} (1. e4 {[%clk 0:00:02]} c5) c5 *',
+        'variations': [
+          {
+            'basePly': 0,
+            'baseFen': AnalysisSession.start().positions.first,
+            'sanMoves': ['e4', 'c5'],
+          },
+        ],
+      }),
+      throwsA(isA<SavedTreeConversionException>()),
+    );
+  });
+
+  test('released archive PGN duplicate lines merge notes once', () async {
+    final pgn = await File('tool/hardening/fixtures/duplicate_takebacks.pgn')
+        .readAsString();
+    final session = AnalysisSession.fromPgn(pgn);
+    final tree = readSessionTree({
+      'schema': 1,
+      'type': 'game',
+      'positions': session.positions,
+      'uciMoves': session.uciMoves,
+    }, pgn);
+    final leaves = <String>[];
+    void visit(nt.Node node, List<String> moves) {
+      if (node.children.isEmpty) leaves.add(moves.join(' '));
+      for (final child in node.children) {
+        visit(child, [...moves, child.sanMove.san]);
+      }
+    }
+
+    visit(tree.root, []);
+    expect(leaves, hasLength(3));
+    expect(leaves.toSet(), hasLength(3));
+    expect(RegExp('Queen note').allMatches(tree.export()), hasLength(1));
+    expect(RegExp('Reply note').allMatches(tree.export()), hasLength(1));
+    expect(tree.uciMoves, session.uciMoves);
+  });
+
+  test('legacy cleanup preserves distinct clocks and skips new imports', () {
+    const pgn =
+        '1. e4 (1. e4 c5 {[%clk 0:00:01]}) '
+        '(1. e4 c5 {[%clk 0:00:02]}) e5 *';
+    final session = AnalysisSession.fromPgn(pgn);
+    final legacy = readSessionTree({
+      'positions': session.positions,
+      'uciMoves': session.uciMoves,
+    }, pgn);
+    expect(legacy.root.children, hasLength(3));
+    expect(legacy.root.children.skip(1).map((n) => n.children.single.clock), [
+      const Duration(seconds: 1),
+      const Duration(seconds: 2),
+    ]);
+    const repeated = '1. e4 (1. e4 c5 {One}) (1. e4 c5 {Two}) e5 *';
+    final imported = readSessionTree({
+      'type': 'game',
+      'importedPgn': true,
+    }, repeated);
+    expect(imported.root.children, hasLength(3));
+  });
+
   for (final authoritative in [false, true]) {
     test(
       'existing PGN node recovers human JSON notes, authoritative=$authoritative',

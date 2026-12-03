@@ -335,8 +335,79 @@ NativeTree readSessionTree(Map data, String? pgn) =>
       ),
     });
 
+// Released JSON saves could contain repeated complete PGN lines. Normalize only
+// that legacy boundary; new imports and native contexts retain their identity.
+void _mergeLegacyPgnCopies(NativeTree tree) {
+  List<String> metadata(List<dc.PgnComment>? comments) => [
+    for (final c in comments ?? <dc.PgnComment>[])
+      if (c.clock != null || c.emt != null || c.eval != null)
+        dc.PgnComment(clock: c.clock, emt: c.emt, eval: c.eval).makeComment(),
+  ];
+  bool compatible(nt.Branch a, nt.Branch b) {
+    final pending = [(a, b)];
+    while (pending.isNotEmpty) {
+      final (left, right) = pending.removeLast();
+      if (left.sanMove.move != right.sanMove.move ||
+          left.localClockCheckpoint != right.localClockCheckpoint ||
+          left.children.length != right.children.length ||
+          !listEquals(metadata(left.comments), metadata(right.comments)) ||
+          !listEquals(
+            metadata(left.startingComments),
+            metadata(right.startingComments),
+          ) ||
+          !listEquals(
+            metadata(left.lichessAnalysisComments),
+            metadata(right.lichessAnalysisComments),
+          )) {
+        return false;
+      }
+      for (var i = 0; i < left.children.length; i++) {
+        pending.add((left.children[i], right.children[i]));
+      }
+    }
+    return true;
+  }
+
+  void mergeAnnotations(nt.Branch a, nt.Branch b) {
+    final pending = [(a, b)];
+    while (pending.isNotEmpty) {
+      final (left, right) = pending.removeLast();
+      for (var i = 0; i < left.children.length; i++) {
+        pending.add((left.children[i], right.children[i]));
+      }
+      // Merge annotations only: native IDs deliberately distinguish contexts.
+      right.children.clear();
+      if (left.nags != null || right.nags != null) {
+        right.nags = {...?left.nags, ...?right.nags}.toList();
+      }
+      left.merge(right);
+    }
+  }
+
+  final nodes = <nt.Node>[tree.root];
+  for (var i = 0; i < nodes.length; i++) {
+    nodes.addAll(nodes[i].children);
+  }
+  for (final parent in nodes.reversed) {
+    for (var i = 0; i < parent.children.length; i++) {
+      var j = i + 1;
+      while (j < parent.children.length) {
+        if (compatible(parent.children[i], parent.children[j])) {
+          mergeAnnotations(parent.children[i], parent.children.removeAt(j));
+        } else {
+          j++;
+        }
+      }
+    }
+  }
+}
+
 NativeTree _recoverLegacyTree(Map data, NativeTree tree) {
   if (data['tree'] is Map) return tree;
+  if (data.containsKey('variations') ||
+      (data['uciMoves'] is List && data['positions'] is List)) {
+    _mergeLegacyPgnCopies(tree);
+  }
   final pgnNodes = <nt.Node>{};
   tree.root.updateAll(pgnNodes.add);
   final descriptors = data['variations'] as List? ?? const [];
@@ -372,6 +443,33 @@ NativeTree _recoverLegacyTree(Map data, NativeTree tree) {
     }
     var path = base;
     final sans = (descriptor['sanMoves'] as List).cast<String>();
+    if (sans.length > 20000 - count) {
+      throw const FormatException('Saved tree has too many moves.');
+    }
+    // The released PGN can already contain this complete JSON continuation
+    // under a second same-move context (for example, without a mover clock).
+    // Reuse that exact line instead of attaching it again to the first child.
+    var represented = <UciPath>[base];
+    for (final san in sans) {
+      final next = <UciPath>[];
+      for (final candidate in represented) {
+        final parent = tree.root.nodeAt(candidate);
+        final move = parent.position.parseSan(san);
+        if (move == null) continue;
+        final normalized = tree.root.normalizeMove(parent.position, move);
+        next.addAll(
+          parent.children
+              .where((child) => child.sanMove.move == normalized)
+              .map((child) => candidate + child.id),
+        );
+      }
+      represented = next;
+      if (represented.isEmpty) break;
+    }
+    if (represented.length > 1) {
+      throw const FormatException('Ambiguous saved variation continuation.');
+    }
+    final existing = represented.singleOrNull;
     final notes = descriptor['annotations'] as List? ?? const [];
     for (var i = 0; i < sans.length; i++) {
       if (++count > 20000) {
@@ -382,8 +480,9 @@ NativeTree _recoverLegacyTree(Map data, NativeTree tree) {
       if (move == null) {
         throw const FormatException('Illegal saved variation move.');
       }
-      final added = tree.addMoveAt(path, move);
-      path = added.$1!;
+      path =
+          existing?.truncate(base.size + i + 1) ??
+          tree.addMoveAt(path, move).$1!;
       if (i < notes.length) {
         final node = tree.root.branchAt(path)!;
         final noteNode = nt.Branch(
