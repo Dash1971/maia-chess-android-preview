@@ -1,5 +1,15 @@
 part of '../main.dart';
 
+Object? _sessionPgn(Map? data) {
+  final session = data?['session'];
+  final tree = data?['tree'];
+  final pgn =
+      data?['pgn'] ??
+      (session is Map ? session['pgn'] : null) ??
+      (tree is Map ? tree['pgn'] : null);
+  return pgn;
+}
+
 class RecentSession {
   RecentSession(this.id, this.updatedAt, this.data, {GameHistory? history})
     : history = history ?? GameHistory.fromLegacy(data);
@@ -12,8 +22,7 @@ class RecentSession {
   /// Read only the header block, never Result-like text in comments/variations.
   /// Null means ambiguous/malformed; '*' means no completed result is known.
   String? get _pgnResult {
-    final session = data['session'];
-    final source = data['pgn'] ?? (session is Map ? session['pgn'] : null);
+    final source = _sessionPgn(data);
     if (source == null) return '*';
     if (source is! String) return null;
     final headers = source.substring(0, min(source.length, 8192));
@@ -184,6 +193,10 @@ String _recentGameDate(BuildContext context, DateTime? date) => date == null
 class SessionRepository {
   SessionRepository(this.directory) : _inWorker = false;
   SessionRepository._worker(this.directory) : _inWorker = true;
+
+  /// Exercise the same file transactions without spawning widget-test isolates.
+  @visibleForTesting
+  SessionRepository.forTesting(this.directory) : _inWorker = true;
   final bool _inWorker;
   bool _cleanedImports = false;
   static final _activeImports = <String>{};
@@ -408,8 +421,7 @@ class SessionRepository {
     final data = envelope == null
         ? null
         : _recentGameData(envelope['data'], includeLive: true);
-    final session = data?['session'];
-    final pgn = data?['pgn'] ?? (session is Map ? session['pgn'] : null);
+    final pgn = _sessionPgn(data);
     return pgn is String ? pgn : null;
   }
 
@@ -451,13 +463,9 @@ class SessionRepository {
     final sender = port.sendPort;
     _activeImports.add(staging);
     try {
-      final result = await _runImportWorker(
-        root,
-        collection,
-        batch,
-        now,
-        sender,
-      );
+      final result = _inWorker
+          ? await _importCollection(collection, batch, now, sender)
+          : await _runImportWorker(root, collection, batch, now, sender);
       onProgress?.call(const PgnImportProgress(1, 1));
       return result;
     } finally {
@@ -805,8 +813,11 @@ class SessionRepository {
     return names;
   }
 
-  Future<List<RecentSession>> recent({bool restoreBlocked = false}) =>
-      _serial(() => _runRecentWorker(directory.path, restoreBlocked));
+  Future<List<RecentSession>> recent({bool restoreBlocked = false}) => _serial(
+    () => _inWorker
+        ? _recent(restoreBlocked: restoreBlocked)
+        : _runRecentWorker(directory.path, restoreBlocked),
+  );
 
   static Future<List<RecentSession>> _runRecentWorker(
     String root,
@@ -889,8 +900,7 @@ class SessionRepository {
     } on SavedTreeConversionException {
       failedConversion = true; // JSON-only tails are not part of portable PGN.
     }
-    final session = data?['session'];
-    final pgn = data?['pgn'] ?? (session is Map ? session['pgn'] : null);
+    final pgn = _sessionPgn(data);
     if (failedConversion && pgn is String) AnalysisSession.fromPgn(pgn);
     return pgn is String ? pgn : null;
   });

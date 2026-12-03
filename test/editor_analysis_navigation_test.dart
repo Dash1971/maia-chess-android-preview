@@ -46,10 +46,7 @@ void main() {
           await tester.pumpAndSettle();
           final sourceState = tester.state(find.byType(ReviewPage));
           final before = await ActiveSessionStore.load();
-          expect(
-            (before!['session'] as Map)['pgn'],
-            contains('Keep this note'),
-          );
+          expect((before!['tree'] as Map)['pgn'], contains('Keep this note'));
 
           await openEditor(tester);
           var editor = tester.widget<cg.ChessboardEditor>(

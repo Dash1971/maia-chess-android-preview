@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fixtures/saved_game.dart';
 import 'fixtures/electronic_board.dart';
 import 'fixtures/immediate_maia_preferences.dart';
 import 'fixtures/home_board_setup.dart';
@@ -132,7 +133,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Reconnect'), findsNothing);
-      expect((await ActiveSessionStore.load())!['uciMoves'], [
+      expect(savedGameMoves((await ActiveSessionStore.load())!), [
         'e2e4',
         'e7e5',
         'g1f3',
@@ -219,7 +220,7 @@ void main() {
       expect(saved['recentState'], 'incomplete');
       boardWidget(tester).onMove!(dc.NormalMove.fromUci('g1f3'));
       await tester.pumpAndSettle();
-      expect((await ActiveSessionStore.load())!['uciMoves'], [
+      expect(savedGameMoves((await ActiveSessionStore.load())!), [
         'e2e4',
         'e7e5',
         'g1f3',
@@ -360,7 +361,10 @@ void main() {
       await tester.pumpAndSettle();
       replies[0].complete(policy('c7c5'));
       await tester.pumpAndSettle();
-      expect((await ActiveSessionStore.load())!['uciMoves'], ['e2e4', 'e7e5']);
+      expect(savedGameMoves((await ActiveSessionStore.load())!), [
+        'e2e4',
+        'e7e5',
+      ]);
       expect(boardWidget(tester).controller.interactive, isTrue);
       expect(
         (await ActiveSessionStore.load())!['pendingPhysicalMaiaMove'],
@@ -407,7 +411,7 @@ void main() {
         await tester.pump(const Duration(seconds: 5));
         expect(board.leds, hasLength(commandCount));
         final saved = (await ActiveSessionStore.load())!;
-        expect(saved['uciMoves'], ['e2e4', 'e7e5']);
+        expect(savedGameMoves(saved), ['e2e4', 'e7e5']);
         expect(saved['pendingPhysicalMaiaMove'], isNull);
         expect(saved['chessnutTakebackRestore'], isNull);
         final tree = NativeTree.fromJson(saved['tree'] as Map);
@@ -446,7 +450,10 @@ void main() {
       await playInApp(tester);
       gate.complete();
       await tester.pumpAndSettle();
-      expect((await ActiveSessionStore.load())!['uciMoves'], ['e2e4', 'e7e5']);
+      expect(savedGameMoves((await ActiveSessionStore.load())!), [
+        'e2e4',
+        'e7e5',
+      ]);
       await disposeGame(tester, board);
     },
   );
@@ -471,7 +478,10 @@ void main() {
     expect(calls, 0);
     await tester.tapAndSettle(find.text('Maia error. Retry'));
     expect(calls, 1);
-    expect((await ActiveSessionStore.load())!['uciMoves'], ['e2e4', 'e7e5']);
+    expect(savedGameMoves((await ActiveSessionStore.load())!), [
+      'e2e4',
+      'e7e5',
+    ]);
     await disposeGame(tester, board);
   });
 
@@ -538,7 +548,7 @@ void main() {
       final saved = (await ActiveSessionStore.load())!;
       expect(saved['pendingPhysicalMaiaMove'], isNull);
       expect(saved['recentState'], 'completed');
-      expect(saved['uciMoves'], ['f2f3', 'e7e5', 'g2g4', 'd8h4']);
+      expect(savedGameMoves(saved), ['f2f3', 'e7e5', 'g2g4', 'd8h4']);
       await disposeGame(tester, board);
     },
   );

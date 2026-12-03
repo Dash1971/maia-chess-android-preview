@@ -145,12 +145,20 @@ supported annotations, not live clocks, motor sessions or all app preferences.
 ## Native schema and conversion
 
 Preview 2.7 uses session schema 2 and a native tree record with version 2, complete
-editable PGN and sibling-index playedPath. Checkpoint currentPath/sourcePath use
-ordinals in their corresponding tree. Envelope/history versions remain 1; drill
+editable PGN and sibling-index playedPath. Checkpoint currentPath uses ordinals
+in its corresponding tree. Game Review protects played moves from deletion
+(D64), so it no longer writes or needs the draft sourcePath replay anchor. Envelope/history versions remain 1; drill
 checkpoints use version 3. Released schema 1/old drill
 versions 1/2 use their supported readers. Earlier unreleased native version 1 is
 rejected, not supported by a second ID decoder. Old apps reject schema 2; portable
 PGN is the interchange route and arbitrary downgrades are not promised.
+
+New Analysis/Review checkpoints store the editable tree once, without a duplicate
+serialized analysis session. Ordinary game snapshots derive played positions and
+moves from that tree rather than writing redundant arrays. Drill records retain
+the arrays their existing progress logic consumes. Supported old session/PGN and
+array inputs remain readable; this does not add a downgrade guarantee. The played
+PGN and full editable tree remain distinct where their endpoints differ.
 
 D50's one-time reader restores JSON-only takeback branches directly into native
 nodes, validating SAN, parent context, FEN, depth and move budget. Existing PGN
@@ -191,8 +199,8 @@ Failed Recent opens preserve that archive. D57's read-only PGN fallback applies
 only when its original recorded PGN validates; failed JSON-only tails are never
 exported. D58's unsupported setup still rejects selected reopening **and export**,
 using existing Invalid position feedback rather than promising a readable recovery
-PGN. No rights are sanitized and no Chess960 reader is added. Ordinary preference-only
-APIs without a repository cannot provide Recent preservation and retain rejection.
+PGN. No rights are sanitized and no Chess960 reader is added. All checkpoint operations use the same session repository; the old preference
+remains a supported migration input rather than an alternate storage backend.
 
 Future-format preflight still checks every generation before writes. Future formats
 and malformed source PGN remain outside these narrow recovery paths: no automatic

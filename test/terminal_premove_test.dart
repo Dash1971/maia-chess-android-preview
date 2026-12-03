@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 
+import 'fixtures/saved_game.dart';
 import 'fixtures/immediate_maia_preferences.dart';
 import 'fixtures/launch_game.dart';
 import 'fixtures/widget_actions.dart';
@@ -90,7 +91,7 @@ void main() {
             1,
           );
           final saved = await ActiveSessionStore.load();
-          expect(saved!['uciMoves'], [
+          expect(savedGameMoves(saved!), [
             if (scenario.$1 == 'fivefold') ...[
               'g1f3',
               'g8f6',

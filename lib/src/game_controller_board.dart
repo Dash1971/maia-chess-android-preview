@@ -408,7 +408,7 @@ extension _GameControllerBoard on GameController {
       resume();
       return;
     }
-    if (_chessnutTakebackRestoreActive) {
+    if (_chessnutTakebackRestoreActive && !finished) {
       final matches = ChessnutProtocol.positionsMatch(observed, expected);
       final mismatch = matches
           ? const <String>[]

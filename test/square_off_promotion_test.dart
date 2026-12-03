@@ -1,3 +1,4 @@
+import 'fixtures/saved_game.dart';
 import 'fixtures/view.dart';
 
 import 'package:dartchess/dartchess.dart' as dc;
@@ -188,7 +189,7 @@ void main() {
             find.byKey(const ValueKey('board-promotion-position')),
           )
           .fen,
-      ((await saved())['positions'] as List).last,
+      savedGamePositions(await saved()).last,
     );
     expect(
       tester
@@ -226,7 +227,7 @@ void main() {
         final pending = before['pendingPhysicalMaiaMove'] as String;
         expect(pending.length, 5);
         expect(board.motorMoves.last, pending.substring(0, 4));
-        expect(before['uciMoves'].last, pending);
+        expect(savedGameMoves(before).last, pending);
         if (board.movementGate case final gate?) {
           expect(
             tester
@@ -243,7 +244,7 @@ void main() {
             acks = board.acknowledgements.length;
         board.bytes(BoardKind.squareOff, 'OK'.codeUnits);
         final current = dc.Chess.fromSetup(
-          dc.Setup.parseFen((before['positions'] as List).last as String),
+          dc.Setup.parseFen(savedGamePositions(before).last),
         );
         final human = standardUci(current, standardLegalMoves(current).first);
         board.bytes(BoardKind.squareOff, human.substring(0, 4).codeUnits);
@@ -257,7 +258,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect((await saved())['pendingPhysicalMaiaMove'], pending);
-        expect((await saved())['uciMoves'], before['uciMoves']);
+        expect(savedGameMoves(await saved()), savedGameMoves(before));
         expect(board.acknowledgements.length, acks);
         if (piece == 'n') {
           await tester.tap(
@@ -283,15 +284,15 @@ void main() {
           isFalse,
         );
         expect((await saved())['pendingPhysicalMaiaMove'], isNull);
-        expect((await saved())['uciMoves'], before['uciMoves']);
+        expect(savedGameMoves(await saved()), savedGameMoves(before));
         expect(board.motorMoves.length, writes);
         expect(board.confirmations, hasLength(1));
         board.bytes(BoardKind.squareOff, human.substring(0, 4).codeUnits);
         await tester.pumpAndSettle();
         expect(board.acknowledgements.length, acks + 1);
         expect(
-          (await saved())['uciMoves'].length,
-          (before['uciMoves'] as List).length + 2,
+          savedGameMoves(await saved()).length,
+          savedGameMoves(before).length + 2,
         );
         await dispose(tester);
       });
@@ -365,7 +366,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('chessnut-play-in-app')));
       await tester.pumpAndSettle();
       expect((await saved())['pendingPhysicalMaiaMove'], isNull);
-      expect((await saved())['uciMoves'], before['uciMoves']);
+      expect(savedGameMoves(await saved()), savedGameMoves(before));
       expect(board.motorMoves.length, writes);
       await dispose(tester);
     },
@@ -422,7 +423,7 @@ void main() {
       expect(find.byKey(const ValueKey('board-confirm-motor')), findsNothing);
       await tester.tap(find.byKey(const ValueKey('chessnut-play-in-app')));
       await tester.pumpAndSettle();
-      expect((await saved())['uciMoves'], before['uciMoves']);
+      expect(savedGameMoves(await saved()), savedGameMoves(before));
       expect(board.motorMoves.length, writes);
       await dispose(tester);
     },
@@ -442,7 +443,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('chessnut-play-in-app')));
       await tester.pumpAndSettle();
       expect((await saved())['pendingPhysicalMaiaMove'], isNull);
-      expect((await saved())['uciMoves'], before['uciMoves']);
+      expect(savedGameMoves(await saved()), savedGameMoves(before));
       expect(board.motorMoves.length, writes);
       await dispose(tester);
     },
@@ -458,7 +459,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('board-promotion-phone')));
       await tester.pumpAndSettle();
       expect((await saved())['pendingPhysicalMaiaMove'], isNull);
-      expect((await saved())['uciMoves'], before['uciMoves']);
+      expect(savedGameMoves(await saved()), savedGameMoves(before));
       expect(board.motorMoves.length, writes);
       expect(board.confirmations, isEmpty);
       await dispose(tester);
@@ -482,7 +483,7 @@ void main() {
       expect(board.motorMoves.length, writes);
       await tester.tap(find.byKey(const ValueKey('chessnut-play-in-app')));
       await tester.pumpAndSettle();
-      expect((await saved())['uciMoves'], before['uciMoves']);
+      expect(savedGameMoves(await saved()), savedGameMoves(before));
       expect(board.motorMoves.length, writes);
       await dispose(tester);
     },

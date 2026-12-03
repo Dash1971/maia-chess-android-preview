@@ -1,3 +1,4 @@
+import 'fixtures/saved_game.dart';
 import 'fixtures/view.dart';
 
 import 'dart:async';
@@ -321,7 +322,7 @@ void main() {
       final continued = (await ActiveSessionStore.load())!;
       expect(continued['pendingPhysicalMaiaMove'], isNull);
       expect(continued['timePreset'], TimePreset.unlimited.name);
-      expect(continued['uciMoves'], saved['uciMoves']);
+      expect(savedGameMoves(continued), savedGameMoves(saved));
       expect(board.motorMoves, hasLength(1));
       await tester.pumpWidgetAndSettle(const SizedBox.shrink());
     },

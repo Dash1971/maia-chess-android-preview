@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 
+import 'fixtures/saved_game.dart';
 import 'fixtures/immediate_maia_preferences.dart';
 import 'fixtures/launch_game.dart';
 import 'endgame_drill_controller_test.dart' show MemoryDrillStore, checkpoint;
@@ -123,7 +124,7 @@ void main() {
     await movePair(tester, maia, 'h1h2', 'h8h7');
     expect(find.byKey(claimKey), findsOneWidget);
     final saved = (await ActiveSessionStore.load())!;
-    expect((saved['uciMoves'] as List), hasLength(10));
+    expect(savedGameMoves(saved), hasLength(10));
     expect(saved['forcedResult'], isNull);
     expect(saved['clockPaused'], isTrue);
     await disposeGame(tester);
@@ -151,8 +152,8 @@ void main() {
     expect(find.byKey(claimKey), findsOneWidget);
     expect(maia.requests, hasLength(previous));
     final saved = (await ActiveSessionStore.load())!;
-    expect((saved['positions'] as List)[1], contains(' w - d6 '));
-    expect((saved['uciMoves'] as List), hasLength(10));
+    expect(savedGamePositions(saved)[1], contains(' w - d6 '));
+    expect(savedGameMoves(saved), hasLength(10));
     await disposeGame(tester);
   });
 
@@ -167,7 +168,7 @@ void main() {
         find.byKey(const ValueKey('game-actions-menu')),
       );
       await tester.tapAndSettle(find.text('Takeback'));
-      expect((await ActiveSessionStore.load())!['uciMoves'], [
+      expect(savedGameMoves((await ActiveSessionStore.load())!), [
         'g1f3',
         'g8f6',
         'f3g1',
@@ -177,7 +178,7 @@ void main() {
       expect(find.byKey(claimKey), findsNothing);
       await movePair(tester, maia, 'f3g1', 'f6g8');
       expect(find.byKey(claimKey), findsOneWidget);
-      expect((await ActiveSessionStore.load())!['uciMoves'], hasLength(8));
+      expect(savedGameMoves((await ActiveSessionStore.load())!), hasLength(8));
       await disposeGame(tester);
     },
   );
@@ -208,7 +209,7 @@ void main() {
               : '2kr3r/3p1p2/8/8/8/8/3P1P2/2KR3R $turn - - 2 2';
           expect(boardOf(tester).controller.fen, expected);
           final saved = (await ActiveSessionStore.load())!;
-          expect(saved['uciMoves'], [human, maiaMove]);
+          expect(savedGameMoves(saved), [human, maiaMove]);
           final replay = AnalysisSession.fromPgn(saved['pgn'] as String);
           expect(replay.uciMoves, [human, maiaMove]);
           expect(replay.sanMoves, List.filled(2, kingside ? 'O-O' : 'O-O-O'));
@@ -224,7 +225,7 @@ void main() {
           );
           expect(boardOf(tester).controller.fen, expected);
           expect(restored.requests, isEmpty);
-          expect((await ActiveSessionStore.load())!['uciMoves'], [
+          expect(savedGameMoves((await ActiveSessionStore.load())!), [
             human,
             maiaMove,
           ]);

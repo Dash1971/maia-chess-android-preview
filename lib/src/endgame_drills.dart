@@ -57,6 +57,9 @@ class EndgameDrillStore {
   Future<SessionRepository>? _backing;
   Future<SessionRepository> _openRepository() async {
     if (_override != null) return _override;
+    if (ActiveSessionStore._testDrillRepository != null) {
+      return ActiveSessionStore._testDrillRepository!;
+    }
     // Resolve our own directory so a failed ordinary-session initializer cannot
     // poison every subsequent drill retry through its cached Future.
     final path = await maiaEngineChannel.invokeMethod<String>('dataDirectory');
@@ -76,52 +79,12 @@ class EndgameDrillStore {
     }
   }
 
-  Future<Map<String, dynamic>?> load() async {
-    if (_override != null || ActiveSessionStore._usingRepository) {
-      return (await _repository).load();
-    }
-    final text = (await SharedPreferences.getInstance()).getString(
-      'endgameDrillSessionV1',
-    );
-    if (text == null) return null;
-    final data = Map<String, dynamic>.from(jsonDecode(text) as Map);
-    validateSessionSchema(data, checkSetup: false);
-    if (data['type'] != 'endgame-drill') {
-      throw UnsupportedSessionFormatException(
-        'drill checkpoint kind',
-        data['type'],
-      );
-    }
-    _validateRecoveryShape(data);
-    try {
-      validateSessionSchema(data);
-    } on UnsupportedCastlingSetupException {
-      await clear();
-      throw const UnsupportedCastlingSetupException(recovered: true);
-    }
-    return data;
-  }
+  Future<Map<String, dynamic>?> load() async => (await _repository).load();
 
-  Future<void> save(Map<String, Object?> value) async {
-    if (_override != null || ActiveSessionStore._usingRepository) {
-      await (await _repository).save({'schema': 1, ...value});
-    } else if (!await (await SharedPreferences.getInstance()).setString(
-      'endgameDrillSessionV1',
-      jsonEncode(value),
-    )) {
-      throw const FileSystemException('Drill checkpoint unavailable');
-    }
-  }
+  Future<void> save(Map<String, Object?> value) async =>
+      (await _repository).save({'schema': 1, ...value});
 
-  Future<void> clear() async {
-    if (_override != null || ActiveSessionStore._usingRepository) {
-      await (await _repository).discardActive();
-    } else if (!await (await SharedPreferences.getInstance()).remove(
-      'endgameDrillSessionV1',
-    )) {
-      throw const FileSystemException('Drill checkpoint unavailable');
-    }
-  }
+  Future<void> clear() async => (await _repository).discardActive();
 
   Future<void> archive(String id, Map<String, Object?> data) async =>
       (await ActiveSessionStore.repository).saveDrill(id, data);

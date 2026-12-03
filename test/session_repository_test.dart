@@ -145,24 +145,43 @@ void main() {
     }
   });
 
-  test('review checkpoints expose only their saved game', () async {
-    await store.save({
-      'type': 'review',
-      'activeGame': {
-        'type': 'game',
-        'recentState': 'completed',
-        'pgn': '[Result "0-1"]\n\n0-1',
-      },
-      'session': {'pgn': '[Result "*"]\n\n*'},
-    });
-
-    final recent = (await store.recent()).single;
-    expect(recent.data['type'], 'game');
-    await store.startNew();
-    final reopened = await store.open(recent.id);
-    expect(reopened!['type'], 'game');
-    expect(reopened['pgn'], contains('0-1'));
-  });
+  test(
+    'native Review preserves its tree while Recent exposes the played game',
+    () async {
+      final played = NativeTree.fromPgn('[Result "0-1"]\n\n0-1');
+      final analysis = NativeTree.fromPgn('1. d4 {readable note} d5 *');
+      final saved = {
+        'schema': 2,
+        'type': 'review',
+        'activeGame': {
+          'schema': 2,
+          'type': 'game',
+          'recentState': 'completed',
+          'pgn': '[Result "0-1"]\n\n0-1',
+          'tree': played.toJson(),
+        },
+        'tree': analysis.toJson(),
+      };
+      await store.save(saved);
+      expect(await SessionRepository(directory).load(), saved);
+      final recent = (await store.recent()).single;
+      expect(recent.data['type'], 'game');
+      expect(recent.resultLabel, '0-1');
+      expect(await store.readPgnForExport(recent.id), contains('0-1'));
+      await store.startNew();
+      final reopened = await store.open(recent.id);
+      expect(reopened!['type'], 'game');
+      expect(reopened['pgn'], contains('0-1'));
+      final standalone = {
+        'schema': 2,
+        'type': 'analysis',
+        'tree': analysis.toJson(),
+      };
+      await store.save(standalone);
+      expect(await SessionRepository(directory).load(), standalone);
+      expect((await store.recent()).map((game) => game.id), [recent.id]);
+    },
+  );
 
   test('bulk deletion removes selected games and recovery files', () async {
     await store.save({'type': 'game', 'pgn': '1. e4 *'});

@@ -729,7 +729,6 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
     );
   }
 
-  String? _persistedPgn;
   Map<String, Object?>? _checkpoint;
   bool _checkpointSuspended = false;
 
@@ -740,13 +739,11 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
     String? currentFen,
   }) {
     final serializedTree = tree.toJson();
-    if (currentFen == null) _persistedPgn = serializedTree['pgn'] as String;
     currentFen ??= tree.root.nodeAt(currentPath!).position.fen;
     _checkpoint = {
       'schema': 2,
       'type': 'analysis',
 
-      'session': {..._session.toJson(), 'pgn': _persistedPgn ?? _session.pgn},
       'tree': serializedTree,
       'currentFen': currentFen,
       if (currentPath != null) 'currentPath': tree.writePath(currentPath),
@@ -764,7 +761,6 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
   void _replace(AnalysisSession session, {bool flipped = false}) {
     setState(() {
       _session = session;
-      _persistedPgn = null;
       _initialTree = NativeTree.fromPgn(session.pgn);
       _initialCurrentFen = session.positions.first;
       _initialPath = null;

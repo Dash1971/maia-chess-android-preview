@@ -6,6 +6,7 @@ import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fixtures/variation_navigation_game.dart';
+import 'fixtures/saved_game.dart';
 import 'fixtures/widget_actions.dart';
 
 Future<void> _waitForImport(WidgetTester tester) async {
@@ -74,7 +75,7 @@ void main() {
       () => SessionRepository(store.directory).recent(),
     ))!.single;
     expect(saved.isIncomplete, isTrue);
-    expect(saved.data['uciMoves'], ['d2d4', 'd7d5']);
+    expect(savedGameMoves(saved.data), ['d2d4', 'd7d5']);
     await tester.pumpWidgetAndSettle(const SizedBox.shrink());
   });
 

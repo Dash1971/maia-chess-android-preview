@@ -5,7 +5,6 @@ import 'package:maia_chess/main.dart';
 import 'package:maia_chess/src/lichess/model/common/uci.dart';
 
 import 'support/legacy_tree_fixture.dart';
-import 'fixtures/full_native_tree.dart';
 
 void main() {
   final session = AnalysisSession.fromPgn(
@@ -122,7 +121,7 @@ void main() {
     );
   });
 
-  for (final operation in ['promote', 'delete sibling']) {
+  for (final operation in ['promote', 'delete sibling', 'leave side line']) {
     test('played context survives duplicate $operation and serialization', () {
       final tree = NativeTree.fromPgn(
         '1. e4 {first} (1. e4 {second} e5 {second continuation [%clk 0:00:59.123]}) '
@@ -133,7 +132,7 @@ void main() {
       tree.playedPath = UciPath.fromId(second.id) + second.children.single.id;
       if (operation == 'promote') {
         tree.root.promoteAt(tree.playedPath, toMainline: true);
-      } else {
+      } else if (operation == 'delete sibling') {
         tree.root.deleteAt(UciPath.fromId(first.id));
       }
       final expected = tree.root.nodeAt(tree.playedPath).position.fen;
@@ -142,9 +141,16 @@ void main() {
         expect(selected.comments!.single.text, 'second continuation');
         expect(selected.clock, const Duration(milliseconds: 59123));
         expect(selected.position.fen, expected);
-        expect(clone.root.children.first.comments!.single.text, 'second');
+        expect(
+          clone.root.children.first.comments!.single.text,
+          operation == 'leave side line' ? 'first' : 'second',
+        );
         expect(clone.export(), contains('third'));
+        final before = jsonEncode(clone.toJson());
+        final firstChild = clone.root.children.first;
         final played = NativeTree.fromPgn(clone.exportPlayed());
+        expect(jsonEncode(clone.toJson()), before);
+        expect(clone.root.children.first, same(firstChild));
         expect(
           played.root.mainline.last.comments!.single.text,
           'second continuation',
@@ -156,70 +162,6 @@ void main() {
       }
     });
   }
-
-  test('deleted source suffix is restored exactly without unrelated alternatives or growth', () {
-    var source = NativeTree.fromPgn(
-      '1. e4 {Source [%clk 0:00:59.123]} '
-      '(1. e4 {Other [%clk 0:00:17.5]} e5) '
-      'e5 {Source reply} (1... c5 {Deleted unrelated alternative}) *',
-    );
-    final edited = source.copy();
-    edited.root.deleteAt(source.playedPath.truncate(1));
-    edited.playedPath = UciPath.empty;
-    String? once;
-    for (var reopen = 0; reopen < 4; reopen++) {
-      source = edited.copy()..restorePlayedLine(source, UciPath.empty);
-      expect(source.root.children, hasLength(2));
-      expect(source.root.mainline.first.comments!.single.text, 'Source');
-      expect(
-        source.root.mainline.first.clock,
-        const Duration(milliseconds: 59123),
-      );
-      expect(source.export(), contains('Other'));
-      expect(source.export(), isNot(contains('Deleted unrelated alternative')));
-      final reopened = NativeTree.fromJson(source.toJson());
-      expect(
-        reopened.root.branchAt(reopened.playedPath)!.comments!.single.text,
-        'Source reply',
-      );
-      once ??= reopened.export();
-      expect(reopened.export(), once);
-      source = reopened;
-    }
-  });
-
-  test(
-    'restoring after middle-duplicate deletion keeps every live ID unique',
-    () {
-      final source = NativeTree.fromPgn(
-        '1. e4 {Source [%clk 0:00:59.123]} e5 *',
-      );
-      final edited = NativeTree.fromPgn(
-        '1. e4 {Other} (1. e4 {Middle}) (1. e4 {Last}) *',
-      );
-      edited.root.deleteAt(UciPath.fromId(edited.root.children[1].id));
-      edited.restorePlayedLine(source, UciPath.empty);
-      expect(edited.root.children.map((node) => node.id).toSet(), hasLength(3));
-      expect(edited.root.children.first.comments!.single.text, 'Source');
-      for (final child in edited.root.children) {
-        expect(edited.root.branchAt(UciPath.fromId(child.id)), same(child));
-      }
-      for (final clone in [
-        edited.copy(),
-        NativeTree.fromJson(edited.toJson()),
-      ]) {
-        expect(clone.root.children.map((node) => node.comments!.single.text), [
-          'Source',
-          'Other',
-          'Last',
-        ]);
-        expect(
-          clone.root.mainline.first.clock,
-          const Duration(milliseconds: 59123),
-        );
-      }
-    },
-  );
 
   test('native insertion merges shared prefixes and preserves different descendants', () {
     final tree = readSessionTree({
@@ -445,111 +387,5 @@ void main() {
       expect(reopened.mainline.sanMoves, expected);
       expect(reopened.exportPlayed(), tree.exportPlayed());
     });
-  }
-
-  test(
-    'unambiguous replay restores once and merges source and edited annotations',
-    () {
-      final source = NativeTree.fromPgn(
-        '1. e4 e5 \$2 \$14 {Source note [%clk 0:00:59.123] [%eval -0.25]} '
-        '(1... c5 {Retained alternative}) 2. Nf3 {Source tail} *',
-      );
-      source.root.mainline.elementAt(1).localClockCheckpoint = (reading: null);
-      source.root.mainline.last.localClockCheckpoint = (
-        reading: (whiteMillis: 59000, blackMillis: 58000),
-      );
-      var edited = source.copy();
-      final anchor = edited.playedPath.truncate(1);
-      edited.root.deleteAt(edited.playedPath.truncate(2));
-      final parent = edited.root.nodeAt(anchor);
-      final replay = edited
-          .addMoveAt(anchor, parent.position.parseSan('e5')!)
-          .$1!;
-      edited.playedPath = replay;
-      applyNativeNote(edited.root.branchAt(replay)!, {
-        'comments': ['Edited note [%eval 0.75] [%clk 0:00:41.789]'],
-        'startingComments': ['Edited prelude'],
-        'nags': [4, 15],
-      });
-      edited.root.branchAt(replay)!.localClockCheckpoint = (
-        reading: (whiteMillis: 1, blackMillis: 2),
-      );
-      String? once;
-      for (var reopen = 0; reopen < 3; reopen++) {
-        edited.restorePlayedLine(source, edited.playedPath.truncate(1));
-        expect(edited.root.mainline.first.children, hasLength(2));
-        final moves = edited.playedMoves.toList();
-        expect(moves.map((node) => node.sanMove.san), ['e4', 'e5', 'Nf3']);
-        expect(
-          moves[1].comments!.map((comment) => comment.text).whereType<String>(),
-          containsAll(['Source note', 'Edited note']),
-        );
-        expect(
-          RegExp('Edited prelude').allMatches(edited.export()),
-          hasLength(1),
-        );
-        expect(moves[1].nags, [14, 15, 4]);
-        expect(moves[1].clock, const Duration(milliseconds: 41789));
-        expect(moves[1].localClockCheckpoint, (reading: null));
-        expect(moves.last.localClockCheckpoint, (
-          reading: (whiteMillis: 59000, blackMillis: 58000),
-        ));
-        expect(edited.export(), contains('[%eval 0.75]'));
-        expect(edited.export(), isNot(contains('[%eval -0.25]')));
-        expect(edited.export(), contains('Retained alternative'));
-        final normalized = edited.copy().export();
-        once ??= normalized;
-        expect(normalized, once);
-        edited = NativeTree.fromJson(edited.toJson());
-      }
-      // Exercise the same write/copy boundary as accepting a completed empty
-      // rerun: PGN normalizes its cleared quality list to null.
-      edited.root.branchAt(edited.playedPath.truncate(2))!.nags = [4];
-      final session = AnalysisSession.fromTree(edited);
-      PgnAnalysisAnnotations.write(
-        edited,
-        scores: List.filled(
-          session.positions.length,
-          const StockfishReview(75, ''),
-        ),
-        positions: session.positions,
-        uciMoves: session.uciMoves,
-        classifications: const [],
-      );
-      expect(edited.playedMoves.elementAt(1).nags, isEmpty);
-      edited = edited.copy();
-      expect(edited.playedMoves.elementAt(1).nags, isNull);
-      edited.restorePlayedLine(source, edited.playedPath.truncate(1));
-      expect(edited.playedMoves.elementAt(1).nags, [14]);
-      expect(edited.export(), isNot(contains('[%eval -0.25]')));
-    },
-  );
-
-  for (final missing in [false, true]) {
-    test(
-      'source replay at capacity preflights only missing suffix: $missing',
-      () {
-        final source = NativeTree.fromPgn(
-          '1. e4 e5 {Source annotation} ${missing ? '2. Nf3' : ''} *',
-        );
-        final edited = NativeTree.fromPgn('1. e4 e5 {Edited annotation} *');
-        final anchor = edited.playedPath.truncate(1);
-        fillNativeTree(edited);
-        final before = jsonEncode(edited.toJson());
-        if (missing) {
-          expect(
-            () => edited.restorePlayedLine(source, anchor),
-            throwsFormatException,
-          );
-          expect(jsonEncode(edited.toJson()), before);
-        } else {
-          edited.restorePlayedLine(source, anchor);
-          expect(edited.nodeCount, NativeTree.maxNodes);
-          expect(edited.mainline.sanMoves, ['e4', 'e5']);
-          expect(edited.export(), contains('Source annotation'));
-          expect(edited.export(), contains('Edited annotation'));
-        }
-      },
-    );
   }
 }

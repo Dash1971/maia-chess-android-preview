@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 
+import 'fixtures/saved_game.dart';
 import 'fixtures/immediate_maia_preferences.dart';
 import 'fixtures/launch_game.dart';
 import 'fixtures/widget_actions.dart';
@@ -38,7 +39,7 @@ void main() {
             await tester.pump();
             await tester.pump();
             final saved = (await ActiveSessionStore.load())!;
-            expect(saved['uciMoves'], ['e2e4', 'e7e5', 'g1f3']);
+            expect(savedGameMoves(saved), ['e2e4', 'e7e5', 'g1f3']);
             expect((saved['clockHistory'] as List).last, [
               penalty ? 6900 : 7000,
               7000,
@@ -51,7 +52,7 @@ void main() {
               maia.reply('a7a6');
               await tester.pumpAndSettle();
               final next = (await ActiveSessionStore.load())!;
-              expect(next['uciMoves'], [
+              expect(savedGameMoves(next), [
                 'e2e4',
                 'e7e5',
                 'g1f3',
@@ -112,7 +113,7 @@ void main() {
           await tester.tapAndSettle(
             find.descendant(of: dialog, matching: find.text('Continue')).last,
           );
-          expect((await ActiveSessionStore.load())!['uciMoves'], ['h8g8']);
+          expect(savedGameMoves((await ActiveSessionStore.load())!), ['h8g8']);
           expect(maia.requests, hasLength(1));
           await disposeGame(tester);
         },

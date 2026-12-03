@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 
 import 'endgame_drill_controller_test.dart' show MemoryDrillStore, policy;
+import 'fixtures/saved_game.dart';
 import 'fixtures/immediate_maia_preferences.dart';
 import 'fixtures/launch_game.dart' show ControlledMaia;
 import 'fixtures/widget_actions.dart';
@@ -149,7 +150,7 @@ void main() {
                 } else {
                   final saved =
                       drill?.gameRecord ?? (await ActiveSessionStore.load())!;
-                  expect(saved['uciMoves'], [canonical]);
+                  expect(savedGameMoves(saved), [canonical]);
                   expect(
                     AnalysisSession.fromPgn(saved['pgn'] as String).uciMoves,
                     [canonical],
@@ -187,7 +188,7 @@ void main() {
         board(tester).onMove!(dc.NormalMove.fromUci(white ? 'e1h1' : 'e8h8'));
         await tester.pumpAndSettle();
         expect(board(tester).controller.fen, fen);
-        expect((await ActiveSessionStore.load())!['uciMoves'], isEmpty);
+        expect(savedGameMoves((await ActiveSessionStore.load())!), isEmpty);
         expect(maia.requests, isEmpty);
         expect(tester.takeException(), isNull);
         await tester.pumpWidgetAndSettle(const SizedBox.shrink());

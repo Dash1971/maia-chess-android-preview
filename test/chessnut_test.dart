@@ -9,6 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fixtures/saved_game.dart';
+import 'fixtures/pump_io.dart';
 import 'fixtures/immediate_maia_preferences.dart';
 import 'fixtures/full_native_tree.dart';
 import 'fixtures/launch_game.dart' show ControlledMaia;
@@ -358,7 +360,14 @@ void main() {
     final start = find.widgetWithText(FilledButton, 'Play');
     await tester.ensureVisible(start);
     await tester.tap(start);
-    await tester.pump();
+    await pumpUntil(
+      tester,
+      () => find
+          .byKey(const ValueKey('chessnut-status-banner'))
+          .evaluate()
+          .isNotEmpty,
+      reason: 'Physical game did not finish its initial checkpoint write',
+    );
     expect(
       find.byKey(const ValueKey('chessnut-status-banner')),
       findsOneWidget,
@@ -629,6 +638,58 @@ void main() {
     await board.close();
   });
 
+  for (final ending in ['resign', 'agree', 'claim']) {
+    testWidgets('Chessnut takeback restoration cannot reopen $ending ending', (
+      tester,
+    ) async {
+      setImmediateMaiaPreferences({});
+      const fen = '4k2r/8/8/8/8/8/8/R3K3 w - - 100 1';
+      final board = _FakeElectronicBoard();
+      final maia = ControlledMaia();
+      final controller = GameController(
+        transport: board,
+        maiaEvaluator: maia.call,
+      );
+      try {
+        await controller.restoreGameRecord({
+          'type': 'game',
+          'pgn': AnalysisSession.fromFen(fen).pgn,
+          'electronicBoard': 'chessnut-go',
+          'chessnutTakebackRestore': true,
+        });
+        board.ready(_after(controller.position, 'a1a2'));
+        await tester.pumpAndSettle();
+        expect(controller.snapshot()['chessnutTakebackRestore'], true);
+        expect(controller.statusCode, 'restoreLitSquares');
+        expect(switch (ending) {
+          'resign' => controller.resign(),
+          'agree' => controller.agreeDraw(),
+          _ => await controller.claimDraw(),
+        }, true);
+        expect(controller.snapshot()['chessnutTakebackRestore'], isNull);
+        final pgn = controller.exportPgn();
+        board.position(ChessnutProtocol.pieceMapFromFen(fen));
+        await tester.pumpAndSettle();
+        expect(controller.finished, true);
+        expect(controller.statusCode, switch (ending) {
+          'resign' => 'maiaWins',
+          'agree' => 'drawByAgreement',
+          _ => 'drawResult',
+        });
+        expect(controller.result, ending == 'resign' ? '0-1' : '1/2-1/2');
+        expect(controller.snapshot()['chessnutTakebackRestore'], isNull);
+        expect(controller.exportPgn(), pgn);
+        expect(controller.clock.value.activeClock, isNull);
+        expect(controller.canTakeBack, false);
+        expect(maia.requests, isEmpty);
+      } finally {
+        controller.dispose();
+        await tester.pump();
+        await board.close();
+      }
+    });
+  }
+
   testWidgets('disconnect still closes the board if clearing LEDs fails', (
     tester,
   ) async {
@@ -731,7 +792,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(requests, 1);
-    expect((await ActiveSessionStore.load())!['uciMoves'], [
+    expect(savedGameMoves((await ActiveSessionStore.load())!), [
       standardUci(dc.Chess.initial, existing),
     ]);
     expect(
@@ -778,7 +839,7 @@ void main() {
           );
           await tester.tapAndSettle(find.widgetWithText(ListTile, 'Takeback'));
           final waiting = (await ActiveSessionStore.load())!;
-          expect(waiting['uciMoves'], ['e2e4']);
+          expect(savedGameMoves(waiting), ['e2e4']);
           expect(waiting['maiaFailed'], false);
           expect(
             waiting['clockPaused'],
@@ -819,7 +880,7 @@ void main() {
             (await ActiveSessionStore.load())!['chessnutTakebackRestore'],
             isNot(true),
           );
-          expect((await ActiveSessionStore.load())!['uciMoves'], ['e2e4']);
+          expect(savedGameMoves((await ActiveSessionStore.load())!), ['e2e4']);
         } finally {
           await tester.pumpWidget(const SizedBox.shrink());
           await tester.pump();
@@ -871,7 +932,7 @@ void main() {
       expect(replies, 0);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       await tester.pump();
-      expect((await ActiveSessionStore.load())!['uciMoves'], [
+      expect(savedGameMoves((await ActiveSessionStore.load())!), [
         'e2e4',
         'e7e5',
         'f1c4',
@@ -913,7 +974,7 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump();
       await board.close();
-      expect(afterSecondHuman!['uciMoves'], [
+      expect(savedGameMoves(afterSecondHuman!), [
         'e2e4',
         'e7e5',
         'f1c4',

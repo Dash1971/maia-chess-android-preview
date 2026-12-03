@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 
+import 'fixtures/saved_game.dart';
 import 'fixtures/launch_game.dart';
 import 'fixtures/immediate_maia_preferences.dart';
 import 'fixtures/widget_actions.dart';
@@ -210,7 +211,7 @@ void main() {
         Future<void> verify() async {
           final saved = (await ActiveSessionStore.load())!;
           final pgn = saved['pgn'] as String;
-          expect(saved['uciMoves'], uci);
+          expect(savedGameMoves(saved), uci);
           expect(AnalysisSession.fromPgn(pgn).uciMoves, uci);
           expect(saved['clockHistory'], clocks);
           expect([saved['whiteMillis'], saved['blackMillis']], liveClocks);
@@ -272,7 +273,7 @@ void main() {
             maia.requests,
             isNotEmpty,
             reason:
-                'turn=$turn human=$human expected=$uci actual=${actual['uciMoves']} paused=${actual['clockPaused']} result=${actual['forcedResult']} status=${actual['statusCode']} board=${boardOf(tester).controller.fen}',
+                'turn=$turn human=$human expected=$uci actual=${savedGameMoves(actual)} paused=${actual['clockPaused']} result=${actual['forcedResult']} status=${actual['statusCode']} board=${boardOf(tester).controller.fen}',
           );
           final reply = chooseMove();
           if (turn % 7 == 2) {

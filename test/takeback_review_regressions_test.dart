@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fixtures/saved_game.dart';
 import 'fixtures/launch_game.dart';
 import 'fixtures/nested_takeback_game.dart';
 import 'fixtures/widget_actions.dart';
@@ -83,9 +84,9 @@ void main() {
 
     await open();
     await action(tester, 'Takeback');
-    expect((await ActiveSessionStore.load())!['uciMoves'], hasLength(25));
+    expect(savedGameMoves((await ActiveSessionStore.load())!), hasLength(25));
     await action(tester, 'Takeback');
-    expect((await ActiveSessionStore.load())!['uciMoves'], hasLength(23));
+    expect(savedGameMoves((await ActiveSessionStore.load())!), hasLength(23));
     boardOf(tester).onMove!(dc.NormalMove.fromUci('d8e7'));
     await tester.pumpAndSettle();
     maia.reply('g1g2');

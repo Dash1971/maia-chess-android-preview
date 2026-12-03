@@ -200,111 +200,104 @@ void main() {
     expect(reviewBoard(tester).orientation, dc.Side.black);
   }
 
-  for (final deleteSource in [false, true]) {
-    testWidgets(
-      'duplicate source context survives promote/delete=$deleteSource and child/reopen',
-      (tester) async {
-        setTestView(tester, const Size(800, 1000));
-        const duplicatePgn =
-            '[Result "1-0"]\n\n'
-            '1. e4 {Source note [%clk 0:00:59.123]} '
-            '(1. e4 {Other note [%clk 0:00:17.5]} e5 {Other reply [%clk 0:00:16.25]}) '
-            'e5 {Source reply [%clk 0:00:58.456]} 1-0';
-        await pumpIo(
-          tester,
-          () => ActiveSessionStore.save({
-            'type': 'game',
-            'pgn': duplicatePgn,
-            'playerIsWhite': true,
-            'forcedResult': '1-0',
-            'clockPaused': true,
-            'timePreset': 'unlimited',
-            'whiteMillis': 59123,
-            'blackMillis': 58456,
-            'clockHistory': [
-              [60000, 60000],
-              [59123, 60000],
-              [59123, 58456],
-            ],
-          }),
+  testWidgets(
+    'game Review protects played moves through promotion and child/reopen',
+    (tester) async {
+      setTestView(tester, const Size(800, 1000));
+      const duplicatePgn =
+          '[Result "1-0"]\n\n'
+          '1. e4 \$14 {Source note [%clk 0:00:59.123]} '
+          '(1. e4 \$15 {Other note [%clk 0:00:17.5]} e5 {Other reply [%clk 0:00:16.25]}) '
+          'e5 {Source reply [%clk 0:00:58.456]} 1-0';
+      await pumpIo(
+        tester,
+        () => ActiveSessionStore.save({
+          'type': 'game',
+          'pgn': duplicatePgn,
+          'playerIsWhite': true,
+          'forcedResult': '1-0',
+          'clockPaused': true,
+          'timePreset': 'unlimited',
+          'whiteMillis': 59123,
+          'blackMillis': 58456,
+          'clockHistory': [
+            [60000, 60000],
+            [59123, 60000],
+            [59123, 58456],
+          ],
+        }),
+      );
+      void expectContext(Map data) {
+        expect(data.containsKey('session'), isFalse);
+        final game = data['activeGame'] as Map;
+        expect(game.containsKey('positions'), isFalse);
+        expect(game.containsKey('uciMoves'), isFalse);
+        final source = NativeTree.fromJson(
+          (data['activeGame'] as Map)['tree'] as Map,
         );
-        void expectContext(Map data) {
-          final source = NativeTree.fromJson(
-            (data['activeGame'] as Map)['tree'] as Map,
-          );
-          final played = source.root.branchesOn(source.playedPath).toList();
-          expect(played.map((node) => node.sanMove.san), ['e4', 'e5']);
-          expect(played.first.comments!.single.text, 'Source note');
-          expect(played.first.clock, const Duration(milliseconds: 59123));
-          expect(played.last.comments!.single.text, 'Source reply');
-          expect(played.last.clock, const Duration(milliseconds: 58456));
-          expect(source.root.children, hasLength(2));
-          final review = NativeTree.fromJson(data['tree'] as Map);
-          if (deleteSource) {
-            expect(data.containsKey('sourcePath'), isTrue);
-            expect(data['sourcePath'], isNull);
-            expect(review.export(), isNot(contains('Source note')));
-          } else {
-            final selected = review.root.branchAt(
-              review.readPath(data['currentPath'])!,
-            )!;
-            expect(selected.comments!.single.text, 'Other note');
-            expect(selected.clock, const Duration(milliseconds: 17500));
-            final original = review.root.branchAt(
-              review.readPath(data['sourcePath'])!,
-            )!;
-            expect(original.comments!.single.text, 'Source reply');
-            expect(original.clock, const Duration(milliseconds: 58456));
-          }
-        }
+        final played = source.root.branchesOn(source.playedPath).toList();
+        expect(played.map((node) => node.sanMove.san), ['e4', 'e5']);
+        expect(played.first.comments!.single.text, 'Source note');
+        expect(played.first.nags, [14]);
+        expect(played.first.clock, const Duration(milliseconds: 59123));
+        expect(played.last.comments!.single.text, 'Source reply');
+        expect(played.last.clock, const Duration(milliseconds: 58456));
+        expect(source.root.children, hasLength(2));
+        final review = NativeTree.fromJson(data['tree'] as Map);
+        expect(data.containsKey('sourcePath'), isFalse);
+        final selected = review.root.branchAt(
+          review.readPath(data['currentPath'])!,
+        )!;
+        expect(selected.comments!.single.text, 'Other note');
+        expect(selected.nags, [15]);
+        expect(selected.clock, const Duration(milliseconds: 17500));
+        final original = review.root.branchAt(review.playedPath)!;
+        expect(original.comments!.single.text, 'Source reply');
+        expect(original.clock, const Duration(milliseconds: 58456));
+      }
 
-        Finder variationStart() => find.byWidgetPredicate(
-          (widget) =>
-              widget.key is ValueKey<String> &&
-              (widget.key! as ValueKey<String>).value.startsWith(
-                'variation-',
-              ) &&
-              (widget.key! as ValueKey<String>).value.endsWith('-0'),
-        );
-        await mount(tester);
-        await tap(tester, find.widgetWithText(TextButton, 'Analysis Board'));
-        await tester.ensureVisible(variationStart().first);
-        await settle(tester);
-        expect(variationStart().first.hitTestable(), findsOneWidget);
-        await tester.longPress(variationStart().first);
-        await settle(tester);
-        await tap(tester, find.text('Make main line'));
-        if (deleteSource) {
-          // Read-only Game Review retains the source played path even after a
-          // structural promotion; delete that exact main-pane source context.
-          final sourceMove = find.byKey(const ValueKey('mainline-move-0'));
-          await tester.ensureVisible(sourceMove);
-          await settle(tester);
-          expect(sourceMove.hitTestable(), findsOneWidget);
-          await tester.longPress(sourceMove);
-          await settle(tester);
-          await tap(tester, find.text('Delete from here'));
-        }
-        final before = envelope();
-        expectContext(before['data'] as Map);
-        await action(tester, 'Board Editor');
-        await tap(tester, find.byKey(const ValueKey('editor-analyze')));
-        await tester.binding.handlePopRoute();
-        await settle(tester);
-        await tester.binding.handlePopRoute();
-        await settle(tester);
-        expect(envelope(), before);
-        await close(tester);
-        await mount(tester);
-        expect(find.byType(ReviewPage), findsOneWidget);
-        expectContext(envelope()['data'] as Map);
-        expect(envelope()['id'], before['id']);
-        expect(envelope()['gameHistory'], before['gameHistory']);
-        await close(tester);
-        expect(tester.takeException(), isNull);
-      },
-    );
-  }
+      Finder variationStart() => find.byWidgetPredicate(
+        (widget) =>
+            widget.key is ValueKey<String> &&
+            (widget.key! as ValueKey<String>).value.startsWith('variation-') &&
+            (widget.key! as ValueKey<String>).value.endsWith('-0'),
+      );
+      await mount(tester);
+      await tap(tester, find.widgetWithText(TextButton, 'Analysis Board'));
+      await tester.ensureVisible(variationStart().first);
+      await settle(tester);
+      expect(variationStart().first.hitTestable(), findsOneWidget);
+      await tester.longPress(variationStart().first);
+      await settle(tester);
+      await tap(tester, find.text('Make main line'));
+      // A promoted alternative does not make recorded source moves editable.
+      final sourceMove = find.byKey(const ValueKey('mainline-move-0'));
+      await tester.ensureVisible(sourceMove);
+      await settle(tester);
+      await tester.longPress(sourceMove);
+      await settle(tester);
+      expect(find.text('Delete from here'), findsNothing);
+      await tester.ensureVisible(variationStart().first);
+      await tap(tester, variationStart().first);
+      final before = envelope();
+      expectContext(before['data'] as Map);
+      await action(tester, 'Board Editor');
+      await tap(tester, find.byKey(const ValueKey('editor-analyze')));
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      expect(envelope(), before);
+      await close(tester);
+      await mount(tester);
+      expect(find.byType(ReviewPage), findsOneWidget);
+      expectContext(envelope()['data'] as Map);
+      expect(envelope()['id'], before['id']);
+      expect(envelope()['gameHistory'], before['gameHistory']);
+      await close(tester);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   for (final mode in ['fresh', 'fresh-live', 'restored', 'detached']) {
     testWidgets('Review editor round trip preserves source ($mode)', (
@@ -369,8 +362,8 @@ void main() {
       expect(reviewBoard(tester).controller.fen, fen);
       expect(envelope(), source);
       expect(
-        (await pumpIo(tester, ActiveSessionStore.load))!['session'],
-        source['data']['session'],
+        (await pumpIo(tester, ActiveSessionStore.load))!['tree'],
+        source['data']['tree'],
       );
       if (mode == 'fresh-live') {
         expect(
@@ -530,7 +523,9 @@ void main() {
     board.position(moved.fen);
     await settle(tester);
     expect(
-      (await pumpIo(tester, ActiveSessionStore.load))!['uciMoves'],
+      NativeTree.fromJson(
+        (await pumpIo(tester, ActiveSessionStore.load))!['tree'] as Map,
+      ).uciMoves,
       contains('e2e4'),
     );
     expect(board.connects, 1);

@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 
+import 'fixtures/saved_game.dart';
 import 'fixtures/launch_game.dart';
 import 'fixtures/electronic_board.dart';
 import 'fixtures/immediate_maia_preferences.dart';
@@ -133,7 +134,7 @@ void main() {
             maia.reply('e2e4');
             await tester.pumpAndSettle();
             var saved = await ActiveSessionStore.load();
-            expect(saved!['uciMoves'], ['e2e4', 'g8f6']);
+            expect(savedGameMoves(saved!), ['e2e4', 'g8f6']);
             final history = saved['clockHistory'] as List;
             expect(
               history[2],
@@ -148,7 +149,7 @@ void main() {
               maia.reply('d2d4');
               await tester.pumpAndSettle();
               saved = await ActiveSessionStore.load();
-              expect(saved!['uciMoves'], ['e2e4', 'g8f6', 'd2d4', 'f6g4']);
+              expect(savedGameMoves(saved!), ['e2e4', 'g8f6', 'd2d4', 'f6g4']);
               expect(maia.requests.length, 3);
               expect(find.byKey(const ValueKey('premove-queue')), findsNothing);
             }
@@ -232,7 +233,7 @@ void main() {
           dc.Square.fromName(destination): true,
         });
         expect(
-          (await ActiveSessionStore.load())!['uciMoves'],
+          savedGameMoves((await ActiveSessionStore.load())!),
           playerWhite ? ['e2e4', 'e7e5', 'g1f3'] : ['e2e4', 'g8f6'],
         );
         updates.clear();
@@ -248,7 +249,7 @@ void main() {
           isEmpty,
         );
         expect(
-          (await ActiveSessionStore.load())!['uciMoves'],
+          savedGameMoves((await ActiveSessionStore.load())!),
           playerWhite
               ? ['e2e4', 'e7e5', 'g1f3', 'd7d5', 'f3g5']
               : ['e2e4', 'g8f6', 'd2d4', 'f6g4'],
@@ -279,8 +280,8 @@ void main() {
     expect(find.byKey(const ValueKey('premove-queue')), findsNothing);
     expect(maia.requests, hasLength(1));
     final saved = (await ActiveSessionStore.load())!;
-    expect(saved['uciMoves'], ['f2f3', 'e7e5', 'g2g4', 'd8h4']);
-    expect(boardOf(tester).controller.fen, (saved['positions'] as List).last);
+    expect(savedGameMoves(saved), ['f2f3', 'e7e5', 'g2g4', 'd8h4']);
+    expect(boardOf(tester).controller.fen, savedGamePositions(saved).last);
     await disposeGame(tester);
   });
 
@@ -315,7 +316,7 @@ void main() {
           maia.reply(playerWhite ? 'e7e5' : 'e2e4');
           await tester.pumpAndSettle();
           final saved = (await ActiveSessionStore.load())!;
-          final moves = saved['uciMoves'] as List;
+          final moves = savedGameMoves(saved);
           final history = saved['clockHistory'] as List;
           if (remaining <= 100) {
             expect(moves.length, playerWhite ? 2 : 1);
@@ -360,7 +361,7 @@ void main() {
       maia.reply('d3b1');
       await tester.pumpAndSettle();
       final saved = (await ActiveSessionStore.load())!;
-      expect(saved['uciMoves'], ['d3b1']);
+      expect(savedGameMoves(saved), ['d3b1']);
       expect(saved['whiteMillis'], 4983);
       expect((saved['clockHistory'] as List).last, [5000, 5000]);
       expect(saved['forcedResult'], isNull);
@@ -398,7 +399,7 @@ void main() {
         maia.reply('e2e4');
         await tester.pumpAndSettle();
         expect(
-          (await ActiveSessionStore.load())!['uciMoves'],
+          savedGameMoves((await ActiveSessionStore.load())!),
           multiple ? ['e2e4'] : ['e2e4', 'b8c6'],
         );
         await disposeGame(tester);
@@ -573,7 +574,7 @@ void main() {
       await queueMove(tester, 'g8f6');
       maia.reply('e2e4');
       await tester.pumpAndSettle();
-      expect((await ActiveSessionStore.load())!['uciMoves'], ['e2e4']);
+      expect(savedGameMoves((await ActiveSessionStore.load())!), ['e2e4']);
       await disposeGame(tester);
     },
   );
@@ -619,7 +620,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.widgetWithText(FilledButton, 'New game'));
         await tester.pumpAndSettle();
-        expect((await ActiveSessionStore.load())!['uciMoves'], isEmpty);
+        expect(savedGameMoves((await ActiveSessionStore.load())!), isEmpty);
         expect(find.byTooltip('Reset'), findsOneWidget);
         await disposeGame(tester);
       },
@@ -702,7 +703,7 @@ void main() {
       await tester.pumpAndSettle();
       final saved = (await ActiveSessionStore.load())!;
       expect(
-        saved['uciMoves'],
+        savedGameMoves(saved),
         ['cancel', 'restart', 'history'].contains(action)
             ? ['e2e4', 'e7e5']
             : [],
@@ -766,7 +767,7 @@ void main() {
         maia.reply(scenario.$3);
         await tester.pumpAndSettle();
         final saved = (await ActiveSessionStore.load())!;
-        expect(saved['uciMoves'], [scenario.$3, scenario.$4]);
+        expect(savedGameMoves(saved), [scenario.$3, scenario.$4]);
         expect((saved['clockHistory'] as List).last, [6900, 5000]);
         await disposeGame(tester);
       },
@@ -988,7 +989,10 @@ void main() {
       maia.reply('a2a3');
       await tester.pumpAndSettle();
       expect(find.text('Black is victorious'), findsOneWidget);
-      expect((await ActiveSessionStore.load())!['uciMoves'], ['a2a3', 'e2e1']);
+      expect(savedGameMoves((await ActiveSessionStore.load())!), [
+        'a2a3',
+        'e2e1',
+      ]);
       expect(find.byKey(const ValueKey('premove-queue')), findsNothing);
       expect(maia.requests.length, 1);
       await disposeGame(tester);
@@ -1018,7 +1022,10 @@ void main() {
       await tester.pumpAndSettle();
       final saved = (await ActiveSessionStore.load())!;
       expect(saved['blackMillis'], remaining <= 100 ? 0 : 1);
-      expect(saved['uciMoves'], remaining <= 100 ? ['e2e4'] : ['e2e4', 'g8f6']);
+      expect(
+        savedGameMoves(saved),
+        remaining <= 100 ? ['e2e4'] : ['e2e4', 'g8f6'],
+      );
       await disposeGame(tester);
     });
   }
@@ -1038,7 +1045,10 @@ void main() {
     await queueMove(tester, 'e1h1');
     maia.reply('a7a6');
     await tester.pumpAndSettle();
-    expect((await ActiveSessionStore.load())!['uciMoves'], ['a7a6', 'e1g1']);
+    expect(savedGameMoves((await ActiveSessionStore.load())!), [
+      'a7a6',
+      'e1g1',
+    ]);
     await disposeGame(tester);
   });
   testWidgets(
@@ -1122,7 +1132,10 @@ void main() {
       expect(find.textContaining('1. g8–f6  2. f6–g4'), findsOneWidget);
       maia.reply('e2e4');
       await tester.pumpAndSettle();
-      expect((await ActiveSessionStore.load())!['uciMoves'], ['e2e4', 'g8f6']);
+      expect(savedGameMoves((await ActiveSessionStore.load())!), [
+        'e2e4',
+        'g8f6',
+      ]);
       expect(find.textContaining('1. f6–g4'), findsOneWidget);
       await disposeGame(tester);
     },

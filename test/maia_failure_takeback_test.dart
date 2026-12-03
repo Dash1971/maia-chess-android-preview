@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 
 import 'drill_board_interaction_test.dart' show DrillBoardFixture;
+import 'fixtures/saved_game.dart';
 import 'fixtures/full_native_tree.dart';
 import 'fixtures/immediate_maia_preferences.dart';
 import 'fixtures/launch_game.dart';
@@ -71,7 +72,7 @@ void main() {
       expect((await ActiveSessionStore.load())!['maiaFailed'], true);
       expect(boardOf(tester).controller.game.playerSide.name, 'none');
       await undo(tester);
-      expect((await ActiveSessionStore.load())!['uciMoves'], isEmpty);
+      expect(savedGameMoves((await ActiveSessionStore.load())!), isEmpty);
       expect((await ActiveSessionStore.load())!['maiaFailed'], false);
       final afterUndo = (await ActiveSessionStore.load())!;
       expect(
@@ -81,7 +82,7 @@ void main() {
       expect(boardOf(tester).controller.game.playerSide.name, 'white');
       await queueMove(tester, 'e2e4');
       await tester.pumpAndSettle();
-      expect((await ActiveSessionStore.load())!['uciMoves'], ['e2e4']);
+      expect(savedGameMoves((await ActiveSessionStore.load())!), ['e2e4']);
       final repeatedFirstMove = (await ActiveSessionStore.load())!;
       expect(
         [repeatedFirstMove['whiteMillis'], repeatedFirstMove['blackMillis']],

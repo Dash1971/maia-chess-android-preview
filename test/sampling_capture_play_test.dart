@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:dartchess/dartchess.dart' as dc;
 
+import 'fixtures/saved_game.dart';
 import 'fixtures/launch_game.dart';
 
 import 'package:flutter/material.dart';
@@ -418,7 +419,7 @@ void main() {
         );
         await tester.pump();
       }
-      expectSync((await ActiveSessionStore.load())!['uciMoves'], ['e2e4']);
+      expectSync(savedGameMoves((await ActiveSessionStore.load())!), ['e2e4']);
       expectSync(calls, 1);
       await tester.tapAndSettle(
         find.byKey(const ValueKey('game-actions-menu')),

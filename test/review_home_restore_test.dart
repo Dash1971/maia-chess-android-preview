@@ -1,3 +1,4 @@
+import 'fixtures/saved_game.dart';
 import 'fixtures/view.dart';
 
 import 'package:flutter/material.dart';
@@ -130,7 +131,7 @@ void main() {
         expect(find.text('Play'), findsNothing);
         final saved = (await ActiveSessionStore.load())!;
         expect(saved['type'], 'game');
-        expect(saved['uciMoves'], session.uciMoves);
+        expect(savedGameMoves(saved), session.uciMoves);
         expect(saved['forcedResult'], isNull);
       } else {
         expect(find.text('Play'), findsOneWidget);

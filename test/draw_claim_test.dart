@@ -1,3 +1,4 @@
+import 'fixtures/saved_game.dart';
 import 'fixtures/view.dart';
 
 import 'package:flutter/material.dart';
@@ -50,7 +51,7 @@ void main() {
       await tester.pump(const Duration(seconds: 30));
       await choose(tester, 'Claim a draw');
       final saved = await ActiveSessionStore.load();
-      expect(saved!['uciMoves'], ['d3e3']);
+      expect(savedGameMoves(saved!), ['d3e3']);
       expect(saved['whiteMillis'], paused['whiteMillis']);
       expect(saved['blackMillis'], paused['blackMillis']);
       expect(saved['pgn'], contains('[Termination "50-move rule"]'));
@@ -90,10 +91,15 @@ void main() {
             maia.reply('h8g8');
             await tester.pumpAndSettle();
             expect(dialog, findsOneWidget);
-            expect((await ActiveSessionStore.load())!['uciMoves'], ['h8g8']);
+            expect(savedGameMoves((await ActiveSessionStore.load())!), [
+              'h8g8',
+            ]);
             await choose(tester, accept ? 'Claim a draw' : 'Continue');
             final saved = await ActiveSessionStore.load();
-            expect(saved!['uciMoves'], accept ? ['h8g8'] : ['h8g8', 'a2a3']);
+            expect(
+              savedGameMoves(saved!),
+              accept ? ['h8g8'] : ['h8g8', 'a2a3'],
+            );
             expect(maia.requests.length, accept ? 1 : 2);
             expect(saved['forcedResult'], accept ? '1/2-1/2' : null);
             expect(
@@ -132,10 +138,13 @@ void main() {
     maia.reply('h8g8');
     await tester.pumpAndSettle();
     expect(dialog, findsOneWidget);
-    expect((await ActiveSessionStore.load())!['uciMoves'], ['h8g8']);
+    expect(savedGameMoves((await ActiveSessionStore.load())!), ['h8g8']);
     expect(maia.requests.length, 1);
     await choose(tester, 'Continue');
-    expect((await ActiveSessionStore.load())!['uciMoves'], ['h8g8', 'a2a3']);
+    expect(savedGameMoves((await ActiveSessionStore.load())!), [
+      'h8g8',
+      'a2a3',
+    ]);
     expect(maia.requests.length, 2);
     await disposeGame(tester);
   });

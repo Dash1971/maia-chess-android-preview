@@ -15,13 +15,11 @@ class ActiveSessionStore {
     final pending = preferences.get(_restorePending);
     var interrupted = pending != null && pending != _restoreProcessToken;
     try {
-      if (_usingRepository) {
-        interrupted |=
-            await maiaEngineChannel
-                .invokeMethod<bool>('previousProcessFailed')
-                .timeout(const Duration(seconds: 2)) ==
-            true;
-      }
+      interrupted |=
+          await maiaEngineChannel
+              .invokeMethod<bool>('previousProcessFailed')
+              .timeout(const Duration(seconds: 2)) ==
+          true;
     } on MissingPluginException {
       // Older/non-Android hosts still have the persistent restore marker.
     } catch (error, stack) {
@@ -57,18 +55,20 @@ class ActiveSessionStore {
 
   static Future<SessionRepository>? _repository;
   static SessionRepository? _testRepository;
+  static SessionRepository? _testDrillRepository;
 
   /// Debug-only override for exercising real file storage in host tests.
   @visibleForTesting
-  static void setTestRepository(SessionRepository? store) {
+  static void setTestRepository(
+    SessionRepository? store, {
+    SessionRepository? drillRepository,
+  }) {
     assert(() {
       _testRepository = store;
+      _testDrillRepository = drillRepository;
       return true;
     }());
   }
-
-  static bool get _usingRepository =>
-      Platform.isAndroid || _testRepository != null;
 
   static Future<void> _validateLegacyCheckpoint({
     SharedPreferences? preferences,
@@ -100,26 +100,17 @@ class ActiveSessionStore {
 
   static Future<void> startNew({DateTime? gameStartedAt}) async {
     await _validateLegacyCheckpoint();
-    if (_usingRepository) {
-      await (await repository).startNew(gameStartedAt: gameStartedAt);
-    } else {
-      await (await SharedPreferences.getInstance()).remove(_key);
-    }
+    await (await repository).startNew(gameStartedAt: gameStartedAt);
     await _allowAutomaticRestore();
   }
 
   static Future<void> discardActive() async {
     await _validateLegacyCheckpoint();
-    if (_usingRepository) {
-      await (await repository).discardActive();
-    } else {
-      await (await SharedPreferences.getInstance()).remove(_key);
-    }
+    await (await repository).discardActive();
     await _allowAutomaticRestore();
   }
 
   static Future<List<RecentSession>> recent() async {
-    if (!_usingRepository) return [];
     final prefs = await SharedPreferences.getInstance();
     return (await repository).recent(
       restoreBlocked: prefs.getBool(_restoreBlocked) == true,
@@ -145,54 +136,8 @@ class ActiveSessionStore {
   }) async =>
       (await repository).importCollection(collection, onProgress: onProgress);
 
-  static Future<Map<String, dynamic>?> load() async {
-    if (_usingRepository) {
-      return restoreOrMigrate(
-        await repository,
-        await SharedPreferences.getInstance(),
-      );
-    }
-    final source = (await SharedPreferences.getInstance()).getString(_key);
-    if (source == null) return null;
-    Map<String, dynamic>? decoded;
-    try {
-      decoded = Map<String, dynamic>.from(jsonDecode(source) as Map);
-      validateSessionSchema(decoded);
-      if (decoded['schema'] != 1 && decoded['schema'] != 2) {
-        await AppDiagnostics.recordEvent(
-          'active-session-unsupported-schema:${decoded['schema']}',
-        );
-        await clear();
-        return null;
-      }
-      final converted = safelyConvertLegacySessionTrees(decoded);
-      if (!mapEquals(converted, decoded)) {
-        final preferences = await SharedPreferences.getInstance();
-        if (!await preferences.setString(_key, jsonEncode(converted))) {
-          throw const FileSystemException('Could not save converted tree');
-        }
-      }
-      return converted;
-    } on UnsupportedCastlingSetupException {
-      _validateRecoveryShape(decoded);
-      if (decoded?['type'] == 'analysis' ||
-          decoded?['type'] == 'endgame-drill') {
-        await (await SharedPreferences.getInstance()).remove(_key);
-        throw const UnsupportedCastlingSetupException(recovered: true);
-      }
-      rethrow;
-    } on UnsupportedSessionFormatException {
-      rethrow;
-    } on SavedTreeConversionException {
-      rethrow;
-    } on FileSystemException {
-      rethrow;
-    } catch (error, stackTrace) {
-      await AppDiagnostics.record('active-session-load', error, stackTrace);
-      await clear();
-      return null;
-    }
-  }
+  static Future<Map<String, dynamic>?> load() async =>
+      restoreOrMigrate(await repository, await SharedPreferences.getInstance());
 
   /// If a process dies after writing the new file but before removing the old
   /// preference, the file (including a Home tombstone) remains authoritative.
@@ -246,41 +191,14 @@ class ActiveSessionStore {
 
   static Future<void> save(Map<String, Object?> value) async {
     await _validateLegacyCheckpoint();
-    if (_usingRepository) {
-      await (await repository).save({'schema': 1, ...value});
-      return;
-    }
-    validateSessionSchema({'schema': 1, ...value});
-    await (await SharedPreferences.getInstance()).setString(
-      _key,
-      jsonEncode({'schema': 1, ...value}),
-    );
+    await (await repository).save({'schema': 1, ...value});
   }
 
   /// A child analysis/game owns the checkpoint until its source is visible again.
   static Future<Future<void> Function()> preserveCheckpoint() async {
     await _validateLegacyCheckpoint();
-    if (_usingRepository) return (await repository).preserveCheckpoint();
-    final preferences = await SharedPreferences.getInstance();
-    final source = preferences.getString(_key);
-    return () async {
-      final saved = source == null
-          ? await preferences.remove(_key)
-          : await preferences.setString(_key, source);
-      if (!saved) {
-        throw const FileSystemException('Could not restore source session');
-      }
-    };
+    return (await repository).preserveCheckpoint();
   }
 
-  static Future<void> clear() async {
-    await _validateLegacyCheckpoint();
-    if (_usingRepository) {
-      await (await repository).startNew();
-      await _allowAutomaticRestore();
-      return;
-    }
-    await (await SharedPreferences.getInstance()).remove(_key);
-    await _allowAutomaticRestore();
-  }
+  static Future<void> clear() => startNew();
 }

@@ -85,14 +85,20 @@ void main() {
     expect(tree.children.single.sanMoves, ['c5']);
   });
 
-  test('malformed active session is discarded after one failed load', () async {
-    setImmediateMaiaPreferences({'activeSessionV1': '{not valid json'});
+  test(
+    'malformed legacy session does not block a new file checkpoint',
+    () async {
+      setImmediateMaiaPreferences({'activeSessionV1': '{not valid json'});
 
-    expect(await ActiveSessionStore.load(), isNull);
-    final preferences = await SharedPreferences.getInstance();
-    expect(preferences.getString('activeSessionV1'), isNull);
-    expect(await AppDiagnostics.report(), contains('[active-session-load]'));
-  });
+      expect(await ActiveSessionStore.load(), isNull);
+      final preferences = await SharedPreferences.getInstance();
+      expect(preferences.getString('activeSessionV1'), '{not valid json');
+      expect(await AppDiagnostics.report(), contains('[legacy-session-load]'));
+      await ActiveSessionStore.save({'type': 'game', 'pgn': '1. e4 *'});
+      expect((await ActiveSessionStore.load())!['pgn'], '1. e4 *');
+      expect(preferences.getString('activeSessionV1'), isNull);
+    },
+  );
 
   test(
     'unsupported active session schema is preserved for a newer reader',

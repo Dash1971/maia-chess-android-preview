@@ -130,121 +130,6 @@ class NativeTree {
     return clone;
   }
 
-  /// Restore only the actual source suffix deleted in Review, leaving unrelated
-  /// deleted alternatives absent. Existing exact-context annotations remain.
-  void restorePlayedLine(NativeTree source, UciPath anchor) {
-    if (anchor.size > source.playedPath.size ||
-        !sameChessPosition(
-          root.nodeAt(anchor).position.fen,
-          source.root
-              .nodeAt(source.playedPath.truncate(anchor.size))
-              .position
-              .fen,
-        )) {
-      throw const FormatException('Invalid source path.');
-    }
-    var path = anchor;
-    if (anchor.size < source.playedPath.size) {
-      final snapshot = source.copy();
-      final sourceParents = source.playedNodes.toList();
-      final suffix = snapshot.playedMoves.skip(anchor.size).toList();
-      final reused = <nt.Branch>[];
-      nt.Node parent = root.nodeAt(anchor);
-      for (var i = 0; i < suffix.length; i++) {
-        final id = suffix[i].id.basePair;
-        final matches = parent.children.where((node) => node.id.basePair == id);
-        // Replayed moves share a context only when neither tree has an
-        // intentional duplicate of that move under the corresponding parent.
-        if (matches.length != 1 ||
-            sourceParents[anchor.size + i].children
-                    .where((node) => node.id.basePair == id)
-                    .length !=
-                1) {
-          break;
-        }
-        reused.add(matches.single);
-        parent = matches.single;
-      }
-      if (nodeCount + suffix.length - reused.length > maxNodes) {
-        throw const FormatException('PGN has too many moves.');
-      }
-      for (var i = 0; i < suffix.length; i++) {
-        final branch = suffix[i];
-        branch.children
-          ..clear()
-          ..addAll(i + 1 < suffix.length ? [suffix[i + 1]] : []);
-      }
-      for (var i = 0; i < reused.length; i++) {
-        final from = suffix[i], to = reused[i];
-        final checkpoint = from.localClockCheckpoint;
-        final oldNags = from.nags;
-        final currentNags = to.nags;
-        final current = [
-          ...?to.comments,
-          ...?to.startingComments,
-          ...?to.lichessAnalysisComments,
-        ];
-        final replaceEval = current.any((comment) => comment.eval != null);
-        final replaceClock = current.any((comment) => comment.clock != null);
-        final replaceEmt = current.any((comment) => comment.emt != null);
-        List<dc.PgnComment>? retained(List<dc.PgnComment>? comments) => comments
-            ?.map(
-              (comment) => dc.PgnComment(
-                text: comment.text,
-                shapes: comment.shapes,
-                commands: comment.commands,
-                eval: replaceEval ? null : comment.eval,
-                clock: replaceClock ? null : comment.clock,
-                emt: replaceEmt ? null : comment.emt,
-              ),
-            )
-            .where((comment) => comment.makeComment().isNotEmpty)
-            .toList();
-        from.comments = retained(from.comments);
-        from.startingComments = retained(from.startingComments);
-        from.lichessAnalysisComments = retained(from.lichessAnalysisComments);
-        // Use the native annotation merge on the detached source node only;
-        // destination branches and their IDs must never be merged or replaced.
-        from.children.clear();
-        from.merge(to);
-        to.comments = from.comments;
-        to.startingComments = from.startingComments;
-        to.lichessAnalysisComments = from.lichessAnalysisComments;
-        // PGN copies normalize an intentionally cleared grade list to null.
-        // Existing edited nodes own quality; only general source glyphs merge.
-        to.nags = {
-          for (final nag in [...?oldNags, ...?currentNags])
-            if (!PgnAnalysisAnnotations._quality.containsKey(nag)) nag,
-          ...?currentNags?.where(PgnAnalysisAnnotations._quality.containsKey),
-        }.toList();
-        to.localClockCheckpoint = checkpoint;
-        path += to.id;
-      }
-      if (reused.length < suffix.length) {
-        parent.addChild(suffix[reused.length]);
-        for (final branch in suffix.skip(reused.length)) {
-          path += branch.id;
-        }
-      }
-    }
-    root.promoteAt(path, toMainline: true);
-    playedPath = path;
-  }
-
-  UciPath uniqueSourceAnchor(Iterable<String> sans) {
-    var path = UciPath.empty;
-    for (final san in sans) {
-      final children = root
-          .nodeAt(path)
-          .children
-          .where((node) => node.sanMove.san == san)
-          .toList();
-      if (children.length != 1) break;
-      path += children.single.id;
-    }
-    return path;
-  }
-
   String export() => root.makePgn(headers.lock, comments.toIList()).trim();
   void recordLine(List<String> sans, List<Map<String, dynamic>> notes) {
     var path = UciPath.empty;
@@ -296,16 +181,36 @@ class NativeTree {
   /// PGN has no terminal RAV without a played sibling. The complete editable
   /// tree lives in native PGN; the source game's PGN keeps the played endpoint.
   String exportPlayed() {
-    final tree = copy();
-    tree.root.promoteAt(tree.playedPath, toMainline: true);
-    final generated = tree._unplayedDescription();
-    if (generated != null) {
-      if (!tree.comments.any((comment) => comment.makeComment() == generated)) {
-        tree.comments.add(dc.PgnComment(text: generated));
+    // Rendering is synchronous. Restore the live child order even when export
+    // fails, without serializing and reparsing the entire editable tree.
+    final nodes = root.nodesOn(playedPath).toList();
+    final children = [
+      for (final node in nodes) List<nt.Branch>.of(node.children),
+    ];
+    try {
+      root.promoteAt(playedPath, toMainline: true);
+      final generated = _unplayedDescription();
+      if (generated != null) nodes.last.children.clear();
+      return root
+          .makePgn(
+            headers.lock,
+            [
+              ...comments,
+              if (generated != null &&
+                  !comments.any(
+                    (comment) => comment.makeComment() == generated,
+                  ))
+                dc.PgnComment(text: generated),
+            ].toIList(),
+          )
+          .trim();
+    } finally {
+      for (var i = 0; i < nodes.length; i++) {
+        nodes[i].children
+          ..clear()
+          ..addAll(children[i]);
       }
-      tree.root.nodeAt(tree.playedPath).children.clear();
     }
-    return tree.export();
   }
 
   /// Editable promotion adopts the affected line; game Review keeps its
@@ -422,10 +327,12 @@ class ReviewLine {
 
 /// Owner-approved A (#77/#317, December 2, 2026): consume old descriptors once,
 /// directly into native nodes. This is a reader, never an alternate tree model.
-NativeTree readSessionTree(Map data, String pgn) =>
+NativeTree readSessionTree(Map data, String? pgn) =>
     _recoverLegacyTree(data, switch (data['tree']) {
       final Map native => NativeTree.fromJson(native),
-      _ => NativeTree.fromPgn(pgn),
+      _ => NativeTree.fromPgn(
+        pgn ?? (throw const FormatException('Missing saved PGN.')),
+      ),
     });
 
 NativeTree _recoverLegacyTree(Map data, NativeTree tree) {

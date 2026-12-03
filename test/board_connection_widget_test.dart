@@ -1,3 +1,4 @@
+import 'fixtures/saved_game.dart';
 import 'fixtures/view.dart';
 
 import 'dart:async';
@@ -753,7 +754,7 @@ void main() {
       );
       expect(board.motorMoves, isEmpty);
       expect(board.starts, ['white']);
-      expect((await ActiveSessionStore.load())!['uciMoves'], isEmpty);
+      expect(savedGameMoves((await ActiveSessionStore.load())!), isEmpty);
       expect(board.acknowledgements, [true]);
       await tester.tapAndSettle(
         find.byKey(const ValueKey('chessnut-play-in-app')),
@@ -821,11 +822,11 @@ void main() {
       await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
       expect(board.starts, ['black']);
       expect(board.motorMoves, isEmpty);
-      expect((await ActiveSessionStore.load())!['uciMoves'], isEmpty);
+      expect(savedGameMoves((await ActiveSessionStore.load())!), isEmpty);
       board.startGate!.complete();
       await tester.pumpAndSettle();
       expect(board.motorMoves, hasLength(1));
-      expect((await ActiveSessionStore.load())!['uciMoves'], hasLength(1));
+      expect(savedGameMoves((await ActiveSessionStore.load())!), hasLength(1));
       await dispose(tester);
     },
   );

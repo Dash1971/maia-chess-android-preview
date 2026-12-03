@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fixtures/saved_game.dart';
 import 'fixtures/launch_game.dart';
 import 'fixtures/widget_actions.dart';
 
@@ -101,7 +102,7 @@ void main() {
         await tester.pump();
         expect(find.text('e4'), findsOneWidget);
         final saved = (await ActiveSessionStore.load())!;
-        expect(saved['uciMoves'], ['e2e4']);
+        expect(savedGameMoves(saved), ['e2e4']);
         expect(saved['elo'], 2600);
         expect(maia.requests, hasLength(1));
         expect(random.calls, 4);
@@ -210,9 +211,12 @@ void main() {
       final timeout = (await ActiveSessionStore.load())!;
       expect(timeout['forcedResult'], '0-1');
       expect(timeout['whiteMillis'], 0);
-      expect(timeout['uciMoves'], ['g1f3', 'g8f6']);
+      expect(savedGameMoves(timeout), ['g1f3', 'g8f6']);
       await tester.pump(const Duration(seconds: 4));
-      expect((await ActiveSessionStore.load())!['uciMoves'], ['g1f3', 'g8f6']);
+      expect(savedGameMoves((await ActiveSessionStore.load())!), [
+        'g1f3',
+        'g8f6',
+      ]);
       expect(maia.requests, hasLength(1));
       await disposeGame(tester);
     },
@@ -243,7 +247,7 @@ void main() {
       await tester.pump();
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       await tester.pump(const Duration(seconds: 4));
-      expect((await ActiveSessionStore.load())!['uciMoves'], isEmpty);
+      expect(savedGameMoves((await ActiveSessionStore.load())!), isEmpty);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pump();
       expect(maia.requests, hasLength(2));

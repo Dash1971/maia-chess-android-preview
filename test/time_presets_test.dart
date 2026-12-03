@@ -1,3 +1,4 @@
+import 'fixtures/saved_game.dart';
 import 'fixtures/view.dart';
 
 import 'package:flutter/material.dart';
@@ -137,7 +138,7 @@ void main() {
         expect(saved['blackMillis'], preset.minutes * 60000);
         await queueMove(tester, 'e2e4');
         saved = (await ActiveSessionStore.load())!;
-        expect(saved['uciMoves'], ['e2e4']);
+        expect(savedGameMoves(saved), ['e2e4']);
         expect(saved['whiteMillis'], preset.minutes * 60000);
         maia.reply('e7e5');
         await tester.pumpAndSettle();

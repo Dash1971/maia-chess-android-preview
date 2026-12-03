@@ -74,8 +74,8 @@ void main() {
       await tester.pumpWidgetAndSettle(
         MaterialApp(
           home: AnalysisBoardPage(
-            initialSession: AnalysisSession.fromJson(
-              Map<String, dynamic>.from(saved['session'] as Map),
+            initialSession: AnalysisSession.fromTree(
+              NativeTree.fromJson(saved['tree'] as Map),
             ),
             initialTree: NativeTree.fromJson(saved['tree'] as Map),
 

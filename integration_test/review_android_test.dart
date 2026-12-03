@@ -1,3 +1,4 @@
+import '../test/fixtures/saved_game.dart';
 import '../test/support/legacy_tree_fixture.dart';
 
 import 'dart:typed_data';
@@ -556,14 +557,14 @@ void main() {
       );
       for (var i = 0; i < 100; i++) {
         await tester.pump(const Duration(milliseconds: 100));
-        if (((await ActiveSessionStore.load())?['uciMoves'] as List?)?.length ==
-            4) {
+        final checkpoint = await ActiveSessionStore.load();
+        if (checkpoint != null && savedGameMoves(checkpoint).length == 4) {
           break;
         }
       }
       final saved = (await ActiveSessionStore.load())!;
-      expect(saved['uciMoves'], hasLength(4));
-      expect((saved['uciMoves'] as List).take(3), ['e2e4', 'e7e5', 'g1f3']);
+      expect(savedGameMoves(saved), hasLength(4));
+      expect(savedGameMoves(saved).take(3), ['e2e4', 'e7e5', 'g1f3']);
       expect(saved['electronicBoard'], isNull);
       await tester.tap(find.byKey(const ValueKey('game-home-button')));
       await tester.pumpAndSettle();
@@ -690,7 +691,7 @@ void main() {
       await open();
       await action('Takeback');
       await action('Takeback');
-      expect((await ActiveSessionStore.load())!['uciMoves'], hasLength(23));
+      expect(savedGameMoves((await ActiveSessionStore.load())!), hasLength(23));
       boardOf(tester).onMove!(dc.NormalMove.fromUci('d8e7'));
       await waitFor(tester, () => maia.requests.isNotEmpty);
       maia.reply('g1g2');
@@ -705,7 +706,7 @@ void main() {
         final saved = (await ActiveSessionStore.load())!;
         checkLine(saved['pgn'] as String);
         expect(saved['pgn'], before['pgn']);
-        expect(saved['uciMoves'], before['uciMoves']);
+        expect(savedGameMoves(saved), savedGameMoves(before));
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpAndSettle();
         await open();
@@ -855,7 +856,7 @@ void main() {
         ]) {
           expect(after.data[field], before.data[field], reason: '$name $field');
         }
-        expect((await ActiveSessionStore.load())!['uciMoves'], isEmpty);
+        expect(savedGameMoves((await ActiveSessionStore.load())!), isEmpty);
         await disposeGame(tester);
       }
     },
@@ -962,9 +963,9 @@ void main() {
       for (var i = 0; i < 100; i++) {
         await tester.pump(const Duration(milliseconds: 100));
         saved = await ActiveSessionStore.load();
-        if ((saved?['uciMoves'] as List?)?.length == 2) break;
+        if (saved != null && savedGameMoves(saved).length == 2) break;
       }
-      expect((saved!['uciMoves'] as List).last, 'g8f6');
+      expect(savedGameMoves(saved!).last, 'g8f6');
       expect((saved['clockHistory'] as List).last, [6983, 6900]);
       final pgn = dc.PgnGame.parsePgn(saved['pgn'] as String);
       expect(pgn.headers['TimeControl'], '180+2');

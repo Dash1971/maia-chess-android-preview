@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'fixtures/recovery_scenarios.dart' as recovery;
+import 'fixtures/session_storage.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
@@ -135,9 +136,13 @@ void main() {
                 'game': null,
               }
             : unknownRecord('root-unknown');
-        final key = drill ? 'endgameDrillSessionV1' : 'activeSessionV1';
+        const key = 'activeSessionV1';
         final original = jsonEncode(data);
-        await prefs.setString(key, original);
+        if (drill) {
+          await seedDrillCheckpoint(data);
+        } else {
+          await prefs.setString(key, original);
+        }
         if (drill) {
           final controller = drillController();
           await controller.restore();
@@ -154,7 +159,14 @@ void main() {
             recovery.unsupportedFormat,
           );
         }
-        expect(prefs.getString(key), original);
+        if (drill) {
+          await expectLater(
+            EndgameDrillStore().load(),
+            recovery.unsupportedFormat,
+          );
+        } else {
+          expect(prefs.getString(key), original);
+        }
         expect(await root.list().toList(), isEmpty);
       },
     );
@@ -237,17 +249,16 @@ void main() {
       },
     );
   }
-  test('future drill preferences cannot clear either recovery slot', () async {
+  test('future drill file cannot clear either recovery slot', () async {
     final prefs = await SharedPreferences.getInstance();
     final normal = jsonEncode(game(valid: true));
-    final original = jsonEncode({
+    final original = {
       ...recovery.drill(recovery.unsupportedFen, version: 99),
       'game': game(),
-    });
+    };
     await prefs.setString('activeSessionV1', normal);
-    await prefs.setString('endgameDrillSessionV1', original);
+    await seedDrillCheckpoint(original);
     await expectLater(EndgameDrillStore().load(), recovery.unsupportedFormat);
-    expect(prefs.getString('endgameDrillSessionV1'), original);
     expect(prefs.getString('activeSessionV1'), normal);
   });
 
@@ -336,20 +347,15 @@ void main() {
         final prefs = await SharedPreferences.getInstance();
         final ordinary = jsonEncode(game(valid: true));
         await prefs.setString('activeSessionV1', ordinary);
-        await prefs.setString(
-          'endgameDrillSessionV1',
-          jsonEncode({
-            'schema': 1,
-            ...recovery.drillV1(
-              recovered ? recovery.unsupportedFen : queenRoot,
-            ),
-          }),
-        );
+        await seedDrillCheckpoint({
+          'schema': 1,
+          ...recovery.drillV1(recovered ? recovery.unsupportedFen : queenRoot),
+        });
         final controller = drillController();
         await controller.restore();
         expect(controller.unsupportedCheckpoint, false);
         expect(controller.recoveredCheckpoint, recovered);
-        if (recovered) expect(prefs.getString('endgameDrillSessionV1'), isNull);
+        if (recovered) expect(await EndgameDrillStore().load(), isNull);
         if (!recovered) expect(controller.hasAttempt, true);
         expect(
           await controller.newPosition(
@@ -357,7 +363,7 @@ void main() {
           ),
           true,
         );
-        expect(prefs.getString('endgameDrillSessionV1'), isNotNull);
+        expect(await EndgameDrillStore().load(), isNotNull);
         expect(prefs.getString('activeSessionV1'), ordinary);
       },
     );

@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fixtures/saved_game.dart';
 import 'fixtures/launch_game.dart' show TestClock;
 
 String _dateTag(DateTime date) =>
@@ -77,7 +78,7 @@ void main() {
         dateOf(saved),
         isIn([_dateTag(beforeReset), _dateTag(DateTime.now())]),
       );
-      expect(saved['uciMoves'], isEmpty);
+      expect(savedGameMoves(saved), isEmpty);
       expect(saved['pgn'], isNot(contains('2001.02.03')));
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
@@ -266,7 +267,7 @@ void main() {
       await flushIo(until: () => store.saves > beforeReleaseSaves);
       final saved = (await tester.runAsync(store.load))!;
       expect(saved['pgn'], isNot(contains('2001.02.03')));
-      expect(saved['uciMoves'], isEmpty);
+      expect(savedGameMoves(saved), isEmpty);
       expect(saved['clockPaused'], isTrue);
       expect(saved['recentState'], 'active');
       navigator.currentState!.pop();

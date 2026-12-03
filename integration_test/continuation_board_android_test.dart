@@ -1,3 +1,5 @@
+import '../test/fixtures/saved_game.dart';
+
 import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -62,11 +64,11 @@ void main() {
       expect(board.connects, 1);
       await tapKey('continuation-start-game');
       var saved = (await ActiveSessionStore.load())!;
-      expect(saved['positions'], [target]);
+      expect(savedGamePositions(saved), [target]);
       expect(saved['historyPrefix'], [before]);
       expect(saved['timePreset'], TimePreset.unlimited.name);
       expect(saved['chessnutResetPending'], true);
-      expect(saved['uciMoves'], isEmpty);
+      expect(savedGameMoves(saved), isEmpty);
       expect((saved['pgn'] as String), contains(target));
       expect(board.leds.last, isNotEmpty);
       board.position(target);
@@ -80,11 +82,11 @@ void main() {
       for (var n = 0; n < 300; n++) {
         await tester.pump(const Duration(milliseconds: 100));
         saved = (await ActiveSessionStore.load())!;
-        if ((saved['uciMoves'] as List).length >= 2) break;
+        if (savedGameMoves(saved).length >= 2) break;
       }
-      expect((saved['uciMoves'] as List).length, greaterThanOrEqualTo(2));
-      expect((saved['uciMoves'] as List).first, 'e5d6');
-      expect((saved['positions'] as List).first, target);
+      expect(savedGameMoves(saved).length, greaterThanOrEqualTo(2));
+      expect(savedGameMoves(saved).first, 'e5d6');
+      expect(savedGamePositions(saved).first, target);
       expect(saved['historyPrefix'], [before]);
       expect(saved['maiaUseMoveHistory'], true);
       expect(

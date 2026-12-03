@@ -609,8 +609,6 @@ class GameController extends ChangeNotifier {
       'importedWhite': tree.headers['White'],
       'importedBlack': tree.headers['Black'],
     },
-    'positions': positionFens.toList(),
-    'uciMoves': uciMoves.toList(),
     'tree': tree.toJson(),
     'playerIsWhite': playerIsWhite,
     'elo': elo,
@@ -656,6 +654,8 @@ class GameController extends ChangeNotifier {
 
   Map<String, dynamic> drillGameRecord() => {
     ...snapshot(),
+    'positions': positionFens.toList(),
+    'uciMoves': uciMoves.toList(),
     'result': result,
     'termination': tree.headers['Termination'],
   };
@@ -779,11 +779,11 @@ class GameController extends ChangeNotifier {
     _changed();
   }
 
-  /// Review may delete/reorder contexts; only its exact surviving source anchor
-  /// receives the actual game's suffix and local paired checkpoints.
-  void acceptAnnotations(NativeTree edited, UciPath anchor) {
+  /// Game Review keeps the played path; only annotations and alternatives edit.
+  void acceptAnnotations(NativeTree edited) {
     final source = _tree;
-    _tree = edited.copy()..restorePlayedLine(source, anchor);
+    _tree = edited.copy();
+    _tree.root.promoteAt(_tree.playedPath, toMainline: true);
     _tree.headers
       ..clear()
       ..addAll(source.headers);
@@ -807,6 +807,7 @@ class GameController extends ChangeNotifier {
 
   void _setEnding(String result, {bool natural = false, String? termination}) {
     clearPremoves();
+    _chessnutTakebackRestoreActive = false;
     _naturalEnding = natural;
     _tree.headers['Result'] = result;
     if (termination != null) _tree.headers['Termination'] = termination;

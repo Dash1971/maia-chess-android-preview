@@ -1,3 +1,4 @@
+import 'fixtures/saved_game.dart';
 import 'fixtures/view.dart';
 import 'support/legacy_tree_fixture.dart';
 
@@ -134,7 +135,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     final saved = await ActiveSessionStore.load();
-    expect(saved!['uciMoves'], ['e2e4', 'e7e5']);
+    expect(savedGameMoves(saved!), ['e2e4', 'e7e5']);
     expect(saved['whiteMillis'], 0);
     expect(saved['forcedResult'], '0-1');
   });
@@ -256,7 +257,7 @@ void main() {
     await tester.tapAndSettle(find.textContaining('Retry'));
     expect(attempts, 2);
     expect(find.textContaining('Maia error'), findsNothing);
-    expect((await ActiveSessionStore.load())!['uciMoves'], ['e2e4']);
+    expect(savedGameMoves((await ActiveSessionStore.load())!), ['e2e4']);
   });
 
   testWidgets('restored review returns to its paused active game', (
@@ -283,7 +284,7 @@ void main() {
     expect(find.byKey(const ValueKey('game-board')), findsOneWidget);
     final restored = await ActiveSessionStore.load();
     expect(restored!['type'], 'game');
-    expect(restored['uciMoves'], ['e2e4', 'e7e5']);
+    expect(savedGameMoves(restored), ['e2e4', 'e7e5']);
   });
 
   testWidgets(

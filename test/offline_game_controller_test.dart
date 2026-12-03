@@ -312,7 +312,7 @@ void main() {
       final edited = source.copy();
       edited.headers['White'] = 'Annotation import';
       edited.headers['Date'] = '2026.12.03';
-      controller.acceptAnnotations(edited, source.playedPath);
+      controller.acceptAnnotations(edited);
       final saved = controller.snapshot();
       expect(controller.tree.headers['White'], 'Original Player');
       expect(controller.tree.headers['Date'], '2026.12.01');

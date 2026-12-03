@@ -237,22 +237,13 @@ void main() {
     await _tap(tester, _back);
     await _tap(tester, find.byTooltip('Flip board'));
     final saved = (await ActiveSessionStore.load())!;
-    final tree = fixtureJson(saved)
-        .map(
-          (v) => LegacyVariation.fromJson(Map<String, dynamic>.from(v as Map)),
-        )
-        .toList();
+    final tree = NativeTree.fromJson(saved['tree'] as Map);
     await tester.pumpWidgetAndSettle(const SizedBox.shrink());
     await tester.pumpWidgetAndSettle(
       MaterialApp(
         home: AnalysisBoardPage(
-          initialSession: AnalysisSession.fromJson(
-            Map<String, dynamic>.from(saved['session'] as Map),
-          ),
-          initialTree: TreeFixture.native(
-            (saved['session'] as Map)['pgn'] as String,
-            tree,
-          ),
+          initialSession: AnalysisSession.fromTree(tree),
+          initialTree: tree,
 
           initialCurrentFen: saved['currentFen'] as String,
           initialFlipped: saved['flipped'] as bool,
@@ -277,7 +268,7 @@ void main() {
       find.byKey(const ValueKey('mainline-move-30')),
       session.positions[31],
     );
-    expect(tree.single.toJson(), root.toJson());
+    expect(fixtureJson(saved).single, root.toJson());
   });
 
   testWidgets(

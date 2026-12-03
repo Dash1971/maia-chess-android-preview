@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 import 'package:maia_chess/l10n/app_localizations.dart';
 
+import 'fixtures/saved_game.dart';
 import 'fixtures/electronic_board.dart';
 import 'fixtures/immediate_maia_preferences.dart';
 import 'support/sampling_replay.dart' show readExport;
@@ -674,7 +675,7 @@ void main() {
       }
       expect(reset, isNotNull);
       expect(reset!['chessnutResetPending'], true);
-      expect(reset['uciMoves'], isEmpty);
+      expect(savedGameMoves(reset), isEmpty);
 
       await tester.pumpWidget(const SizedBox.shrink());
       await flush(tester);
@@ -788,7 +789,7 @@ void main() {
         expect(saved['clockPaused'], true);
         expect(saved['timePreset'], 'unlimited');
         expect(requests, 0);
-        expect(saved['uciMoves'], isEmpty);
+        expect(savedGameMoves(saved), isEmpty);
         expect(find.widgetWithText(FilledButton, 'Play'), findsNothing);
         board.position((playSan(dc.Chess.initial, 'e4')).fen);
         await flush(tester);
@@ -802,13 +803,13 @@ void main() {
           (data) =>
               data['chessnutResetPending'] == null &&
               data['clockPaused'] == false &&
-              (data['uciMoves'] as List?)?.length == (playerIsWhite ? 0 : 1),
+              savedGameMoves(data).length == (playerIsWhite ? 0 : 1),
           'completed board setup checkpoint',
         );
         expect(saved['chessnutResetPending'], isNull);
         expect(saved['clockPaused'], false);
         expect(requests, playerIsWhite ? 0 : 1);
-        expect(saved['uciMoves'], hasLength(playerIsWhite ? 0 : 1));
+        expect(savedGameMoves(saved), hasLength(playerIsWhite ? 0 : 1));
         // Duplicate board snapshots cannot start another inference or reset again.
         board.position(dc.kInitialFEN);
         await flush(tester);
@@ -865,7 +866,7 @@ void main() {
           'sampling-preserving reset checkpoint',
         );
         expect(checkpoint['maiaSampling'], profile.toJson());
-        expect(checkpoint['uciMoves'], isEmpty);
+        expect(savedGameMoves(checkpoint), isEmpty);
         expect(requests, 0);
 
         board.position(dc.kInitialFEN);
@@ -873,7 +874,7 @@ void main() {
           tester,
           (data) =>
               data['chessnutResetPending'] == null &&
-              (data['uciMoves'] as List?)?.length == 1,
+              savedGameMoves(data).length == 1,
           'first Maia move after physical reset setup',
         );
         expect(played['maiaSampling'], profile.toJson());

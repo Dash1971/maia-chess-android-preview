@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 
+import 'fixtures/saved_game.dart';
 import 'fixtures/electronic_board.dart';
 import 'fixtures/immediate_maia_preferences.dart';
 import 'fixtures/launch_game.dart';
@@ -57,13 +58,13 @@ void main() {
       var saved = (await ActiveSessionStore.load())!;
       expect(saved['pendingPhysicalMaiaMove'], isNull);
       expect(saved['forcedResult'], accept ? '1/2-1/2' : null);
-      expect(saved['uciMoves'], ['h8g8']);
+      expect(savedGameMoves(saved), ['h8g8']);
       expect(maia.requests.length, 1);
       if (!accept) {
         board.position(after.play(dc.NormalMove.fromUci('a2a3')).fen);
         await tester.pumpAndSettle();
         saved = (await ActiveSessionStore.load())!;
-        expect(saved['uciMoves'], ['h8g8', 'a2a3']);
+        expect(savedGameMoves(saved), ['h8g8', 'a2a3']);
         expect(maia.requests.length, 2);
       }
       await disposeGame(tester);

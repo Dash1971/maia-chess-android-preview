@@ -395,9 +395,7 @@ void main() {
             expect(pgn_fixture.read(saved!).classifications, hasLength(6));
             expect(
               pgn_fixture
-                  .read(
-                    ((await repo.load())!['session'] as Map)['pgn'] as String,
-                  )
+                  .read(((await repo.load())!['tree'] as Map)['pgn'] as String)
                   .classifications,
               hasLength(6),
             );
@@ -509,7 +507,7 @@ void main() {
           final beforeExit = await pumpIo(tester, repo.load);
           expect(
             pgn_fixture
-                .read((beforeExit!['session'] as Map)['pgn'] as String)
+                .read((beforeExit!['tree'] as Map)['pgn'] as String)
                 .classifications,
             isEmpty,
           );
@@ -554,7 +552,7 @@ void main() {
         await pumpIo(tester, repo.load);
         expect(pgn_fixture.read(saved!).classifications, hasLength(6));
         final persisted = (await pumpIo(tester, repo.load))!;
-        final originalSaved = (persisted['session'] as Map)['pgn'] as String;
+        final originalSaved = (persisted['tree'] as Map)['pgn'] as String;
         final retainedMarks = failedSave && exit != 'Home' ? 0 : 6;
         expect(
           pgn_fixture.read(originalSaved).classifications,
@@ -747,7 +745,8 @@ void main() {
         final saved = (await tester.runAsync(
           () => SessionRepository(dir).load(),
         ))!;
-        expect((saved['session'] as Map)['pgn'], output);
+        expect((saved['tree'] as Map)['pgn'], output);
+        expect(saved.containsKey('session'), isFalse);
         if (surface == 'Game review') {
           final activeGame = saved['activeGame'] as Map;
           expect(activeGame['pgn'], contains('[%eval'));
@@ -769,8 +768,8 @@ void main() {
           );
           expect(pgn_fixture.read(exported).classifications, isNotEmpty);
         } else {
-          final restored = AnalysisSession.fromJson(
-            Map<String, dynamic>.from(saved['session'] as Map),
+          final restored = AnalysisSession.fromTree(
+            NativeTree.fromJson(saved['tree'] as Map),
           );
           await reviewPump(tester, const SizedBox.shrink());
           await reviewPump(

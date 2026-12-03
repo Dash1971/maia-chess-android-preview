@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'fixtures/recovery_scenarios.dart' as recovery;
+import 'fixtures/session_storage.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
@@ -138,50 +139,51 @@ void main() {
     ('analysis', 'setup'),
     ('drill', 'setup'),
   ]) {
-    test(
-      'known $kind preference recovery clears only the admitted checkpoint',
-      () async {
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setInt(maiaPlayEloPreferenceKey, 1900);
-        final normal = jsonEncode(recovery.game('valid'));
-        if (kind.startsWith('drill')) {
-          await prefs.setString('activeSessionV1', normal);
-        }
-        final bad = recovery.game(cause);
-        final data = kind == 'analysis'
-            ? {
-                'schema': 1,
-                'type': 'analysis',
-                'session': {'pgn': bad['pgn']},
-              }
-            : kind.startsWith('drill')
-            ? {...recovery.drill(recovery.unsupportedFen), 'game': bad}
-            : bad;
-        final key = kind.startsWith('drill')
-            ? 'endgameDrillSessionV1'
-            : 'activeSessionV1';
+    test('known $kind recovery clears only the admitted checkpoint', () async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(maiaPlayEloPreferenceKey, 1900);
+      final normal = jsonEncode(recovery.game('valid'));
+      if (kind.startsWith('drill')) {
+        await prefs.setString('activeSessionV1', normal);
+      }
+      final bad = recovery.game(cause);
+      final data = kind == 'analysis'
+          ? {
+              'schema': 1,
+              'type': 'analysis',
+              'session': {'pgn': bad['pgn']},
+            }
+          : kind.startsWith('drill')
+          ? {...recovery.drill(recovery.unsupportedFen), 'game': bad}
+          : bad;
+      const key = 'activeSessionV1';
+      if (kind.startsWith('drill')) {
+        await seedDrillCheckpoint(data);
+      } else {
         await prefs.setString(key, jsonEncode(data));
-        final repository = SessionRepository(root);
-        await expectLater(
-          kind.startsWith('drill')
-              ? EndgameDrillStore().load()
-              : kind == 'analysis'
-              ? ActiveSessionStore.load()
-              : ActiveSessionStore.restoreOrMigrate(repository, prefs),
-          cause == 'setup'
-              ? recovery.releasedSetup
-              : recovery.releasedConversion,
-        );
+      }
+      final repository = SessionRepository(root);
+      await expectLater(
+        kind.startsWith('drill')
+            ? EndgameDrillStore().load()
+            : kind == 'analysis'
+            ? ActiveSessionStore.load()
+            : ActiveSessionStore.restoreOrMigrate(repository, prefs),
+        cause == 'setup' ? recovery.releasedSetup : recovery.releasedConversion,
+      );
+      if (kind.startsWith('drill')) {
+        expect(await EndgameDrillStore().load(), isNull);
+      } else {
         expect(prefs.getString(key), isNull);
-        expect(prefs.getInt(maiaPlayEloPreferenceKey), 1900);
-        if (kind == 'game') {
-          expect((await repository.recent()).single.data, bad);
-        }
-        if (kind.startsWith('drill')) {
-          expect(prefs.getString('activeSessionV1'), normal);
-        }
-      },
-    );
+      }
+      expect(prefs.getInt(maiaPlayEloPreferenceKey), 1900);
+      if (kind == 'game') {
+        expect((await repository.recent()).single.data, bad);
+      }
+      if (kind.startsWith('drill')) {
+        expect(prefs.getString('activeSessionV1'), normal);
+      }
+    });
   }
 
   test('future archive generation blocks PGN fallback and leaves the current game intact', () async {

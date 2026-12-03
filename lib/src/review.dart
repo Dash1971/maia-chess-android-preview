@@ -915,11 +915,13 @@ class _ReviewPageState extends State<ReviewPage>
                 onTap: () => Navigator.pop(context, 'mainline'),
               ),
             ],
-            ListTile(
-              leading: const Icon(Icons.delete_outline),
-              title: Text(l10n(context).deleteFromHere),
-              onTap: () => Navigator.pop(context, 'delete'),
-            ),
+            if (widget.editableMainline ||
+                !_tree.playedPath.contains(selectedPath))
+              ListTile(
+                leading: const Icon(Icons.delete_outline),
+                title: Text(l10n(context).deleteFromHere),
+                onTap: () => Navigator.pop(context, 'delete'),
+              ),
           ],
         ),
       ),
@@ -2500,8 +2502,9 @@ class _ReviewPageState extends State<ReviewPage>
       selected:
           _openedVariation == rootMainline && _variationIndex == index + 1,
       onTap: () => _openVariation(rootMainline, index + 1),
-      onLongPress: () =>
-          _showMoveActions(rootMainline, index + 1, variation: false),
+      onLongPress: widget.editableMainline
+          ? () => _showMoveActions(rootMainline, index + 1, variation: false)
+          : null,
     );
     return move;
   }

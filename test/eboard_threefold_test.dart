@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 
 import 'board_connection_widget_test.dart' show DiscoveryBoard;
+import 'fixtures/saved_game.dart';
 import 'fixtures/electronic_board.dart';
 import 'fixtures/home_board_setup.dart';
 import 'fixtures/immediate_maia_preferences.dart';
@@ -125,7 +126,7 @@ void main() {
             saved['pgn'],
             contains('[Termination "Threefold repetition"]'),
           );
-          expect(saved['uciMoves'], [..._cycle, ..._cycle]);
+          expect(savedGameMoves(saved), [..._cycle, ..._cycle]);
           expect(maia.requests, hasLength(4));
           expect(_ending, findsOneWidget);
           await disposeGame(tester);
@@ -161,7 +162,7 @@ void main() {
       await tester.pumpAndSettle();
       final completed = (await ActiveSessionStore.load())!;
       expect(completed['forcedResult'], '1/2-1/2');
-      expect((completed['positions'] as List).last, endsWith(' 100 5'));
+      expect(savedGamePositions(completed).last, endsWith(' 100 5'));
       expect(
         completed['pgn'],
         contains('[Termination "Threefold repetition"]'),

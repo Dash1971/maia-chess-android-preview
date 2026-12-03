@@ -1,4 +1,5 @@
 import 'fixtures/view.dart';
+import 'fixtures/session_storage.dart';
 
 import 'dart:convert';
 import 'dart:io';
@@ -132,23 +133,18 @@ void main() {
             'bishopKnight': {'preset': '120', 'seconds': 120, 'increment': 0},
           },
         }),
-        'endgameDrillSessionV1': jsonEncode(
-          checkpoint(
-            const DrillConfig(
-              kind: EndgameKind.queen,
-              seconds: 17,
-              increment: 2,
-            ),
-            queenRoot,
-            moves: ['d3d4', 'h8h7'],
-            remaining: 12000,
-          ),
-        ),
         'savedGame': 'saved-session-sentinel',
         'recentGames': 'saved-games-sentinel',
         maiaPlayEloPreferenceKey: 1800,
       };
+      final drillBefore = checkpoint(
+        const DrillConfig(kind: EndgameKind.queen, seconds: 17, increment: 2),
+        queenRoot,
+        moves: ['d3d4', 'h8h7'],
+        remaining: 12000,
+      );
       SharedPreferences.setMockInitialValues(before);
+      await seedDrillCheckpoint(drillBefore);
       final language = AppLanguageController();
       addTearDown(language.dispose);
       await language.initialize();
@@ -234,12 +230,7 @@ void main() {
       for (final entry in defaults.entries) {
         expect(prefs.get(entry.key), entry.value);
       }
-      for (final id in [
-        'savedGame',
-        'recentGames',
-        'endgameDrillSessionV1',
-        maiaPlayEloPreferenceKey,
-      ]) {
+      for (final id in ['savedGame', 'recentGames', maiaPlayEloPreferenceKey]) {
         expect(prefs.get(id), before[id]);
       }
       expect(prefs.containsKey('endgameDrillSettingsV1'), isFalse);
@@ -252,10 +243,8 @@ void main() {
       expect(recovered.remainingMillis, 12000);
       expect(recovered.paused, true);
       recovered.dispose();
-      final convertedDrill = prefs.getString('endgameDrillSessionV1');
-      final converted = jsonDecode(convertedDrill!) as Map;
-      final original =
-          jsonDecode(before['endgameDrillSessionV1']! as String) as Map;
+      final converted = (await EndgameDrillStore().load())!;
+      final original = drillBefore;
       expect(converted['version'], 3);
       expect(converted['schema'], 2);
       for (final field in [
@@ -334,7 +323,7 @@ void main() {
         tester.element(find.byType(EndgameDrillsPage)),
       )!;
       expect(find.text(s.drillResume), findsOneWidget);
-      expect(prefs.getString('endgameDrillSessionV1'), convertedDrill);
+      expect(await EndgameDrillStore().load(), converted);
       await tester.pumpWidgetAndSettle(const SizedBox());
     },
   );

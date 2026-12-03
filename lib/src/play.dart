@@ -156,7 +156,6 @@ class _GamePageState extends State<GamePage>
     with WidgetsBindingObserver, RouteAware {
   EndgameDrillController? get _drill => widget.drill;
   late final GameController _controller;
-  UciPath? _reviewSourcePath;
   int _analysisElo = defaultMaiaAnalysisElo;
   bool _secondMaiaEnabled = false;
   int _secondMaiaElo = defaultSecondMaiaElo;
@@ -406,7 +405,7 @@ class _GamePageState extends State<GamePage>
         }
         final tree = readSessionTree(
           saved,
-          (saved['session'] as Map)['pgn'] as String,
+          (saved['session'] as Map?)?['pgn'] as String?,
         );
         final currentPath = tree.readPath(saved['currentPath']);
         final session = AnalysisSession.fromTree(tree);
@@ -458,13 +457,12 @@ class _GamePageState extends State<GamePage>
         _reviewUseMoveHistory = saved['maiaUseMoveHistory'] == true;
         final tree = readSessionTree(
           saved,
-          (saved['session'] as Map)['pgn'] as String,
+          (saved['session'] as Map?)?['pgn'] as String?,
         );
         final currentPath = tree.readPath(saved['currentPath']);
-        final session = AnalysisSession.fromTree(tree);
         _reviewHistoryPrefix = restoreMaiaHistoryPrefix(
           saved['historyPrefix'],
-          session.positions.first,
+          tree.root.position.fen,
         );
         if (saved['activeGame'] case final Map game) {
           _controller._reviewOpen = true;
@@ -476,13 +474,6 @@ class _GamePageState extends State<GamePage>
             return;
           }
         }
-        _reviewSourcePath = !_controller._started
-            ? null
-            : saved.containsKey('sourcePath')
-            ? tree.readPath(saved['sourcePath']) ?? UciPath.empty
-            : tree.uniqueSourceAnchor(
-                _controller.sanMoves.toList(growable: false),
-              );
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
           _controller._reviewOpen = true;
@@ -513,7 +504,6 @@ class _GamePageState extends State<GamePage>
                     initialFlipped: saved['flipped'] as bool? ?? false,
                     onSessionChanged: (updated, path, flipped) =>
                         _handleReviewSessionChanged(
-                          session,
                           saved['playerIsWhite'] as bool? ?? true,
                           updated,
                           path,
@@ -601,7 +591,6 @@ class _GamePageState extends State<GamePage>
   }
 
   Future<void> _saveReviewState(
-    AnalysisSession session,
     bool playerIsWhite,
     NativeTree tree,
     UciPath? currentPath,
@@ -610,19 +599,12 @@ class _GamePageState extends State<GamePage>
   }) {
     if (_drill != null) return _controller.persistDrillGame();
     final serializedTree = tree.toJson();
-    final pgn = currentFen == null ? serializedTree['pgn'] : session.pgn;
     currentFen ??= tree.root.nodeAt(currentPath!).position.fen;
     return ActiveSessionStore.save({
       'schema': 2,
       'type': 'review',
 
-      if (_controller._started) ...{
-        'activeGame': _controller.snapshot(),
-        'sourcePath': _reviewSourcePath == null || _reviewSourcePath!.isEmpty
-            ? null
-            : tree.writePath(_reviewSourcePath!),
-      },
-      'session': {...session.toJson(), 'pgn': pgn},
+      if (_controller._started) ...{'activeGame': _controller.snapshot()},
       'tree': serializedTree,
       'currentFen': currentFen,
       if (currentPath != null) 'currentPath': tree.writePath(currentPath),
@@ -636,7 +618,6 @@ class _GamePageState extends State<GamePage>
   }
 
   Future<void> _handleReviewSessionChanged(
-    AnalysisSession session,
     bool playerIsWhite,
     NativeTree tree,
     UciPath currentPath,
@@ -644,14 +625,9 @@ class _GamePageState extends State<GamePage>
   ) {
     if (!mounted || !_controller._reviewOpen) return Future<void>.value();
     if (_controller._started) {
-      var anchor = _reviewSourcePath ?? UciPath.empty;
-      while (tree.root.nodeAtOrNull(anchor) == null) {
-        anchor = anchor.penultimate;
-      }
-      _reviewSourcePath = anchor;
-      _controller.acceptAnnotations(tree, anchor);
+      _controller.acceptAnnotations(tree);
     }
-    return _saveReviewState(session, playerIsWhite, tree, currentPath, flipped);
+    return _saveReviewState(playerIsWhite, tree, currentPath, flipped);
   }
 
   Future<void> _loadEnginePreferences() async {
@@ -2513,20 +2489,18 @@ class _GamePageState extends State<GamePage>
   Future<void> _analyzeGame() async {
     final initialTree = _controller.beginReview();
     if (initialTree == null) return;
-    final session = AnalysisSession.fromTree(
-      initialTree,
-      pgn: initialTree.exportPlayed(),
-    );
-    _reviewSourcePath = initialTree.playedPath;
+    final currentFen = initialTree.root
+        .nodeAt(initialTree.playedPath)
+        .position
+        .fen;
     _reviewUseMoveHistory = _controller.useMoveHistory;
     _reviewHistoryPrefix = _controller.historyPrefix;
     await _saveReviewState(
-      session,
       _controller.playerIsWhite,
       initialTree,
       null,
       false,
-      currentFen: session.positions.last,
+      currentFen: currentFen,
     );
     if (!mounted) return;
     await Navigator.of(context).push(
@@ -2542,13 +2516,12 @@ class _GamePageState extends State<GamePage>
           maiaElo: _analysisElo,
           secondMaiaElo: _secondMaiaEnabled ? _secondMaiaElo : null,
           gameAnalysisQuality: _gameAnalysisQuality,
-          initialCurrentFen: session.positions.last,
+          initialCurrentFen: currentFen,
           initialPath: initialTree.playedPath,
           title: l10n(context).analysisBoard,
           returnToGame: !_controller.finished,
           onSessionChanged: (tree, path, flipped) =>
               _handleReviewSessionChanged(
-                session,
                 _controller.playerIsWhite,
                 tree,
                 path,
