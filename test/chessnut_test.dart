@@ -83,8 +83,9 @@ Future<void> _pumpBoard(
     ),
   );
   await pumpUntil(tester, () {
-    if (find.byKey(const ValueKey('game-board')).evaluate().isNotEmpty)
+    if (find.byKey(const ValueKey('game-board')).evaluate().isNotEmpty) {
       return true;
+    }
     final home = find.byKey(const ValueKey('home-board-button'));
     return home.evaluate().isNotEmpty &&
         tester.widget<IconButton>(home).onPressed != null;
