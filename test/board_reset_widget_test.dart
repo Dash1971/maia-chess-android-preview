@@ -338,7 +338,7 @@ void main() {
       await tester.runAsync<Map<String, dynamic>?>(
         () => SessionRepository(directory).load(),
       ),
-      containsPair('uciMoves', isEmpty),
+      isA<Map>().having(savedGameMoves, 'played moves', isEmpty),
     );
     final recent = (await tester.runAsync(
       () => SessionRepository(directory).recent(),
@@ -358,7 +358,7 @@ void main() {
       await tester.runAsync<Map<String, dynamic>?>(
         () => SessionRepository(directory).load(),
       ),
-      containsPair('uciMoves', isEmpty),
+      isA<Map>().having(savedGameMoves, 'played moves', isEmpty),
     );
     expect(board.leds.last.toSet(), {'e2', 'e4'});
     board.position(dc.kInitialFEN);
@@ -369,7 +369,7 @@ void main() {
       await tester.runAsync<Map<String, dynamic>?>(
         () => SessionRepository(directory).load(),
       ),
-      containsPair('uciMoves', isEmpty),
+      isA<Map>().having(savedGameMoves, 'played moves', isEmpty),
     );
     expect(find.widgetWithText(FilledButton, 'Play'), findsNothing);
     expect(find.byKey(const ValueKey('new-game-button')), findsOneWidget);
@@ -511,7 +511,7 @@ void main() {
           // reset LED setup) is still held. A snapshot here was the old race.
           expect(
             await tester.runAsync(() => SessionRepository(directory).load()),
-            containsPair('uciMoves', isEmpty),
+            isA<Map>().having(savedGameMoves, 'played moves', isEmpty),
           );
           expect(board.leds.last, isEmpty);
           if (completion == 'during save') {
@@ -536,7 +536,7 @@ void main() {
           expect(requests, 1);
           expect(
             await tester.runAsync(() => SessionRepository(directory).load()),
-            containsPair('uciMoves', isEmpty),
+            isA<Map>().having(savedGameMoves, 'played moves', isEmpty),
           );
 
           if (delayLed) {
@@ -568,7 +568,7 @@ void main() {
             expect(requests, 1);
             expect(
               await tester.runAsync(() => SessionRepository(directory).load()),
-              containsPair('uciMoves', isEmpty),
+              isA<Map>().having(savedGameMoves, 'played moves', isEmpty),
             );
           }
           // Completing physical setup clears guidance without inventing a move.
@@ -601,7 +601,7 @@ void main() {
           expect(requests, 1);
           expect(
             await tester.runAsync(() => SessionRepository(directory).load()),
-            containsPair('uciMoves', isEmpty),
+            isA<Map>().having(savedGameMoves, 'played moves', isEmpty),
           );
           await tester.pumpWidget(const SizedBox.shrink());
           await flush(tester);
@@ -710,7 +710,7 @@ void main() {
         await tester.runAsync<Map<String, dynamic>?>(
           () => SessionRepository(directory).load(),
         ),
-        containsPair('uciMoves', isEmpty),
+        isA<Map>().having(savedGameMoves, 'played moves', isEmpty),
       );
       final recent = (await tester.runAsync(
         () => SessionRepository(directory).recent(),

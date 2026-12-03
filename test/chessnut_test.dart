@@ -76,11 +76,21 @@ Future<void> _pumpBoard(
   WidgetTester tester,
   _FakeElectronicBoard board, {
   Future<Float32List> Function(List<String>, int)? evaluate,
-}) => tester.pumpWidgetAndSettle(
-  MaterialApp(
-    home: GamePage(electronicBoardTransport: board, maiaEvaluator: evaluate),
-  ),
-);
+}) async {
+  await tester.pumpWidgetAndSettle(
+    MaterialApp(
+      home: GamePage(electronicBoardTransport: board, maiaEvaluator: evaluate),
+    ),
+  );
+  await pumpUntil(tester, () {
+    if (find.byKey(const ValueKey('game-board')).evaluate().isNotEmpty)
+      return true;
+    final home = find.byKey(const ValueKey('home-board-button'));
+    return home.evaluate().isNotEmpty &&
+        tester.widget<IconButton>(home).onPressed != null;
+  }, reason: 'Game restoration or Home initialization did not complete');
+  await tester.pumpAndSettle();
+}
 
 Future<void> _saveBoardGame(String pgn, {bool playerIsWhite = true}) =>
     ActiveSessionStore.save({
@@ -1150,7 +1160,11 @@ void main() {
     await _saveBoardGame(pgn);
 
     await tester.pumpWidgetAndSettle(const MaterialApp(home: GamePage()));
-
+    await pumpUntil(
+      tester,
+      () => find.text('Black is victorious').evaluate().isNotEmpty,
+      reason: 'Restored checkmate did not complete its result checkpoint',
+    );
     expect(find.text('Black is victorious'), findsOneWidget);
     expect(find.text('The game is a draw'), findsNothing);
     final saved = await ActiveSessionStore.load();

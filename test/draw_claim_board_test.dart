@@ -4,10 +4,28 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 
 import 'fixtures/saved_game.dart';
+import 'fixtures/pump_io.dart';
 import 'fixtures/electronic_board.dart';
 import 'fixtures/immediate_maia_preferences.dart';
 import 'fixtures/launch_game.dart';
 import 'fixtures/widget_actions.dart';
+
+Future<void> _mountBoard(
+  WidgetTester tester,
+  SimulatedElectronicBoard board,
+  ControlledMaia maia,
+) async {
+  await tester.pumpWidgetAndSettle(
+    MaterialApp(
+      home: GamePage(electronicBoardTransport: board, maiaEvaluator: maia.call),
+    ),
+  );
+  await pumpUntil(
+    tester,
+    () => find.byKey(const ValueKey('game-board')).evaluate().isNotEmpty,
+    reason: 'The saved physical game did not finish restoring',
+  );
+}
 
 void main() {
   for (final accept in [false, true]) {
@@ -26,14 +44,7 @@ void main() {
         ),
         'electronicBoard': 'chessnut-go',
       });
-      await tester.pumpWidgetAndSettle(
-        MaterialApp(
-          home: GamePage(
-            electronicBoardTransport: board,
-            maiaEvaluator: maia.call,
-          ),
-        ),
-      );
+      await _mountBoard(tester, board, maia);
       await board.connect();
       await tester.pumpAndSettle();
       expect(maia.requests.length, 1);
@@ -86,14 +97,7 @@ void main() {
         ),
         'electronicBoard': 'chessnut-go',
       });
-      await tester.pumpWidgetAndSettle(
-        MaterialApp(
-          home: GamePage(
-            electronicBoardTransport: board,
-            maiaEvaluator: maia.call,
-          ),
-        ),
-      );
+      await _mountBoard(tester, board, maia);
       expect(maia.requests, isEmpty);
       await board.connect();
       await tester.pumpAndSettle();

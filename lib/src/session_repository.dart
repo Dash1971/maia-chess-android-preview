@@ -201,7 +201,7 @@ class SessionRepository {
   bool _cleanedImports = false;
   static final _activeImports = <String>{};
   final Directory directory;
-  Future<void> _tail = Future.value();
+  Future<void>? _tail;
   String? _activeId;
   Map<String, dynamic>? _activeEnvelope;
   bool _activeLoaded = false;
@@ -240,7 +240,8 @@ class SessionRepository {
 
   Future<T> _serial<T>(Future<T> Function() action) {
     final result = Completer<T>();
-    _tail = _tail.then((_) async {
+    late final Future<void> pending;
+    pending = (_tail ?? Future<void>.value()).then((_) async {
       try {
         if (!_cleanedImports) {
           await _cleanupAbandonedImports();
@@ -249,8 +250,11 @@ class SessionRepository {
         result.complete(await action());
       } catch (error, stack) {
         result.completeError(error, stack);
+      } finally {
+        if (identical(_tail, pending)) _tail = null;
       }
     });
+    _tail = pending;
     return result.future;
   }
 

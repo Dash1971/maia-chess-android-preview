@@ -240,7 +240,9 @@ on migration PRs; app paths contain existing adapted code and are not an
 assertion of authorship. New feature additions and like-for-like replacements
 must remain distinguishable when evaluating reduction.
 
-This file is identical in Stable and Preview. Each channel's own documents still
+The shared decisions through D61 are recorded in both repositories. D62–D64
+are recorded here for the current Preview-only merge preparation; this does
+not update Stable source or claim that its register is identical. Each channel's own documents still
 own publication/support/version status. The [Mute Chess decision-record pattern][mute]
 is the organizational reference; its product decisions do not transfer here.
 
