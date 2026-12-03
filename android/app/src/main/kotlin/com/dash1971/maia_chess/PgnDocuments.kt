@@ -15,7 +15,6 @@ class PgnDocuments(private val activity: Activity, private val received: () -> U
     companion object {
         private const val OPEN = 2101
         private const val SAVE = 2102
-        private const val RECOVERY = 2103
         private const val MAX_BYTES = 5 * 1024 * 1024
         private const val MIME = "application/x-chess-pgn"
     }
@@ -33,7 +32,6 @@ class PgnDocuments(private val activity: Activity, private val received: () -> U
 
     fun open(reply: MethodChannel.Result) = pick(OPEN, null, reply)
     fun save(text: String, reply: MethodChannel.Result) = pick(SAVE, text, reply)
-    fun saveRecovery(reply: MethodChannel.Result) = pick(RECOVERY, null, reply)
 
     private fun pick(request: Int, text: String?, reply: MethodChannel.Result) {
         if (result != null) { reply.error("document_busy", "A document picker is already open", null); return }
@@ -42,9 +40,9 @@ class PgnDocuments(private val activity: Activity, private val received: () -> U
         }
         val intent = Intent(if (request == OPEN) Intent.ACTION_OPEN_DOCUMENT else Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
-            type = when (request) { OPEN -> "*/*"; RECOVERY -> "application/zip"; else -> MIME }
+            type = if (request == OPEN) "*/*" else MIME
             if (request == OPEN) putExtra(Intent.EXTRA_MIME_TYPES, arrayOf(MIME, "application/vnd.chess-pgn", "text/plain", "application/octet-stream"))
-            else putExtra(Intent.EXTRA_TITLE, if (request == RECOVERY) "mobile-maia-recovery.zip" else "mobile-maia.pgn")
+            else putExtra(Intent.EXTRA_TITLE, "mobile-maia.pgn")
         }
         result = reply
         exportText = text
@@ -56,7 +54,7 @@ class PgnDocuments(private val activity: Activity, private val received: () -> U
     }
 
     fun onResult(request: Int, code: Int, intent: Intent?): Boolean {
-        if (request != OPEN && request != SAVE && request != RECOVERY) return false
+        if (request != OPEN && request != SAVE) return false
         val reply = result ?: return true
         val text = exportText
         result = null; exportText = null
@@ -66,12 +64,8 @@ class PgnDocuments(private val activity: Activity, private val received: () -> U
             try {
                 val value: Any? = if (request == OPEN) read(uri) else {
                     activity.contentResolver.openOutputStream(uri, "wt")?.use { stream ->
-                        if (request == RECOVERY) {
-                            RecoveryArchive.write(File(activity.filesDir, "sessions/recovery"), stream)
-                        } else {
-                            stream.write((text ?: "").toByteArray(Charsets.UTF_8))
-                            stream.flush()
-                        }
+                        stream.write((text ?: "").toByteArray(Charsets.UTF_8))
+                        stream.flush()
                     } ?: throw IOException("Could not open the selected file")
                     true
                 }

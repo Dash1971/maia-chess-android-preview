@@ -104,3 +104,10 @@ the navigation stack and unconfirmed editor drafts remain in memory, as before.
 Continue from here and electronic-board handoffs retain their existing behavior.
 
 This is draft source behavior, not a published Preview or Stable update.
+
+
+In the unpublished rules migration, full-FEN loading rejects effective retained
+castling rights that require a nonstandard king or rook home. Native cleanup of
+impossible stale rights is preserved, and no-rights custom positions remain
+editable. A rejected load leaves the previous draft unchanged; it does not
+silently clear supported metadata. See [the exact boundary](DARTCHESS_MIGRATION.md#standard-only-castling-boundary).

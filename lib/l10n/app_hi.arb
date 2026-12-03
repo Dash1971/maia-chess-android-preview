@@ -559,12 +559,5 @@
   "threefoldRepetition": "तीन बार दोहराव",
   "fiftyMovesWithoutProgress": "पचास चालें बिना किसी प्रगति के",
   "pgnGameCount": "{count, plural, =1{{count} खेल} other{{count} खेल}}",
-  "exportRecoveryFiles": "पुनर्प्राप्ति फ़ाइलें निर्यात करें",
-  "@exportRecoveryFiles": {
-    "description": "Explicit export of preserved original saved-game files for recovery; not PGN import or automatic sharing."
-  },
-  "savedGameRecoveryPreserved": "सहेजी गई बाज़ी बहाल नहीं की जा सकी। उसकी मूल फ़ाइलें सुरक्षित हैं। आप खेलना जारी रख सकते हैं। बाज़ी वापस पाने में मदद चाहिए तो सेटिंग्स से पुनर्प्राप्ति फ़ाइलें निर्यात करें।",
-  "@savedGameRecoveryPreserved": {
-    "description": "Known saved-tree conversion failed, original bytes verified and preserved, active slot released. User can continue and explicitly export originals from Settings for support."
-  }
+  "savedPositionRecoveryLimited": "सहेजी गई स्थिति बहाल नहीं हो सकी। उपलब्ध बाज़ियाँ हाल की बाज़ियों से PGN में निर्यात की जा सकती हैं। विश्लेषण, संपादन योग्य विकल्प या अभ्यास की प्रगति खो सकती है। आप खेलना जारी रख सकते हैं।"
 }

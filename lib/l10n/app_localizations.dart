@@ -3472,17 +3472,11 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{{count} game} other{{count} games}}'**
   String pgnGameCount(int count);
 
-  /// Explicit export of preserved original saved-game files for recovery; not PGN import or automatic sharing.
+  /// Known legacy branch conversion failed: any selected logical game is retained in Recent for validated PGN export, but full files/generations and failed Analysis/Review/drill progress are not preserved. Normal play can continue.
   ///
   /// In en, this message translates to:
-  /// **'Export recovery files'**
-  String get exportRecoveryFiles;
-
-  /// Known saved-tree conversion failed, original bytes verified and preserved, active slot released. User can continue and explicitly export originals from Settings for support.
-  ///
-  /// In en, this message translates to:
-  /// **'A saved game could not be restored. Its original files are preserved. You can continue playing. Export recovery files from Settings if you need help recovering the game.'**
-  String get savedGameRecoveryPreserved;
+  /// **'A saved position could not be restored. Any available game is in Recent games for PGN export. Analysis, editable variations or drill progress may be lost. You can continue playing.'**
+  String get savedPositionRecoveryLimited;
 }
 
 class _AppLocalizationsDelegate

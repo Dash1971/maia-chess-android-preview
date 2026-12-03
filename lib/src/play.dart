@@ -80,6 +80,8 @@ List<String> restoreMaiaHistoryPrefix(Object? value, String initialFen) {
       if (!connected) return const [];
     }
     return List.unmodifiable(prefix);
+  } on UnsupportedCastlingSetupException {
+    rethrow;
   } catch (_) {
     return const [];
   }
@@ -1819,6 +1821,10 @@ class _GamePageState extends State<GamePage>
   void _handleStorageFailure(Object error, StackTrace stackTrace) {
     unawaited(AppDiagnostics.record('game-storage', error, stackTrace));
     if (!mounted) return;
+    if (error is UnsupportedCastlingSetupException) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n(context).invalidPosition)));
+    }
     setState(() {
       _storageBlocked =
           _storageBlocked ||
@@ -1829,18 +1835,6 @@ class _GamePageState extends State<GamePage>
       _storageRecovered =
           error is SavedTreeConversionException && error.recovered;
     });
-  }
-
-  Future<void> _exportRecoveryFiles() async {
-    try {
-      await maiaEngineChannel.invokeMethod<bool>('saveRecoveryFiles');
-    } catch (error, stack) {
-      await AppDiagnostics.record('session-recovery-export', error, stack);
-      if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n(context).gameStorageFailed)));
-    }
   }
 
   Widget _storageWarning() {
@@ -1860,17 +1854,11 @@ class _GamePageState extends State<GamePage>
               children: [
                 Text(
                   _storageRecovered
-                      ? l10n(context).savedGameRecoveryPreserved
+                      ? l10n(context).savedPositionRecoveryLimited
                       : _storageBlocked && !_storageConversionFailed
                       ? l10n(context).savedGameVersionUnsupported
                       : l10n(context).gameStorageFailed,
                 ),
-                if (_storageRecovered)
-                  TextButton.icon(
-                    onPressed: _exportRecoveryFiles,
-                    icon: const Icon(Icons.save_alt),
-                    label: Text(l10n(context).exportRecoveryFiles),
-                  ),
                 if (!_storageBlocked &&
                     (!_initialized || _drill != null) &&
                     !_startingGame)
@@ -3373,6 +3361,17 @@ class _GamePageState extends State<GamePage>
     bool waitForBoardSetup = false,
   }) async {
     if (_storageBlocked || _startingGame || !mounted) return;
+    if (!resetChessnutBoard && widget.startingFen != null) {
+      try {
+        AnalysisSession.validateFen(widget.startingFen!);
+        _validateStoredCastling({
+          'historyPrefix': widget.startingPositionHistory,
+        });
+      } on FormatException catch (error, stack) {
+        _handleStorageFailure(error, stack);
+        return;
+      }
+    }
     if (_useChessnutGo &&
         !resetChessnutBoard &&
         !waitForBoardSetup &&
@@ -6190,17 +6189,7 @@ class _GamePageState extends State<GamePage>
               ),
               const SizedBox(height: 8),
             ],
-            FutureBuilder<bool>(
-              future: ActiveSessionStore.hasRecoveryFiles(),
-              builder: (context, snapshot) => snapshot.data == true
-                  ? OutlinedButton.icon(
-                      key: const ValueKey('export-recovery-files'),
-                      onPressed: _exportRecoveryFiles,
-                      icon: const Icon(Icons.save_alt),
-                      label: Text(l10n(context).exportRecoveryFiles),
-                    )
-                  : const SizedBox.shrink(),
-            ),
+
             OutlinedButton.icon(
               key: const ValueKey('copy-diagnostics'),
               style: OutlinedButton.styleFrom(

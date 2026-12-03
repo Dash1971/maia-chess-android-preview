@@ -140,18 +140,15 @@ results and clocks. Successful conversion canonically reserializes ordinary-game
 PGN so recovered RAV notes also reach completed-game and Recent export; it never
 extends the actual played line. Conversion of nested payloads completes before any write.
 An invalid or ambiguous archived record stays listed, is reported on selected
-load and remains untouched. A known unconvertible active checkpoint instead
-preserves verified byte-for-byte copies of every primary/previous/pending
-file, with original identity and checksum metadata, before writing an active
-Home tombstone. Older preference JSON is preserved verbatim before its active
-key is removed. Recovery copying is idempotent; a failed copy leaves the active
-original available for retry. This is opaque recovery storage, not a second
-legacy tree or an alternate decoder. Unsupported future formats never enter
-this path, including future data in another generation or nested payload.
-Read-only listing, fingerprints and preflights never quarantine anything.
-The [draft recovery export](SAVED_GAME_RECOVERY.md) exposes only completed,
-verified batches through the existing document picker. No raw saved-game/PGN
-content is written to diagnostics.
+load and remains untouched. A known failed JSON-tail conversion now keeps the selected logical ordinary game
+in the existing Recent archive, then releases the active slot. Review preserves
+only its source game; failed standalone Analysis/drill checkpoints may be dropped,
+as the owner explicitly accepted on December 3. Read-only PGN fallback validates
+the recorded PGN and does not recover JSON-only moves. Future formats,
+unsupported castling setups and malformed source PGN are rejected without this
+reset. The [recovery note](SAVED_GAME_RECOVERY.md) retains the rejected full-file
+proposal's historical costs; no opaque file preservation, ZIP or Settings export
+remains. Diagnostics never contain raw saved-game/PGN content.
 
 The canonical payload uses `schema: 2` and:
 
@@ -187,13 +184,13 @@ changes for the same source pair unchanged from the earlier counting method.
 
 | Category | Parent | Reviewed native tree | Change |
 | --- | ---: | ---: | ---: |
-| App-owned runtime Dart | 32,666 | 32,624 | -42 |
+| App-owned runtime Dart | 32,666 | 32,639 | -27 |
 | Copied/adapted Dart, including existing chessground | 7,390 | 8,137 | +747 |
 | Generated runtime Dart | 23,400 | 23,706 | +306 |
-| **Total runtime Dart** | **63,456** | **64,455** | **+999** |
-| App-owned runtime Kotlin | 2,868 | 2,907 | +39 |
-| **Total runtime Dart + Kotlin** | **66,324** | **67,362** | **+1,038** |
-| Dart tests/integration/driver | 47,780 | 50,526 | +2,746 |
+| **Total runtime Dart** | **63,456** | **64,482** | **+1,026** |
+| App-owned runtime Kotlin | 2,868 | 2,909 | +41 |
+| **Total runtime Dart + Kotlin** | **66,324** | **67,391** | **+1,067** |
+| Dart tests/integration/driver | 47,780 | 50,851 | +3,071 |
 | Dart tools/fixtures | 1,075 | 1,069 | -6 |
 
 This is **not a net total-source reduction**. The native slice remains 747
@@ -211,15 +208,14 @@ The scoped one-time converter exceeded its initial 80–140-line estimate; it
 still retains no second tree or runtime legacy model. Exact live/ordinal path
 mapping and move admission are current-feature boundaries, separate from it.
 
-The [draft active-recovery proposal](SAVED_GAME_RECOVERY.md) adds 198 maintained
+The rejected historical [full-file recovery proposal](SAVED_GAME_RECOVERY.md) adds 215 maintained
 runtime lines and 82 generated lines against `f21eef4`, separately measured
-from the existing converter and from current-feature fixes. Its exclusive current maintained
-conversion/recovery blocks are reader 173 + exception 11 + other recovery 195
-= 379 lines. The 198 added recovery lines already include the exception's
-three-line growth; the other 195 cover writer/bridge/export/UI. Generic existing
+from the existing converter and from current-feature fixes. Its exclusive historical maintained
+conversion/recovery blocks are reader 173 + exception 11 + other recovery 212
+= 396 lines. The 215 added recovery lines already include the exception's
+three-line growth; the other 212 cover writer/bridge/export/UI. Generic existing
 repository/schema infrastructure is included in the overall totals above.
-This cost is part of the owner review in #77, not a claim that the entire
-recovery proposal was already approved.
+The owner rejected that protection/cost in favor of the smaller Recent policy.
 
 Native copy retains its existing PGN validation/snapshot boundary. A diagnostic
 three-sample warmed profile measured 0.43–0.82 ms for two ordinary moves and
@@ -258,3 +254,7 @@ This is a Preview application migration. Stable needs the coherent rules/tree/
 handoff feature promotion and its own channel checks; copying only the generator
 configuration would introduce unused infrastructure. Shared build/cleanup wrappers
 are unchanged. This work authorizes no Stable publication or APK build.
+
+The historical rejected two-root correction added 17 app-maintained runtime lines (15 Dart,
+two Kotlin) and no generated source to the recovery totals above; it only
+exposes already-preserved drill data through the existing warning/picker/ZIP.
