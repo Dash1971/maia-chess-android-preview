@@ -587,8 +587,9 @@ class SessionRepository {
       converted = safelyConvertLegacySessionTrees(original);
     } catch (error) {
       if (error is! SavedTreeConversionException &&
-          error is! UnsupportedCastlingSetupException)
+          error is! UnsupportedCastlingSetupException) {
         rethrow;
+      }
       // Reuse the ordinary archive/release path; the preference stays until it succeeds.
       await _save(
         original,

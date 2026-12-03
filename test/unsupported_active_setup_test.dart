@@ -354,8 +354,9 @@ void main() {
         var reads = 0;
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(maiaEngineChannel, (call) async {
-              if (incoming && call.method == 'getPendingPgn')
+              if (incoming && call.method == 'getPendingPgn') {
                 return reads++ == 0 ? '1. d4 d5 *' : null;
+              }
               return null;
             });
         addTearDown(() {
