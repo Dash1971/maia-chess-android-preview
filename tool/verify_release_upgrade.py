@@ -23,7 +23,7 @@ from release_common import (apk_identity, file_digest, require, run,
                             sdk_arguments, sdk_tools, write_report)
 
 FIXTURE = Path(__file__).resolve().parent / 'hardening/fixtures/duplicate_takebacks.pgn'
-PRESERVED = ('clockHistory', 'whiteMillis', 'blackMillis', 'forcedResult')
+PRESERVED = ('clockHistory', 'whiteMillis', 'blackMillis')
 
 
 def canonical_clock_comment(comment):
@@ -62,6 +62,12 @@ def parse_pgn(pgn):
     require(game is not None and not game.errors, 'Fixture/export is not a legal PGN.')
     require(chess.pgn.read_game(stream) is None, 'Expected a single PGN game.')
     return game
+
+
+def canonical_pgn(pgn):
+    """Compare full ordered PGN structure independently of optional numbering."""
+    return parse_pgn(pgn).accept(chess.pgn.StringExporter(
+        headers=True, variations=True, comments=True))
 
 
 def semantics(pgn):
@@ -104,10 +110,23 @@ def recorded_line(data):
     return moves, positions
 
 
+def same_forced_result(before, after):
+    old, new = before.get('forcedResult'), after.get('forcedResult')
+    if old == new:
+        return True
+    game, restored = parse_pgn(before['pgn']), parse_pgn(after['pgn'])
+    natural = game.end().board().result(claim_draw=False)
+    return (natural != '*' and game.headers['Result'] == natural and
+            restored.headers['Result'] == natural and
+            restored.end().board().result(claim_draw=False) == natural and
+            old in (None, natural) and new in (None, natural))
+
+
 def check_restored(before, after):
     require(after['id'] == before['id'], 'Saved game ID changed.')
     for key in PRESERVED:
         require(after['data'].get(key) == before['data'].get(key), f'Saved {key} changed.')
+    require(same_forced_result(before['data'], after['data']), 'Saved forcedResult changed.')
     old_moves, old_positions = recorded_line(before['data'])
     moves, positions = recorded_line(after['data'])
     require(moves == old_moves, 'Saved uciMoves changed.')
@@ -173,8 +192,8 @@ def restored_ui_ready(xml, elo, completed):
 
 def check_baseline(fixture, before):
     # Natural endings can replace the seed's forced-result marker with null.
-    # The chess result must still match; subsequent upgrade comparisons check
-    # the baseline app's actual saved representation, including this marker.
+    # The board and PGN result must agree; subsequent comparisons permit only
+    # equivalent natural-result markers across the native-controller boundary.
     require(recorded_line(before['data']) == recorded_line(fixture['data']),
             'Baseline did not retain the fixture recorded line.')
     for field in PRESERVED:
@@ -344,14 +363,14 @@ def verify(args, report):
             from_archive = wait_saved(json.loads(archive_raw)['updatedAt'])
             write_report(args.output / 'archive-restored.json', from_archive)
             check_restored(before, from_archive)
-            require(from_archive['data']['pgn'] == after['data']['pgn'],
+            require(canonical_pgn(from_archive['data']['pgn']) == canonical_pgn(after['data']['pgn']),
                     'Archived snapshot restores differently from the upgraded active game.')
             stage('Checking force-stop and restart')
             shell('am', 'force-stop', args.package)
             launch(identities[1])
             restored = wait_saved(from_archive['updatedAt'])
             check_restored(after, restored)
-            require(restored['data']['pgn'] == after['data']['pgn'], 'Restart changed the corrected PGN.')
+            require(canonical_pgn(restored['data']['pgn']) == canonical_pgn(after['data']['pgn']), 'Restart changed the corrected PGN.')
             write_report(args.output / 'restarted.json', restored)
             logs = command('logcat', '-d', '-v', 'threadtime')
             (args.output / 'logcat.log').write_bytes(logs)
