@@ -945,4 +945,51 @@ void main() {
       },
     );
   }
+  for (final version in [2, 3]) {
+    for (final explicitNull in [false, true]) {
+      for (final preference in [false, true]) {
+        test(
+          'drill v$version ${explicitNull ? 'null' : 'missing'} source stays held (${preference ? 'preference Start' : 'file'})',
+          () async {
+            final data = {
+              'schema': 1,
+              'type': 'endgame-drill',
+              'version': version,
+              'root': unsupported.first,
+              if (explicitNull) 'game': null,
+            };
+            final original = jsonEncode(preference ? data : envelope(data));
+            if (preference) {
+              final prefs = await SharedPreferences.getInstance();
+              await prefs.setString('endgameDrillSessionV1', original);
+              final controller = EndgameDrillController(
+                store: EndgameDrillStore(),
+                positions: FixedPositions(),
+                evaluator: (_, _) async => policy(),
+              );
+              addTearDown(controller.dispose);
+              await controller.restore();
+              final started = await controller.newPosition(
+                const DrillConfig(kind: EndgameKind.queen),
+              );
+              expect(prefs.getString('endgameDrillSessionV1'), original);
+              expect(controller.unsupportedCheckpoint, true);
+              expect(started, false);
+            } else {
+              final active = File('${root.path}/active.json');
+              await active.writeAsString(original);
+              Object? failure;
+              try {
+                await SessionRepository(root).load();
+              } catch (error) {
+                failure = error;
+              }
+              expect(await active.readAsString(), original);
+              expect(failure, isA<UnsupportedSessionFormatException>());
+            }
+          },
+        );
+      }
+    }
+  }
 }

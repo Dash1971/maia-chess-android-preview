@@ -146,7 +146,10 @@ void _validateRecoveryShape(Object? data) {
       ? 'game'
       : null;
   final source = sourceKey == null ? null : (data as Map)[sourceKey];
-  if (source != null && (source is! Map || source['type'] != 'game')) {
+  final requiresSource =
+      kind == 'endgame-drill' && (data as Map)['version'] != 1;
+  if ((source != null || requiresSource) &&
+      (source is! Map || source['type'] != 'game')) {
     throw UnsupportedSessionFormatException(
       'checkpoint source kind',
       source is Map ? source['type'] : null,
