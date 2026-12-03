@@ -41,6 +41,22 @@ exported copy. Prose comments, clocks, variations and other positional annotatio
 remain. This does not erase analysis from the saved game. Collection export strips
 each selected game's analysis before checking the combined 5 MiB limit.
 
+## Graph phase labels — Preview source
+
+Opening, Middlegame and Endgame labels use whole words rotated 90° clockwise,
+matching Lichess's [pinned AcplChart](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/widgets/acpl_chart.dart#L121).
+The renderer is unchanged at the [upstream commit reviewed on December 4](https://github.com/lichess-org/mobile/blob/4249baa8954f0c75cbcbc7909f6e9d8b647d3c0f/lib/src/widgets/acpl_chart.dart#L121).
+Its [fl_chart renderer](https://github.com/imaNNeo/fl_chart/blob/636904db0b00b7e8479e45e09121085352bd5cb6/lib/src/utils/canvas_wrapper.dart#L112)
+lays out one line before rotating; it does not wrap or hide late phase labels.
+
+Lichess lets labels paint into padding outside its plot. Maia retains its
+existing rounded, clipped graph and moves a right-edge label just far enough
+inward to remain visible. This placement adjustment preserves the graph's curve,
+phase detector, markers and tap-to-select mapping. Maia includes the initial
+position in its score array, so its phase indexes are not shifted by Lichess's
+move-only indexing. No new chart dependency or graph redesign is introduced.
+This corrects letter-stacking in short games; it is not yet a published release.
+
 ## Portable representation
 
 Scores use the common PGN comment extension `[%eval 0.35]`, from White's point of

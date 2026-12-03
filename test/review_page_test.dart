@@ -3,6 +3,7 @@ import 'fixtures/view.dart';
 import 'support/legacy_tree_fixture.dart';
 
 import 'dart:async';
+import 'dart:math' show pi;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -2469,6 +2470,61 @@ void main() {
     selectedRect = tester.getRect(selectedMove);
     expect(selectedRect.top, greaterThanOrEqualTo(scrollRect.top - 0.5));
     expect(selectedRect.bottom, lessThanOrEqualTo(scrollRect.bottom + 0.5));
+  });
+
+  test('graph phase labels stay single-line through the final ply', () {
+    final game = AnalysisSession.fromPgn(
+      '1. e3 d5 2. c3 e6 3. Be2 Bd6 4. Nf3 f5 5. O-O Nf6 '
+      '6. Bb5+ c6 7. Ba4 Nbd7 8. Ng5 Qe7 9. b4 O-O 10. Bb2 Ne4 '
+      '11. Qh5 Nxg5 12. Qxg5 Qxg5 13. d4 Qh4 14. Bc1 Qxh2# 0-1',
+    );
+    for (final (positions, label, boundary) in [
+      (game.positions, 'Middlegame', 27),
+      (
+        [...List.filled(28, dc.kInitialFEN), game.positions[27]],
+        'Mittelspiel',
+        28,
+      ),
+    ]) {
+      expect(GamePhaseDetector.detect(positions).middlegamePly, boundary);
+      for (final width in [200.0, 560.0]) {
+        final canvas = TestRecordingCanvas();
+        AnalysisGraphPainter(
+          scores: List.filled(positions.length, const StockfishReview(0, '')),
+          positions: positions,
+          middlegameLabel: label,
+          selectedPly: 27,
+        ).paint(canvas, Size(width, 130));
+        final paragraphs = canvas.invocations
+            .where((call) => call.invocation.memberName == #drawParagraph)
+            .map(
+              (call) =>
+                  call.invocation.positionalArguments.first as ui.Paragraph,
+            )
+            .toList();
+        expect(paragraphs, hasLength(2));
+        for (final paragraph in paragraphs) {
+          expect(paragraph.computeLineMetrics(), hasLength(1));
+        }
+        final rotations = canvas.invocations.where(
+          (call) => call.invocation.memberName == #rotate,
+        );
+        expect(rotations, hasLength(paragraphs.length));
+        expect(
+          rotations.map((call) => call.invocation.positionalArguments.single),
+          everyElement(closeTo(pi / 2, 0.000001)),
+        );
+        final anchors = canvas.invocations
+            .where((call) => call.invocation.memberName == #translate)
+            .toList();
+        for (var i = 0; i < paragraphs.length; i++) {
+          expect(
+            anchors[i].invocation.positionalArguments.first,
+            inInclusiveRange(paragraphs[i].height, width - 4),
+          );
+        }
+      }
+    }
   });
 
   test('analysis graph fills black above and white below the curve', () async {
