@@ -46,15 +46,33 @@ void main() {
     final imported = e4.children[1];
     expect(imported.comments!.single.text, 'Imported');
     final reopened = Root.fromPgnGame(PgnGame.parsePgn(root.makePgn()));
-    expect(reopened.children.single.children[1].comments!.single.text, 'Imported');
+    expect(
+      reopened.children.single.children[1].comments!.single.text,
+      'Imported',
+    );
     expect(reopened.mainline.last.sanMove.san, 'Nf3');
   });
 
   for (final (name, pgn, standard, native) in [
     ('e1g1 -> e1h1', '1. e4 e5 2. Nf3 Nf6 3. Bc4 Bc5 4. O-O', 'e1g1', 'e1h1'),
-    ('e8g8 -> e8h8', '1. e4 e5 2. Nf3 Nf6 3. Bc4 Bc5 4. O-O O-O', 'e8g8', 'e8h8'),
-    ('e1c1 -> e1a1', '1. d4 d5 2. Nc3 Nc6 3. Be3 Be6 4. Qd3 Qd6 5. O-O-O', 'e1c1', 'e1a1'),
-    ('e8c8 -> e8a8', '1. d4 d5 2. Nc3 Nc6 3. Be3 Be6 4. Qd3 Qd6 5. O-O-O O-O-O', 'e8c8', 'e8a8'),
+    (
+      'e8g8 -> e8h8',
+      '1. e4 e5 2. Nf3 Nf6 3. Bc4 Bc5 4. O-O O-O',
+      'e8g8',
+      'e8h8',
+    ),
+    (
+      'e1c1 -> e1a1',
+      '1. d4 d5 2. Nc3 Nc6 3. Be3 Be6 4. Qd3 Qd6 5. O-O-O',
+      'e1c1',
+      'e1a1',
+    ),
+    (
+      'e8c8 -> e8a8',
+      '1. d4 d5 2. Nc3 Nc6 3. Be3 Be6 4. Qd3 Qd6 5. O-O-O O-O-O',
+      'e8c8',
+      'e8a8',
+    ),
   ]) {
     test(name, () {
       final root = Root.fromPgnGame(PgnGame.parsePgn(pgn));
@@ -71,18 +89,22 @@ void main() {
   }
 
   test('only convert king moves in altCastlingMove', () {
-    final root = Root.fromPgnGame(PgnGame.parsePgn(
-      '1. e4 e5 2. Bc4 Qh4 3. Nf3 Qxh2 4. Ke2 Qxh1 5. Qe1 Qh5 6. Qh1',
-    ));
+    final root = Root.fromPgnGame(
+      PgnGame.parsePgn(
+        '1. e4 e5 2. Bc4 Qh4 3. Nf3 Qxh2 4. Ke2 Qxh1 5. Qe1 Qh5 6. Qh1',
+      ),
+    );
     final original = root.makePgn();
     root.addMoveAt(root.mainlinePath.penultimate, Move.parse('e1g1')!);
     expect(root.makePgn(), isNot(original));
   });
 
   test('do not convert castling move if rook is on the alternative castling square', () {
-    final root = Root.fromPgnGame(PgnGame.parsePgn(
-      '[FEN "rnbqkbnr/pppppppp/8/8/8/2NBQ3/PPPPPPPP/2R1KBNR w KQkq - 0 1"]',
-    ));
+    final root = Root.fromPgnGame(
+      PgnGame.parsePgn(
+        '[FEN "rnbqkbnr/pppppppp/8/8/8/2NBQ3/PPPPPPPP/2R1KBNR w KQkq - 0 1"]',
+      ),
+    );
     final original = root.makePgn();
     final move = Move.parse('e1c1')!;
     root.addMoveAt(root.mainlinePath.penultimate, move);

@@ -423,10 +423,16 @@ void main() {
       final watch = TestClock(0);
       final controller = GameController(clockFactory: () => watch);
       final tree = NativeTree.fromPgn(
-        root ? pgn : '[Date "2000.01.02"]\n${completed ? '[Termination "Time forfeit"]\n' : ''}\n$pgn',
+        root
+            ? pgn
+            : '[Date "2000.01.02"]\n${completed ? '[Termination "Time forfeit"]\n' : ''}\n$pgn',
       );
       final history = completed
-          ? [[60000, 60000], [58000, 60000], [0, 23456]]
+          ? [
+              [60000, 60000],
+              [58000, 60000],
+              [0, 23456],
+            ]
           : List.generate(tree.playedPath.size + 1, (_) => [60000, 60000]);
       final expected = [completed ? 0 : 12345, 23456];
       await controller.restoreGameRecord({
@@ -435,13 +441,18 @@ void main() {
         if (!root) 'tree': tree.toJson(),
         'timePreset': root ? 'custom' : 'blitz',
         if (root) ...{'customMinutes': 1, 'customIncrement': 2},
-        'playerIsWhite': completed || tree.root.nodeAt(tree.playedPath).position.turn == dc.Side.white,
+        'playerIsWhite':
+            completed ||
+            tree.root.nodeAt(tree.playedPath).position.turn == dc.Side.white,
         'whiteMillis': expected[0],
         'blackMillis': expected[1],
         'clockHistory': history,
         'clockPaused': false,
         'savedAt': root ? '2001-01-01T00:00:00Z' : '2000-01-02T00:00:00Z',
-        if (completed) ...{'forcedResult': '0-1', 'statusCode': 'whiteOutOfTime'},
+        if (completed) ...{
+          'forcedResult': '0-1',
+          'statusCode': 'whiteOutOfTime',
+        },
       });
       expect(pair(controller.clock.value), expected);
       expect(controller.savedClockHistory, history);
@@ -458,7 +469,9 @@ void main() {
           expect(controller.clock.value.activeClock, isNull);
           watch.milliseconds = 900000;
         }
-        await tester.pump(root ? const Duration(minutes: 1) : const Duration(milliseconds: 100));
+        await tester.pump(
+          root ? const Duration(minutes: 1) : const Duration(milliseconds: 100),
+        );
         expect(pair(controller.clock.value), expected);
         expect(controller.finished, false);
         if (root) {

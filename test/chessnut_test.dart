@@ -539,7 +539,11 @@ void main() {
   ) async {
     setImmediateMaiaPreferences({'chessnutBoardSounds': false});
     final board = _FakeElectronicBoard();
-    await _pumpBoard(tester, board, evaluate: (_, _) async => Float32List(4352));
+    await _pumpBoard(
+      tester,
+      board,
+      evaluate: (_, _) async => Float32List(4352),
+    );
     await _openSettings(tester);
     await tester.ensureVisible(
       find.byKey(const ValueKey('chessnut-sounds-toggle')),
@@ -695,10 +699,14 @@ void main() {
     final board = _FakeElectronicBoard();
     final policy = Completer<Float32List>();
     var requests = 0;
-    await _pumpBoard(tester, board, evaluate: (_, _) {
-  requests++;
-  return policy.future;
-});
+    await _pumpBoard(
+      tester,
+      board,
+      evaluate: (_, _) {
+        requests++;
+        return policy.future;
+      },
+    );
     final expected = ChessnutProtocol.pieceMapFromFen(dc.kInitialFEN);
     board.ready(expected);
     await tester.pumpAndSettle();
@@ -835,16 +843,20 @@ void main() {
       final alert = Completer<void>();
       final board = _FakeElectronicBoard()..beepGate = alert;
       var replies = 0;
-      await _pumpBoard(tester, board, evaluate: (positions, _) async {
-  final uci = replies++ == 0 ? 'e8f7' : 'g8f6';
-  final position = dc.Chess.fromSetup(
-    dc.Setup.parseFen(positions.last),
-  );
-  expect(position.isLegal(dc.Move.parse(uci)!), isTrue);
-  return Float32List(4352)
-    ..fillRange(0, 4352, -1000)
-    ..[MaiaEncoding.moveIndex(uci, true)] = 1000;
-});
+      await _pumpBoard(
+        tester,
+        board,
+        evaluate: (positions, _) async {
+          final uci = replies++ == 0 ? 'e8f7' : 'g8f6';
+          final position = dc.Chess.fromSetup(
+            dc.Setup.parseFen(positions.last),
+          );
+          expect(position.isLegal(dc.Move.parse(uci)!), isTrue);
+          return Float32List(4352)
+            ..fillRange(0, 4352, -1000)
+            ..[MaiaEncoding.moveIndex(uci, true)] = 1000;
+        },
+      );
       dc.Position physical = dc.Chess.fromSetup(
         dc.Setup.parseFen(session.positions.last),
       );
@@ -853,7 +865,9 @@ void main() {
       physical = physical.play(physical.parseSan('Bxf7+')!);
       board.position(ChessnutProtocol.pieceMapFromFen(physical.fen));
       await tester.pump();
-      expect(board.beepCommands, const [[1000, 200]]);
+      expect(board.beepCommands, const [
+        [1000, 200],
+      ]);
       expect(replies, 0);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       await tester.pump();
@@ -875,7 +889,9 @@ void main() {
       board.beepGate = null;
       await tester.pump(const Duration(milliseconds: 250));
       await tester.pumpAndSettle();
-      expect(board.beepCommands, const [[1000, 200]]);
+      expect(board.beepCommands, const [
+        [1000, 200],
+      ]);
       physical = physical.play(physical.parseSan('Kxf7')!);
       board.position(ChessnutProtocol.pieceMapFromFen(physical.fen));
       await tester.pumpAndSettle();
@@ -920,7 +936,11 @@ void main() {
     final session = AnalysisSession.fromPgn(pgn);
     await _saveBoardGame(pgn);
     final board = _FakeElectronicBoard()..beepGate = Completer<void>();
-    await _pumpBoard(tester, board, evaluate: (_, _) async => Float32List(4352));
+    await _pumpBoard(
+      tester,
+      board,
+      evaluate: (_, _) async => Float32List(4352),
+    );
     final before = dc.Chess.fromSetup(
       dc.Setup.parseFen(session.positions.last),
     );
@@ -1017,7 +1037,11 @@ void main() {
     await _saveBoardGame(pgn, playerIsWhite: false);
     final board = _FakeElectronicBoard();
 
-    await _pumpBoard(tester, board, evaluate: (_, _) async => Float32List(4352));
+    await _pumpBoard(
+      tester,
+      board,
+      evaluate: (_, _) async => Float32List(4352),
+    );
     dc.Position beforeMate = dc.Chess.fromSetup(
       dc.Setup.parseFen(session.positions.last),
     );

@@ -299,9 +299,7 @@ void main() {
                 find.byType(PgnGamesPage).evaluate().isEmpty &&
                 find.byType(ReviewPage).evaluate().isNotEmpty &&
                 AnalysisSession.fromTree(
-                      tester
-                          .widget<ReviewPage>(find.byType(ReviewPage))
-                          .source,
+                      tester.widget<ReviewPage>(find.byType(ReviewPage)).source,
                     ).positions.last ==
                     expected.positions.last,
           );
@@ -335,10 +333,7 @@ void main() {
               final e4 = tree.root.children.single;
               expect(e4.comments!.single.text, 'café');
               expect(e4.comments!.single.clock, const Duration(seconds: 298));
-              expect(e4.children.map((node) => node.sanMove.san), [
-                'e5',
-                'c5',
-              ]);
+              expect(e4.children.map((node) => node.sanMove.san), ['e5', 'c5']);
               expect(e4.children[1].comments!.single.text, 'Sicilian');
               expect(e4.children.first.children.single.nags, [1]);
             }

@@ -27,8 +27,9 @@ Future<void> action(WidgetTester tester, String label) async {
   await tester.pumpAndSettle();
 }
 
-bool _inactiveClocks(WidgetTester tester) =>
-    tester.widgetList<Clock>(find.byType(Clock)).every((clock) => !clock.active);
+bool _inactiveClocks(WidgetTester tester) => tester
+    .widgetList<Clock>(find.byType(Clock))
+    .every((clock) => !clock.active);
 
 String clockText(WidgetTester tester, String side) => tester
     .widget<Text>(

@@ -109,12 +109,16 @@ void main() {
   }
 
   Future<void> mount(WidgetTester tester, {GamePage? page}) async {
-    await tester.pumpWidget(MaterialApp(
-      navigatorObservers: [maiaRouteObserver],
-      home: page ?? GamePage(
-        reviewEvaluator: (_) async => const StockfishReview(0, ''),
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorObservers: [maiaRouteObserver],
+        home:
+            page ??
+            GamePage(
+              reviewEvaluator: (_) async => const StockfishReview(0, ''),
+            ),
       ),
-    ));
+    );
     await settle(tester);
   }
 
@@ -412,7 +416,11 @@ void main() {
     testWidgets(
       'child startup protects source (${stage.name}, failure=$fail)',
       (tester) async {
-        final delayed = _HeldContinuationRepository(directory, stage, fail: fail);
+        final delayed = _HeldContinuationRepository(
+          directory,
+          stage,
+          fail: fail,
+        );
         repository = delayed;
         ActiveSessionStore.setTestRepository(repository);
         await screen(tester, 'fresh-live');
@@ -420,19 +428,31 @@ void main() {
         await action(tester, 'Continue from here');
         delayed.armed = true;
         await tester.tap(find.byKey(const ValueKey('continuation-start-game')));
-        await pumpUntil(tester, () => delayed.entered.isCompleted, maxSteps: 400);
+        await pumpUntil(
+          tester,
+          () => delayed.entered.isCompleted,
+          maxSteps: 400,
+        );
         final child = tester.state(find.byType(GamePage));
         if (!fail) {
           await tester.binding.handlePopRoute();
           await tester.pump(const Duration(milliseconds: 400));
           expect(tester.state(find.byType(GamePage)), same(child));
-          expect(ModalRoute.of(tester.element(find.byType(GamePage)))!.isCurrent, isTrue);
+          expect(
+            ModalRoute.of(tester.element(find.byType(GamePage)))!.isCurrent,
+            isTrue,
+          );
           if (stage == _StartupStage.beforeIdentity) expect(envelope(), source);
         }
         delayed.release.complete();
         await settle(tester);
         if (fail) {
-          expect(find.text(l10n(tester.element(find.byType(GamePage))).gameStorageFailed), findsOneWidget);
+          expect(
+            find.text(
+              l10n(tester.element(find.byType(GamePage))).gameStorageFailed,
+            ),
+            findsOneWidget,
+          );
         } else {
           expect(envelope()['id'], isNot(source['id']));
           if (stage == _StartupStage.saving) {
@@ -446,11 +466,17 @@ void main() {
         final writesBeforePop = delayed.gameSaves;
         await tester.binding.handlePopRoute();
         if (fail) {
-          tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-          tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+          tester.binding.handleAppLifecycleStateChanged(
+            AppLifecycleState.inactive,
+          );
+          tester.binding.handleAppLifecycleStateChanged(
+            AppLifecycleState.resumed,
+          );
         }
         await settle(tester);
-        if (!fail) await tap(tester, find.widgetWithText(FilledButton, 'Continue'));
+        if (!fail) {
+          await tap(tester, find.widgetWithText(FilledButton, 'Continue'));
+        }
         expect(find.byType(ReviewPage), findsOneWidget);
         expect(envelope(), source);
         if (fail) expect(delayed.gameSaves, writesBeforePop);
@@ -466,13 +492,16 @@ void main() {
     final board = SimulatedElectronicBoard();
     final sourceLease = BoardConnectionSession.forTransport(board).lease();
     await sourceLease.connect();
-    await mount(tester, page: GamePage(
-      startingFen: dc.kInitialFEN,
-      startingSide: PlayerSide.white,
-      startingTimePreset: TimePreset.unlimited,
-      startingBoardLease: sourceLease,
-      reviewEvaluator: (_) async => const StockfishReview(0, ''),
-    ));
+    await mount(
+      tester,
+      page: GamePage(
+        startingFen: dc.kInitialFEN,
+        startingSide: PlayerSide.white,
+        startingTimePreset: TimePreset.unlimited,
+        startingBoardLease: sourceLease,
+        reviewEvaluator: (_) async => const StockfishReview(0, ''),
+      ),
+    );
     board.position(dc.kInitialFEN);
     await settle(tester);
     expect(sourceLease.isOwner, isTrue);
@@ -597,37 +626,56 @@ void main() {
   }
 
   for (final continued in [false, true]) {
-    testWidgets('Home from editor analysis stops ${continued ? 'both nested games' : 'the source'}', (tester) async {
-      await screen(tester, 'restored');
-      final source = envelope();
-      Map<String, dynamic>? child;
-      if (continued) {
-        await action(tester, 'Continue from here');
-        await tap(tester, find.byKey(const ValueKey('continuation-start-game')));
-        child = envelope();
-        await tap(tester, find.byKey(const ValueKey('game-actions-menu')));
-        await tap(tester, find.text('Analysis Board'));
-      }
-      await action(tester, 'Board Editor');
-      await tap(tester, find.byKey(const ValueKey('editor-analyze')));
-      final analysis = tester.widget<AnalysisBoardPage>(find.byType(AnalysisBoardPage));
-      expect(await pumpIo(tester, () async => await analysis.onHome!()), isTrue);
-      Navigator.of(tester.element(find.byType(AnalysisBoardPage)))
-          .popUntil((route) => route.isFirst);
-      await waitFor(tester, () => find.byType(ReviewPage).evaluate().isEmpty && find.text('Play').evaluate().isNotEmpty);
-      expect(await pumpIo(tester, ActiveSessionStore.load), isNull);
-      expect(find.byType(ReviewPage), findsNothing);
-      expect(find.text('Play'), findsOneWidget);
-      final recent = await pumpIo(tester, repository.recent);
-      if (continued) {
-        expect(recent.map((game) => game.id), containsAll([source['id'], child!['id']]));
-        expect(recent, hasLength(2));
-      } else {
-        expect(recent.single.data['pgn'], contains('Keep this note'));
-      }
-      expect(tester.takeException(), isNull);
-      await close(tester);
-    });
+    testWidgets(
+      'Home from editor analysis stops ${continued ? 'both nested games' : 'the source'}',
+      (tester) async {
+        await screen(tester, 'restored');
+        final source = envelope();
+        Map<String, dynamic>? child;
+        if (continued) {
+          await action(tester, 'Continue from here');
+          await tap(
+            tester,
+            find.byKey(const ValueKey('continuation-start-game')),
+          );
+          child = envelope();
+          await tap(tester, find.byKey(const ValueKey('game-actions-menu')));
+          await tap(tester, find.text('Analysis Board'));
+        }
+        await action(tester, 'Board Editor');
+        await tap(tester, find.byKey(const ValueKey('editor-analyze')));
+        final analysis = tester.widget<AnalysisBoardPage>(
+          find.byType(AnalysisBoardPage),
+        );
+        expect(
+          await pumpIo(tester, () async => await analysis.onHome!()),
+          isTrue,
+        );
+        Navigator.of(tester.element(find.byType(AnalysisBoardPage)))
+            .popUntil((route) => route.isFirst);
+        await waitFor(
+          tester,
+          () =>
+              find.byType(ReviewPage).evaluate().isEmpty &&
+              find.text('Play').evaluate().isNotEmpty,
+        );
+        expect(await pumpIo(tester, ActiveSessionStore.load), isNull);
+        expect(find.byType(ReviewPage), findsNothing);
+        expect(find.text('Play'), findsOneWidget);
+        final recent = await pumpIo(tester, repository.recent);
+        if (continued) {
+          expect(
+            recent.map((game) => game.id),
+            containsAll([source['id'], child!['id']]),
+          );
+          expect(recent, hasLength(2));
+        } else {
+          expect(recent.single.data['pgn'], contains('Keep this note'));
+        }
+        expect(tester.takeException(), isNull);
+        await close(tester);
+      },
+    );
   }
 
   testWidgets(
