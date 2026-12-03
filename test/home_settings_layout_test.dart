@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
@@ -14,10 +16,7 @@ void main() {
   });
 
   testWidgets('home focuses on setup and three large actions', (tester) async {
-    tester.view.physicalSize = const Size(360, 720);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestView(tester, const Size(360, 720));
 
     await tester.pumpWidget(const MaterialApp(home: GamePage()));
     await tester.pumpAndSettle();
@@ -143,10 +142,7 @@ void main() {
       'topPV2': 0.9,
       'maxOpeningVarietyV1': false,
     });
-    tester.view.physicalSize = const Size(320, 568);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestView(tester, const Size(320, 568));
 
     await tester.pumpWidget(
       MaterialApp(

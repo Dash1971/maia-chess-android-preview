@@ -1,3 +1,8 @@
+import 'fixtures/view.dart';
+import 'fixtures/pgn_annotations.dart' as pgn_fixture;
+
+import 'fixtures/pump_io.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -21,7 +26,7 @@ List<StockfishReview> scores(AnalysisSession session) => [
 ];
 String annotate(String source) {
   final session = AnalysisSession.fromPgn(source);
-  return PgnAnalysisAnnotations.write(
+  return pgn_fixture.write(
     source,
     scores: scores(session),
     positions: session.positions,
@@ -30,16 +35,6 @@ String annotate(String source) {
         .where((m) => m.ply <= session.uciMoves.length)
         .toList(),
   );
-}
-
-Future<void> waitFor(WidgetTester tester, bool Function() ready) async {
-  for (var i = 0; i < 200 && !ready(); i++) {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 10)),
-    );
-    await tester.pump(const Duration(milliseconds: 20));
-  }
-  expect(ready(), isTrue);
 }
 
 void main() {
@@ -54,7 +49,7 @@ void main() {
   test('evaluations and all six standard glyphs survive a PGN round trip', () {
     final output = annotate(game);
     final session = AnalysisSession.fromPgn(game);
-    final restored = PgnAnalysisAnnotations.read(output);
+    final restored = pgn_fixture.read(output);
     expect(
       restored.scores!.map((s) => s.evaluation),
       scores(session).map((s) => s.evaluation),
@@ -80,7 +75,7 @@ void main() {
     () {
       final first = annotate(game);
       final session = AnalysisSession.fromPgn(first);
-      final second = PgnAnalysisAnnotations.write(
+      final second = pgn_fixture.write(
         first,
         scores: [
           for (final _ in session.positions) const StockfishReview(123, ''),
@@ -91,7 +86,7 @@ void main() {
           ClassifiedMove(ply: 2, classification: MoveClassification.blunder),
         ],
       );
-      final restored = PgnAnalysisAnnotations.read(second);
+      final restored = pgn_fixture.read(second);
       expect(restored.scores!.every((s) => s.evaluation == 123), isTrue);
       expect(restored.classifications, hasLength(1));
       expect(restored.classifications.single.ply, 2);
@@ -132,7 +127,7 @@ void main() {
         const StockfishReview(0, '', mate: -1),
         const StockfishReview(0, '', mate: -1),
       ];
-      final output = PgnAnalysisAnnotations.write(
+      final output = pgn_fixture.write(
         source,
         scores: values,
         positions: session.positions,
@@ -141,7 +136,7 @@ void main() {
       );
       expect(output, contains('[%eval #-1]'));
       expect(output, contains('[%eval #0]'));
-      final restored = PgnAnalysisAnnotations.read(output).scores!;
+      final restored = pgn_fixture.read(output).scores!;
       expect(restored.last.mate, -1);
       expect(restored[3].mate, -1);
     },
@@ -149,7 +144,7 @@ void main() {
   test('black-to-move setup restores the correct mover for marks', () {
     final fen = dc.kInitialFEN.replaceFirst(' w ', ' b ');
     final source = '[SetUp "1"]\n[FEN "$fen"]\n\n1... e5 2. e4 *';
-    final restored = PgnAnalysisAnnotations.read(annotate(source));
+    final restored = pgn_fixture.read(annotate(source));
     expect(restored.classifications.first.whiteMoved, isFalse);
     expect(restored.classifications[1].whiteMoved, isTrue);
     expect(restored.scores, hasLength(3));
@@ -159,23 +154,23 @@ void main() {
     () {
       final source = annotate(game)
           .replaceFirst('[%eval -0.70]', '[%eval bad]');
-      final restored = PgnAnalysisAnnotations.read(source);
+      final restored = pgn_fixture.read(source);
       expect(restored.scores, isNull);
       expect(restored.classifications, hasLength(6));
-      expect(PgnAnalysisAnnotations.read('1. e4 e5 *').scores, isNull);
+      expect(pgn_fixture.read('1. e4 e5 *').scores, isNull);
     },
   );
   test('common eval depths and decimal precision are accepted', () {
     const source = '{[%eval +0.25,18]} 1. e4 {[%eval -0.17, 12]} *';
-    expect(
-      PgnAnalysisAnnotations.read(source).scores!.map((s) => s.evaluation),
-      [25, -17],
-    );
+    expect(pgn_fixture.read(source).scores!.map((s) => s.evaluation), [
+      25,
+      -17,
+    ]);
   });
   test('an unrelated line cannot receive or restore saved annotations', () {
     final other = AnalysisSession.fromPgn('1. d4 d5 *');
     expect(
-      () => PgnAnalysisAnnotations.write(
+      () => pgn_fixture.write(
         '1. e4 e5 *',
         scores: scores(other),
         positions: other.positions,
@@ -184,17 +179,14 @@ void main() {
       throwsFormatException,
     );
     expect(
-      PgnAnalysisAnnotations.read(
-        annotate(game),
-        uciMoves: other.uciMoves,
-      ).scores,
+      pgn_fixture.read(annotate(game), uciMoves: other.uciMoves).scores,
       isNull,
     );
   });
   test('a played prefix retains its graph beside an unplayed continuation', () {
     const source = '1. e4 e5 2. Nf3 Nc6 *';
     final prefix = AnalysisSession.fromPgn('1. e4 e5 *');
-    final output = PgnAnalysisAnnotations.write(
+    final output = pgn_fixture.write(
       source,
       scores: scores(prefix),
       positions: prefix.positions,
@@ -202,10 +194,10 @@ void main() {
       classifications: const [],
     );
     expect(
-      PgnAnalysisAnnotations.read(output, uciMoves: prefix.uciMoves).scores,
+      pgn_fixture.read(output, uciMoves: prefix.uciMoves).scores,
       hasLength(3),
     );
-    expect(PgnAnalysisAnnotations.read(output).scores, isNull);
+    expect(pgn_fixture.read(output).scores, isNull);
   });
   test('annotation growth beyond the existing PGN limit fails without changing the source', () {
     const start = '1. e4 {';
@@ -214,7 +206,7 @@ void main() {
         '$start${'x' * (AnalysisSession.maxPgnBytes - start.length - end.length)}$end';
     final session = AnalysisSession.fromPgn(source);
     expect(
-      () => PgnAnalysisAnnotations.write(
+      () => pgn_fixture.write(
         source,
         scores: scores(session),
         positions: session.positions,
@@ -248,11 +240,8 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: ReviewPage(
-            positions: session.positions,
-            uciMoves: session.uciMoves,
-            sanMoves: session.sanMoves,
+            source: NativeTree.fromPgn(game),
             playerIsWhite: true,
-            pgn: game,
             onHome: () => true,
             evaluator: (fen) async {
               fullCalls++;
@@ -264,8 +253,7 @@ void main() {
               required positions,
               required uciMoves,
             }) async => marks,
-            onSessionChanged: (fen, flipped, variations, pgn, _) async =>
-                saved = pgn,
+            onSessionChanged: (tree, _, _) async => saved = tree.export(),
           ),
         ),
       );
@@ -273,26 +261,23 @@ void main() {
       await tester.tap(find.byTooltip('Computer analysis'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('run-computer-analysis')));
-      await waitFor(
+      await pumpUntil(
         tester,
         () =>
             saved != null &&
-            PgnAnalysisAnnotations.read(saved!).classifications.length == 6,
+            pgn_fixture.read(saved!).classifications.length == 6,
       );
       final originalSaved = saved!;
       expect(fullCalls, session.positions.length);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
-      final reopened = AnalysisSession.fromPgn(originalSaved);
       var reopenCalls = 0;
       await tester.pumpWidget(
         MaterialApp(
           home: ReviewPage(
-            positions: reopened.positions,
-            uciMoves: reopened.uciMoves,
-            sanMoves: reopened.sanMoves,
+            source: NativeTree.fromPgn(originalSaved),
             playerIsWhite: true,
-            pgn: originalSaved,
+            onSessionChanged: (_, _, _) async {},
             onHome: () => true,
             evaluator: (_) async {
               reopenCalls++;
@@ -324,11 +309,8 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: ReviewPage(
-            positions: session.positions,
-            uciMoves: session.uciMoves,
-            sanMoves: session.sanMoves,
+            source: NativeTree.fromPgn(session.pgn),
             playerIsWhite: true,
-            pgn: session.pgn,
             onHome: () => true,
             evaluator: (_) async => const StockfishReview(20, ''),
             maiaEvaluator: (_, _) async => null,
@@ -337,8 +319,7 @@ void main() {
               required positions,
               required uciMoves,
             }) => labels.future,
-            onSessionChanged: (fen, flipped, variations, pgn, _) async =>
-                saved = pgn,
+            onSessionChanged: (tree, _, _) async => saved = tree.export(),
           ),
         ),
       );
@@ -346,12 +327,11 @@ void main() {
       await tester.tap(find.byTooltip('Computer analysis'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('run-computer-analysis')));
-      await waitFor(
+      await pumpUntil(
         tester,
-        () =>
-            saved != null && PgnAnalysisAnnotations.read(saved!).scores != null,
+        () => saved != null && pgn_fixture.read(saved!).scores != null,
       );
-      expect(PgnAnalysisAnnotations.read(saved!).classifications, isEmpty);
+      expect(pgn_fixture.read(saved!).classifications, isEmpty);
       await tester.ensureVisible(
         find.byKey(const ValueKey('cancel-computer-analysis')),
       );
@@ -395,7 +375,7 @@ void main() {
             }),
           );
           await tester.pumpWidget(const MaiaChessApp());
-          await waitFor(
+          await pumpUntil(
             tester,
             () => find
                 .widgetWithText(TextButton, 'Analysis Board')
@@ -415,23 +395,18 @@ void main() {
             ),
           );
         }
-        await waitFor(
+        await pumpUntil(
           tester,
           () => find.byType(ReviewPage).evaluate().isNotEmpty,
         );
         final output = annotate(original);
         final page = tester.widget<ReviewPage>(find.byType(ReviewPage));
         var committed = false;
+        final annotatedTree = NativeTree.fromPgn(output);
         final operation = page
-            .onSessionChanged!(
-              session.positions.last,
-              false,
-              NativeTree.fromPgn(output),
-              output,
-              NativeTree.fromPgn(output).playedPath,
-            )
+            .onSessionChanged(annotatedTree, annotatedTree.playedPath, false)
             .then((_) => committed = true);
-        await waitFor(tester, () => committed);
+        await pumpUntil(tester, () => committed);
         await operation;
         final saved = (await tester.runAsync(
           () => SessionRepository(dir).load(),
@@ -441,8 +416,7 @@ void main() {
           final activeGame = saved['activeGame'] as Map;
           expect(activeGame['pgn'], contains('[%eval'));
           expect(
-            PgnAnalysisAnnotations.read(activeGame['pgn'] as String)
-                .classifications,
+            pgn_fixture.read(activeGame['pgn'] as String).classifications,
             isNotEmpty,
           );
           await tester.pumpWidget(const SizedBox.shrink());
@@ -455,13 +429,10 @@ void main() {
             () => SessionRepository(dir).readPgnForExport(recent.id),
           ))!;
           expect(
-            PgnAnalysisAnnotations.read(exported).scores,
+            pgn_fixture.read(exported).scores,
             hasLength(session.positions.length),
           );
-          expect(
-            PgnAnalysisAnnotations.read(exported).classifications,
-            isNotEmpty,
-          );
+          expect(pgn_fixture.read(exported).classifications, isNotEmpty);
         } else {
           final restored = AnalysisSession.fromJson(
             Map<String, dynamic>.from(saved['session'] as Map),
@@ -498,7 +469,6 @@ void main() {
       '${share ? 'Share' : 'Save'} honors Include analysis without changing the stored PGN',
       (tester) async {
         final pgn = annotate(game);
-        final session = AnalysisSession.fromPgn(pgn);
         String? sent;
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(maiaEngineChannel, (call) async {
@@ -511,11 +481,9 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             home: ReviewPage(
-              positions: session.positions,
-              uciMoves: session.uciMoves,
-              sanMoves: session.sanMoves,
+              source: NativeTree.fromPgn(pgn),
               playerIsWhite: true,
-              pgn: pgn,
+              onSessionChanged: (_, _, _) async {},
               onHome: () => true,
               evaluator: (_) async => const StockfishReview(0, ''),
               maiaEvaluator: (_, _) async => null,
@@ -532,7 +500,7 @@ void main() {
         expect(find.text('Save PGN file'), findsOneWidget);
         expect(find.text('Share PGN'), findsOneWidget);
         await tester.tap(find.text(share ? 'Share PGN' : 'Save PGN file'));
-        await waitFor(tester, () => sent != null);
+        await pumpUntil(tester, () => sent != null);
         expect(sent, isNot(contains('[%eval')));
         expect(sent, contains('my note'));
         expect(pgn, contains('[%eval'));
@@ -590,7 +558,7 @@ void main() {
             await tester.pumpAndSettle();
           }
           await tester.tap(find.text(share ? 'Share PGN' : 'Save PGN file'));
-          await waitFor(tester, () => sent != null);
+          await pumpUntil(tester, () => sent != null);
           final exported = dc.PgnGame.parseMultiGamePgn(sent!);
           expect(exported, hasLength(2));
           expect(sent!.contains('[%eval'), include);
@@ -606,15 +574,11 @@ void main() {
   testWidgets(
     'failed persistence reports an error without preventing graph display',
     (tester) async {
-      final session = AnalysisSession.fromPgn(game);
       await tester.pumpWidget(
         MaterialApp(
           home: ReviewPage(
-            positions: session.positions,
-            uciMoves: session.uciMoves,
-            sanMoves: session.sanMoves,
+            source: NativeTree.fromPgn(game),
             playerIsWhite: true,
-            pgn: game,
             onHome: () => true,
             evaluator: (_) async => const StockfishReview(0, ''),
             maiaEvaluator: (_, _) async => null,
@@ -623,7 +587,7 @@ void main() {
               required positions,
               required uciMoves,
             }) async => [],
-            onSessionChanged: (_, _, _, _, _) async =>
+            onSessionChanged: (_, _, _) async =>
                 throw const FileSystemException('test write failed'),
           ),
         ),
@@ -632,7 +596,7 @@ void main() {
       await tester.tap(find.byTooltip('Computer analysis'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('run-computer-analysis')));
-      await waitFor(
+      await pumpUntil(
         tester,
         () => find
             .text('Could not save analysis. The game is unchanged.')
@@ -650,10 +614,7 @@ void main() {
     testWidgets('export checkbox fits at 320px/200% ${locale.languageCode}', (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(320, 720);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+      setTestView(tester, const Size(320, 720));
       final strings = await AppLocalizations.delegate.load(locale);
       await tester.pumpWidget(
         MaterialApp(

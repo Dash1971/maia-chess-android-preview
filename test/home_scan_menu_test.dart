@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'dart:io';
 import 'dart:async';
 
@@ -93,10 +95,7 @@ void main() {
     double scale = 1,
     Locale locale = const Locale('en'),
   }) async {
-    tester.view.physicalSize = size;
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestView(tester, size);
     await tester.pumpWidget(
       MaterialApp(
         locale: locale,

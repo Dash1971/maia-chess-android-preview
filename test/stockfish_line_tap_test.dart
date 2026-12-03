@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'dart:async';
 import 'dart:ui' as ui;
 
@@ -49,10 +51,7 @@ void main() {
       'SF row plays only the first PV move (${black ? 'black' : 'white'})',
       (tester) async {
         if (!black) {
-          tester.view.physicalSize = const Size(840, 480);
-          tester.view.devicePixelRatio = 1;
-          addTearDown(tester.view.resetPhysicalSize);
-          addTearDown(tester.view.resetDevicePixelRatio);
+          setTestView(tester, const Size(840, 480));
         }
         final source = black
             ? '1. e4 e5 (1... c5 {Keep this note} 2. Nf3) 2. Nf3 *'
@@ -69,16 +68,12 @@ void main() {
               child: child!,
             ),
             home: ReviewPage(
-              positions: session.positions,
-              uciMoves: session.uciMoves,
-              sanMoves: session.sanMoves,
-              pgn: source,
-              initialTree: original,
+              source: original,
               initialCurrentFen: black ? session.positions[1] : null,
               playerIsWhite: true,
               onHome: () => true,
-              onSessionChanged: (_, _, _, pgn, _) async {
-                exported = pgn;
+              onSessionChanged: (tree, _, _) async {
+                exported = tree.export();
               },
               evaluator: (_) async => black
                   ? pv(['e7e5', 'g1f3'], ['c7c5', 'g1f3'])
@@ -130,13 +125,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: const [dc.kInitialFEN],
-          uciMoves: const [],
-          sanMoves: const [],
-          pgn: '*',
+          source: NativeTree.fromPgn('*'),
           playerIsWhite: true,
           onHome: () => true,
-          onSessionChanged: (_, _, _, _, _) async {},
+          onSessionChanged: (_, _, _) async {},
           evaluator: (fen) async =>
               dc.Chess.fromSetup(dc.Setup.parseFen(fen)).turn == dc.Side.white
               ? pv(['a2a3'])
@@ -179,14 +171,11 @@ void main() {
         ) => MaterialApp(
           home: ReviewPage(
             key: const ValueKey('same-state'),
-            positions: const [dc.kInitialFEN],
-            uciMoves: const [],
-            sanMoves: const [],
+            source: NativeTree.fromPgn('[Event "$event"]\n\n*'),
             playerIsWhite: true,
-            pgn: '[Event "$event"]\n\n*',
             onHome: () => true,
-            onSessionChanged: (_, _, _, pgn, _) async {
-              saved = pgn;
+            onSessionChanged: (tree, _, _) async {
+              saved = tree.export();
             },
             evaluator: evaluator,
           ),
@@ -230,7 +219,6 @@ void main() {
     'source selection replacement rejects a same-FEN sibling action',
     (tester) async {
       const pgn = '1. e4 {First} (1. e4 {Second}) *';
-      final session = AnalysisSession.fromPgn(pgn);
       final tree = NativeTree.fromPgn(pgn);
       final first = tree.mainline.end;
       final second = tree.lines[1].end;
@@ -239,16 +227,12 @@ void main() {
       Future<StockfishReview> evaluate(String _) async => pv(['e7e5']);
       Widget page(UciPath path) => MaterialApp(
         home: ReviewPage(
-          positions: session.positions,
-          uciMoves: session.uciMoves,
-          sanMoves: session.sanMoves,
-          pgn: pgn,
-          initialTree: tree,
+          source: tree,
           initialPath: path,
           initialCurrentFen: dc.kInitialFEN,
           playerIsWhite: true,
           onHome: () => true,
-          onSessionChanged: (_, _, _, _, path) async {
+          onSessionChanged: (_, path, _) async {
             saved = path;
           },
           evaluator: evaluate,
@@ -287,11 +271,9 @@ void main() {
         MaterialApp(
           home: ReviewPage(
             key: UniqueKey(),
-            positions: const [dc.kInitialFEN],
-            uciMoves: const [],
-            sanMoves: const [],
-            pgn: '*',
+            source: NativeTree.fromPgn('*'),
             playerIsWhite: true,
+            onSessionChanged: (_, _, _) async {},
             onHome: () => true,
             evaluator: (_) async => pv(moves),
           ),
@@ -307,13 +289,10 @@ void main() {
       MaterialApp(
         home: ReviewPage(
           key: UniqueKey(),
-          positions: const [dc.kInitialFEN],
-          uciMoves: const [],
-          sanMoves: const [],
-          pgn: '*',
+          source: NativeTree.fromPgn('*'),
           playerIsWhite: true,
           onHome: () => true,
-          onSessionChanged: (_, _, _, _, _) async {},
+          onSessionChanged: (_, _, _) async {},
           evaluator: (_) async => pv(['e2e4']),
         ),
       ),
@@ -344,13 +323,10 @@ void main() {
         MaterialApp(
           home: ReviewPage(
             key: UniqueKey(),
-            positions: session.positions,
-            uciMoves: const [],
-            sanMoves: const [],
-            pgn: session.pgn,
+            source: NativeTree.fromPgn(session.pgn),
             playerIsWhite: true,
             onHome: () => true,
-            onSessionChanged: (_, _, _, _, _) async {},
+            onSessionChanged: (_, _, _) async {},
             evaluator: (_) async => pv([entry.$2]),
           ),
         ),

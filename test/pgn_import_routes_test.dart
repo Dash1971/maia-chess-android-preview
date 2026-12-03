@@ -15,7 +15,11 @@ Future<void> _waitForImport(WidgetTester tester) async {
     );
     await tester.pump(const Duration(milliseconds: 100));
     final pages = tester.widgetList<ReviewPage>(find.byType(ReviewPage));
-    if (pages.any((page) => page.sanMoves.lastOrNull == 'Ra4#')) return;
+    if (pages.any(
+      (page) => page.source.mainline.sanMoves.lastOrNull == 'Ra4#',
+    )) {
+      return;
+    }
   }
   fail(
     'PGN import did not open the reported game; '

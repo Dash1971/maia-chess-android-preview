@@ -18,26 +18,6 @@ class LongPauseRandom implements Random {
   int nextInt(int max) => throw UnsupportedError('Unexpected RNG use');
 }
 
-class ElapsedClock extends Stopwatch {
-  ElapsedClock(this.initialMilliseconds) : milliseconds = initialMilliseconds;
-  final int initialMilliseconds;
-  int milliseconds;
-  @override
-  int get elapsedMilliseconds => milliseconds;
-  @override
-  Duration get elapsed => Duration(milliseconds: milliseconds);
-  @override
-  void reset() {
-    milliseconds = 0;
-  }
-
-  @override
-  void start() {
-    super.start();
-    milliseconds = initialMilliseconds;
-  }
-}
-
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({'humanTiming': true});
@@ -62,7 +42,7 @@ void main() {
             startingSide: PlayerSide.black,
             startingTimePreset: TimePreset.bullet,
             maiaEvaluator: maia.call,
-            clockFactory: () => ElapsedClock(0),
+            clockFactory: () => TestClock(0),
             humanTimingRandom: random,
           ),
         ),
@@ -122,7 +102,7 @@ void main() {
           MaterialApp(
             home: GamePage(
               maiaEvaluator: maia.call,
-              clockFactory: () => ElapsedClock(2000),
+              clockFactory: () => TestClock(2000),
               humanTimingRandom: random,
             ),
           ),
@@ -165,7 +145,7 @@ void main() {
         MaterialApp(
           home: GamePage(
             maiaEvaluator: maia.call,
-            clockFactory: () => ElapsedClock(elapsed),
+            clockFactory: () => TestClock(elapsed),
             humanTimingRandom: random,
           ),
         ),
@@ -193,7 +173,7 @@ void main() {
             startingCustomMinutes: 1,
             startingCustomIncrement: 0,
             maiaEvaluator: maia.call,
-            clockFactory: () => ElapsedClock(0),
+            clockFactory: () => TestClock(0),
             humanTimingRandom: LongPauseRandom(),
           ),
         ),
@@ -215,7 +195,7 @@ void main() {
     'a real timeout during the pause cannot be forgiven or apply a late move',
     (tester) async {
       final maia = ControlledMaia();
-      final clocks = <ElapsedClock>[];
+      final clocks = <TestClock>[];
       await ActiveSessionStore.save(
         gameRecord(
           pgn: '1. Nf3 Nf6 *',
@@ -230,7 +210,7 @@ void main() {
           home: GamePage(
             maiaEvaluator: maia.call,
             clockFactory: () {
-              final clock = ElapsedClock(0);
+              final clock = TestClock(0);
               clocks.add(clock);
               return clock;
             },
@@ -273,7 +253,7 @@ void main() {
         MaterialApp(
           home: GamePage(
             maiaEvaluator: maia.call,
-            clockFactory: () => ElapsedClock(0),
+            clockFactory: () => TestClock(0),
             humanTimingRandom: LongPauseRandom(),
           ),
         ),

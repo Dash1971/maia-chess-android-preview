@@ -1,3 +1,6 @@
+import 'fixtures/view.dart';
+import 'fixtures/pump_io.dart';
+
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -10,16 +13,6 @@ const first = '[Event "First"]\n\n1. e4 {keep} e5 (1... c5) *';
 const second = '[Event "Second"]\n\n1. d4 d5 *';
 // Native PGN skips e9; an illegal standard move retains failure-path coverage.
 const invalid = '[Event "Invalid"]\n\n1. e5 *';
-
-Future<void> until(WidgetTester tester, bool Function() done) async {
-  for (var i = 0; i < 200 && !done(); i++) {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 10)),
-    );
-    await tester.pump(const Duration(milliseconds: 20));
-  }
-  expect(done(), isTrue);
-}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -102,7 +95,7 @@ void main() {
         home: const RecentGamesPage(),
       ),
     );
-    await until(
+    await pumpUntil(
       tester,
       () => find.byType(CircularProgressIndicator).evaluate().isEmpty,
     );
@@ -124,11 +117,11 @@ void main() {
       picked = '$first\n\n$second\n\n$first';
       await recent(tester);
       await tester.tap(find.text('Import PGN'));
-      await until(
+      await pumpUntil(
         tester,
         () => find.textContaining('2 games imported').evaluate().isNotEmpty,
       );
-      await until(
+      await pumpUntil(
         tester,
         () => tester
             .widget<PopupMenuButton<String>>(
@@ -150,11 +143,11 @@ void main() {
       picked = first;
       await recent(tester);
       await tester.tap(find.text('Import PGN'));
-      await until(
+      await pumpUntil(
         tester,
         () => find.text('1 game added to Recent games.').evaluate().isNotEmpty,
       );
-      await until(
+      await pumpUntil(
         tester,
         () => tester
             .widget<PopupMenuButton<String>>(
@@ -178,7 +171,7 @@ void main() {
       await recent(tester);
       await tester.tap(find.text('Import PGN'));
       await tester.pumpAndSettle();
-      await until(
+      await pumpUntil(
         tester,
         () => tester
             .widget<PopupMenuButton<String>>(
@@ -191,11 +184,11 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('recent-games-menu')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Import PGN'));
-      await until(
+      await pumpUntil(
         tester,
         () => find.text('Could not open PGN.').evaluate().isNotEmpty,
       );
-      await until(
+      await pumpUntil(
         tester,
         () => tester
             .widget<PopupMenuButton<String>>(
@@ -227,23 +220,25 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('analysis-actions-menu')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Open PGN file'));
-      await until(
+      await pumpUntil(
         tester,
         () => find.byType(PgnGamesPage).evaluate().isNotEmpty,
       );
       await tester.tap(find.byKey(const ValueKey('pgn-game-1')));
-      await until(
+      await pumpUntil(
         tester,
         () =>
             find.byType(ReviewPage).evaluate().length == 1 &&
             tester
                     .widget<ReviewPage>(find.byType(ReviewPage))
+                    .source
+                    .mainline
                     .sanMoves
                     .length ==
                 2,
       );
       final page = tester.widget<ReviewPage>(find.byType(ReviewPage));
-      expect(page.sanMoves, ['d4', 'd5']);
+      expect(page.source.mainline.sanMoves, ['d4', 'd5']);
       expect(
         await tester.runAsync(() => SessionRepository(dir).recent()),
         isEmpty,
@@ -258,10 +253,7 @@ void main() {
     testWidgets(
       'analysis game chooser and empty-list import at 320px/200% ${locale.languageCode}',
       (tester) async {
-        tester.view.physicalSize = const Size(320, 720);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
+        setTestView(tester, const Size(320, 720));
         final strings = await AppLocalizations.delegate.load(locale);
         picked = '$first\n\n$second';
         await recent(tester, locale: locale, large: true);
@@ -306,12 +298,15 @@ void main() {
           ),
         );
         await tester.tap(find.text('Open'));
-        await until(
+        await pumpUntil(
           tester,
           () => find.text(strings.pgnGameCount(2)).evaluate().isNotEmpty,
         );
         await tester.tap(find.byKey(const ValueKey('pgn-game-1')));
-        await until(tester, () => find.byType(PgnGamesPage).evaluate().isEmpty);
+        await pumpUntil(
+          tester,
+          () => find.byType(PgnGamesPage).evaluate().isEmpty,
+        );
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
         expect(find.byType(PgnGamesPage), findsOneWidget);

@@ -1,17 +1,9 @@
+import 'fixtures/pump_io.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-Future<void> waitFor(WidgetTester tester, bool Function() done) async {
-  for (var i = 0; i < 200 && !done(); i++) {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 10)),
-    );
-    await tester.pump(const Duration(milliseconds: 20));
-  }
-  expect(done(), isTrue);
-}
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -64,18 +56,20 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('Open PGN file'));
         if (collection) {
-          await waitFor(
+          await pumpUntil(
             tester,
             () => find.byType(PgnGamesPage).evaluate().isNotEmpty,
           );
           await tester.tap(find.byKey(const ValueKey('pgn-game-0')));
         }
-        await waitFor(
+        await pumpUntil(
           tester,
           () =>
               find.byType(ReviewPage).evaluate().length == 1 &&
               tester
                       .widget<ReviewPage>(find.byType(ReviewPage))
+                      .source
+                      .mainline
                       .sanMoves
                       .first ==
                   'e4',
@@ -134,7 +128,7 @@ void main() {
           '[Event "Second"]\n[White "Two"]\n\n1. d4 {Keep my note} d5 (1... Nf6) *',
         );
         await tester.tap(find.widgetWithText(FilledButton, 'Load'));
-        await waitFor(
+        await pumpUntil(
           tester,
           () => find.byType(PgnGamesPage).evaluate().isNotEmpty,
         );
@@ -146,20 +140,22 @@ void main() {
           expect(await ActiveSessionStore.load(), checkpoint);
         } else {
           await tester.tap(find.byKey(const ValueKey('pgn-game-1')));
-          await waitFor(
+          await pumpUntil(
             tester,
             () =>
                 find.byType(PgnGamesPage).evaluate().isEmpty &&
                 tester
                         .widget<ReviewPage>(find.byType(ReviewPage))
+                        .source
+                        .mainline
                         .sanMoves
                         .first ==
                     'd4',
           );
           final page = tester.widget<ReviewPage>(find.byType(ReviewPage));
-          expect(page.sanMoves, ['d4', 'd5']);
-          expect(page.pgn, contains('Keep my note'));
-          expect(page.pgn, contains('Nf6'));
+          expect(page.source.mainline.sanMoves, ['d4', 'd5']);
+          expect(page.source.export(), contains('Keep my note'));
+          expect(page.source.export(), contains('Nf6'));
           expect(
             find.byType(PgnGamesPage, skipOffstage: false),
             findsOneWidget,
@@ -169,14 +165,18 @@ void main() {
           expect(find.byType(PgnGamesPage), findsOneWidget);
           expect(await ActiveSessionStore.load(), checkpoint);
           await tester.tap(find.byKey(const ValueKey('pgn-game-0')));
-          await waitFor(
+          await pumpUntil(
             tester,
             () => find.byType(ReviewPage).evaluate().isNotEmpty,
           );
-          expect(tester.widget<ReviewPage>(find.byType(ReviewPage)).sanMoves, [
-            'e4',
-            'e5',
-          ]);
+          expect(
+            tester
+                .widget<ReviewPage>(find.byType(ReviewPage))
+                .source
+                .mainline
+                .sanMoves,
+            ['e4', 'e5'],
+          );
           await tester.binding.handlePopRoute();
           await tester.pumpAndSettle();
           await tester.binding.handlePopRoute();
@@ -233,7 +233,7 @@ void main() {
       expect(find.byKey(const ValueKey('pgn-game-0')), findsNothing);
       expect(find.byKey(const ValueKey('pgn-game-1')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('pgn-game-1')));
-      await waitFor(tester, () => selected != null);
+      await pumpUntil(tester, () => selected != null);
       expect(selected!.sanMoves, ['d4']);
       expect(find.byKey(const ValueKey('pgn-game-1')), findsOneWidget);
       expect(find.text('nEeDlE'), findsOneWidget);
@@ -291,7 +291,7 @@ void main() {
       ),
     );
     await tester.tap(find.byKey(const ValueKey('pgn-game-0')));
-    await waitFor(
+    await pumpUntil(
       tester,
       () => find
           .text('Could not load the PGN game. Check the file or pasted text.')
@@ -301,7 +301,7 @@ void main() {
     expect(selected, isNull);
     expect(find.byType(PgnGamesPage), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('pgn-game-1')));
-    await waitFor(tester, () => selected != null);
+    await pumpUntil(tester, () => selected != null);
     expect(selected!.sanMoves, ['c4', 'e5']);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
@@ -363,7 +363,7 @@ void main() {
     final offset = scroll.position.pixels;
     expect(offset, greaterThan(0));
     await tester.tap(find.byKey(const ValueKey('pgn-game-20')));
-    await waitFor(
+    await pumpUntil(
       tester,
       () => find.text('Selected analysis').evaluate().isNotEmpty,
     );

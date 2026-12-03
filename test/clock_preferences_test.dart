@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
@@ -55,10 +57,7 @@ void main() {
     'tenths choice persists across pages and resets to the upstream default',
     (tester) async {
       SharedPreferences.setMockInitialValues({'clockTenths': 'always'});
-      tester.view.physicalSize = const Size(800, 1200);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+      setTestView(tester, const Size(800, 1200));
       await openSettings(tester);
       expect(selection(tester), ClockTenths.always);
       await tester.tap(setting());
@@ -179,10 +178,7 @@ void main() {
       testWidgets(
         'clock choice is readable and selectable at 200%: $locale $size',
         (tester) async {
-          tester.view.physicalSize = size;
-          tester.view.devicePixelRatio = 1;
-          addTearDown(tester.view.resetPhysicalSize);
-          addTearDown(tester.view.resetDevicePixelRatio);
+          setTestView(tester, size);
           await openSettings(tester, locale: locale, scale: 2);
           final labels = AppLocalizations.of(tester.element(setting()))!;
           await tester.tap(setting());

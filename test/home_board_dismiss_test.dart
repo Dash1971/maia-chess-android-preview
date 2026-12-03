@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'package:dartchess/dartchess.dart' as dc;
 
 import 'dart:io';
@@ -38,10 +40,7 @@ void main() {
       (const Locale('en'), 1.0),
     ]) {
       testWidgets('Home board dismiss: $size $locale $scale', (tester) async {
-        tester.view.physicalSize = size;
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
+        setTestView(tester, size);
         final preferredTime = scale == 1
             ? TimePreset.blitzFive
             : TimePreset.custom;

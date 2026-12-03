@@ -42,7 +42,21 @@ class LegacyVariation {
     basePly: line.basePly,
     baseFen: line.baseFen,
     sanMoves: line.sanMoves,
-    annotations: line.annotations,
+    annotations: [
+      for (final node in line.branches)
+        {
+          if (node.comments != null)
+            'comments': [
+              for (final comment in node.comments!) comment.makeComment(),
+            ],
+          if (node.startingComments != null)
+            'startingComments': [
+              for (final comment in node.startingComments!)
+                comment.makeComment(),
+            ],
+          if (node.nags != null) 'nags': node.nags,
+        },
+    ],
     children: line.children.map(LegacyVariation.fromLine).toList(),
   );
 }

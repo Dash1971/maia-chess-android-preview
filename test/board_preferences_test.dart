@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 // Inspect Chessground's real highlight notifier to verify selection survival.
 // ignore_for_file: invalid_use_of_internal_member
 import 'dart:async';
@@ -206,10 +208,7 @@ void main() {
   testWidgets(
     'Review preference rebuild retains controller, position, selection and annotations',
     (tester) async {
-      tester.view.physicalSize = const Size(576, 1280);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+      setTestView(tester, const Size(576, 1280));
       final prefs = BoardPreferencesController();
       addTearDown(prefs.dispose);
       final session = AnalysisSession.fromPgn(
@@ -220,12 +219,10 @@ void main() {
           controller: prefs,
           child: MaterialApp(
             home: ReviewPage(
-              positions: session.positions,
-              uciMoves: session.uciMoves,
-              sanMoves: session.sanMoves,
-              pgn: session.pgn,
+              source: NativeTree.fromPgn(session.pgn),
               playerIsWhite: true,
               initialCurrentFen: session.positions[40],
+              onSessionChanged: (_, _, _) async {},
               onHome: () => true,
               evaluator: (_) async => const StockfishReview(0, 'e5b8'),
               maiaEvaluator: (_, _) async => null,

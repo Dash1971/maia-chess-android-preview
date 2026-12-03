@@ -73,15 +73,15 @@ Future<void> _mount(
   StockfishAnalyzer analyzer,
   GameAnalysisQuality quality,
 ) async {
+  final source = NativeTree.fromPgn('[FEN "$_before"]\n\n12. Bxg6 *');
+  expect(source.root.nodeAt(source.playedPath).position.fen, _after);
   await tester.pumpWidget(
     MaterialApp(
       navigatorObservers: [maiaRouteObserver],
       home: ReviewPage(
-        positions: const [_before, _after],
-        uciMoves: const ['d3g6'],
-        sanMoves: const ['Bxg6'],
+        source: source,
         playerIsWhite: true,
-        pgn: '*',
+        onSessionChanged: (_, _, _) async {},
         onHome: () => true,
         stockfishAnalyzer: analyzer,
         maiaEvaluator: (_, _) async => null,

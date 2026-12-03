@@ -47,9 +47,8 @@ void main() {
       '$action on nested line preserves notes through editing and reopen',
       (tester) async {
         final original = AnalysisSession.fromPgn(_pgn);
-        var session = original;
         var tree = NativeTree.fromPgn(_pgn);
-        var currentFen = original.positions.first;
+        var currentPath = tree.playedPath.truncate(0);
         var revision = 0;
 
         Future<void> open() async {
@@ -57,19 +56,15 @@ void main() {
             MaterialApp(
               home: ReviewPage(
                 key: ValueKey(revision++),
-                positions: session.positions,
-                uciMoves: session.uciMoves,
-                sanMoves: session.sanMoves,
-                pgn: session.pgn,
+                source: tree,
                 playerIsWhite: true,
-                initialTree: tree,
 
-                initialCurrentFen: currentFen,
+                initialPath: currentPath,
                 onHome: () => true,
                 evaluator: (_) async => const StockfishReview(0, ''),
                 maiaEvaluator: (_, _) async => null,
-                onSessionChanged: (fen, flipped, variations, _, _) async {
-                  currentFen = fen;
+                onSessionChanged: (variations, path, _) async {
+                  currentPath = path;
                   tree = variations.copy();
                 },
               ),
@@ -118,7 +113,7 @@ void main() {
         await edit('a6?!', 'Delete from here');
         final expected = _nodes(_pgn)..remove('e4 c5 Nc3 a6');
         expect(_nodes(export()), expected);
-        final selected = dc.Chess.fromSetup(dc.Setup.parseFen(currentFen)).fen;
+        final selected = tree.root.nodeAt(currentPath).position.fen;
         expect(
           tester
               .widget<cg.Chessboard>(find.byType(cg.Chessboard))
@@ -128,12 +123,13 @@ void main() {
         );
         final finalPgn = export();
         for (var reopen = 0; reopen < 4; reopen++) {
+          final selectedWire = tree.writePath(currentPath);
           tree = NativeTree.fromJson(
             Map<String, dynamic>.from(
               jsonDecode(jsonEncode(tree.toJson())) as Map,
             ),
           );
-          session = AnalysisSession.fromPgn(finalPgn);
+          currentPath = tree.readPath(selectedWire)!;
           await open();
           expect(export(), finalPgn);
           expect(_nodes(export()), expected);

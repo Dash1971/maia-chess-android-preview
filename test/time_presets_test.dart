@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
@@ -57,10 +59,7 @@ void main() {
   testWidgets('long dropdown scrolls to 30+20 on a small phone', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(320, 640);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestView(tester, const Size(320, 640));
     await tester.pumpWidget(
       MaterialApp(home: GamePage(maiaEvaluator: ControlledMaia().call)),
     );
@@ -97,10 +96,7 @@ void main() {
     testWidgets(
       '${preset.label} selects, persists, applies increment and restores',
       (tester) async {
-        tester.view.physicalSize = const Size(800, 1100);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
+        setTestView(tester, const Size(800, 1100));
         final maia = ControlledMaia();
         Future<void> open() async {
           await tester.pumpWidget(

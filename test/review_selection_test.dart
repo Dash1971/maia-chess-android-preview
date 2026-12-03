@@ -1,3 +1,4 @@
+import 'fixtures/view.dart';
 // The notifier drives the actual board painter, including legal-move dots.
 // ignore_for_file: invalid_use_of_internal_member
 
@@ -53,10 +54,7 @@ void main() {
   }
 
   void usePortraitSize(WidgetTester tester) {
-    tester.view.physicalSize = const Size(576, 1280);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestView(tester, const Size(576, 1280));
   }
 
   for (final imported in [false, true]) {
@@ -81,12 +79,10 @@ void main() {
                     maiaEvaluator: (_, _) async => null,
                   )
                 : ReviewPage(
-                    positions: session.positions,
-                    uciMoves: session.uciMoves,
-                    sanMoves: session.sanMoves,
-                    pgn: session.pgn,
+                    source: NativeTree.fromPgn(session.pgn),
                     playerIsWhite: true,
                     initialCurrentFen: session.positions[40],
+                    onSessionChanged: (_, _, _) async {},
                     onHome: () => true,
                     evaluator: evaluate,
                     maiaEvaluator: (_, _) async => null,
@@ -199,12 +195,10 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: ReviewPage(
-            positions: session.positions,
-            uciMoves: session.uciMoves,
-            sanMoves: session.sanMoves,
-            pgn: session.pgn,
+            source: NativeTree.fromPgn(session.pgn),
             playerIsWhite: true,
             initialCurrentFen: session.positions[40],
+            onSessionChanged: (_, _, _) async {},
             onHome: () => true,
             evaluator: (_) async => const StockfishReview(0, 'e5b8'),
             maiaEvaluator: (_, _) async => null,
@@ -249,11 +243,9 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: promotionSession.positions,
-          uciMoves: promotionSession.uciMoves,
-          sanMoves: promotionSession.sanMoves,
-          pgn: promotionSession.pgn,
+          source: NativeTree.fromPgn(promotionSession.pgn),
           playerIsWhite: true,
+          onSessionChanged: (_, _, _) async {},
           onHome: () => true,
           evaluator: (_) async => const StockfishReview(0, 'a7a8q'),
           maiaEvaluator: (_, _) async => null,

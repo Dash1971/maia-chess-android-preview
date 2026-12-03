@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -38,10 +40,7 @@ void main() {
   testWidgets('both format choices fit every locale at large text', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(320, 640);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestView(tester, const Size(320, 640));
     for (final locale in AppLocalizations.supportedLocales) {
       final s = await AppLocalizations.delegate.load(locale);
       for (final share in [false, true]) {
@@ -107,10 +106,7 @@ void main() {
       final previousShadows = debugDisableShadows;
       debugDisableShadows = false;
       try {
-        tester.view.physicalSize = const Size(412, 892);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
+        setTestView(tester, const Size(412, 892));
         final font = Platform.environment['MAIA_REPORT_FONT'];
         if (font != null) {
           final loader = FontLoader('Roboto')

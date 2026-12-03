@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -72,13 +74,11 @@ Widget review({
     ),
     home: ReviewPage(
       title: 'Analysis Board',
-      positions: session.positions,
-      sanMoves: session.sanMoves,
-      uciMoves: session.uciMoves,
+      source: NativeTree.fromPgn(fixture.pgn),
       initialCurrentFen: session.positions.last,
       playerIsWhite: true,
-      pgn: fixture.pgn,
       secondMaiaElo: twoEngines ? 2400 : null,
+      onSessionChanged: (_, _, _) async {},
       onHome: () => true,
       // Deterministic display fixtures; this test does not run chess engines.
       evaluator: (_) async => StockfishReview(
@@ -133,10 +133,7 @@ void main() {
           testWidgets(
             '${fixture.name} full opening at $size, scale $scale, two engines $twoEngines',
             (tester) async {
-              tester.view.physicalSize = size;
-              tester.view.devicePixelRatio = 1;
-              addTearDown(tester.view.resetPhysicalSize);
-              addTearDown(tester.view.resetDevicePixelRatio);
+              setTestView(tester, size);
               final semantics = tester.ensureSemantics();
               try {
                 await tester.pumpWidget(

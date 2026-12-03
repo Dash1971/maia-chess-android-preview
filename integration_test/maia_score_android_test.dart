@@ -67,11 +67,11 @@ void main() {
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             home: ReviewPage(
-              positions: [session.positions.first],
-              uciMoves: const [],
-              sanMoves: const [],
-              pgn: '*',
+              source: NativeTree.fromPgn(
+                AnalysisSession.fromFen(session.positions.first).pgn,
+              ),
               playerIsWhite: true,
+              onSessionChanged: (_, _, _) async {},
               onHome: () => true,
               title: 'Analysis Board',
               maiaElo: 1500,

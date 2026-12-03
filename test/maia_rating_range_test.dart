@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'package:dartchess/dartchess.dart' as dc;
 
 import 'dart:typed_data';
@@ -24,10 +26,7 @@ void main() {
   });
 
   void largeScreen(WidgetTester tester) {
-    tester.view.physicalSize = const Size(1000, 1400);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestView(tester, const Size(1000, 1400));
   }
 
   void expectRange(Slider slider) {
@@ -77,11 +76,9 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: const [dc.kInitialFEN],
-          uciMoves: const [],
-          sanMoves: const [],
+          source: NativeTree.fromPgn('*'),
           playerIsWhite: true,
-          pgn: '*',
+          onSessionChanged: (_, _, _) async {},
           onHome: () => true,
           maiaElo: 2600,
           secondMaiaElo: 2600,
@@ -322,12 +319,15 @@ void main() {
         final review = tester.widget<ReviewPage>(find.byType(ReviewPage));
         expect(review.maiaElo, primary);
         expect(review.secondMaiaElo, secondary);
-        expect(review.positions, session.positions);
         expect(
-          AnalysisSession.fromPgn(review.pgn).positions,
+          AnalysisSession.fromTree(review.source).positions,
           session.positions,
         );
-        expect(review.initialTree, isNotNull);
+        expect(
+          AnalysisSession.fromPgn(review.source.export()).positions,
+          session.positions,
+        );
+        expect(review.source, isNotNull);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpAndSettle();

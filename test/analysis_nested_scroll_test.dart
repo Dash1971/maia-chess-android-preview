@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -55,10 +57,7 @@ void main() {
     EdgeInsets padding = const EdgeInsets.only(top: 24, bottom: 16),
   }) async {
     final game = replay ?? session;
-    tester.view.physicalSize = size;
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestView(tester, size);
     final scores = MaiaScoreController();
     addTearDown(scores.dispose);
     await scores.select(true);
@@ -84,12 +83,10 @@ void main() {
             ),
             home: ReviewPage(
               title: 'Analysis Board',
-              positions: game.positions,
-              uciMoves: game.uciMoves,
-              sanMoves: game.sanMoves,
-              pgn: game.pgn,
+              source: NativeTree.fromPgn(game.pgn),
+              editableMainline: editable,
               initialCurrentFen: game.positions[initialPly],
-              onSessionChanged: editable ? (_, _, _, _, _) async {} : null,
+              onSessionChanged: (_, _, _) async {},
               playerIsWhite: true,
               maiaElo: 1600,
               secondMaiaElo: 2600,

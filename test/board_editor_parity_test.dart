@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'package:chessground/chessground.dart' as cg;
 import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
@@ -128,10 +130,7 @@ void main() {
     testWidgets('real touch/palette drag/move/erase (flipped=$flipped)', (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+      setTestView(tester, const Size(390, 844));
       await tester.pumpWidget(app());
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('editor-from-image')), findsNothing);

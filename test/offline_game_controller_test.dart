@@ -4,33 +4,10 @@ import 'package:maia_chess/main.dart';
 
 import 'fixtures/immediate_maia_preferences.dart';
 
-class ManualTurnWatch extends Stopwatch {
-  ManualTurnWatch(this.initial) : millis = initial;
-  final int initial;
-  int millis;
-  @override
-  int get elapsedMilliseconds => millis;
-  @override
-  Duration get elapsed => Duration(milliseconds: millis);
-  @override
-  void reset() {
-    millis = 0;
-  }
-
-  @override
-  void start() {
-    super.start();
-    millis = initial;
-  }
-}
-
-List<int>? pair(ClockSnapshot? value) =>
-    value == null ? null : [value.whiteMillis, value.blackMillis];
+import 'fixtures/clock.dart';
 
 GameController start({String fen = dc.kInitialFEN, int elapsed = 17}) {
-  final controller = GameController(
-    clockFactory: () => ManualTurnWatch(elapsed),
-  );
+  final controller = GameController(clockFactory: () => TestClock(elapsed));
   controller.startNewGame(
     initialPosition: dc.Chess.fromSetup(dc.Setup.parseFen(fen)),
     headers: {'Result': '*', if (fen != dc.kInitialFEN) 'FEN': fen},
@@ -69,10 +46,8 @@ void main() {
   );
 
   testWidgets('expired clock prevents a move or an increment', (tester) async {
-    late ManualTurnWatch watch;
-    final controller = GameController(
-      clockFactory: () => watch = ManualTurnWatch(0),
-    );
+    late TestClock watch;
+    final controller = GameController(clockFactory: () => watch = TestClock(0));
     controller.startNewGame(
       initialPosition: dc.Chess.initial,
       headers: {'Result': '*'},
@@ -83,7 +58,7 @@ void main() {
       timed: true,
     );
     controller.clock.resume(controller.position.turn, activated: true);
-    watch.millis = 1000;
+    watch.milliseconds = 1000;
     expect(controller.makeMove(dc.Move.parse('e2e4')!), isFalse);
     expect(controller.ply, 0);
     expect(controller.tree.root.children, isEmpty);
@@ -144,9 +119,7 @@ void main() {
         final tree = NativeTree.fromPgn(
           '1. e4 {[%clk 0:00:09]} e5 {Keep note} *',
         );
-        final controller = GameController(
-          clockFactory: () => ManualTurnWatch(17),
-        );
+        final controller = GameController(clockFactory: () => TestClock(17));
         controller.loadGame(
           tree: tree,
           clockHistory: unknown
@@ -286,7 +259,7 @@ void main() {
     tester,
   ) async {
     const fen = '4k3/8/8/8/8/8/p7/4K3 b - - 0 1';
-    final controller = GameController(clockFactory: () => ManualTurnWatch(17));
+    final controller = GameController(clockFactory: () => TestClock(17));
     controller.loadGame(
       tree: NativeTree.fromPgn(AnalysisSession.fromFen(fen).pgn),
       clockHistory: [
@@ -317,9 +290,7 @@ void main() {
       final source = NativeTree.fromPgn(
         '[White "Original Player"]\n[Date "2026.12.01"]\n\n1. e4 {[%clk 0:00:09]} e5 *',
       );
-      final controller = GameController(
-        clockFactory: () => ManualTurnWatch(17),
-      );
+      final controller = GameController(clockFactory: () => TestClock(17));
       controller.timePreset = TimePreset.custom;
       controller.customMinutes = 1;
       controller.loadGame(
@@ -362,7 +333,7 @@ void main() {
   testWidgets(
     'live takeback keeps charged time and historical metadata distinct',
     (tester) async {
-      final watch = ManualTurnWatch(0);
+      final watch = TestClock(0);
       final controller = GameController(clockFactory: () => watch);
       controller.loadGame(
         tree: NativeTree.fromPgn('1. e4 e5 *'),
@@ -380,7 +351,7 @@ void main() {
         activated: true,
         savedStatus: 'gameInProgress',
       );
-      watch.millis = 500;
+      watch.milliseconds = 500;
       controller.takeback(2);
       expect(controller.ply, 0);
       expect(pair(controller.clock.value), [4500, 7000]);
@@ -389,7 +360,7 @@ void main() {
       expect(controller.savedClockHistory, [
         [60000, 60000],
       ]);
-      watch.millis = 100;
+      watch.milliseconds = 100;
       controller.pause();
       controller.resume();
       expect(pair(controller.clock.value), [4400, 7000]);
@@ -403,7 +374,7 @@ void main() {
   testWidgets(
     'paused drill takeback preserves its pair and activation without starting a watch',
     (tester) async {
-      final watch = ManualTurnWatch(0);
+      final watch = TestClock(0);
       final drill = EndgameDrillController()
         ..config = const DrillConfig(kind: EndgameKind.queen, seconds: 30);
       final controller = GameController(
@@ -424,7 +395,7 @@ void main() {
         activated: true,
         savedStatus: 'gameInProgress',
       );
-      watch.millis = 500;
+      watch.milliseconds = 500;
       controller.pause();
       await controller.takeBack();
       expect(controller.ply, 0);
@@ -444,7 +415,7 @@ void main() {
   testWidgets(
     'zero-move restore keeps saved pairs and uses free-first policy',
     (tester) async {
-      final watch = ManualTurnWatch(0);
+      final watch = TestClock(0);
       final controller = GameController(clockFactory: () => watch);
       await controller.restoreGameRecord({
         'type': 'game',
@@ -464,7 +435,7 @@ void main() {
       expect(pair(controller.clock.value), [12345, 23456]);
       expect(pair(controller.clockAt(0)), [60000, 60000]);
       expect(controller.clock.value.activeClock, isNull);
-      watch.millis = 900000;
+      watch.milliseconds = 900000;
       await tester.pump(const Duration(minutes: 1));
       expect(pair(controller.clock.value), [12345, 23456]);
       expect(controller.makeMove(dc.Move.parse('e2e4')!), isTrue);
@@ -478,7 +449,7 @@ void main() {
     testWidgets('process-dead time preserves both saved pairs at $pgn', (
       tester,
     ) async {
-      final watch = ManualTurnWatch(0);
+      final watch = TestClock(0);
       final controller = GameController(clockFactory: () => watch);
       final tree = NativeTree.fromPgn('[Date "2000.01.02"]\n\n$pgn');
       final history = List.generate(
@@ -512,7 +483,7 @@ void main() {
   testWidgets(
     'old completed timeout preserves its result and exact saved history',
     (tester) async {
-      final controller = GameController(clockFactory: () => ManualTurnWatch(0));
+      final controller = GameController(clockFactory: () => TestClock(0));
       final tree = NativeTree.fromPgn(
         '[Date "2000.01.02"]\n[Termination "Time forfeit"]\n\n1. e4 e5 0-1',
       );
@@ -550,7 +521,7 @@ void main() {
     testWidgets(
       'takeback public=$publicCommand cannot replace an expired position or its timeout material',
       (tester) async {
-        final watch = ManualTurnWatch(0);
+        final watch = TestClock(0);
         final controller = GameController(clockFactory: () => watch);
         controller.loadGame(
           tree: NativeTree.fromPgn(
@@ -566,7 +537,7 @@ void main() {
           activated: true,
           savedStatus: 'gameInProgress',
         );
-        watch.millis = 1000;
+        watch.milliseconds = 1000;
         if (publicCommand) {
           await controller.takeBack();
         } else {
@@ -584,10 +555,8 @@ void main() {
   testWidgets('claim command checks deadline before presentation tick', (
     tester,
   ) async {
-    late ManualTurnWatch watch;
-    final controller = GameController(
-      clockFactory: () => watch = ManualTurnWatch(0),
-    );
+    late TestClock watch;
+    final controller = GameController(clockFactory: () => watch = TestClock(0));
     controller.startNewGame(
       initialPosition: dc.Chess.fromSetup(
         dc.Setup.parseFen('4k2r/8/8/8/8/8/8/R3K3 w - - 100 1'),
@@ -601,7 +570,7 @@ void main() {
     );
     controller.clock.resume(controller.position.turn, activated: true);
     expect(controller.drawClaimAvailable, isTrue);
-    watch.millis = 1000;
+    watch.milliseconds = 1000;
     expect(await controller.claimDraw(), isFalse);
     expect(controller.result, '0-1');
     expect(controller.tree.headers['Termination'], 'Time forfeit');

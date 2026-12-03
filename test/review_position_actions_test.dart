@@ -1,4 +1,5 @@
-import 'support/legacy_tree_fixture.dart';
+import 'fixtures/view.dart';
+import 'fixtures/pump_io.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -93,54 +94,21 @@ void main() {
     jsonDecode(File('${directory.path}/active.json').readAsStringSync()) as Map,
   );
 
-  Future<T> storage<T>(
-    WidgetTester tester,
-    Future<T> Function() operation,
-  ) async {
-    late T value;
-    Object? error;
-    StackTrace? stack;
-    var done = false;
-    unawaited(
-      operation().then(
-        (result) {
-          value = result;
-          done = true;
-        },
-        onError: (Object failure, StackTrace trace) {
-          error = failure;
-          stack = trace;
-          done = true;
-        },
-      ),
-    );
-    for (var step = 0; step < 400 && !done; step++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
-      await tester.pump(const Duration(milliseconds: 20));
-    }
-    expect(done, isTrue, reason: 'repository operation did not complete');
-    if (error != null) Error.throwWithStackTrace(error!, stack!);
-    return value;
-  }
-
   Future<void> settle(WidgetTester tester) async {
     for (var pass = 0; pass < 3; pass++) {
       await tester.pumpAndSettle();
-      await storage(tester, repository.load);
+      await pumpIo(tester, repository.load);
     }
     await tester.pumpAndSettle();
   }
 
   Future<void> waitFor(WidgetTester tester, bool Function() ready) async {
-    for (var step = 0; step < 400 && !ready(); step++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
-      await tester.pump(const Duration(milliseconds: 20));
-    }
-    expect(ready(), isTrue, reason: 'handoff did not finish');
+    await pumpUntil(
+      tester,
+      ready,
+      maxSteps: 400,
+      reason: 'handoff did not finish',
+    );
     await settle(tester);
   }
 
@@ -153,16 +121,15 @@ void main() {
   }
 
   Future<void> screen(WidgetTester tester, String mode) async {
-    tester.view.physicalSize = const Size(800, 1000);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestView(tester, const Size(800, 1000));
     await tester.pump();
     final session = AnalysisSession.fromPgn(
       mode == 'fresh-live' ? _pgn.replaceAll('1/2-1/2', '*') : _pgn,
     );
     final active = <String, Object?>{
+      'schema': 2,
       'type': 'game',
+      'tree': NativeTree.fromPgn(session.pgn).toJson(),
       'pgn': session.pgn,
       'playerIsWhite': false,
       'timePreset': TimePreset.unlimited.name,
@@ -170,21 +137,19 @@ void main() {
       'clockPaused': true,
     };
     if (mode.startsWith('fresh')) {
-      await storage(tester, () => ActiveSessionStore.save(active));
+      await pumpIo(tester, () => ActiveSessionStore.save(active));
     } else {
       final branch = playSan(
         playSan(playSan(dc.Chess.initial, 'e4'), 'c5'),
         'Nc3',
       );
-      await storage(
+      await pumpIo(
         tester,
         () => ActiveSessionStore.save({
+          'schema': 2,
           'type': 'review',
           'session': session.toJson(),
-          'treeIsAuthoritative': true,
-          'variations': TreeFixture.parseTree(session.pgn)
-              .map((line) => line.toJson())
-              .toList(),
+          'tree': NativeTree.fromPgn(session.pgn).toJson(),
           'currentFen': branch.fen,
           'playerIsWhite': false,
           'flipped': false,
@@ -229,16 +194,13 @@ void main() {
     testWidgets(
       'duplicate source context survives promote/delete=$deleteSource and child/reopen',
       (tester) async {
-        tester.view.physicalSize = const Size(800, 1000);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
+        setTestView(tester, const Size(800, 1000));
         const duplicatePgn =
             '[Result "1-0"]\n\n'
             '1. e4 {Source note [%clk 0:00:59.123]} '
             '(1. e4 {Other note [%clk 0:00:17.5]} e5 {Other reply [%clk 0:00:16.25]}) '
             'e5 {Source reply [%clk 0:00:58.456]} 1-0';
-        await storage(
+        await pumpIo(
           tester,
           () => ActiveSessionStore.save({
             'type': 'game',
@@ -400,7 +362,7 @@ void main() {
       await settle(tester);
       if (mode != 'detached') {
         expect(
-          await storage(
+          await pumpIo(
             tester,
             () => repository.readPgnForExport(source['id'] as String),
           ),
@@ -423,7 +385,7 @@ void main() {
       );
       expect(envelope(), source);
       expect(
-        (await storage(tester, ActiveSessionStore.load))!['session'],
+        (await pumpIo(tester, ActiveSessionStore.load))!['session'],
         source['data']['session'],
       );
       if (mode == 'fresh-live') {
@@ -448,7 +410,7 @@ void main() {
     (tester) async {
       await screen(tester, 'fresh-live');
       final source = envelope();
-      final before = (await storage(
+      final before = (await pumpIo(
         tester,
         repository.recent,
       )).map((g) => g.id).toList();
@@ -458,7 +420,7 @@ void main() {
       await settle(tester);
       expect(envelope(), source);
       expect(
-        (await storage(tester, repository.recent)).map((g) => g.id).toList(),
+        (await pumpIo(tester, repository.recent)).map((g) => g.id).toList(),
         before,
       );
       expect(tester.takeException(), isNull);
@@ -479,13 +441,11 @@ void main() {
         await action(tester, 'Continue from here');
         delayed.armed = true;
         await tester.tap(find.byKey(const ValueKey('continuation-start-game')));
-        for (var i = 0; i < 400 && !delayed.entered.isCompleted; i++) {
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 10)),
-          );
-          await tester.pump(const Duration(milliseconds: 20));
-        }
-        expect(delayed.entered.isCompleted, isTrue);
+        await pumpUntil(
+          tester,
+          () => delayed.entered.isCompleted,
+          maxSteps: 400,
+        );
         final child = tester.state(find.byType(GamePage));
         await tester.binding.handlePopRoute();
         await tester.pump(const Duration(milliseconds: 400));
@@ -535,13 +495,7 @@ void main() {
     await action(tester, 'Continue from here');
     delayed.armed = true;
     await tester.tap(find.byKey(const ValueKey('continuation-start-game')));
-    for (var i = 0; i < 400 && !delayed.entered.isCompleted; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
-      await tester.pump(const Duration(milliseconds: 20));
-    }
-    expect(delayed.entered.isCompleted, isTrue);
+    await pumpUntil(tester, () => delayed.entered.isCompleted, maxSteps: 400);
     delayed.release.complete();
     await settle(tester);
     expect(
@@ -614,7 +568,7 @@ void main() {
     board.position(moved.fen);
     await settle(tester);
     expect(
-      (await storage(tester, ActiveSessionStore.load))!['uciMoves'],
+      (await pumpIo(tester, ActiveSessionStore.load))!['uciMoves'],
       contains('e2e4'),
     );
     expect(board.connects, 1);
@@ -691,21 +645,21 @@ void main() {
               find.byType(ReviewPage).evaluate().isEmpty &&
               find.text('Start game').evaluate().isNotEmpty,
         );
-        expect(await storage(tester, ActiveSessionStore.load), isNull);
+        expect(await pumpIo(tester, ActiveSessionStore.load), isNull);
         expect(find.byType(ReviewPage), findsNothing);
         expect(find.text('Start game'), findsOneWidget);
       }
-      final recent = (await storage(tester, repository.recent));
+      final recent = (await pumpIo(tester, repository.recent));
       expect(recent.map((game) => game.id), contains(child['id']));
       expect(
-        await storage(
+        await pumpIo(
           tester,
           () => repository.readPgnForExport(child['id'] as String),
         ),
         child['data']['pgn'],
       );
       expect(
-        await storage(
+        await pumpIo(
           tester,
           () => repository.readPgnForExport(source['id'] as String),
         ),
@@ -728,15 +682,15 @@ void main() {
     final child = tester.widget<AnalysisBoardPage>(
       find.byType(AnalysisBoardPage),
     );
-    expect(await storage(tester, () async => await child.onHome!()), isTrue);
+    expect(await pumpIo(tester, () async => await child.onHome!()), isTrue);
     Navigator.of(tester.element(find.byType(AnalysisBoardPage)))
         .popUntil((route) => route.isFirst);
     await settle(tester);
     expect(find.byType(ReviewPage), findsNothing);
     expect(find.text('Start game'), findsOneWidget);
-    expect(await storage(tester, ActiveSessionStore.load), isNull);
+    expect(await pumpIo(tester, ActiveSessionStore.load), isNull);
     expect(
-      (await storage(tester, repository.recent)).single.data['pgn'],
+      (await pumpIo(tester, repository.recent)).single.data['pgn'],
       contains('Keep this note'),
     );
     expect(tester.takeException(), isNull);
@@ -763,7 +717,7 @@ void main() {
     final analysis = tester.widget<AnalysisBoardPage>(
       find.byType(AnalysisBoardPage),
     );
-    expect(await storage(tester, () async => await analysis.onHome!()), isTrue);
+    expect(await pumpIo(tester, () async => await analysis.onHome!()), isTrue);
     Navigator.of(tester.element(find.byType(AnalysisBoardPage)))
         .popUntil((route) => route.isFirst);
     await waitFor(
@@ -772,8 +726,8 @@ void main() {
           find.byType(ReviewPage).evaluate().isEmpty &&
           find.text('Start game').evaluate().isNotEmpty,
     );
-    expect(await storage(tester, ActiveSessionStore.load), isNull);
-    final recent = await storage(tester, repository.recent);
+    expect(await pumpIo(tester, ActiveSessionStore.load), isNull);
+    final recent = await pumpIo(tester, repository.recent);
     expect(
       recent.map((game) => game.id),
       containsAll([source['id'], child['id']]),

@@ -1,3 +1,6 @@
+import 'fixtures/view.dart';
+import 'fixtures/pgn_annotations.dart' as pgn_fixture;
+
 import 'dart:async';
 
 import 'package:chessground/chessground.dart' as cg;
@@ -41,14 +44,11 @@ Future<void> mount(
               maiaEvaluator: (_, _) async => null,
             )
           : ReviewPage(
-              positions: session.positions,
-              initialTree: initialTree,
-              uciMoves: session.uciMoves,
-              sanMoves: session.sanMoves,
-              pgn: pgn,
+              source: initialTree ?? NativeTree.fromPgn(pgn),
               playerIsWhite: true,
               evaluator: (_) => pending.future,
               maiaEvaluator: (_, _) async => null,
+              onSessionChanged: (_, _, _) async {},
               onHome: () => true,
             ),
     ),
@@ -139,7 +139,7 @@ void main() {
     'reanalysis and analysis-free export preserve readable explanations',
     (tester) async {
       final session = AnalysisSession.fromPgn(source);
-      final annotated = PgnAnalysisAnnotations.write(
+      final annotated = pgn_fixture.write(
         source,
         scores: [
           for (final _ in session.positions) const StockfishReview(42, ''),
@@ -233,7 +233,8 @@ void main() {
     expect(tree.playedPath.size, 1);
     expect(
       NativeTree.fromJson((await ActiveSessionStore.load())!['tree'] as Map)
-          .playedPath.size,
+          .playedPath
+          .size,
       1,
     );
     await tester.pumpWidget(const SizedBox.shrink());
@@ -268,7 +269,8 @@ void main() {
     expect(tree.playedPath.isEmpty, isTrue);
     expect(
       NativeTree.fromJson((await ActiveSessionStore.load())!['tree'] as Map)
-          .playedPath.isEmpty,
+          .playedPath
+          .isEmpty,
       isTrue,
     );
     await tester.pumpWidget(const SizedBox.shrink());
@@ -278,10 +280,7 @@ void main() {
     testWidgets('long Unicode explanations wrap at 200%: $size', (
       tester,
     ) async {
-      tester.view.physicalSize = size;
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+      setTestView(tester, size);
       final text = List.filled(12, 'Strategic explanation 日本語 ♞ 👑').join(' ');
       await mount(tester, '{Intro} 1. e4 {$text} e5 *', scale: 2);
       expect(find.text(text), findsOneWidget);

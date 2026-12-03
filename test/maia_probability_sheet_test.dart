@@ -1,4 +1,5 @@
-import 'package:dartchess/dartchess.dart' as dc;
+import 'fixtures/view.dart';
+
 import 'package:chessground/chessground.dart' as cg;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -18,10 +19,7 @@ void main() {
         testWidgets(
           'probabilities are readable and reachable (secondary=$secondary) at $size and scale $scale',
           (tester) async {
-            tester.view.physicalSize = size;
-            tester.view.devicePixelRatio = 1;
-            addTearDown(tester.view.resetPhysicalSize);
-            addTearDown(tester.view.resetDevicePixelRatio);
+            setTestView(tester, size);
             await tester.pumpWidget(
               MaterialApp(
                 builder: (context, child) => MediaQuery(
@@ -30,11 +28,9 @@ void main() {
                   child: child!,
                 ),
                 home: ReviewPage(
-                  positions: const [dc.kInitialFEN],
-                  uciMoves: const [],
-                  sanMoves: const [],
+                  source: NativeTree.fromPgn('*'),
                   playerIsWhite: true,
-                  pgn: '*',
+                  onSessionChanged: (_, _, _) async {},
                   onHome: () => true,
                   maiaElo: 1600,
                   secondMaiaElo: secondary ? 2400 : null,
@@ -173,18 +169,13 @@ void main() {
   }
 
   testWidgets('two Maia rows stay compact at normal text size', (tester) async {
-    tester.view.physicalSize = const Size(540, 1200);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestView(tester, const Size(540, 1200));
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: const [dc.kInitialFEN],
-          uciMoves: const [],
-          sanMoves: const [],
+          source: NativeTree.fromPgn('*'),
           playerIsWhite: true,
-          pgn: '*',
+          onSessionChanged: (_, _, _) async {},
           onHome: () => true,
           maiaElo: 1600,
           secondMaiaElo: 2400,

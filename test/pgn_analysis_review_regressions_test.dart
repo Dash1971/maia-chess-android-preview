@@ -1,3 +1,7 @@
+import 'fixtures/pgn_annotations.dart' as pgn_fixture;
+
+import 'fixtures/pump_io.dart';
+
 import 'package:dartchess/dartchess.dart' as dc;
 
 import 'dart:async';
@@ -13,16 +17,6 @@ const imported =
     '1. e4 \$1 {[%eval 0.22,18] note [%clk 0:05:00]} '
     'e5 \$6 {[%eval -0.33,18]} *';
 
-Future<void> waitFor(WidgetTester tester, bool Function() ready) async {
-  for (var i = 0; i < 200 && !ready(); i++) {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 10)),
-    );
-    await tester.pump(const Duration(milliseconds: 20));
-  }
-  expect(ready(), isTrue);
-}
-
 ReviewPage review(
   String pgn,
   Future<StockfishReview> Function(String) evaluate, {
@@ -30,15 +24,12 @@ ReviewPage review(
   String? initialCurrentFen,
   MoveClassificationRunner? classifier,
 }) {
-  final session = AnalysisSession.fromPgn(pgn);
   return ReviewPage(
     key: key,
     initialCurrentFen: initialCurrentFen,
-    positions: session.positions,
-    uciMoves: session.uciMoves,
-    sanMoves: session.sanMoves,
+    source: NativeTree.fromPgn(pgn),
     playerIsWhite: true,
-    pgn: pgn,
+    onSessionChanged: (_, _, _) async {},
     onHome: () => true,
     evaluator: evaluate,
     maiaEvaluator: (_, _) async => null,
@@ -60,7 +51,7 @@ void main() {
   test(
     'absent initial score retains all imported post-move scores and glyphs',
     () {
-      final saved = PgnAnalysisAnnotations.read(imported);
+      final saved = pgn_fixture.read(imported);
       expect(saved.scores, isNull);
       expect(saved.moveScores!.map((s) => s.evaluation), [22, -33]);
       expect(saved.classifications.map((m) => m.classification), [
@@ -79,7 +70,7 @@ void main() {
     test(
       'incomplete or explicitly malformed evaluations are not filled: $source',
       () {
-        final saved = PgnAnalysisAnnotations.read(source);
+        final saved = pgn_fixture.read(source);
         expect(saved.scores, isNull);
         expect(saved.moveScores, isNull);
       },
@@ -222,7 +213,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('run-computer-analysis')));
       await tester.pump();
       root.complete(const StockfishReview(-10, ''));
-      await waitFor(
+      await pumpUntil(
         tester,
         () => find.byType(AnalysisGraph).evaluate().isNotEmpty,
       );
@@ -349,7 +340,7 @@ void main() {
             surface == 'Game' ? 'game-share-menu' : 'analysis-share-menu',
           ),
         );
-        await waitFor(tester, () => shareMenu.evaluate().isNotEmpty);
+        await pumpUntil(tester, () => shareMenu.evaluate().isNotEmpty);
         await tester.tap(shareMenu);
         await tester.pumpAndSettle();
         await tester.tap(
@@ -361,7 +352,7 @@ void main() {
         // Advance zero-duration fake timers before waiting for a real isolate.
         // pump() alone only flushes microtasks and may leave Timer.run pending.
         await tester.pump(Duration.zero);
-        await waitFor(tester, () => copied != null);
+        await pumpUntil(tester, () => copied != null);
         expect(
           yieldedBeforeCopy,
           isTrue,

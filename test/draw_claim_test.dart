@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
@@ -147,10 +149,7 @@ void main() {
       testWidgets(
         'claim dialog fits ${locale.languageCode} $size at 200 percent',
         (tester) async {
-          tester.view.physicalSize = size;
-          tester.view.devicePixelRatio = 1;
-          addTearDown(tester.view.resetPhysicalSize);
-          addTearDown(tester.view.resetDevicePixelRatio);
+          setTestView(tester, size);
           final strings = await AppLocalizations.delegate.load(locale);
           await tester.pumpWidget(
             MaterialApp(

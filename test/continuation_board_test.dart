@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'package:dartchess/dartchess.dart' as dc;
 
 import 'dart:typed_data';
@@ -118,12 +120,10 @@ void main() {
     double scale = 1,
   }) async {
     MaiaInferenceQueue.resetForTesting();
-    tester.view.physicalSize = scale > 1
-        ? const Size(320, 568)
-        : const Size(600, 1000);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestView(
+      tester,
+      scale > 1 ? const Size(320, 568) : const Size(600, 1000),
+    );
     await tester.pumpWidget(
       MaterialApp(
         locale: locale,
@@ -243,9 +243,12 @@ void main() {
       );
       await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
       await tester.pumpAndSettle();
-      expect(tester.widget<ReviewPage>(find.byType(ReviewPage)).positions, [
-        target,
-      ]);
+      expect(
+        AnalysisSession.fromTree(
+          tester.widget<ReviewPage>(find.byType(ReviewPage)).source,
+        ).positions,
+        [target],
+      );
       expect(find.byType(GamePage), findsNothing);
       await dispose(tester);
     },
@@ -380,9 +383,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(GamePage), findsNothing);
     expect(board.disconnects, 1);
-    expect(tester.widget<ReviewPage>(find.byType(ReviewPage)).positions, [
-      target,
-    ]);
+    expect(
+      AnalysisSession.fromTree(
+        tester.widget<ReviewPage>(find.byType(ReviewPage)).source,
+      ).positions,
+      [target],
+    );
     await dispose(tester);
   });
 

@@ -7,25 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 
-class TestClock extends Stopwatch {
-  TestClock(this.initialMilliseconds) : milliseconds = initialMilliseconds;
-  final int initialMilliseconds;
-  int milliseconds;
-  @override
-  int get elapsedMilliseconds => milliseconds;
-  @override
-  Duration get elapsed => Duration(milliseconds: milliseconds);
-  @override
-  void reset() {
-    milliseconds = 0;
-  }
-
-  @override
-  void start() {
-    super.start();
-    milliseconds = initialMilliseconds;
-  }
-}
+export 'clock.dart' show TestClock;
 
 class ControlledMaia {
   final requests = <(String, Completer<Float32List>)>[];

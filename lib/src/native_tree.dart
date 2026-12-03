@@ -313,19 +313,6 @@ class ReviewLine {
   late final List<String> sanMoves = branches
       .map((n) => n.sanMove.san)
       .toList();
-  List<Map<String, dynamic>> get annotations => branches
-      .map(
-        (n) => <String, dynamic>{
-          if (n.comments != null)
-            'comments': n.comments!.map((c) => c.makeComment()).toList(),
-          if (n.startingComments != null)
-            'startingComments': n.startingComments!
-                .map((c) => c.makeComment())
-                .toList(),
-          if (n.nags != null) 'nags': n.nags,
-        },
-      )
-      .toList();
   UciPath pathAt(int index) => end.truncate(base.size + index);
   List<ReviewLine> get children {
     final result = <ReviewLine>[];

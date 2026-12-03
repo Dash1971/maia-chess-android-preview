@@ -1,4 +1,5 @@
 import '../test/support/legacy_tree_fixture.dart';
+
 import 'dart:typed_data';
 import 'dart:async';
 import 'dart:io';
@@ -218,10 +219,15 @@ void main() {
     for (var attempt = 0; attempt < 100; attempt++) {
       await tester.pump(const Duration(milliseconds: 100));
       final review = tester.widget<ReviewPage>(find.byType(ReviewPage));
-      if (review.sanMoves.lastOrNull == 'Ra4#') break;
+      if (review.source.mainline.sanMoves.lastOrNull == 'Ra4#') break;
     }
     expect(
-      tester.widget<ReviewPage>(find.byType(ReviewPage)).sanMoves.last,
+      tester
+          .widget<ReviewPage>(find.byType(ReviewPage))
+          .source
+          .mainline
+          .sanMoves
+          .last,
       'Ra4#',
     );
     expect(find.text('Qc3'), findsOneWidget);
@@ -244,11 +250,9 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: positions,
-          uciMoves: const ['f2f3', 'e7e5', 'g2g4', 'd8h4'],
-          sanMoves: const ['f3', 'e5', 'g4', 'Qh4#'],
+          source: NativeTree.fromPgn('1. f3 e5 2. g4 Qh4#'),
           playerIsWhite: true,
-          pgn: '1. f3 e5 2. g4 Qh4#',
+          onSessionChanged: (_, _, _) async {},
           onHome: () => true,
           maiaEvaluator: (_, _) async => null,
         ),
@@ -269,11 +273,9 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: positions,
-          uciMoves: const ['f2f3', 'e7e5', 'g2g4', 'd8h4'],
-          sanMoves: const ['f3', 'e5', 'g4', 'Qh4#'],
+          source: NativeTree.fromPgn('1. f3 e5 2. g4 Qh4#'),
           playerIsWhite: true,
-          pgn: '1. f3 e5 2. g4 Qh4#',
+          onSessionChanged: (_, _, _) async {},
           onHome: () => true,
           maiaEvaluator: (_, _) async => null,
         ),
@@ -350,11 +352,9 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: positions,
-          uciMoves: uciMoves,
-          sanMoves: sanMoves,
+          source: NativeTree.fromPgn(pgn),
           playerIsWhite: true,
-          pgn: pgn,
+          onSessionChanged: (_, _, _) async {},
           onHome: () => true,
           evaluator: (_) async => const StockfishReview(0, 'e2e4'),
         ),
@@ -387,18 +387,15 @@ void main() {
   testWidgets('checkmate evaluation rebuild survives on Android', (
     tester,
   ) async {
-    const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
     const checkmate =
         'rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3';
 
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: const [start, checkmate],
-          uciMoves: const ['d8h4'],
-          sanMoves: const ['Qh4#'],
+          source: NativeTree.fromPgn('1. f3 e5 2. g4 Qh4#'),
           playerIsWhite: true,
-          pgn: '1. f3 e5 2. g4 Qh4#',
+          onSessionChanged: (_, _, _) async {},
           onHome: () => true,
           evaluator: (fen) async => fen == checkmate
               ? const StockfishReview(0, '(none)', mate: -1)
@@ -407,9 +404,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('next-move-button')));
-    await tester.pumpAndSettle();
-
+    for (var ply = 0; ply < 4; ply++) {
+      await tester.tap(find.byKey(const ValueKey('next-move-button')));
+      await tester.pumpAndSettle();
+    }
     expect(find.text('#-1'), findsWidgets);
     expect(tester.takeException(), isNull);
   });

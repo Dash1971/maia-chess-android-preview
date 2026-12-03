@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -214,10 +216,7 @@ void main() {
           'temperatureV2': 1.0,
           'topPV2': 1.0,
         });
-        tester.view.physicalSize = const Size(320, 568);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
+        setTestView(tester, const Size(320, 568));
         final semantics = tester.ensureSemantics();
         await tester.pumpWidget(settingsApp(locale: locale, scale: 2));
         await openSettings(tester);
@@ -262,10 +261,7 @@ void main() {
   final output = Platform.environment['MAIA_OPENING_VARIETY_SCREENSHOT_DIR'];
   if (output != null) {
     testWidgets('render opening variety setting and help', (tester) async {
-      tester.view.physicalSize = const Size(412, 892);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+      setTestView(tester, const Size(412, 892));
       final font = Platform.environment['MAIA_REPORT_FONT'];
       if (font != null) {
         final loader = FontLoader('Roboto')

@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -386,10 +388,7 @@ void main() {
     testWidgets(
       'reset confirmation preserves settings on dismissal in ${locale.languageCode}',
       (tester) async {
-        tester.view.physicalSize = const Size(320, 568);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
+        setTestView(tester, const Size(320, 568));
         final before = <String, Object>{
           'endgameDrillSettingsV1': '{"kind":"rook","noPawns":true}',
           'endgameDrillSessionV1': 'untouched-drill-checkpoint',
@@ -466,10 +465,7 @@ void main() {
   testWidgets(
     'all settings actions remain accessible at 320px and 200% in every language',
     (tester) async {
-      tester.view.physicalSize = const Size(320, 568);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+      setTestView(tester, const Size(320, 568));
       final semantics = tester.ensureSemantics();
       try {
         for (final locale in AppLocalizations.supportedLocales) {
@@ -569,10 +565,7 @@ void main() {
   final output = Platform.environment['MAIA_SETTINGS_SCREENSHOT_DIR'];
   if (output != null) {
     testWidgets('render Settings proposal', (tester) async {
-      tester.view.physicalSize = const Size(412, 892);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+      setTestView(tester, const Size(412, 892));
       final previousShadows = debugDisableShadows;
       debugDisableShadows = false;
       try {
