@@ -306,7 +306,42 @@ void main() {
               AnalysisSession.fromTree(page.source).positions,
               expected.positions,
             );
-            expect(page.source.export(), expected.pgn);
+            expect(
+              tester
+                  .widget<AnalysisBoardPage>(find.byType(AnalysisBoardPage))
+                  .initialSession
+                  .pgn,
+              expected.pgn,
+            );
+            if (selection == 0) {
+              void expectAnnotated(NativeTree tree) {
+                expect(tree.headers['Event'], 'Annotated');
+                expect(tree.headers['Date'], '2026.11.13');
+                expect(tree.headers['Result'], '1-0');
+                expect(
+                  tree.comments.single.text,
+                  'Opening note with [Result "0-1"] and * inside a comment',
+                );
+                expect(AnalysisSession.fromTree(tree).sanMoves, [
+                  'e4',
+                  'e5',
+                  'Nf3',
+                  'Nc6',
+                ]);
+                final e4 = tree.root.children.single;
+                expect(e4.comments!.single.text, 'café');
+                expect(e4.comments!.single.clock, const Duration(seconds: 298));
+                expect(e4.children.map((node) => node.sanMove.san), [
+                  'e5',
+                  'c5',
+                ]);
+                expect(e4.children[1].comments!.single.text, 'Sicilian');
+                expect(e4.children.first.children.single.nags, [1]);
+              }
+
+              expectAnnotated(page.source);
+              expectAnnotated(NativeTree.fromPgn(page.source.export()));
+            }
             await tester.binding.handlePopRoute();
             await tester.pumpAndSettle();
             expect(find.byType(PgnGamesPage), findsOneWidget);
