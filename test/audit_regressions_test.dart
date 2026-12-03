@@ -11,6 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fixtures/widget_actions.dart';
+
 void main() {
   test('audit: PGN import retains variations and comments', () {
     final imported = AnalysisSession.fromPgn(
@@ -78,7 +80,7 @@ void main() {
   testWidgets('audit: first-move takeback does not replace the actual game', (
     tester,
   ) async {
-    await tester.pumpWidget(
+    await tester.pumpWidgetAndSettle(
       MaterialApp(
         home: ReviewPage(
           source: NativeTree.fromPgn('[Result "*"]\n\n1. d4 (1. e4 e5) d5 *'),
@@ -89,7 +91,6 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
     expect(find.text('d4'), findsOneWidget);
     expect(find.text('d5'), findsOneWidget);
   });
@@ -97,7 +98,7 @@ void main() {
   testWidgets(
     'audit: replaying a saved first move preserves its continuation',
     (tester) async {
-      await tester.pumpWidget(
+      await tester.pumpWidgetAndSettle(
         MaterialApp(
           home: ReviewPage(
             source: NativeTree.fromPgn('[Result "*"]\n\n*'),
@@ -108,7 +109,6 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
       for (final uci in ['e2e4', 'e7e5', 'g1f3']) {
         tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).onMove!(
           dc.NormalMove.fromUci(uci),
@@ -116,8 +116,7 @@ void main() {
         await tester.pumpAndSettle();
       }
       for (var i = 0; i < 3; i++) {
-        await tester.tap(find.byTooltip('Previous move'));
-        await tester.pumpAndSettle();
+        await tester.tapAndSettle(find.byTooltip('Previous move'));
       }
       tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).onMove!(
         dc.NormalMove.fromUci('e2e4'),
@@ -132,7 +131,7 @@ void main() {
     'audit: a failed Maia opening move displays a recoverable error',
     (tester) async {
       SharedPreferences.setMockInitialValues({});
-      await tester.pumpWidget(
+      await tester.pumpWidgetAndSettle(
         MaterialApp(
           home: GamePage(
             startingFen: dc.kInitialFEN,
@@ -142,14 +141,13 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
       expect(find.textContaining('Maia error'), findsOneWidget);
     },
   );
 
   testWidgets('audit: analysis layout fits a landscape phone', (tester) async {
     setTestView(tester, const Size(800, 360));
-    await tester.pumpWidget(
+    await tester.pumpWidgetAndSettle(
       MaterialApp(
         home: ReviewPage(
           source: NativeTree.fromPgn('*'),
@@ -160,7 +158,6 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
 
@@ -168,8 +165,7 @@ void main() {
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
-    await tester.pumpWidget(const MaiaChessApp());
-    await tester.pumpAndSettle();
+    await tester.pumpWidgetAndSettle(const MaiaChessApp());
     final session = AnalysisSession.fromPgn('[Result "*"]\n\n1. e4 e5 *');
     final gate = Completer<StockfishReview>();
     final evaluated = <String>[];
@@ -191,8 +187,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('graph-tab')));
-    await tester.pumpAndSettle();
+    await tester.tapAndSettle(find.byKey(const ValueKey('graph-tab')));
     await tester.tap(find.byKey(const ValueKey('run-computer-analysis')));
     await tester.pump();
     expect(evaluated, hasLength(2));

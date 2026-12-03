@@ -9,6 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fixtures/widget_actions.dart';
+
 class DelayedSounds extends SoundEffect {
   final ready = Completer<void>();
   final played = <String>[];
@@ -80,7 +82,7 @@ void main() {
       final sounds = DelayedSounds();
       final navigator = GlobalKey<NavigatorState>();
       final maia = Completer<Float32List>();
-      await tester.pumpWidget(
+      await tester.pumpWidgetAndSettle(
         MaterialApp(
           navigatorKey: navigator,
           navigatorObservers: [maiaRouteObserver],
@@ -92,7 +94,6 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
       tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).onMove!(
         dc.NormalMove.fromUci('e2e4'),
       );
@@ -149,7 +150,7 @@ void main() {
       'game-end feedback ${enterAnalysis ? 'cancels in analysis' : 'plays once in game'}',
       (tester) async {
         final events = <GameFeedbackEvent>[];
-        await tester.pumpWidget(
+        await tester.pumpWidgetAndSettle(
           MaterialApp(
             home: GamePage(
               startingFen: '8/8/8/8/8/6k1/4r3/4R1K1 b - - 0 1',
@@ -158,7 +159,6 @@ void main() {
             ),
           ),
         );
-        await tester.pumpAndSettle();
         tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).onMove!(
           dc.NormalMove.fromUci('e2e1'),
         );
@@ -212,7 +212,7 @@ void main() {
       ),
     );
     final maia = Completer<Float32List>();
-    await tester.pumpWidget(
+    await tester.pumpWidgetAndSettle(
       MaterialApp(
         home: GamePage(
           startingFen: dc.kInitialFEN,
@@ -221,7 +221,6 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
     tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).onMove!(
       dc.NormalMove.fromUci('e2e4'),
     );

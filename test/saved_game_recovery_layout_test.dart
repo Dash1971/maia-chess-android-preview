@@ -7,6 +7,8 @@ import 'package:maia_chess/main.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fixtures/widget_actions.dart';
+
 class _RecoveredRepository extends SessionRepository {
   _RecoveredRepository() : super(Directory('/unused-recovery-layout-fixture'));
 
@@ -44,7 +46,7 @@ void main() {
           messenger.setMockMethodCallHandler(maiaEngineChannel, null);
           await tester.binding.setSurfaceSize(null);
         });
-        await tester.pumpWidget(
+        await tester.pumpWidgetAndSettle(
           MaterialApp(
             locale: locale,
             supportedLocales: AppLocalizations.supportedLocales,
@@ -57,7 +59,6 @@ void main() {
             home: const GamePage(),
           ),
         );
-        await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         final strings = AppLocalizations.of(
           tester.element(find.byType(GamePage)),
@@ -72,8 +73,7 @@ void main() {
           expect(tester.widget<ButtonStyleButton>(action).onPressed, isNotNull);
         }
         expect(tester.takeException(), isNull);
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pumpAndSettle();
+        await tester.pumpWidgetAndSettle(const SizedBox.shrink());
       });
     }
   }

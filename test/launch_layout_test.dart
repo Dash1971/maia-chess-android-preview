@@ -12,6 +12,7 @@ import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fixtures/launch_game.dart';
+import 'fixtures/widget_actions.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -60,7 +61,7 @@ void main() {
       );
       final maia = ControlledMaia();
       final capture = GlobalKey();
-      await tester.pumpWidget(
+      await tester.pumpWidgetAndSettle(
         RepaintBoundary(
           key: capture,
           child: MaterialApp(
@@ -90,7 +91,6 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(
         tester.getSize(find.byType(cg.Chessboard)).shortestSide,
@@ -123,8 +123,7 @@ void main() {
           image.dispose();
         });
       }
-      await tester.tap(cancel);
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(cancel);
       expect(find.byKey(const ValueKey('premove-queue')), findsNothing);
       expect(tester.getSize(find.byType(cg.Chessboard)), sizeBefore);
       expect(tester.takeException(), isNull);

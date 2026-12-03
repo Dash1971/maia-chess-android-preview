@@ -1,3 +1,4 @@
+import 'fixtures/review_contract.dart';
 import 'fixtures/view.dart';
 import 'fixtures/pgn_annotations.dart' as pgn_fixture;
 
@@ -403,29 +404,24 @@ void main() {
       final session = AnalysisSession.fromPgn(game);
       String? saved;
       var fullCalls = 0;
-      await tester.pumpWidget(
-        MaterialApp(
-          home: ReviewPage(
-            source: NativeTree.fromPgn(game),
-            playerIsWhite: true,
-            onHome: () => true,
-            evaluator: (fen) async {
-              fullCalls++;
-              return scores(session)[session.positions.indexOf(fen)];
-            },
-            maiaEvaluator: (_, _) async => null,
-            classifier: ({
-              required scores,
-              required positions,
-              required uciMoves,
-            }) async => marks,
-            onSessionChanged: (tree, _, _) async => saved = tree.export(),
-          ),
+      await reviewPump(
+        tester,
+        reviewContract(
+          source: NativeTree.fromPgn(game),
+          evaluator: (fen) async {
+            fullCalls++;
+            return scores(session)[session.positions.indexOf(fen)];
+          },
+          maiaEvaluator: (_, _) async => null,
+          classifier: ({
+            required scores,
+            required positions,
+            required uciMoves,
+          }) async => marks,
+          onSessionChanged: (tree, _, _) async => saved = tree.export(),
         ),
       );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Computer analysis'));
-      await tester.pumpAndSettle();
+      await reviewTap(tester, find.byTooltip('Computer analysis'));
       await tester.tap(find.byKey(const ValueKey('run-computer-analysis')));
       await pumpUntil(
         tester,
@@ -435,28 +431,21 @@ void main() {
       );
       final originalSaved = saved!;
       expect(fullCalls, session.positions.length);
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pumpAndSettle();
+      await reviewPump(tester, const SizedBox.shrink());
       var reopenCalls = 0;
-      await tester.pumpWidget(
-        MaterialApp(
-          home: ReviewPage(
-            source: NativeTree.fromPgn(originalSaved),
-            playerIsWhite: true,
-            onSessionChanged: (_, _, _) async {},
-            onHome: () => true,
-            evaluator: (_) async {
-              reopenCalls++;
-              return const StockfishReview(0, '');
-            },
-            maiaEvaluator: (_, _) async => null,
-          ),
+      await reviewPump(
+        tester,
+        reviewContract(
+          source: NativeTree.fromPgn(originalSaved),
+          evaluator: (_) async {
+            reopenCalls++;
+            return const StockfishReview(0, '');
+          },
+          maiaEvaluator: (_, _) async => null,
         ),
       );
-      await tester.pumpAndSettle();
       expect(find.textContaining('e4!!'), findsOneWidget);
-      await tester.tap(find.byTooltip('Computer analysis'));
-      await tester.pumpAndSettle();
+      await reviewTap(tester, find.byTooltip('Computer analysis'));
       final graph = tester.widget<AnalysisGraph>(find.byType(AnalysisGraph));
       expect(graph.scores, hasLength(7));
       expect(graph.classifications, hasLength(6));
@@ -472,26 +461,21 @@ void main() {
       final session = AnalysisSession.fromPgn('1. e4 e5 *');
       String? saved;
       final labels = Completer<List<ClassifiedMove>>();
-      await tester.pumpWidget(
-        MaterialApp(
-          home: ReviewPage(
-            source: NativeTree.fromPgn(session.pgn),
-            playerIsWhite: true,
-            onHome: () => true,
-            evaluator: (_) async => const StockfishReview(20, ''),
-            maiaEvaluator: (_, _) async => null,
-            classifier: ({
-              required scores,
-              required positions,
-              required uciMoves,
-            }) => labels.future,
-            onSessionChanged: (tree, _, _) async => saved = tree.export(),
-          ),
+      await reviewPump(
+        tester,
+        reviewContract(
+          source: NativeTree.fromPgn(session.pgn),
+          evaluator: (_) async => const StockfishReview(20, ''),
+          maiaEvaluator: (_, _) async => null,
+          classifier: ({
+            required scores,
+            required positions,
+            required uciMoves,
+          }) => labels.future,
+          onSessionChanged: (tree, _, _) async => saved = tree.export(),
         ),
       );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Computer analysis'));
-      await tester.pumpAndSettle();
+      await reviewTap(tester, find.byTooltip('Computer analysis'));
       await tester.tap(find.byKey(const ValueKey('run-computer-analysis')));
       await pumpUntil(
         tester,
@@ -585,8 +569,7 @@ void main() {
             pgn_fixture.read(activeGame['pgn'] as String).classifications,
             isNotEmpty,
           );
-          await tester.pumpWidget(const SizedBox.shrink());
-          await tester.pumpAndSettle();
+          await reviewPump(tester, const SizedBox.shrink());
           await tester.runAsync(repo.startNew);
           final recent = (await tester.runAsync(
             () => SessionRepository(dir).recent(),
@@ -603,9 +586,9 @@ void main() {
           final restored = AnalysisSession.fromJson(
             Map<String, dynamic>.from(saved['session'] as Map),
           );
-          await tester.pumpWidget(const SizedBox.shrink());
-          await tester.pumpAndSettle();
-          await tester.pumpWidget(
+          await reviewPump(tester, const SizedBox.shrink());
+          await reviewPump(
+            tester,
             MaterialApp(
               home: AnalysisBoardPage(
                 initialSession: restored,
@@ -615,17 +598,14 @@ void main() {
               ),
             ),
           );
-          await tester.pumpAndSettle();
-          await tester.tap(find.byTooltip('Computer analysis'));
-          await tester.pumpAndSettle();
+          await reviewTap(tester, find.byTooltip('Computer analysis'));
           expect(
             tester.widget<AnalysisGraph>(find.byType(AnalysisGraph)).scores,
             hasLength(session.positions.length),
           );
         }
         expect(tester.takeException(), isNull);
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pumpAndSettle();
+        await reviewPump(tester, const SizedBox.shrink());
       },
     );
   }
@@ -644,25 +624,19 @@ void main() {
               }
               return null;
             });
-        await tester.pumpWidget(
-          MaterialApp(
-            home: ReviewPage(
-              source: NativeTree.fromPgn(pgn),
-              playerIsWhite: true,
-              onSessionChanged: (_, _, _) async {},
-              onHome: () => true,
-              evaluator: (_) async => const StockfishReview(0, ''),
-              maiaEvaluator: (_, _) async => null,
-            ),
+        await reviewPump(
+          tester,
+          reviewContract(
+            source: NativeTree.fromPgn(pgn),
+            evaluator: (_) async => const StockfishReview(0, ''),
+            maiaEvaluator: (_, _) async => null,
           ),
         );
-        await tester.pumpAndSettle();
-        await tester.tap(find.byType(PopupMenuButton<String>));
-        await tester.pumpAndSettle();
-        await tester.tap(
+        await reviewTap(tester, find.byType(PopupMenuButton<String>));
+        await reviewTap(
+          tester,
           find.byKey(const ValueKey('include-analysis-annotations')),
         );
-        await tester.pumpAndSettle();
         expect(find.text('Save PGN file'), findsOneWidget);
         expect(find.text('Share PGN'), findsOneWidget);
         await tester.tap(find.text(share ? 'Share PGN' : 'Save PGN file'));
@@ -690,7 +664,8 @@ void main() {
                 }
                 return null;
               });
-          await tester.pumpWidget(
+          await reviewPump(
+            tester,
             MaterialApp(
               home: RecentGamesPage(
                 loadGames: () async => [
@@ -704,13 +679,13 @@ void main() {
               ),
             ),
           );
-          await tester.pumpAndSettle();
           await tester.longPress(find.byKey(const ValueKey('recent-game-a')));
           await tester.pumpAndSettle();
-          await tester.tap(find.byKey(const ValueKey('recent-game-b')));
-          await tester.pumpAndSettle();
-          await tester.tap(find.byKey(const ValueKey('export-selected-games')));
-          await tester.pumpAndSettle();
+          await reviewTap(tester, find.byKey(const ValueKey('recent-game-b')));
+          await reviewTap(
+            tester,
+            find.byKey(const ValueKey('export-selected-games')),
+          );
           expect(
             tester
                 .widget<CheckboxListTile>(find.byType(CheckboxListTile))
@@ -718,10 +693,10 @@ void main() {
             isTrue,
           );
           if (!include) {
-            await tester.tap(
+            await reviewTap(
+              tester,
               find.byKey(const ValueKey('include-analysis-annotations')),
             );
-            await tester.pumpAndSettle();
           }
           await tester.tap(find.text(share ? 'Share PGN' : 'Save PGN file'));
           await pumpUntil(tester, () => sent != null);
@@ -730,8 +705,7 @@ void main() {
           expect(sent!.contains('[%eval'), include);
           expect(sent, contains('my note'));
           expect(source, contains('[%eval'));
-          await tester.pumpWidget(const SizedBox.shrink());
-          await tester.pumpAndSettle();
+          await reviewPump(tester, const SizedBox.shrink());
         },
       );
     }
@@ -740,27 +714,22 @@ void main() {
   testWidgets(
     'failed persistence reports an error without preventing graph display',
     (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: ReviewPage(
-            source: NativeTree.fromPgn(game),
-            playerIsWhite: true,
-            onHome: () => true,
-            evaluator: (_) async => const StockfishReview(0, ''),
-            maiaEvaluator: (_, _) async => null,
-            classifier: ({
-              required scores,
-              required positions,
-              required uciMoves,
-            }) async => [],
-            onSessionChanged: (_, _, _) async =>
-                throw const FileSystemException('test write failed'),
-          ),
+      await reviewPump(
+        tester,
+        reviewContract(
+          source: NativeTree.fromPgn(game),
+          evaluator: (_) async => const StockfishReview(0, ''),
+          maiaEvaluator: (_, _) async => null,
+          classifier: ({
+            required scores,
+            required positions,
+            required uciMoves,
+          }) async => [],
+          onSessionChanged: (_, _, _) async =>
+              throw const FileSystemException('test write failed'),
         ),
       );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Computer analysis'));
-      await tester.pumpAndSettle();
+      await reviewTap(tester, find.byTooltip('Computer analysis'));
       await tester.tap(find.byKey(const ValueKey('run-computer-analysis')));
       await pumpUntil(
         tester,
@@ -771,8 +740,7 @@ void main() {
       );
       expect(find.byType(AnalysisGraph), findsOneWidget);
       expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pumpAndSettle();
+      await reviewPump(tester, const SizedBox.shrink());
     },
   );
 
@@ -813,20 +781,18 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.byType(PopupMenuButton<bool>));
-      await tester.pumpAndSettle();
+      await reviewTap(tester, find.byType(PopupMenuButton<bool>));
       expect(find.text(strings.includeAnalysisAnnotations), findsOneWidget);
-      await tester.tap(
+      await reviewTap(
+        tester,
         find.byKey(const ValueKey('include-analysis-annotations')),
       );
-      await tester.pumpAndSettle();
       expect(
         tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value,
         isFalse,
       );
       expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pumpAndSettle();
+      await reviewPump(tester, const SizedBox.shrink());
     });
   }
 }

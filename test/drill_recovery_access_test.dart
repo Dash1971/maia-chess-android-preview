@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'fixtures/recovery_scenarios.dart' as recovery;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/l10n/app_localizations.dart';
@@ -90,20 +92,7 @@ void main() {
           ? const UnsupportedSessionFormatException('drill', 99)
           : null;
       if (next == 'success') {
-        store.data = {
-          'version': 1,
-          'type': 'endgame-drill',
-          'config': const DrillConfig(kind: EndgameKind.queen).toJson(),
-          'root': '7k/8/8/8/8/3Q4/8/4K3 w - - 0 1',
-          'seedId': 'fixture',
-          'playerWhite': true,
-          'attemptId': 'drill-1-1',
-          'startedAt': '2020-01-02T03:04:05.000Z',
-          'remainingMillis': 30000,
-          'timedOut': false,
-          'moves': [],
-          'recent': [],
-        };
+        store.data = recovery.drillV1('7k/8/8/8/8/3Q4/8/4K3 w - - 0 1');
       }
       await drill.restore();
       expect(drill.recoveredCheckpoint, false);
@@ -129,11 +118,10 @@ void main() {
           'type': 'game',
           'pgn': '1. e4 *',
           'variations': [
-            {
-              'basePly': 1,
-              'baseFen': AnalysisSession.fromPgn('1. e4 *').positions.last,
-              'sanMoves': ['Qh8'],
-            },
+            recovery.illegalTail(
+              1,
+              AnalysisSession.fromPgn('1. e4 *').positions.last,
+            ),
           ],
         };
         final data = name == 'sessions'
@@ -153,21 +141,16 @@ void main() {
             'data': {...data, 'schema': 99},
           }),
         );
-        final before = {
-          for (final file in directory.listSync().whereType<File>())
-            file.path: file.readAsBytesSync(),
-        };
+        final before = recovery.snapshot(directory);
         await expectLater(
           SessionRepository(directory).load(),
-          throwsA(isA<UnsupportedSessionFormatException>()),
+          recovery.unsupportedFormat,
         );
         expect(
           directory.listSync().map((e) => e.path).toSet(),
           before.keys.toSet(),
         );
-        for (final entry in before.entries) {
-          expect(File(entry.key).readAsBytesSync(), entry.value);
-        }
+        await recovery.expectUnchanged(before);
       });
     }
   }

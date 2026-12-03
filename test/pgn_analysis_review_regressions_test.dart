@@ -13,6 +13,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fixtures/widget_actions.dart';
+
 const imported =
     '1. e4 \$1 {[%eval 0.22,18] note [%clk 0:05:00]} '
     'e5 \$6 {[%eval -0.33,18]} *';
@@ -86,7 +88,7 @@ void main() {
             ? '[SetUp "1"]\n[FEN "$fen"]\n\n1... e5 {[%eval -0.25]} 2. e4 {[%eval #3]} *'
             : imported;
         final requests = <String>[];
-        await tester.pumpWidget(
+        await tester.pumpWidgetAndSettle(
           MaterialApp(
             home: review(
               pgn,
@@ -105,9 +107,7 @@ void main() {
             ),
           ),
         );
-        await tester.pumpAndSettle();
-        await tester.tap(find.byTooltip('Computer analysis'));
-        await tester.pumpAndSettle();
+        await tester.tapAndSettle(find.byTooltip('Computer analysis'));
         final graph = tester.widget<AnalysisGraph>(find.byType(AnalysisGraph));
         expect(requests, [AnalysisSession.fromPgn(pgn).positions.first]);
         expect(graph.scores.first.evaluation, -74);
@@ -118,8 +118,7 @@ void main() {
           expect(graph.scores.last.evaluation, -33);
           expect(graph.classifications, hasLength(2));
         }
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pumpAndSettle();
+        await tester.pumpWidgetAndSettle(const SizedBox.shrink());
       },
     );
   }
@@ -146,14 +145,12 @@ void main() {
       await tester.pump();
       selected.completeError(const AnalysisCancelled());
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Computer analysis'));
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(find.byTooltip('Computer analysis'));
       final graph = tester.widget<AnalysisGraph>(find.byType(AnalysisGraph));
       expect(graph.scores.map((s) => s.evaluation), [53, 22, -33]);
       expect(roots, 2);
       expect(graph.classifications, hasLength(2));
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pumpAndSettle();
+      await tester.pumpWidgetAndSettle(const SizedBox.shrink());
     },
   );
 
@@ -177,13 +174,11 @@ void main() {
       expect(find.byType(AnalysisGraph), findsNothing);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Computer analysis'));
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(find.byTooltip('Computer analysis'));
       final graph = tester.widget<AnalysisGraph>(find.byType(AnalysisGraph));
       expect(graph.scores.map((s) => s.evaluation), [53, 22, -33]);
       expect(calls, 1);
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pumpAndSettle();
+      await tester.pumpWidgetAndSettle(const SizedBox.shrink());
     },
   );
 
@@ -221,8 +216,7 @@ void main() {
       final graph = tester.widget<AnalysisGraph>(find.byType(AnalysisGraph));
       expect(graph.scores.map((s) => s.evaluation), [-10, 777, 777]);
       expect(graph.classifications, isEmpty);
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pumpAndSettle();
+      await tester.pumpWidgetAndSettle(const SizedBox.shrink());
     },
   );
 
@@ -247,13 +241,11 @@ void main() {
     );
     root.complete(const StockfishReview(-10, ''));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Computer analysis'));
-    await tester.pumpAndSettle();
+    await tester.tapAndSettle(find.byTooltip('Computer analysis'));
     expect(find.byType(AnalysisGraph), findsNothing);
     expect(find.byKey(const ValueKey('run-computer-analysis')), findsOneWidget);
     expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpAndSettle();
+    await tester.pumpWidgetAndSettle(const SizedBox.shrink());
   });
 
   testWidgets(
@@ -274,15 +266,14 @@ void main() {
       root.complete(const StockfishReview(14, ''));
       await tester.pumpAndSettle();
       expect(find.byType(AnalysisGraph), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('analysis-engine-toggle')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Computer analysis'));
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(
+        find.byKey(const ValueKey('analysis-engine-toggle')),
+      );
+      await tester.tapAndSettle(find.byTooltip('Computer analysis'));
       final graph = tester.widget<AnalysisGraph>(find.byType(AnalysisGraph));
       expect(graph.scores.map((s) => s.evaluation), [14, 22, -33]);
       expect(calls, 1);
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pumpAndSettle();
+      await tester.pumpWidgetAndSettle(const SizedBox.shrink());
     },
   );
 
@@ -321,7 +312,7 @@ void main() {
             }),
           );
         }
-        await tester.pumpWidget(
+        await tester.pumpWidgetAndSettle(
           MaterialApp(
             builder: (context, child) => Listener(
               onPointerUp: (_) {
@@ -334,19 +325,16 @@ void main() {
                 : const GamePage(),
           ),
         );
-        await tester.pumpAndSettle();
         final shareMenu = find.byKey(
           ValueKey(
             surface == 'Game' ? 'game-share-menu' : 'analysis-share-menu',
           ),
         );
         await pumpUntil(tester, () => shareMenu.evaluate().isNotEmpty);
-        await tester.tap(shareMenu);
-        await tester.pumpAndSettle();
-        await tester.tap(
+        await tester.tapAndSettle(shareMenu);
+        await tester.tapAndSettle(
           find.byKey(const ValueKey('include-analysis-annotations')),
         );
-        await tester.pumpAndSettle();
         armed = true;
         await tester.tap(find.text('Copy PGN'));
         // Advance zero-duration fake timers before waiting for a real isolate.
@@ -370,8 +358,7 @@ void main() {
           expect(stored['pgn'], contains('[%eval'));
         }
         expect(pgn, contains('[%eval'));
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pumpAndSettle();
+        await tester.pumpWidgetAndSettle(const SizedBox.shrink());
       },
     );
   }

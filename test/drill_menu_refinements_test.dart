@@ -16,6 +16,7 @@ import 'endgame_drill_controller_test.dart'
 import 'drill_board_interaction_test.dart' show DrillBoardFixture;
 import 'drill_gamepage_parity_test.dart' show action;
 import 'fixtures/immediate_maia_preferences.dart';
+import 'fixtures/widget_actions.dart';
 
 void main() {
   test('menu order and first-use time defaults', () {
@@ -155,8 +156,7 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.text('Open drills'));
-    await tester.pumpAndSettle();
+    await tester.tapAndSettle(find.text('Open drills'));
   }
 
   EndgameDrillController controller(MemoryDrillStore store) =>
@@ -194,14 +194,12 @@ void main() {
         if (entry == 0) {
           await tester.binding.handlePopRoute();
           await tester.pumpAndSettle();
-          await tester.tap(find.text('Open drills'));
-          await tester.pumpAndSettle();
+          await tester.tapAndSettle(find.text('Open drills'));
         }
       }
       if (!finished) {
         await tester.ensureVisible(find.text(s.drillResume));
-        await tester.tap(find.text(s.drillResume));
-        await tester.pumpAndSettle();
+        await tester.tapAndSettle(find.text(s.drillResume));
         expect(find.byType(GamePage), findsOneWidget);
         expect(c.start!.fen, queenRoot);
       }
@@ -220,8 +218,7 @@ void main() {
     try {
       final s = AppLocalizations.of(tester.element(find.byType(GamePage)))!;
       await action(tester, s.resign);
-      await tester.tap(find.widgetWithText(FilledButton, s.resign));
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(find.widgetWithText(FilledButton, s.resign));
       await tester.pump(const Duration(milliseconds: 1600));
       await tester.pumpAndSettle();
       expect(
@@ -229,8 +226,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text(s.drillReturnToMenu), findsOneWidget);
-      await tester.tap(find.text(s.drillReturnToMenu));
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(find.text(s.drillReturnToMenu));
       expect(find.byType(GamePage), findsNothing);
       expect(find.byKey(const ValueKey('start-drill')), findsOneWidget);
       expect(find.text(s.drillResume), findsNothing);
@@ -239,8 +235,7 @@ void main() {
       expect(find.byType(AlertDialog), findsNothing);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Open drills'));
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(find.text('Open drills'));
       expect(find.byType(GamePage), findsNothing);
       expect(find.byKey(const ValueKey('start-drill')), findsOneWidget);
     } finally {
@@ -329,8 +324,7 @@ void main() {
         await tester.pump();
         final button = find.byKey(const ValueKey('start-drill'));
         await tester.ensureVisible(button);
-        await tester.tap(button);
-        await tester.pumpAndSettle();
+        await tester.tapAndSettle(button);
         expect(find.byType(GamePage), findsOneWidget);
         expect(find.byType(cg.Chessboard), findsOneWidget);
         expect(c.config!.seconds, 10);
@@ -349,8 +343,7 @@ void main() {
           tester.element(find.byType(EndgameDrillsPage)),
         )!;
         await tester.ensureVisible(find.text(s.drillResume));
-        await tester.tap(find.text(s.drillResume));
-        await tester.pumpAndSettle();
+        await tester.tapAndSettle(find.text(s.drillResume));
         expect(find.byType(GamePage), findsOneWidget);
         expect(c.start!.fen, fen);
         await tester.pumpWidget(const SizedBox());
@@ -393,8 +386,7 @@ void main() {
         }
         final selector = find.byType(DropdownButtonFormField<EndgameKind>);
         await tester.ensureVisible(selector);
-        await tester.tap(selector);
-        await tester.pumpAndSettle();
+        await tester.tapAndSettle(selector);
         final choice = find.text(s.drillTwoQueensPieces);
         final menuScroll = find.byType(Scrollable).last;
         // Variable-height native dropdowns may open at different offsets.
@@ -411,8 +403,7 @@ void main() {
         await Scrollable.ensureVisible(tester.element(choice), alignment: 0.5);
         await tester.pumpAndSettle();
         expect(choice.hitTestable(), findsOneWidget);
-        await tester.tap(choice);
-        await tester.pumpAndSettle();
+        await tester.tapAndSettle(choice);
         expect(
           tester
               .widget<DropdownButtonFormField<EndgameKind>>(selector)
@@ -420,8 +411,9 @@ void main() {
           EndgameKind.twoQueensPieces,
         );
         expect(tester.takeException(), isNull);
-        await tester.tap(find.byKey(const ValueKey('drill-practice-tips')));
-        await tester.pumpAndSettle();
+        await tester.tapAndSettle(
+          find.byKey(const ValueKey('drill-practice-tips')),
+        );
         expect(find.text(s.drillPracticeMaster), findsOneWidget);
         expect(find.text(s.drillPracticeRepetition), findsOneWidget);
         expect(find.text(s.drillPracticePremoves), findsOneWidget);

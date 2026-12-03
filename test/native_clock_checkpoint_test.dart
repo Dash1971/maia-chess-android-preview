@@ -10,6 +10,23 @@ nt.LocalClockCheckpoint paired(int white, int black) =>
     (reading: (whiteMillis: white, blackMillis: black));
 const nt.LocalClockCheckpoint unknown = (reading: null);
 
+GameController _loadClockGame(NativeTree tree, Object? history) {
+  final controller = GameController();
+  controller.loadGame(
+    tree: tree,
+    clockHistory: history,
+    playerSide: dc.Side.black,
+    whiteMillis: 7000,
+    blackMillis: 9000,
+    incrementMillis: 0,
+    timed: true,
+    paused: true,
+    activated: true,
+    savedStatus: 'gameInProgress',
+  );
+  return controller;
+}
+
 void main() {
   test('copy retains paired, unknown and absent readings on root and nested alternatives', () {
     final tree = NativeTree.fromPgn(
@@ -136,22 +153,10 @@ void main() {
       tree.root.localClockCheckpoint = paired(60001, 60002);
       tree.root.mainline.first.localClockCheckpoint = unknown;
       tree.root.mainline.last.localClockCheckpoint = paired(1234, 5678);
-      final controller = GameController();
-      controller.loadGame(
-        tree: tree.copy(),
-        clockHistory: [
-          [60001, 60002],
-          null,
-        ],
-        playerSide: dc.Side.black,
-        whiteMillis: 7000,
-        blackMillis: 9000,
-        incrementMillis: 0,
-        timed: true,
-        paused: true,
-        activated: true,
-        savedStatus: 'gameInProgress',
-      );
+      final controller = _loadClockGame(tree.copy(), [
+        [60001, 60002],
+        null,
+      ]);
       final encoded = jsonDecode(
         jsonEncode({
           'tree': controller.tree.toJson(),
@@ -172,19 +177,7 @@ void main() {
       );
       expect(reopened.root.mainline.first.clock, const Duration(seconds: 9));
       expect(reopened.root.mainline.last.clock, const Duration(seconds: 8));
-      final restored = GameController();
-      restored.loadGame(
-        tree: reopened,
-        clockHistory: encoded['clockHistory'],
-        playerSide: dc.Side.black,
-        whiteMillis: 7000,
-        blackMillis: 9000,
-        incrementMillis: 0,
-        timed: true,
-        paused: true,
-        activated: true,
-        savedStatus: 'gameInProgress',
-      );
+      final restored = _loadClockGame(reopened, encoded['clockHistory']);
       expect(restored.savedClockHistory, [
         [60001, 60002],
         null,

@@ -10,6 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fixtures/widget_actions.dart';
+
 const source =
     '[Event "Explanations"]\n[Result "*"]\n\n'
     '{Root 日本語} 1. e4 \$1 \$14 {White plan [%clk 0:05:00] [%eval 0.2]} '
@@ -28,7 +30,7 @@ Future<void> mount(
       ? AnalysisSession.fromPgn(pgn)
       : AnalysisSession.fromTree(initialTree);
   final pending = Completer<StockfishReview>();
-  await tester.pumpWidget(
+  await tester.pumpWidgetAndSettle(
     MaterialApp(
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context)
@@ -53,9 +55,9 @@ Future<void> mount(
             ),
     ),
   );
-  await tester.pumpAndSettle();
-  await tester.tap(find.byKey(const ValueKey('analysis-engine-toggle')));
-  await tester.pumpAndSettle();
+  await tester.tapAndSettle(
+    find.byKey(const ValueKey('analysis-engine-toggle')),
+  );
 }
 
 void main() {
@@ -116,8 +118,7 @@ void main() {
     (tester) async {
       await mount(tester, source, standalone: true);
       await tester.ensureVisible(find.text('e4!⩲'));
-      await tester.tap(find.text('e4!⩲'));
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(find.text('e4!⩲'));
       final saved = (await ActiveSessionStore.load())!;
       final tree = NativeTree.fromJson(saved['tree'] as Map);
       final pgn = tree.export();
@@ -171,8 +172,7 @@ void main() {
     final intro = List.filled(90, 'Opening introduction.').join(' ');
     await mount(tester, '{$intro} 1. e4 e5 *');
     await tester.ensureVisible(find.text('e5'));
-    await tester.tap(find.text('e5'));
-    await tester.pumpAndSettle();
+    await tester.tapAndSettle(find.text('e5'));
     final viewport = find.descendant(
       of: find.byKey(const ValueKey('analysis-move-list')),
       matching: find.byType(SingleChildScrollView),
@@ -218,8 +218,7 @@ void main() {
     expect(find.text('Unplayed explanation'), findsOneWidget);
     await tester.ensureVisible(find.text('e5⩲'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('e5⩲'));
-    await tester.pumpAndSettle();
+    await tester.tapAndSettle(find.text('e5⩲'));
     expect(
       tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).controller.fen,
       'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2',
@@ -251,8 +250,7 @@ void main() {
     await mount(tester, pgn, standalone: true, initialTree: tree);
     await tester.ensureVisible(find.text('e5'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('e5'));
-    await tester.pumpAndSettle();
+    await tester.tapAndSettle(find.text('e5'));
     final viewport = find.descendant(
       of: find.byKey(const ValueKey('analysis-move-list')),
       matching: find.byType(SingleChildScrollView),

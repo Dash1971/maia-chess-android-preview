@@ -4,6 +4,7 @@ import 'package:maia_chess/main.dart';
 
 import 'fixtures/immediate_maia_preferences.dart';
 import 'fixtures/launch_game.dart';
+import 'fixtures/widget_actions.dart';
 
 void main() {
   for (final state in [AppLifecycleState.inactive, AppLifecycleState.hidden]) {
@@ -21,7 +22,7 @@ void main() {
             });
             final maia = ControlledMaia();
             await ActiveSessionStore.save(gameRecord(pgn: '1. e4 *'));
-            await tester.pumpWidget(
+            await tester.pumpWidgetAndSettle(
               MaterialApp(
                 home: GamePage(
                   maiaEvaluator: maia.call,
@@ -29,7 +30,6 @@ void main() {
                 ),
               ),
             );
-            await tester.pumpAndSettle();
             await queueMove(tester, 'g1f3');
             if (stacked) await queueMove(tester, 'f3g5');
             tester.binding.handleAppLifecycleStateChanged(state);
@@ -88,7 +88,7 @@ void main() {
                   .pgn,
             ),
           );
-          await tester.pumpWidget(
+          await tester.pumpWidgetAndSettle(
             MaterialApp(
               home: GamePage(
                 maiaEvaluator: maia.call,
@@ -96,7 +96,6 @@ void main() {
               ),
             ),
           );
-          await tester.pumpAndSettle();
           await queueMove(tester, 'a2a3');
           maia.reply('h8g8');
           await tester.pumpAndSettle();
@@ -110,10 +109,9 @@ void main() {
             AppLifecycleState.resumed,
           );
           await tester.pumpAndSettle();
-          await tester.tap(
+          await tester.tapAndSettle(
             find.descendant(of: dialog, matching: find.text('Continue')).last,
           );
-          await tester.pumpAndSettle();
           expect((await ActiveSessionStore.load())!['uciMoves'], ['h8g8']);
           expect(maia.requests, hasLength(1));
           await disposeGame(tester);

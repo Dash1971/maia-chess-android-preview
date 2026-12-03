@@ -1,3 +1,4 @@
+import 'fixtures/review_contract.dart';
 import 'fixtures/view.dart';
 
 import 'dart:async';
@@ -35,8 +36,7 @@ InkWell sfAction(WidgetTester tester, [int number = 1]) =>
     tester.widget<InkWell>(
       find.descendant(of: sfRow(number), matching: find.byType(InkWell)),
     );
-cg.Chessboard board(WidgetTester tester) =>
-    tester.widget<cg.Chessboard>(find.byType(cg.Chessboard));
+cg.Chessboard board(WidgetTester tester) => reviewBoard(tester);
 Future<void> play(WidgetTester tester, String uci) async {
   board(tester).onMove!(dc.NormalMove.fromUci(uci));
   await tester.pumpAndSettle();
@@ -60,18 +60,18 @@ void main() {
         final original = NativeTree.fromPgn(source);
         final untouched = original.export();
         String? exported;
-        await tester.pumpWidget(
+        await reviewPump(
+          tester,
           MaterialApp(
             builder: (context, child) => MediaQuery(
               data: MediaQuery.of(context)
                   .copyWith(textScaler: TextScaler.linear(black ? 1 : 2)),
               child: child!,
             ),
-            home: ReviewPage(
+            home: reviewContract(
+              host: false,
               source: original,
               initialCurrentFen: black ? session.positions[1] : null,
-              playerIsWhite: true,
-              onHome: () => true,
               onSessionChanged: (tree, _, _) async {
                 exported = tree.export();
               },
@@ -81,7 +81,6 @@ void main() {
             ),
           ),
         );
-        await tester.pumpAndSettle();
         final size = tester.getSize(sfRow(black ? 2 : 1));
         expect(sfAction(tester, black ? 2 : 1).onTap, isNotNull);
         final semantics = tester.ensureSemantics();
@@ -98,8 +97,7 @@ void main() {
           isTrue,
         );
         semantics.dispose();
-        await tester.tap(sfRow(black ? 2 : 1));
-        await tester.pumpAndSettle();
+        await reviewTap(tester, sfRow(black ? 2 : 1));
         final before = dc.Chess.fromSetup(
           dc.Setup.parseFen(black ? session.positions[1] : dc.kInitialFEN),
         );
@@ -122,21 +120,16 @@ void main() {
   testWidgets('old row action cannot change a different path at the same FEN', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: ReviewPage(
-          source: NativeTree.fromPgn('*'),
-          playerIsWhite: true,
-          onHome: () => true,
-          onSessionChanged: (_, _, _) async {},
-          evaluator: (fen) async =>
-              dc.Chess.fromSetup(dc.Setup.parseFen(fen)).turn == dc.Side.white
-              ? pv(['a2a3'])
-              : pv(['a7a6']),
-        ),
+    await reviewPump(
+      tester,
+      reviewContract(
+        source: NativeTree.fromPgn('*'),
+        evaluator: (fen) async =>
+            dc.Chess.fromSetup(dc.Setup.parseFen(fen)).turn == dc.Side.white
+            ? pv(['a2a3'])
+            : pv(['a7a6']),
       ),
     );
-    await tester.pumpAndSettle();
     for (final move in ['g1f3', 'g8f6', 'b1c3', 'b8c6']) {
       await play(tester, move);
     }
@@ -153,8 +146,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(board(tester).controller.fen, fen);
     expect(sfAction(tester).onTap, isNotNull);
-    await tester.tap(sfRow());
-    await tester.pumpAndSettle();
+    await reviewTap(tester, sfRow());
     expect(board(tester).controller.fen, isNot(fen));
     expect(tester.takeException(), isNull);
   });
@@ -168,17 +160,13 @@ void main() {
         Widget page(
           String event,
           Future<StockfishReview> Function(String) evaluator,
-        ) => MaterialApp(
-          home: ReviewPage(
-            key: const ValueKey('same-state'),
-            source: NativeTree.fromPgn('[Event "$event"]\n\n*'),
-            playerIsWhite: true,
-            onHome: () => true,
-            onSessionChanged: (tree, _, _) async {
-              saved = tree.export();
-            },
-            evaluator: evaluator,
-          ),
+        ) => reviewContract(
+          key: const ValueKey('same-state'),
+          source: NativeTree.fromPgn('[Event "$event"]\n\n*'),
+          onSessionChanged: (tree, _, _) async {
+            saved = tree.export();
+          },
+          evaluator: evaluator,
         );
         await tester.pumpWidget(page('Old', (_) => oldReply.future));
         await tester.pump();
@@ -189,8 +177,10 @@ void main() {
           await tester.pumpAndSettle();
           stale = sfAction(tester).onTap;
         }
-        await tester.pumpWidget(page('New', (_) async => pv(['d2d4', 'd7d5'])));
-        await tester.pumpAndSettle();
+        await reviewPump(
+          tester,
+          page('New', (_) async => pv(['d2d4', 'd7d5'])),
+        );
         expect(tester.state(find.byType(ReviewPage)), same(state));
         if (!completed) {
           oldReply.complete(pv(['g1f3']));
@@ -202,8 +192,7 @@ void main() {
           find.descendant(of: sfRow(), matching: find.text('d4 d5')),
           findsOneWidget,
         );
-        await tester.tap(sfRow());
-        await tester.pumpAndSettle();
+        await reviewTap(tester, sfRow());
         expect(
           board(tester).controller.fen,
           playSan(dc.Chess.initial, 'd4').fen,
@@ -225,26 +214,20 @@ void main() {
       expect(first, isNot(second));
       UciPath? saved;
       Future<StockfishReview> evaluate(String _) async => pv(['e7e5']);
-      Widget page(UciPath path) => MaterialApp(
-        home: ReviewPage(
-          source: tree,
-          initialPath: path,
-          initialCurrentFen: dc.kInitialFEN,
-          playerIsWhite: true,
-          onHome: () => true,
-          onSessionChanged: (_, path, _) async {
-            saved = path;
-          },
-          evaluator: evaluate,
-        ),
+      Widget page(UciPath path) => reviewContract(
+        source: tree,
+        initialPath: path,
+        initialCurrentFen: dc.kInitialFEN,
+        onSessionChanged: (_, path, _) async {
+          saved = path;
+        },
+        evaluator: evaluate,
       );
-      await tester.pumpWidget(page(first));
-      await tester.pumpAndSettle();
+      await reviewPump(tester, page(first));
       final state = tester.state(find.byType(ReviewPage));
       final fen = board(tester).controller.fen;
       final stale = sfAction(tester).onTap!;
-      await tester.pumpWidget(page(second));
-      await tester.pumpAndSettle();
+      await reviewPump(tester, page(second));
       expect(tester.state(find.byType(ReviewPage)), same(state));
       expect(saved, second);
       expect(board(tester).controller.fen, fen);
@@ -252,8 +235,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(saved, second);
       expect(board(tester).controller.fen, fen);
-      await tester.tap(sfRow());
-      await tester.pumpAndSettle();
+      await reviewTap(tester, sfRow());
       expect(board(tester).controller.fen, isNot(fen));
       expect(tester.takeException(), isNull);
     },
@@ -267,48 +249,40 @@ void main() {
       ['bad'],
       ['e7e5'],
     ]) {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: ReviewPage(
-            key: UniqueKey(),
-            source: NativeTree.fromPgn('*'),
-            playerIsWhite: true,
-            onSessionChanged: (_, _, _) async {},
-            onHome: () => true,
-            evaluator: (_) async => pv(moves),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(sfAction(tester).onTap, isNull);
-      await tester.tap(sfRow());
-      await tester.pumpAndSettle();
-      expect(board(tester).controller.fen, dc.kInitialFEN);
-    }
-    await tester.pumpWidget(
-      MaterialApp(
-        home: ReviewPage(
+      await reviewPump(
+        tester,
+        reviewContract(
           key: UniqueKey(),
           source: NativeTree.fromPgn('*'),
-          playerIsWhite: true,
-          onHome: () => true,
-          onSessionChanged: (_, _, _) async {},
-          evaluator: (_) async => pv(['e2e4']),
+          evaluator: (_) async => pv(moves),
         ),
+      );
+      expect(sfAction(tester).onTap, isNull);
+      await reviewTap(tester, sfRow());
+      expect(board(tester).controller.fen, dc.kInitialFEN);
+    }
+    await reviewPump(
+      tester,
+      reviewContract(
+        key: UniqueKey(),
+        source: NativeTree.fromPgn('*'),
+        evaluator: (_) async => pv(['e2e4']),
       ),
     );
-    await tester.pumpAndSettle();
     final stale = sfAction(tester).onTap!;
-    await tester.tap(find.byKey(const ValueKey('analysis-engine-toggle')));
-    await tester.pumpAndSettle();
+    await reviewTap(
+      tester,
+      find.byKey(const ValueKey('analysis-engine-toggle')),
+    );
     stale();
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('analysis-engine-lines')), findsNothing);
     expect(board(tester).controller.fen, dc.kInitialFEN);
-    await tester.tap(find.byKey(const ValueKey('analysis-engine-toggle')));
-    await tester.pumpAndSettle();
-    await tester.tap(sfRow());
-    await tester.pumpAndSettle();
+    await reviewTap(
+      tester,
+      find.byKey(const ValueKey('analysis-engine-toggle')),
+    );
+    await reviewTap(tester, sfRow());
     expect(board(tester).controller.fen, playSan(dc.Chess.initial, 'e4').fen);
     expect(tester.takeException(), isNull);
   });
@@ -319,21 +293,15 @@ void main() {
       ('7k/P7/8/8/8/8/8/7K w - - 0 1', 'a7a8n'),
     ]) {
       final session = AnalysisSession.fromFen(entry.$1);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: ReviewPage(
-            key: UniqueKey(),
-            source: NativeTree.fromPgn(session.pgn),
-            playerIsWhite: true,
-            onHome: () => true,
-            onSessionChanged: (_, _, _) async {},
-            evaluator: (_) async => pv([entry.$2]),
-          ),
+      await reviewPump(
+        tester,
+        reviewContract(
+          key: UniqueKey(),
+          source: NativeTree.fromPgn(session.pgn),
+          evaluator: (_) async => pv([entry.$2]),
         ),
       );
-      await tester.pumpAndSettle();
-      await tester.tap(sfRow());
-      await tester.pumpAndSettle();
+      await reviewTap(tester, sfRow());
       final position = dc.Chess.fromSetup(dc.Setup.parseFen(entry.$1));
       final expected = position.play(dc.Move.parse(entry.$2)!);
       expect(board(tester).controller.fen, expected.fen);
@@ -353,7 +321,8 @@ void main() {
       return position.isLegal(move) ? pv(['g1f3', 'b8c6']) : firstLegal(fen);
     }
 
-    await tester.pumpWidget(
+    await reviewPump(
+      tester,
       MaterialApp(
         navigatorObservers: [maiaRouteObserver],
         home: AnalysisBoardPage(
@@ -366,18 +335,16 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
     final source = tester.state(find.byType(ReviewPage));
     final before = await ActiveSessionStore.load();
     final originalFen = board(tester).controller.fen;
-    await tester.tap(find.byKey(const ValueKey('analysis-actions-menu')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Board Editor'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('editor-analyze')));
-    await tester.pumpAndSettle();
-    await tester.tap(sfRow());
-    await tester.pumpAndSettle();
+    await reviewTap(
+      tester,
+      find.byKey(const ValueKey('analysis-actions-menu')),
+    );
+    await reviewTap(tester, find.text('Board Editor'));
+    await reviewTap(tester, find.byKey(const ValueKey('editor-analyze')));
+    await reviewTap(tester, sfRow());
     expect(board(tester).controller.fen, isNot(originalFen));
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();

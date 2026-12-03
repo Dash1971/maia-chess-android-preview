@@ -6,6 +6,7 @@ import 'package:maia_chess/main.dart';
 import 'fixtures/immediate_maia_preferences.dart';
 import 'fixtures/launch_game.dart';
 import 'endgame_drill_controller_test.dart' show MemoryDrillStore, checkpoint;
+import 'fixtures/widget_actions.dart';
 
 const claimKey = ValueKey('draw-claim-dialog');
 
@@ -21,7 +22,7 @@ Future<ControlledMaia> mountGame(
     gameRecord(pgn: pgn, playerWhite: playerWhite, preset: 'unlimited'),
   );
   final maia = ControlledMaia();
-  await tester.pumpWidget(
+  await tester.pumpWidgetAndSettle(
     MaterialApp(
       home: GamePage(
         maiaEvaluator: maia.call,
@@ -29,7 +30,6 @@ Future<ControlledMaia> mountGame(
       ),
     ),
   );
-  await tester.pumpAndSettle();
   expect(maia.requests, isEmpty);
   return maia;
 }
@@ -81,7 +81,7 @@ void main() {
         addTearDown(drill.dispose);
         await drill.restore();
         final maia = ControlledMaia();
-        await tester.pumpWidget(
+        await tester.pumpWidgetAndSettle(
           MaterialApp(
             home: GamePage(
               drill: drill,
@@ -90,7 +90,6 @@ void main() {
             ),
           ),
         );
-        await tester.pumpAndSettle();
         expect(drill.finished, isTrue);
         expect(drill.result, '1/2-1/2');
         expect(drill.success, isTrue);
@@ -164,10 +163,10 @@ void main() {
         tester,
         '1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 *',
       );
-      await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Takeback'));
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(
+        find.byKey(const ValueKey('game-actions-menu')),
+      );
+      await tester.tapAndSettle(find.text('Takeback'));
       expect((await ActiveSessionStore.load())!['uciMoves'], [
         'g1f3',
         'g8f6',
@@ -215,7 +214,7 @@ void main() {
           expect(replay.sanMoves, List.filled(2, kingside ? 'O-O' : 'O-O-O'));
           await disposeGame(tester);
           final restored = ControlledMaia();
-          await tester.pumpWidget(
+          await tester.pumpWidgetAndSettle(
             MaterialApp(
               home: GamePage(
                 maiaEvaluator: restored.call,
@@ -223,7 +222,6 @@ void main() {
               ),
             ),
           );
-          await tester.pumpAndSettle();
           expect(boardOf(tester).controller.fen, expected);
           expect(restored.requests, isEmpty);
           expect((await ActiveSessionStore.load())!['uciMoves'], [

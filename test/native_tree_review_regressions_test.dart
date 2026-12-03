@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fixtures/widget_actions.dart';
+
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
   for (final editable in [false, true]) {
@@ -13,7 +15,7 @@ void main() {
         final tree = NativeTree.fromPgn('1. e4 (1. d4 d5) e5 2. Nf3 *');
         tree.playedPath = tree.playedPath.truncate(1);
         NativeTree? saved;
-        await tester.pumpWidget(
+        await tester.pumpWidgetAndSettle(
           MaterialApp(
             home: ReviewPage(
               source: tree,
@@ -27,12 +29,10 @@ void main() {
             ),
           ),
         );
-        await tester.pumpAndSettle();
         await tester.ensureVisible(find.text('d4'));
         await tester.longPress(find.text('d4').hitTestable());
         await tester.pumpAndSettle();
-        await tester.tap(find.text(action));
-        await tester.pumpAndSettle();
+        await tester.tapAndSettle(find.text(action));
         expect(saved, isNotNull);
         expect(saved!.playedPath.size, 1);
         expect(saved!.mainline.sanMoves, [editable ? 'd4' : 'e4']);
@@ -42,8 +42,7 @@ void main() {
         await tester.longPress(find.byKey(const ValueKey('next-move-button')));
         await tester.pumpAndSettle();
         expect(saved!.playedPath.size, 1);
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pumpAndSettle();
+        await tester.pumpWidgetAndSettle(const SizedBox.shrink());
       });
     }
   }

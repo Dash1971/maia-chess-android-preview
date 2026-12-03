@@ -9,6 +9,7 @@ import 'drill_gamepage_parity_test.dart' show action;
 import 'drill_review_boundary_test.dart' show failedMove, strings, size;
 import 'endgame_drill_controller_test.dart' show MemoryDrillStore;
 import 'fixtures/immediate_maia_preferences.dart';
+import 'fixtures/widget_actions.dart';
 
 class ArchiveFailingStore extends MemoryDrillStore {
   bool failArchive = false;
@@ -51,22 +52,20 @@ void main() {
               await tester.pumpAndSettle();
             }
             // A failed retry must leave the requested archive pending.
-            await tester.tap(
+            await tester.tapAndSettle(
               setup
                   ? find.byKey(const ValueKey('drill-storage-retry'))
                   : find.text(s.retry),
             );
-            await tester.pumpAndSettle();
             expect(store.archives, isEmpty);
             expect(f.controller.problem, DrillProblem.storage);
             store.fail = false;
             store.failArchive = false;
-            await tester.tap(
+            await tester.tapAndSettle(
               setup
                   ? find.byKey(const ValueKey('drill-storage-retry'))
                   : find.text(s.retry),
             );
-            await tester.pumpAndSettle();
             expect(store.archives, hasLength(1));
             expect(store.archives.values.single['pgn'], contains('Qd4'));
             expect(store.archives.values.single['pgn'], contains('a6'));
@@ -110,14 +109,12 @@ void main() {
             await tester.pumpAndSettle();
             if (!recovered) {
               expect(find.text(s.drillLeaveUnsaved), findsOneWidget);
-              await tester.tap(find.text(s.cancel));
-              await tester.pumpAndSettle();
+              await tester.tapAndSettle(find.text(s.cancel));
               expect(find.byType(EndgameDrillsPage), findsOneWidget);
               expect(f.controller.moves, moves);
               await leaveSetup();
               await tester.pumpAndSettle();
-              await tester.tap(find.text(s.continueAction));
-              await tester.pumpAndSettle();
+              await tester.tapAndSettle(find.text(s.continueAction));
             } else {
               expect((f.store.data!['game'] as Map)['uciMoves'], moves);
               expect(find.text(s.drillLeaveUnsaved), findsNothing);
@@ -168,27 +165,21 @@ void main() {
         final s = strings(tester);
         await action(tester, s.resign);
         f.store.fail = true;
-        await tester.tap(find.widgetWithText(FilledButton, s.resign));
-        await tester.pumpAndSettle();
+        await tester.tapAndSettle(find.widgetWithText(FilledButton, s.resign));
         await tester.pump(const Duration(milliseconds: 1600));
         await tester.pumpAndSettle();
-        await tester.tap(find.text(s.analysisBoard));
-        await tester.pumpAndSettle();
+        await tester.tapAndSettle(find.text(s.analysisBoard));
         expect(find.byType(ReviewPage), findsOneWidget);
-        await tester.tap(find.byTooltip(s.home));
-        await tester.pumpAndSettle();
+        await tester.tapAndSettle(find.byTooltip(s.home));
         expect(find.text(s.drillLeaveUnsaved), findsOneWidget);
-        await tester.tap(find.text(s.cancel));
-        await tester.pumpAndSettle();
+        await tester.tapAndSettle(find.text(s.cancel));
         expect(find.byType(ReviewPage), findsOneWidget);
         expect(
           find.byType(EndgameDrillsPage, skipOffstage: false),
           findsOneWidget,
         );
-        await tester.tap(find.byTooltip(s.home));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text(s.continueAction));
-        await tester.pumpAndSettle();
+        await tester.tapAndSettle(find.byTooltip(s.home));
+        await tester.tapAndSettle(find.text(s.continueAction));
         expect(find.byType(ReviewPage), findsNothing);
         expect(find.text('Open drills'), findsOneWidget);
       } finally {

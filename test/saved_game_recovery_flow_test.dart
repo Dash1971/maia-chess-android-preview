@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'fixtures/recovery_scenarios.dart' as recovery;
+
 import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -61,11 +63,10 @@ void main() {
           'type': 'game',
           'pgn': '{ $prose } 1. e4 *',
           'variations': [
-            {
-              'basePly': 1,
-              'baseFen': AnalysisSession.fromPgn('1. e4 *').positions.last,
-              'sanMoves': ['Qh8'],
-            },
+            recovery.illegalTail(
+              1,
+              AnalysisSession.fromPgn('1. e4 *').positions.last,
+            ),
           ],
         },
       });
@@ -190,11 +191,7 @@ void main() {
         'type': 'game',
         'pgn': '1. e4 *',
         'variations': [
-          {
-            'basePly': 0,
-            'baseFen': AnalysisSession.start().positions.first,
-            'sanMoves': ['Qh8'],
-          },
+          recovery.illegalTail(0, AnalysisSession.start().positions.first),
         ],
       },
     });

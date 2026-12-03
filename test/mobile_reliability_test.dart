@@ -16,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 
 import 'fixtures/immediate_maia_preferences.dart';
+import 'fixtures/widget_actions.dart';
 
 class ManualStopwatch extends Stopwatch {
   int milliseconds = 0;
@@ -124,10 +125,9 @@ void main() {
       'clockPaused': true,
       'playerIsWhite': true,
     });
-    await tester.pumpWidget(
+    await tester.pumpWidgetAndSettle(
       MaterialApp(home: GamePage(clockFactory: () => clock)),
     );
-    await tester.pumpAndSettle();
     clock.milliseconds = 51;
     tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).onMove!(
       dc.NormalMove.fromUci('g1f3'),
@@ -160,10 +160,9 @@ void main() {
           'clockPaused': true,
           'playerIsWhite': whiteFlags,
         });
-        await tester.pumpWidget(
+        await tester.pumpWidgetAndSettle(
           MaterialApp(home: GamePage(clockFactory: () => clock)),
         );
-        await tester.pumpAndSettle();
         clock.milliseconds = 51;
         await tester.pump(const Duration(milliseconds: 200));
         await tester.pumpAndSettle();
@@ -196,7 +195,7 @@ void main() {
   testWidgets('game checkpoints use timezone-stable UTC timestamps', (
     tester,
   ) async {
-    await tester.pumpWidget(
+    await tester.pumpWidgetAndSettle(
       const MaterialApp(
         home: GamePage(
           startingFen: dc.kInitialFEN,
@@ -204,7 +203,6 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
 
     final saved = await ActiveSessionStore.load();
     expect(saved!['type'], 'game');
@@ -230,10 +228,9 @@ void main() {
       'playerIsWhite': true,
     });
 
-    await tester.pumpWidget(
+    await tester.pumpWidgetAndSettle(
       MaterialApp(home: GamePage(clockFactory: () => clock)),
     );
-    await tester.pumpAndSettle();
 
     expect(find.text('0:01.0'), findsOneWidget);
     expect(find.text('1:01'), findsNothing);
@@ -241,7 +238,7 @@ void main() {
 
   testWidgets('Retry completes the failed Maia turn once', (tester) async {
     var attempts = 0;
-    await tester.pumpWidget(
+    await tester.pumpWidgetAndSettle(
       MaterialApp(
         home: GamePage(
           startingFen: dc.kInitialFEN,
@@ -255,9 +252,7 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
-    await tester.tap(find.textContaining('Retry'));
-    await tester.pumpAndSettle();
+    await tester.tapAndSettle(find.textContaining('Retry'));
     expect(attempts, 2);
     expect(find.textContaining('Maia error'), findsNothing);
     expect((await ActiveSessionStore.load())!['uciMoves'], ['e2e4']);
@@ -281,11 +276,9 @@ void main() {
         'clockPaused': true,
       },
     });
-    await tester.pumpWidget(const MaterialApp(home: GamePage()));
-    await tester.pumpAndSettle();
+    await tester.pumpWidgetAndSettle(const MaterialApp(home: GamePage()));
     expect(find.byTooltip('Back to game'), findsOneWidget);
-    await tester.tap(find.byTooltip('Back to game'));
-    await tester.pumpAndSettle();
+    await tester.tapAndSettle(find.byTooltip('Back to game'));
     expect(find.byKey(const ValueKey('game-board')), findsOneWidget);
     final restored = await ActiveSessionStore.load();
     expect(restored!['type'], 'game');
@@ -298,7 +291,7 @@ void main() {
       final session = AnalysisSession.fromPgn('1. e4 e5 *');
       final gate = Completer<StockfishReview>();
       var calls = 0;
-      await tester.pumpWidget(
+      await tester.pumpWidgetAndSettle(
         MaterialApp(
           navigatorObservers: [maiaRouteObserver],
           home: ReviewPage(
@@ -318,9 +311,7 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('graph-tab')));
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(find.byKey(const ValueKey('graph-tab')));
       await tester.tap(find.byKey(const ValueKey('run-computer-analysis')));
       await tester.pump();
       expect(calls, 2);
@@ -365,7 +356,7 @@ void main() {
           '1. e4 c5 2. Nf3 d6 3. d4 cxd4 *',
         );
         final capture = GlobalKey();
-        await tester.pumpWidget(
+        await tester.pumpWidgetAndSettle(
           RepaintBoundary(
             key: capture,
             child: MaterialApp(
@@ -409,7 +400,6 @@ void main() {
             ),
           ),
         );
-        await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         expect(
           tester.getSize(find.byType(cg.Chessboard)).shortestSide,

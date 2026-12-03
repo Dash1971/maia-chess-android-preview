@@ -1,3 +1,4 @@
+import 'fixtures/review_contract.dart';
 import 'fixtures/view.dart';
 import 'fixtures/pump_io.dart';
 
@@ -102,6 +103,11 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> tap(WidgetTester tester, Finder target) async {
+    await tester.tap(target);
+    await settle(tester);
+  }
+
   Future<void> waitFor(WidgetTester tester, bool Function() ready) async {
     await pumpUntil(
       tester,
@@ -113,11 +119,9 @@ void main() {
   }
 
   Future<void> action(WidgetTester tester, String label) async {
-    await tester.tap(find.byKey(const ValueKey('analysis-actions-menu')));
-    await settle(tester);
+    await tap(tester, find.byKey(const ValueKey('analysis-actions-menu')));
     await tester.ensureVisible(find.text(label));
-    await tester.tap(find.text(label));
-    await settle(tester);
+    await tap(tester, find.text(label));
   }
 
   Future<void> screen(WidgetTester tester, String mode) async {
@@ -171,8 +175,7 @@ void main() {
     await settle(tester);
     if (mode.startsWith('fresh')) {
       if (mode == 'fresh-live') {
-        await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
-        await settle(tester);
+        await tap(tester, find.byKey(const ValueKey('game-actions-menu')));
         await tester.tap(find.text('Analysis Board'));
       } else {
         await tester.tap(find.widgetWithText(TextButton, 'Analysis Board'));
@@ -180,14 +183,10 @@ void main() {
       await settle(tester);
       await tester.ensureVisible(find.byKey(const ValueKey('mainline-move-0')));
       await settle(tester);
-      await tester.tap(find.byKey(const ValueKey('mainline-move-0')));
-      await settle(tester);
+      await tap(tester, find.byKey(const ValueKey('mainline-move-0')));
     }
     expect(find.byType(ReviewPage), findsOneWidget);
-    expect(
-      tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).orientation,
-      dc.Side.black,
-    );
+    expect(reviewBoard(tester).orientation, dc.Side.black);
   }
 
   for (final deleteSource in [false, true]) {
@@ -269,15 +268,13 @@ void main() {
               (widget.key! as ValueKey<String>).value.endsWith('-0'),
         );
         await mount();
-        await tester.tap(find.widgetWithText(TextButton, 'Analysis Board'));
-        await settle(tester);
+        await tap(tester, find.widgetWithText(TextButton, 'Analysis Board'));
         await tester.ensureVisible(variationStart().first);
         await settle(tester);
         expect(variationStart().first.hitTestable(), findsOneWidget);
         await tester.longPress(variationStart().first);
         await settle(tester);
-        await tester.tap(find.text('Make main line'));
-        await settle(tester);
+        await tap(tester, find.text('Make main line'));
         if (deleteSource) {
           // Read-only Game Review retains the source played path even after a
           // structural promotion; delete that exact main-pane source context.
@@ -287,14 +284,12 @@ void main() {
           expect(sourceMove.hitTestable(), findsOneWidget);
           await tester.longPress(sourceMove);
           await settle(tester);
-          await tester.tap(find.text('Delete from here'));
-          await settle(tester);
+          await tap(tester, find.text('Delete from here'));
         }
         final before = envelope();
         expectContext(before['data'] as Map);
         await action(tester, 'Board Editor');
-        await tester.tap(find.byKey(const ValueKey('editor-analyze')));
-        await settle(tester);
+        await tap(tester, find.byKey(const ValueKey('editor-analyze')));
         await tester.binding.handlePopRoute();
         await settle(tester);
         await tester.binding.handlePopRoute();
@@ -320,7 +315,7 @@ void main() {
     ) async {
       await screen(tester, mode);
       final review = tester.state(find.byType(ReviewPage));
-      final board = tester.widget<cg.Chessboard>(find.byType(cg.Chessboard));
+      final board = reviewBoard(tester);
       final fen = board.controller.fen;
       final source = envelope();
       await action(tester, 'Board Editor');
@@ -343,11 +338,9 @@ void main() {
             .orientation,
         dc.Side.black,
       );
-      await tester.tap(find.byKey(const ValueKey('board-editor-flip')));
-      await settle(tester);
+      await tap(tester, find.byKey(const ValueKey('board-editor-flip')));
       final editor = tester.state(find.byType(BoardEditorPage));
-      await tester.tap(find.byKey(const ValueKey('editor-analyze')));
-      await settle(tester);
+      await tap(tester, find.byKey(const ValueKey('editor-analyze')));
       final child = tester.widget<AnalysisBoardPage>(
         find.byType(AnalysisBoardPage),
       );
@@ -356,9 +349,7 @@ void main() {
       expect(child.maiaElo, 1200);
       expect(child.secondMaiaElo, 2400);
       expect(child.useMoveHistory, isTrue);
-      tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).onMove!(
-        dc.NormalMove.fromUci('d7d6'),
-      );
+      reviewBoard(tester).onMove!(dc.NormalMove.fromUci('d7d6'));
       await settle(tester);
       if (mode != 'detached') {
         expect(
@@ -372,17 +363,13 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await settle(tester);
-      await tester.tap(find.byTooltip('Back'));
-      await settle(tester);
+      await tap(tester, find.byTooltip('Back'));
       expect(tester.state(find.byType(BoardEditorPage)), same(editor));
       expect(envelope(), source);
       await tester.binding.handlePopRoute();
       await settle(tester);
       expect(tester.state(find.byType(ReviewPage)), same(review));
-      expect(
-        tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).controller.fen,
-        fen,
-      );
+      expect(reviewBoard(tester).controller.fen, fen);
       expect(envelope(), source);
       expect(
         (await pumpIo(tester, ActiveSessionStore.load))!['session'],
@@ -393,8 +380,7 @@ void main() {
           tester.widget<ReviewPage>(find.byType(ReviewPage)).returnToGame,
           isTrue,
         );
-        await tester.tap(find.byTooltip('Back to game'));
-        await settle(tester);
+        await tap(tester, find.byTooltip('Back to game'));
         expect(find.byType(ReviewPage), findsNothing);
         expect(envelope()['id'], source['id']);
         expect(envelope()['gameHistory'], source['gameHistory']);
@@ -416,8 +402,7 @@ void main() {
       )).map((g) => g.id).toList();
       await action(tester, 'Continue from here');
       expect(envelope(), source);
-      await tester.tap(find.text('Cancel'));
-      await settle(tester);
+      await tap(tester, find.text('Cancel'));
       expect(envelope(), source);
       expect(
         (await pumpIo(tester, repository.recent)).map((g) => g.id).toList(),
@@ -460,17 +445,14 @@ void main() {
         expect(envelope()['id'], isNot(source['id']));
         if (stage == _StartupStage.saving) {
           final childId = envelope()['id'];
-          await tester.tap(find.byKey(const ValueKey('game-home-button')));
-          await settle(tester);
-          await tester.tap(find.text('Cancel'));
-          await settle(tester);
+          await tap(tester, find.byKey(const ValueKey('game-home-button')));
+          await tap(tester, find.text('Cancel'));
           expect(tester.state(find.byType(GamePage)), same(child));
           expect(envelope()['id'], childId);
         }
         await tester.binding.handlePopRoute();
         await settle(tester);
-        await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
-        await settle(tester);
+        await tap(tester, find.widgetWithText(FilledButton, 'Continue'));
         expect(find.byType(ReviewPage), findsOneWidget);
         expect(envelope(), source);
         expect(tester.takeException(), isNull);
@@ -537,32 +519,26 @@ void main() {
     board.position(dc.kInitialFEN);
     await settle(tester);
     expect(sourceLease.isOwner, isTrue);
-    await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
-    await settle(tester);
-    await tester.tap(find.text('Analysis Board'));
-    await settle(tester);
+    await tap(tester, find.byKey(const ValueKey('game-actions-menu')));
+    await tap(tester, find.text('Analysis Board'));
     final source = envelope();
     await action(tester, 'Continue from here');
     await tester.ensureVisible(
       find.byKey(const ValueKey('continuation-use-board')),
     );
-    await tester.tap(find.byKey(const ValueKey('continuation-use-board')));
-    await settle(tester);
+    await tap(tester, find.byKey(const ValueKey('continuation-use-board')));
     expect(sourceLease.isOwner, isFalse);
     expect(board.connects, 1);
-    await tester.tap(find.byKey(const ValueKey('continuation-start-game')));
-    await settle(tester);
+    await tap(tester, find.byKey(const ValueKey('continuation-start-game')));
     await tester.binding.handlePopRoute();
     await settle(tester);
-    await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
-    await settle(tester);
+    await tap(tester, find.widgetWithText(FilledButton, 'Continue'));
     expect(find.byType(ReviewPage), findsOneWidget);
     expect(envelope(), source);
     expect(sourceLease.isOwner, isTrue);
     expect(sourceLease.ready, isTrue);
     expect(board.disconnects, 0);
-    await tester.tap(find.byTooltip('Back to game'));
-    await settle(tester);
+    await tap(tester, find.byTooltip('Back to game'));
     expect(find.text('Reconnect'), findsNothing);
     final moved = playSan(dc.Chess.initial, 'e4');
     board.position(moved.fen);
@@ -584,10 +560,7 @@ void main() {
     ) async {
       await screen(tester, 'restored');
       final source = envelope();
-      final fen = tester
-          .widget<cg.Chessboard>(find.byType(cg.Chessboard))
-          .controller
-          .fen;
+      final fen = reviewBoard(tester).controller.fen;
       await action(tester, 'Continue from here');
       expect(
         tester
@@ -595,8 +568,7 @@ void main() {
             .value,
         1800,
       );
-      await tester.tap(find.text('Cancel'));
-      await settle(tester);
+      await tap(tester, find.text('Cancel'));
       expect(envelope(), source);
       await action(tester, 'Continue from here');
       // The one-game override must not rewrite the saved Play rating.
@@ -604,8 +576,7 @@ void main() {
           .widget<Slider>(find.byKey(const ValueKey('continuation-rating')))
           .onChanged!(1900);
       await settle(tester);
-      await tester.tap(find.byKey(const ValueKey('continuation-start-game')));
-      await settle(tester);
+      await tap(tester, find.byKey(const ValueKey('continuation-start-game')));
       final game = tester.widget<GamePage>(find.byType(GamePage));
       expect(game.onHome, isNotNull);
       expect(game.startingFen, fen);
@@ -633,8 +604,7 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('game-home-button')));
       }
       await settle(tester);
-      await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
-      await settle(tester);
+      await tap(tester, find.widgetWithText(FilledButton, 'Continue'));
       if (exit == 'back') {
         expect(envelope(), source);
         expect(find.byType(ReviewPage), findsOneWidget);
@@ -676,8 +646,7 @@ void main() {
   ) async {
     await screen(tester, 'restored');
     await action(tester, 'Board Editor');
-    await tester.tap(find.byKey(const ValueKey('editor-analyze')));
-    await settle(tester);
+    await tap(tester, find.byKey(const ValueKey('editor-analyze')));
     // Child analysis retains the existing Home callback for the source game.
     final child = tester.widget<AnalysisBoardPage>(
       find.byType(AnalysisBoardPage),
@@ -704,16 +673,12 @@ void main() {
     await screen(tester, 'restored');
     final source = envelope();
     await action(tester, 'Continue from here');
-    await tester.tap(find.byKey(const ValueKey('continuation-start-game')));
-    await settle(tester);
+    await tap(tester, find.byKey(const ValueKey('continuation-start-game')));
     final child = envelope();
-    await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
-    await settle(tester);
-    await tester.tap(find.text('Analysis Board'));
-    await settle(tester);
+    await tap(tester, find.byKey(const ValueKey('game-actions-menu')));
+    await tap(tester, find.text('Analysis Board'));
     await action(tester, 'Board Editor');
-    await tester.tap(find.byKey(const ValueKey('editor-analyze')));
-    await settle(tester);
+    await tap(tester, find.byKey(const ValueKey('editor-analyze')));
     final analysis = tester.widget<AnalysisBoardPage>(
       find.byType(AnalysisBoardPage),
     );
@@ -744,13 +709,11 @@ void main() {
       await screen(tester, 'restored');
       final source = envelope();
       await action(tester, 'Board Editor');
-      await tester.tap(find.byKey(const ValueKey('editor-analyze')));
-      await settle(tester);
+      await tap(tester, find.byKey(const ValueKey('editor-analyze')));
       final child = envelope();
       final obstruction = Directory('${directory.path}/active.json.pending');
       obstruction.createSync();
-      await tester.tap(find.byTooltip('Back'));
-      await settle(tester);
+      await tap(tester, find.byTooltip('Back'));
       expect(find.byType(BoardEditorPage), findsOneWidget);
       expect(
         find.text('Could not save analysis. The game is unchanged.'),

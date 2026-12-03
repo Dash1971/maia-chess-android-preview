@@ -169,30 +169,22 @@ void main() {
     },
   );
 
-  testWidgets('future legacy preference blocks empty repository mutation', (
-    tester,
-  ) async {
-    final directory = (await tester.runAsync(
-      () => Directory.systemTemp.createTemp('maia-future-legacy-'),
-    ))!;
-    final store = (await tester.runAsync(
-      () async => SessionRepository(directory),
-    ))!;
-    ActiveSessionStore.setTestRepository(store);
-    await tester.pump();
+  test('future legacy preference blocks empty repository mutation', () async {
+    final directory = await Directory.systemTemp.createTemp(
+      'maia-future-legacy-',
+    );
+    ActiveSessionStore.setTestRepository(SessionRepository(directory));
     addTearDown(() async {
       ActiveSessionStore.setTestRepository(null);
-      await tester.runAsync(() => directory.delete(recursive: true));
+      await directory.delete(recursive: true);
     });
     final future = jsonEncode({'schema': 3, 'type': 'game', 'pgn': '1. e4 *'});
     SharedPreferences.setMockInitialValues({'activeSessionV1': future});
-    await tester.runAsync(() async {
-      await expectLater(
-        ActiveSessionStore.startNew(gameStartedAt: DateTime.now()),
-        throwsA(isA<UnsupportedSessionFormatException>()),
-      );
-      expect(await Directory(directory.path).list().isEmpty, isTrue);
-    });
+    await expectLater(
+      ActiveSessionStore.startNew(gameStartedAt: DateTime.now()),
+      throwsA(isA<UnsupportedSessionFormatException>()),
+    );
+    expect(await Directory(directory.path).list().isEmpty, isTrue);
     expect(
       (await SharedPreferences.getInstance()).getString('activeSessionV1'),
       future,

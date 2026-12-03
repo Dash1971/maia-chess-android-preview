@@ -1,3 +1,4 @@
+import 'fixtures/pgn_import_contract.dart';
 import 'fixtures/view.dart';
 
 import 'dart:async';
@@ -196,8 +197,12 @@ void main() {
         setTestView(tester, const Size(320, 720));
         final strings = await AppLocalizations.delegate.load(locale);
         Future<AnalysisSession?>? operation;
-        await tester.pumpWidget(
-          MaterialApp(
+        await importScreen(
+          tester,
+          label: 'Import',
+          onTap: (context) =>
+              operation = PgnFiles.importText(context, '$game\n$game'),
+          wrap: (screen) => MaterialApp(
             locale: locale,
             supportedLocales: AppLocalizations.supportedLocales,
             localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -206,15 +211,7 @@ void main() {
                   .copyWith(textScaler: TextScaler.linear(2)),
               child: child!,
             ),
-            home: Scaffold(
-              body: Builder(
-                builder: (context) => TextButton(
-                  onPressed: () =>
-                      operation = PgnFiles.importText(context, '$game\n$game'),
-                  child: const Text('Import'),
-                ),
-              ),
-            ),
+            home: screen,
           ),
         );
         await tester.tap(find.text('Import'));
@@ -226,6 +223,17 @@ void main() {
           findsOneWidget,
         );
         expect(find.text(strings.pgnImportProgress), findsOneWidget);
+        expect(importProgress(tester), 0);
+        for (var i = 0; i < 100 && !controlled.entered.isCompleted; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)),
+          );
+          await tester.pump();
+        }
+        expect(controlled.entered.isCompleted, isTrue);
+        controlled.update!(const PgnImportProgress(5, 10));
+        await tester.pump();
+        expect(importProgress(tester), 0.75);
         expect(tester.takeException(), isNull);
         await tester.binding.handlePopRoute();
         await tester.pump();
@@ -235,6 +243,9 @@ void main() {
         );
         controlled.finished.complete(const PgnImportResult(1, 1));
         final summary = strings.pgnCollectionImportSummary(1, 1);
+        if (locale.languageCode == 'en') {
+          expect(summary, '1 game imported · 1 duplicate skipped');
+        }
         for (var i = 0; i < 150 && find.text(summary).evaluate().isEmpty; i++) {
           await tester.runAsync(
             () => Future<void>.delayed(const Duration(milliseconds: 20)),
@@ -255,92 +266,23 @@ void main() {
   }
 
   testWidgets(
-    'delayed progress continues through storage and disappears after commit',
-    (tester) async {
-      final controlled = ControlledImportRepository(dir);
-      ActiveSessionStore.setTestRepository(controlled);
-      Future<AnalysisSession?>? operation;
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: Builder(
-              builder: (context) => TextButton(
-                onPressed: () {
-                  operation = PgnFiles.importText(context, '$game\n$game');
-                },
-                child: const Text('Import'),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.tap(find.text('Import'));
-      await tester.pump();
-      expect(find.byKey(const ValueKey('pgn-import-progress')), findsNothing);
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(
-        tester
-            .widget<LinearProgressIndicator>(
-              find.byKey(const ValueKey('pgn-import-progress')),
-            )
-            .value,
-        0,
-      );
-      for (var i = 0; i < 100 && !controlled.entered.isCompleted; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 20)),
-        );
-        await tester.pump();
-      }
-      expect(controlled.entered.isCompleted, isTrue);
-      controlled.update!(const PgnImportProgress(5, 10));
-      await tester.pump();
-      expect(
-        tester
-            .widget<LinearProgressIndicator>(
-              find.byKey(const ValueKey('pgn-import-progress')),
-            )
-            .value,
-        0.75,
-      );
-      controlled.finished.complete(const PgnImportResult(1, 1));
-      await tester.pumpAndSettle();
-      await operation;
-      expect(find.byKey(const ValueKey('pgn-import-progress')), findsNothing);
-      expect(
-        find.text('1 game imported · 1 duplicate skipped'),
-        findsOneWidget,
-      );
-    },
-  );
-
-  testWidgets(
     'invalid input closes progress and propagates the error without writes',
     (tester) async {
       ActiveSessionStore.setTestRepository(store);
       Object? error;
       Future<void>? operation;
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: Builder(
-              builder: (context) => TextButton(
-                onPressed: () {
-                  // Unknown text is lenient native PGN; an illegal move still
-                  // exercises the real failure route and its no-write contract.
-                  operation = PgnFiles.importText(context, '1. e5 *')
-                      .then<void>(
-                        (_) {},
-                        onError: (Object e) {
-                          error = e;
-                        },
-                      );
-                },
-                child: const Text('Import'),
-              ),
-            ),
-          ),
-        ),
+      await importScreen(
+        tester,
+        label: 'Import',
+        onTap: (context) {
+          // An illegal move exercises native parsing and its no-write route.
+          operation = PgnFiles.importText(context, '1. e5 *').then<void>(
+            (_) {},
+            onError: (Object e) {
+              error = e;
+            },
+          );
+        },
       );
       await tester.tap(find.text('Import'));
       await tester.pump();

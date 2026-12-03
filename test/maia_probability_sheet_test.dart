@@ -6,6 +6,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 
+import 'fixtures/widget_actions.dart';
+
 void main() {
   for (final secondary in [false, true]) {
     for (final size in [
@@ -20,7 +22,7 @@ void main() {
           'probabilities are readable and reachable (secondary=$secondary) at $size and scale $scale',
           (tester) async {
             setTestView(tester, size);
-            await tester.pumpWidget(
+            await tester.pumpWidgetAndSettle(
               MaterialApp(
                 builder: (context, child) => MediaQuery(
                   data: MediaQuery.of(context)
@@ -47,7 +49,6 @@ void main() {
                 ),
               ),
             );
-            await tester.pumpAndSettle();
             expect(tester.takeException(), isNull);
             final before = tester
                 .widget<cg.Chessboard>(find.byType(cg.Chessboard))
@@ -117,8 +118,7 @@ void main() {
             expect(targetRect.width, greaterThanOrEqualTo(48 - 0.01));
             expect(targetRect.height, greaterThanOrEqualTo(24 - 0.01));
             expect(other.hitTestable(), findsOneWidget);
-            await tester.tap(other);
-            await tester.pumpAndSettle();
+            await tester.tapAndSettle(other);
             expect(tester.takeException(), isNull);
             expect(
               find.text('Maia ${secondary ? 2400 : 1600} move probabilities'),
@@ -170,7 +170,7 @@ void main() {
 
   testWidgets('two Maia rows stay compact at normal text size', (tester) async {
     setTestView(tester, const Size(540, 1200));
-    await tester.pumpWidget(
+    await tester.pumpWidgetAndSettle(
       MaterialApp(
         home: ReviewPage(
           source: NativeTree.fromPgn('*'),
@@ -192,7 +192,6 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
 
     final primary = find.byKey(const ValueKey('maia-engine-line'));
     final secondary = find.byKey(const ValueKey('second-maia-engine-line'));

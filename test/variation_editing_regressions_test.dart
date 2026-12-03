@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fixtures/widget_actions.dart';
+
 const _pgn = '''
 [Result "*"]
 
@@ -52,7 +54,7 @@ void main() {
         var revision = 0;
 
         Future<void> open() async {
-          await tester.pumpWidget(
+          await tester.pumpWidgetAndSettle(
             MaterialApp(
               home: ReviewPage(
                 key: ValueKey(revision++),
@@ -70,7 +72,6 @@ void main() {
               ),
             ),
           );
-          await tester.pumpAndSettle();
         }
 
         Finder move(String san) => find.descendant(
@@ -82,8 +83,7 @@ void main() {
           await tester.ensureVisible(move(san));
           await tester.longPress(move(san));
           await tester.pumpAndSettle();
-          await tester.tap(find.text(choice));
-          await tester.pumpAndSettle();
+          await tester.tapAndSettle(find.text(choice));
           expect(tester.takeException(), isNull);
         }
 

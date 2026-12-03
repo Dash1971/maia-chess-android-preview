@@ -498,60 +498,43 @@ void main() {
           await unmount(tester);
         }
       }
-      fresh();
-      store.data = checkpoint(
-        const DrillConfig(kind: EndgameKind.queen),
-        queenRoot,
-      );
-      store.failLoad = true;
-      await mount(tester);
-      expect(controller.hasAttempt, false);
-      expect(controller.problem, DrillProblem.storage);
-      store.failLoad = false;
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('drill-storage-retry')),
-      );
-      await tester.tap(find.byKey(const ValueKey('drill-storage-retry')));
-      await tester.pumpAndSettle();
-      expect(controller.problem, isNull);
-      expect(controller.attemptId, 'drill-1-1');
-      expect(find.text('Resume'), findsOneWidget);
-      expect(
-        store.writes,
-        1,
-      ); // One-time native conversion, without a gameplay move.
-      expect(store.data!['version'], 3);
-      await controller.restore();
-      expect(store.writes, 1);
-      await unmount(tester);
-
-      fresh();
-      store.data = checkpoint(
-        const DrillConfig(kind: EndgameKind.queen),
-        '7k/5K2/6Q1/8/8/8/8/8 w - - 0 1',
-        moves: ['g6g7'],
-      );
-      store.failLoad = true;
-      await mount(tester);
-      store.failLoad = false;
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('drill-storage-retry')),
-      );
-      await tester.tap(find.byKey(const ValueKey('drill-storage-retry')));
-      await tester.pumpAndSettle();
-      expect(controller.finished, true);
-      expect(controller.result, '1-0');
-      expect(find.byType(cg.Chessboard), findsNothing);
-      expect(find.byKey(const ValueKey('start-drill')), findsOneWidget);
-      expect(find.text('Resume'), findsNothing);
-      expect(
-        store.writes,
-        1,
-      ); // One-time native conversion, without a gameplay move.
-      expect(store.data!['version'], 3);
-      await controller.restore();
-      expect(store.writes, 1);
-      await unmount(tester);
+      for (final completed in [false, true]) {
+        fresh();
+        store.data = checkpoint(
+          const DrillConfig(kind: EndgameKind.queen),
+          completed ? '7k/5K2/6Q1/8/8/8/8/8 w - - 0 1' : queenRoot,
+          moves: completed ? ['g6g7'] : [],
+        );
+        store.failLoad = true;
+        await mount(tester);
+        if (!completed) {
+          expect(controller.hasAttempt, false);
+          expect(controller.problem, DrillProblem.storage);
+        }
+        store.failLoad = false;
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('drill-storage-retry')),
+        );
+        await tester.tap(find.byKey(const ValueKey('drill-storage-retry')));
+        await tester.pumpAndSettle();
+        if (completed) {
+          expect(controller.finished, true);
+          expect(controller.result, '1-0');
+          expect(find.byType(cg.Chessboard), findsNothing);
+          expect(find.byKey(const ValueKey('start-drill')), findsOneWidget);
+          expect(find.text('Resume'), findsNothing);
+        } else {
+          expect(controller.problem, isNull);
+          expect(controller.attemptId, 'drill-1-1');
+          expect(find.text('Resume'), findsOneWidget);
+        }
+        // One-time native conversion, without a gameplay move.
+        expect(store.writes, 1);
+        expect(store.data!['version'], 3);
+        await controller.restore();
+        expect(store.writes, 1);
+        await unmount(tester);
+      }
 
       fresh();
       await mount(tester);

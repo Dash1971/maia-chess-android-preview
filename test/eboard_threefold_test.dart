@@ -9,6 +9,7 @@ import 'fixtures/home_board_setup.dart';
 import 'fixtures/immediate_maia_preferences.dart';
 import 'fixtures/launch_game.dart';
 import 'fixtures/view.dart';
+import 'fixtures/widget_actions.dart';
 
 const _cycle = ['g1f3', 'g8f6', 'f3g1', 'f6g8'];
 const _repeatedPgn =
@@ -42,7 +43,7 @@ void main() {
           await ActiveSessionStore.clear();
           final board = DiscoveryBoard();
           final maia = ControlledMaia();
-          await tester.pumpWidget(
+          await tester.pumpWidgetAndSettle(
             MaterialApp(
               home: GamePage(
                 electronicBoardTransport: board,
@@ -50,12 +51,10 @@ void main() {
               ),
             ),
           );
-          await tester.pumpAndSettle();
           await openHomeBoardSetup(tester);
-          await tester.tap(
+          await tester.tapAndSettle(
             find.byKey(const ValueKey('chessnut-connect-button')),
           );
-          await tester.pumpAndSettle();
           board.status(kind);
           var game = dc.Chess.initial as dc.Position;
           if (kind == BoardKind.chessnut) {
@@ -68,8 +67,7 @@ void main() {
           await closeHomeBoardSetup(tester);
           final start = find.widgetWithIcon(FilledButton, Icons.play_arrow);
           await tester.ensureVisible(start.first);
-          await tester.tap(start.first);
-          await tester.pumpAndSettle();
+          await tester.tapAndSettle(start.first);
           for (var ply = 0; ply < 8; ply++) {
             final uci = _cycle[ply % 4];
             final human = (game.turn == dc.Side.white) != humanEnds;
@@ -107,10 +105,9 @@ void main() {
                 position(board, game);
               } else {
                 expect(board.motorMoves.last, uci);
-                await tester.tap(
+                await tester.tapAndSettle(
                   find.byKey(const ValueKey('board-confirm-motor')),
                 );
-                await tester.pumpAndSettle();
                 expect(_ending, findsNothing);
                 await tester.tap(
                   find.byKey(const ValueKey('board-motor-confirm')),

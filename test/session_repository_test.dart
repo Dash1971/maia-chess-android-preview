@@ -47,19 +47,22 @@ void main() {
     },
   );
 
-  test('truncated UTF-8 in pending does not hide or block a saved game', () async {
-    const game = {'type': 'game', 'pgn': '1. e4 *'};
-    await store.save(game);
-    final pending = File('${directory.path}/active.json.pending');
-    await pending.writeAsBytes([...utf8.encode('{"name":"'), 0xe3, 0x81]);
-    final restarted = SessionRepository(directory);
-    expect(await restarted.load(), game);
-    expect((await restarted.recent()).single.data, game);
-    const updated = {'type': 'game', 'pgn': '1. e4 e5 *'};
-    await restarted.save(updated);
-    expect(await SessionRepository(directory).load(), updated);
-    expect(await pending.exists(), isFalse);
-  });
+  test(
+    'truncated UTF-8 in pending does not hide or block a saved game',
+    () async {
+      const game = {'type': 'game', 'pgn': '1. e4 *'};
+      await store.save(game);
+      final pending = File('${directory.path}/active.json.pending');
+      await pending.writeAsBytes([...utf8.encode('{"name":"'), 0xe3, 0x81]);
+      final restarted = SessionRepository(directory);
+      expect(await restarted.load(), game);
+      expect((await restarted.recent()).single.data, game);
+      const updated = {'type': 'game', 'pgn': '1. e4 e5 *'};
+      await restarted.save(updated);
+      expect(await SessionRepository(directory).load(), updated);
+      expect(await pending.exists(), isFalse);
+    },
+  );
 
   test(
     'analysis sessions are excluded while games remain reopenable',
@@ -116,32 +119,30 @@ void main() {
   });
 
   test('recent game labels show colors and final result', () {
-    final playerWhite = RecentSession('white', DateTime.utc(2026), {
-      'playerIsWhite': true,
-      'elo': 1600,
-      'recentState': 'completed',
-      'pgn': '[Result "1-0"]\n\n1-0',
-    });
-    final playerBlack = RecentSession('black', DateTime.utc(2026), {
-      'playerIsWhite': false,
-      'elo': 1900,
-      'recentState': 'completed',
-      'forcedResult': '1/2-1/2',
-      'pgn': '[Result "*"]\n\n*',
-    });
-    final incomplete = RecentSession('open', DateTime.utc(2026), {
-      'playerIsWhite': false,
-      'elo': 1100,
-      'recentState': 'incomplete',
-      'pgn': '[Result "*"]\n\n*',
-    });
-
-    expect(playerWhite.title, 'Player — Maia 1600');
-    expect(playerWhite.resultLabel, '1-0');
-    expect(playerBlack.title, 'Maia 1900 — Player');
-    expect(playerBlack.resultLabel, '1/2-1/2');
-    expect(incomplete.title, 'Maia 1100 — Player');
-    expect(incomplete.resultLabel, 'Incomplete');
+    for (final (data, title, result) in [
+      ((true, 1600, 'completed', '1-0', null), 'Player — Maia 1600', '1-0'),
+      (
+        (false, 1900, 'completed', '*', '1/2-1/2'),
+        'Maia 1900 — Player',
+        '1/2-1/2',
+      ),
+      (
+        (false, 1100, 'incomplete', '*', null),
+        'Maia 1100 — Player',
+        'Incomplete',
+      ),
+    ]) {
+      final (white, elo, state, pgnResult, forced) = data;
+      final game = RecentSession('label', DateTime.utc(2026), {
+        'playerIsWhite': white,
+        'elo': elo,
+        'recentState': state,
+        'forcedResult': ?forced,
+        'pgn': '[Result "$pgnResult"]\n\n$pgnResult',
+      });
+      expect(game.title, title);
+      expect(game.resultLabel, result);
+    }
   });
 
   test('review checkpoints expose only their saved game', () async {

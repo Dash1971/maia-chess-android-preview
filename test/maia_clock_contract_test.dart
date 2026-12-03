@@ -1,7 +1,8 @@
+import 'package:dartchess/dartchess.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:maia_chess/main.dart';
 import 'package:maia_chess/l10n/app_localizations.dart';
+import 'package:maia_chess/main.dart';
 import 'package:maia_chess/src/lichess/widgets/clock.dart';
 
 import 'drill_board_interaction_test.dart' show DrillBoardFixture;
@@ -9,6 +10,342 @@ import 'drill_gamepage_parity_test.dart' show action, menu;
 import 'endgame_drill_controller_test.dart' show policy;
 import 'fixtures/immediate_maia_preferences.dart';
 import 'fixtures/launch_game.dart';
+
+class ManualWatch extends Stopwatch {
+  Duration time = Duration.zero;
+  int resets = 0;
+  @override
+  Duration get elapsed => time;
+  @override
+  int get elapsedMilliseconds => time.inMilliseconds;
+  @override
+  void reset() {
+    time = Duration.zero;
+    resets++;
+  }
+}
+
+List<int> pair(ClockSnapshot clock) => [clock.whiteMillis, clock.blackMillis];
+
+(LocalGameClock, ManualWatch) _timedClock({
+  int whiteMillis = 5000,
+  int blackMillis = 7000,
+  int incrementMillis = 2000,
+  Side turn = Side.white,
+  bool paused = false,
+  bool activated = true,
+  void Function(Side)? onFlag,
+}) {
+  final watch = ManualWatch();
+  final clock = LocalGameClock(
+    clockFactory: () => watch,
+    onFlag: onFlag ?? (_) => fail('flag'),
+  );
+  clock.setupClock(
+    whiteMillis: whiteMillis,
+    blackMillis: blackMillis,
+    incrementMillis: incrementMillis,
+    enabled: true,
+    turn: turn,
+    paused: paused,
+    activated: activated,
+  );
+  return (clock, watch);
+}
+
+Future<TestClock> _ordinaryGame(
+  WidgetTester tester, {
+  int whiteMillis = 5000,
+  bool routes = false,
+}) async {
+  lifecycle(tester, AppLifecycleState.resumed);
+  final watch = TestClock(0);
+  await ActiveSessionStore.save(
+    gameRecord(pgn: '1. e4 e5 *', white: whiteMillis, black: 7000),
+  );
+  await tester.pumpWidget(
+    MaterialApp(
+      navigatorObservers: routes ? [maiaRouteObserver] : [],
+      home: GamePage(clockFactory: () => watch),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return watch;
+}
+
+Future<void> _backgroundAndReturn(WidgetTester tester) async {
+  lifecycle(tester, AppLifecycleState.paused);
+  await tester.pump();
+  lifecycle(tester, AppLifecycleState.resumed);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  group('Local clock contracts', _kernelCases);
+  group('Game clock lifecycle', _lifecycleCases);
+}
+
+void _kernelCases() {
+  testWidgets('normal first move is free and receives no increment', (
+    tester,
+  ) async {
+    final watch = ManualWatch();
+    var created = 0;
+    final clock = LocalGameClock(
+      clockFactory: () {
+        created++;
+        return watch;
+      },
+      onFlag: (_) => fail('flag'),
+    );
+    clock.setupClock(
+      whiteMillis: 60000,
+      blackMillis: 60000,
+      incrementMillis: 2000,
+      enabled: true,
+      turn: Side.white,
+    );
+    clock.resume(Side.white);
+    await tester.pump(const Duration(minutes: 1));
+    expect(pair(clock.value), [60000, 60000]);
+    expect(clock.value.activeClock, isNull);
+    expect(watch.isRunning, isFalse);
+    expect(clock.switchSide(newSideToMove: Side.black), isTrue);
+    expect(pair(clock.committedSnapshot), [60000, 60000]);
+    expect(clock.value.activeClock, Side.black);
+    watch.time = const Duration(milliseconds: 17);
+    expect(clock.switchSide(newSideToMove: Side.white), isTrue);
+    expect(pair(clock.committedSnapshot), [60000, 61983]);
+    expect(created, 1);
+    clock.dispose();
+  });
+
+  testWidgets('100 ms ticks flush/reset one watch and retain fractional time', (
+    tester,
+  ) async {
+    final (clock, watch) = _timedClock(incrementMillis: 0, turn: Side.black);
+    watch.time = const Duration(microseconds: 1234500);
+    await tester.pump(const Duration(milliseconds: 99));
+    expect(pair(clock.value), [5000, 7000]);
+    final before = watch.resets;
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(watch.resets, before + 1);
+    expect(watch.time, Duration.zero);
+    expect(pair(clock.value), [5000, 5765]);
+    watch.time = const Duration(microseconds: 500);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(pair(clock.value), [5000, 5765]);
+    await tester.pump(const Duration(seconds: 1));
+    expect(pair(clock.value), [5000, 5765]);
+    clock.dispose();
+  });
+
+  testWidgets('drill inspection is free and its first move gets increment', (
+    tester,
+  ) async {
+    final clock = LocalGameClock(onFlag: (_) => fail('flag'));
+    clock.setupClock(
+      whiteMillis: 30000,
+      blackMillis: 60000,
+      incrementMillis: 2000,
+      enabled: true,
+      turn: Side.white,
+    );
+    clock.resume(Side.white);
+    await tester.pump(const Duration(minutes: 1));
+    expect(pair(clock.value), [30000, 60000]);
+    expect(clock.value.activeClock, isNull);
+    expect(
+      clock.switchSide(newSideToMove: Side.black, addIncrement: true),
+      isTrue,
+    );
+    expect(pair(clock.committedSnapshot), [32000, 60000]);
+    expect(clock.activated, isTrue);
+    clock.dispose();
+  });
+
+  for (final (penalty, expected) in [(null, 5500), (100, 5700)]) {
+    testWidgets('premove charge $penalty after ticks and a paused interval', (
+      tester,
+    ) async {
+      final (clock, watch) = _timedClock();
+      watch.time = const Duration(milliseconds: 1000);
+      await tester.pump(const Duration(milliseconds: 100));
+      watch.time = const Duration(milliseconds: 200);
+      clock.pause();
+      expect(pair(clock.value), [3800, 7000]);
+      clock.resume(Side.white);
+      watch.time = const Duration(milliseconds: 300);
+      expect(
+        clock.switchSide(
+          newSideToMove: Side.black,
+          premoveChargeMillis: penalty,
+        ),
+        isTrue,
+      );
+      expect(pair(clock.committedSnapshot), [expected, 7000]);
+      clock.dispose();
+    });
+  }
+
+  for (final allowance in [99, 100, 101]) {
+    testWidgets(
+      'fixed premove boundary $allowance ms is checked before elapsed flag',
+      (tester) async {
+        final flags = <Side>[];
+        final (clock, watch) = _timedClock(
+          whiteMillis: allowance,
+          onFlag: flags.add,
+        );
+        watch.time = const Duration(seconds: 5);
+        expect(
+          clock.switchSide(newSideToMove: Side.black, premoveChargeMillis: 100),
+          allowance > 100,
+        );
+        expect(pair(clock.committedSnapshot), [
+          allowance > 100 ? 2001 : 0,
+          7000,
+        ]);
+        expect(flags, allowance > 100 ? isEmpty : [Side.white]);
+        clock.dispose();
+      },
+    );
+  }
+
+  testWidgets(
+    'fixed premove refunds earlier ticks but cannot revive an existing flag',
+    (tester) async {
+      final flags = <Side>[];
+      final (clock, watch) = _timedClock(onFlag: flags.add);
+      watch.time = const Duration(milliseconds: 1200);
+      await tester.pump(const Duration(milliseconds: 100));
+      watch.time = const Duration(seconds: 10);
+      expect(
+        clock.switchSide(newSideToMove: Side.black, premoveChargeMillis: 100),
+        isTrue,
+      );
+      expect(pair(clock.committedSnapshot), [6900, 7000]);
+      watch.time = const Duration(seconds: 7);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(flags, [Side.black]);
+      expect(
+        clock.switchSide(newSideToMove: Side.white, premoveChargeMillis: 100),
+        isFalse,
+      );
+      expect(flags, [Side.black]);
+      clock.dispose();
+    },
+  );
+
+  testWidgets('move deadline flags before increment and reports once', (
+    tester,
+  ) async {
+    final flags = <Side>[];
+    final (clock, watch) = _timedClock(onFlag: flags.add);
+    watch.time = const Duration(milliseconds: 5000);
+    expect(clock.switchSide(newSideToMove: Side.black), isFalse);
+    expect(pair(clock.committedSnapshot), [0, 7000]);
+    expect(flags, [Side.white]);
+    clock.resume(Side.white);
+    clock.checkFlag();
+    expect(clock.switchSide(newSideToMove: Side.black), isFalse);
+    await tester.pump(const Duration(seconds: 1));
+    expect(flags, [Side.white]);
+    clock.dispose();
+  });
+
+  testWidgets('pause flushes the fraction of a tick and flags at zero', (
+    tester,
+  ) async {
+    final flags = <Side>[];
+    final (clock, watch) = _timedClock(
+      whiteMillis: 7000,
+      blackMillis: 5000,
+      incrementMillis: 0,
+      turn: Side.black,
+      onFlag: flags.add,
+    );
+    watch.time = const Duration(milliseconds: 5000);
+    clock.pause();
+    expect(pair(clock.value), [7000, 0]);
+    expect(flags, [Side.black]);
+    expect(clock.value.activeClock, isNull);
+    clock.resume(Side.black);
+    expect(flags, [Side.black]);
+    clock.dispose();
+  });
+
+  testWidgets('periodic flag, restored pair and disposal', (tester) async {
+    final flags = <Side>[];
+    final (clock, watch) = _timedClock(incrementMillis: 0, onFlag: flags.add);
+    watch.time = const Duration(milliseconds: 5000);
+    await tester.pump(const Duration(milliseconds: 99));
+    expect(flags, isEmpty);
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(flags, [Side.white]);
+    clock.setupClock(
+      whiteMillis: 30000,
+      blackMillis: 60000,
+      incrementMillis: 2000,
+      enabled: true,
+      turn: Side.black,
+    );
+    expect(clock.flagSide, isNull);
+    expect(pair(clock.value), [30000, 60000]);
+    clock.resume(Side.black, activated: true);
+    watch.time = const Duration(milliseconds: 17);
+    expect(clock.switchSide(newSideToMove: Side.white), isTrue);
+    expect(pair(clock.committedSnapshot), [30000, 61983]);
+    clock.dispose();
+    watch.time = const Duration(days: 1);
+    await tester.pump(const Duration(seconds: 1));
+    expect(flags, [Side.white]);
+  });
+
+  testWidgets('equal-time phase changes notify without ticking the board', (
+    tester,
+  ) async {
+    final (clock, watch) = _timedClock(paused: true, incrementMillis: 0);
+    final phases = <Side?>[];
+    clock.addListener(() => phases.add(clock.value.activeClock));
+    clock.resume(Side.white);
+    clock.pause();
+    clock.resume(Side.white);
+    expect(phases, [Side.white, null, Side.white]);
+    expect(pair(clock.value), [5000, 7000]);
+    clock.dispose();
+  });
+
+  testWidgets('natural ending freezes the post-increment pair', (tester) async {
+    final (clock, watch) = _timedClock(whiteMillis: 60000, blackMillis: 60000);
+    watch.time = const Duration(milliseconds: 17);
+    expect(clock.switchSide(newSideToMove: Side.black), isTrue);
+    watch.time = const Duration(milliseconds: 99);
+    clock.stop();
+    expect(pair(clock.value), [61983, 60000]);
+    expect(clock.value.activeClock, isNull);
+    await tester.pump(const Duration(minutes: 1));
+    expect(pair(clock.value), [61983, 60000]);
+    clock.dispose();
+  });
+
+  testWidgets('unlimited games remain untimed', (tester) async {
+    final clock = LocalGameClock(onFlag: (_) => fail('unlimited flag'));
+    clock.setupClock(
+      whiteMillis: 0,
+      blackMillis: 0,
+      incrementMillis: 2000,
+      enabled: false,
+      turn: Side.black,
+    );
+    clock.resume(Side.black);
+    expect(clock.switchSide(newSideToMove: Side.white), isTrue);
+    expect(clock.activated, isTrue);
+    expect(pair(clock.value), [0, 0]);
+    expect(clock.value.activeClock, isNull);
+    clock.dispose();
+  });
+}
 
 final resumeDrill = find.byKey(const ValueKey('drill-resume-clock'));
 Duration whiteTime(WidgetTester tester) => tester
@@ -24,7 +361,7 @@ bool noActiveClock(WidgetTester tester) =>
 void lifecycle(WidgetTester tester, AppLifecycleState state) =>
     tester.binding.handleAppLifecycleStateChanged(state);
 
-void main() {
+void _lifecycleCases() {
   setUp(() {
     setImmediateMaiaPreferences({});
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -43,15 +380,7 @@ void main() {
     testWidgets(
       'ordinary $state suppresses input without free clock time ($initial ms)',
       (tester) async {
-        lifecycle(tester, AppLifecycleState.resumed);
-        final watch = TestClock(0);
-        await ActiveSessionStore.save(
-          gameRecord(pgn: '1. e4 e5 *', white: initial, black: 7000),
-        );
-        await tester.pumpWidget(
-          MaterialApp(home: GamePage(clockFactory: () => watch)),
-        );
-        await tester.pumpAndSettle();
+        final watch = await _ordinaryGame(tester, whiteMillis: initial);
         lifecycle(tester, state);
         expect(boardOf(tester).controller.game.playerSide.name, 'none');
         if (initial == 950) {
@@ -86,18 +415,7 @@ void main() {
   testWidgets(
     'ordinary popup menu and Flip keep billing the same active turn',
     (tester) async {
-      lifecycle(tester, AppLifecycleState.resumed);
-      final watch = TestClock(0);
-      await ActiveSessionStore.save(
-        gameRecord(pgn: '1. e4 e5 *', white: 5000, black: 7000),
-      );
-      await tester.pumpWidget(
-        MaterialApp(
-          navigatorObservers: [maiaRouteObserver],
-          home: GamePage(clockFactory: () => watch),
-        ),
-      );
-      await tester.pumpAndSettle();
+      final watch = await _ordinaryGame(tester, routes: true);
       await menu(tester);
       watch.milliseconds = 1200;
       await tester.pump(const Duration(milliseconds: 100));
@@ -116,15 +434,7 @@ void main() {
   testWidgets(
     'ordinary real background freezes and foreground resumes its pair',
     (tester) async {
-      lifecycle(tester, AppLifecycleState.resumed);
-      final watch = TestClock(0);
-      await ActiveSessionStore.save(
-        gameRecord(pgn: '1. e4 e5 *', white: 5000, black: 7000),
-      );
-      await tester.pumpWidget(
-        MaterialApp(home: GamePage(clockFactory: () => watch)),
-      );
-      await tester.pumpAndSettle();
+      final watch = await _ordinaryGame(tester);
       watch.milliseconds = 1234;
       lifecycle(tester, AppLifecycleState.paused);
       await tester.pump();
@@ -143,18 +453,7 @@ void main() {
   testWidgets('ordinary fully covered route pauses until it is visible again', (
     tester,
   ) async {
-    lifecycle(tester, AppLifecycleState.resumed);
-    final watch = TestClock(0);
-    await ActiveSessionStore.save(
-      gameRecord(pgn: '1. e4 e5 *', white: 5000, black: 7000),
-    );
-    await tester.pumpWidget(
-      MaterialApp(
-        navigatorObservers: [maiaRouteObserver],
-        home: GamePage(clockFactory: () => watch),
-      ),
-    );
-    await tester.pumpAndSettle();
+    final watch = await _ordinaryGame(tester, routes: true);
     watch.milliseconds = 1234;
     final navigator = Navigator.of(tester.element(find.byType(GamePage)));
     navigator.push<void>(
@@ -182,10 +481,7 @@ void main() {
           await f.reply(tester, 'a7a6');
         }
         f.watches.first.millis = 1200;
-        lifecycle(tester, AppLifecycleState.paused);
-        await tester.pump();
-        lifecycle(tester, AppLifecycleState.resumed);
-        await tester.pumpAndSettle();
+        await _backgroundAndReturn(tester);
         expect(resumeDrill, findsOneWidget);
         expect(noActiveClock(tester), true);
         expect(f.controller.clockActivated, played);
@@ -254,10 +550,7 @@ void main() {
             .analysisBoard,
       );
       expect(find.byType(ReviewPage), findsOneWidget);
-      lifecycle(tester, AppLifecycleState.paused);
-      await tester.pump();
-      lifecycle(tester, AppLifecycleState.resumed);
-      await tester.pumpAndSettle();
+      await _backgroundAndReturn(tester);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(resumeDrill, findsOneWidget);
@@ -307,10 +600,7 @@ void main() {
       await f.move(tester, 'd3d4');
       f.maia.requests.last.$2.completeError(StateError('inference failure'));
       await tester.pumpAndSettle();
-      lifecycle(tester, AppLifecycleState.paused);
-      await tester.pump();
-      lifecycle(tester, AppLifecycleState.resumed);
-      await tester.pumpAndSettle();
+      await _backgroundAndReturn(tester);
       expect(resumeDrill, findsNothing);
       expect(noActiveClock(tester), true);
       expect(f.maia.requests, hasLength(1));
@@ -335,10 +625,7 @@ void main() {
     await tester.pumpAndSettle();
     final result = f.controller.result;
     expect(result, '0-1');
-    lifecycle(tester, AppLifecycleState.paused);
-    await tester.pump();
-    lifecycle(tester, AppLifecycleState.resumed);
-    await tester.pumpAndSettle();
+    await _backgroundAndReturn(tester);
     expect(resumeDrill, findsNothing);
     expect(noActiveClock(tester), true);
     expect(f.controller.result, result);
@@ -374,10 +661,7 @@ void main() {
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
         final f = DrillBoardFixture(white: true);
         await f.mount(tester, size, locale: locale);
-        lifecycle(tester, AppLifecycleState.paused);
-        await tester.pump();
-        lifecycle(tester, AppLifecycleState.resumed);
-        await tester.pumpAndSettle();
+        await _backgroundAndReturn(tester);
         expect(resumeDrill, findsOneWidget);
         final strings = AppLocalizations.of(
           tester.element(find.byType(GamePage)),

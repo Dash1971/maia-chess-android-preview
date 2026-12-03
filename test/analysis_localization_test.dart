@@ -6,10 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/l10n/app_localizations.dart';
 import 'package:maia_chess/main.dart';
 
+import 'fixtures/widget_actions.dart';
+
 void main() {
   for (final locale in ['ja', 'zh', 'ko', 'es', 'de', 'fr', 'ru', 'hi', 'pt']) {
     testWidgets('board editor is localized at 200% in $locale', (tester) async {
-      await tester.pumpWidget(
+      await tester.pumpWidgetAndSettle(
         MaterialApp(
           locale: Locale(locale),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -25,7 +27,6 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
       final context = tester.element(find.byType(BoardEditorPage));
       final strings = AppLocalizations.of(context)!;
       expect(find.text(strings.boardEditor), findsOneWidget);
@@ -38,7 +39,7 @@ void main() {
       tester,
     ) async {
       setTestView(tester, const Size(360, 800));
-      await tester.pumpWidget(
+      await tester.pumpWidgetAndSettle(
         MaterialApp(
           locale: Locale(locale),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -64,7 +65,6 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
       final context = tester.element(find.byType(MoveClassificationSummary));
       final strings = AppLocalizations.of(context)!;
       expect(find.text(strings.classificationBrilliant), findsOneWidget);

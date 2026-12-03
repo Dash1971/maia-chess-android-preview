@@ -10,6 +10,7 @@ import 'package:maia_chess/main.dart';
 
 import 'fixtures/immediate_maia_preferences.dart';
 import 'fixtures/home_board_setup.dart';
+import 'fixtures/widget_actions.dart';
 
 Map<String, String> _after(dc.Position game, String uci) {
   dc.Position next = dc.Chess.fromSetup(dc.Setup.parseFen(game.fen));
@@ -24,8 +25,7 @@ Future<void> _enableChessnut(WidgetTester tester) async {
   await openHomeBoardSetup(tester);
   final toggle = find.byKey(const ValueKey('chessnut-connect-button'));
   await tester.ensureVisible(toggle);
-  await tester.tap(toggle);
-  await tester.pumpAndSettle();
+  await tester.tapAndSettle(toggle);
 }
 
 class _FakeElectronicBoard implements ElectronicBoardTransport {
@@ -187,7 +187,7 @@ void main() {
     final pendingMaia = Completer<Float32List>();
     final policy = Float32List(4352)..fillRange(0, 4352, -100);
     policy[MaiaEncoding.moveIndex('e7e5', true)] = 100;
-    await tester.pumpWidget(
+    await tester.pumpWidgetAndSettle(
       MaterialApp(
         home: GamePage(
           electronicBoardTransport: board,
@@ -195,7 +195,6 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
     await _enableChessnut(tester);
     await closeHomeBoardSetup(tester);
     final start = find.widgetWithText(FilledButton, 'Play');
@@ -255,7 +254,7 @@ void main() {
     final board = _FakeElectronicBoard();
     final policy = Float32List(4352)..fillRange(0, 4352, -100);
     policy[MaiaEncoding.moveIndex('e7e5', true)] = 100;
-    await tester.pumpWidget(
+    await tester.pumpWidgetAndSettle(
       MaterialApp(
         home: GamePage(
           electronicBoardTransport: board,
@@ -263,7 +262,6 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
     await _enableChessnut(tester);
     await closeHomeBoardSetup(tester);
     final start = find.widgetWithText(FilledButton, 'Play');

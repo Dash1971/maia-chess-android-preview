@@ -9,6 +9,7 @@ import 'package:maia_chess/main.dart';
 import 'endgame_drill_controller_test.dart' show MemoryDrillStore, policy;
 import 'fixtures/immediate_maia_preferences.dart';
 import 'fixtures/launch_game.dart' show ControlledMaia;
+import 'fixtures/widget_actions.dart';
 
 class CastlingDrillPositions extends EndgamePositions {
   CastlingDrillPositions(this.fen, this.white);
@@ -110,13 +111,12 @@ void main() {
                     maiaEvaluator: maia.call,
                   );
                 }
-                await tester.pumpWidget(
+                await tester.pumpWidgetAndSettle(
                   MaterialApp(
                     navigatorObservers: [maiaRouteObserver],
                     home: page,
                   ),
                 );
-                await tester.pumpAndSettle();
                 expect(board(tester).controller.fen, fen);
                 final start = center(tester, from);
                 final end = center(tester, gesture.substring(2));
@@ -158,8 +158,7 @@ void main() {
                   expect(maia.requests, hasLength(1));
                 }
                 expect(tester.takeException(), isNull);
-                await tester.pumpWidget(const SizedBox.shrink());
-                await tester.pumpAndSettle();
+                await tester.pumpWidgetAndSettle(const SizedBox.shrink());
                 drill?.dispose();
               },
             );
@@ -175,7 +174,7 @@ void main() {
       (tester) async {
         final fen = root(white, rights: false);
         final maia = ControlledMaia();
-        await tester.pumpWidget(
+        await tester.pumpWidgetAndSettle(
           MaterialApp(
             home: GamePage(
               startingFen: fen,
@@ -185,15 +184,13 @@ void main() {
             ),
           ),
         );
-        await tester.pumpAndSettle();
         board(tester).onMove!(dc.NormalMove.fromUci(white ? 'e1h1' : 'e8h8'));
         await tester.pumpAndSettle();
         expect(board(tester).controller.fen, fen);
         expect((await ActiveSessionStore.load())!['uciMoves'], isEmpty);
         expect(maia.requests, isEmpty);
         expect(tester.takeException(), isNull);
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pumpAndSettle();
+        await tester.pumpWidgetAndSettle(const SizedBox.shrink());
       },
     );
   }

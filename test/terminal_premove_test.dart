@@ -4,6 +4,7 @@ import 'package:maia_chess/main.dart';
 
 import 'fixtures/immediate_maia_preferences.dart';
 import 'fixtures/launch_game.dart';
+import 'fixtures/widget_actions.dart';
 
 void main() {
   for (final multiple in [false, true]) {
@@ -47,7 +48,7 @@ void main() {
           }
           final maia = ControlledMaia();
           final events = <GameFeedbackEvent>[];
-          await tester.pumpWidget(
+          await tester.pumpWidgetAndSettle(
             MaterialApp(
               home: GamePage(
                 startingFen: scenario.$2.isEmpty ? null : scenario.$2,
@@ -57,13 +58,11 @@ void main() {
               ),
             ),
           );
-          await tester.pumpAndSettle();
           if (find
               .byKey(const ValueKey('draw-claim-dialog'))
               .evaluate()
               .isNotEmpty) {
-            await tester.tap(find.text('Continue'));
-            await tester.pumpAndSettle();
+            await tester.tapAndSettle(find.text('Continue'));
           }
           await queueMove(tester, scenario.$4);
           if (multiple) {

@@ -17,13 +17,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'board_connection_widget_test.dart' show DiscoveryBoard;
 import 'fixtures/electronic_board.dart';
 import 'fixtures/home_board_setup.dart';
+import 'fixtures/widget_actions.dart';
 
 Future<void> _tap(WidgetTester tester, Finder target) async {
   await tester.ensureVisible(target);
   await tester.pumpAndSettle();
   expect(target.hitTestable(), findsOneWidget);
-  await tester.tap(target);
-  await tester.pumpAndSettle();
+  await tester.tapAndSettle(target);
   expect(tester.takeException(), isNull);
 }
 
@@ -71,7 +71,7 @@ void main() {
           }
         }
         final boundary = GlobalKey();
-        await tester.pumpWidget(
+        await tester.pumpWidgetAndSettle(
           RepaintBoundary(
             key: boundary,
             child: MaterialApp(
@@ -92,7 +92,6 @@ void main() {
             ),
           ),
         );
-        await tester.pumpAndSettle();
         final dismiss = _key('home-board-dismiss');
         final notice = _key('home-board-status');
         final start = _key('home-start-game');
@@ -174,8 +173,7 @@ void main() {
         expect(notice, findsNothing);
         expect(tester.widget<FilledButton>(start).onPressed, isNotNull);
         await captureFrame('on-screen');
-        await tester.pumpWidget(const SizedBox());
-        await tester.pumpAndSettle();
+        await tester.pumpWidgetAndSettle(const SizedBox());
       });
     }
   }
@@ -207,7 +205,7 @@ void main() {
 
     final board = SimulatedElectronicBoard();
     addTearDown(board.close);
-    await tester.pumpWidget(
+    await tester.pumpWidgetAndSettle(
       MaterialApp(
         home: GamePage(
           electronicBoardTransport: board,
@@ -215,7 +213,6 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
     await until(
       () =>
           tester.widget<FilledButton>(_key('home-start-game')).onPressed !=
@@ -256,7 +253,6 @@ void main() {
       tester.widget<FilledButton>(_key('home-start-game')).onPressed,
       isNotNull,
     );
-    await tester.pumpWidget(const SizedBox());
-    await tester.pumpAndSettle();
+    await tester.pumpWidgetAndSettle(const SizedBox());
   });
 }

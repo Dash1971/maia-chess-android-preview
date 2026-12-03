@@ -7,14 +7,14 @@ import 'package:maia_chess/l10n/app_localizations.dart';
 
 import 'fixtures/immediate_maia_preferences.dart';
 import 'fixtures/launch_game.dart';
+import 'fixtures/widget_actions.dart';
 
 void main() {
   final dialog = find.byKey(const ValueKey('draw-claim-dialog'));
   Future<void> choose(WidgetTester tester, String label) async {
-    await tester.tap(
+    await tester.tapAndSettle(
       find.descendant(of: dialog, matching: find.text(label)).last,
     );
-    await tester.pumpAndSettle();
   }
 
   setUp(() async {
@@ -31,7 +31,7 @@ void main() {
           pgn: AnalysisSession.fromFen('7k/8/8/8/8/3Q4/P7/4K3 w - - 99 50').pgn,
         ),
       );
-      await tester.pumpWidget(
+      await tester.pumpWidgetAndSettle(
         MaterialApp(
           home: GamePage(
             maiaEvaluator: maia.call,
@@ -39,7 +39,6 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
       await queueMove(tester, 'd3e3');
       await tester.pumpAndSettle();
       expect(dialog, findsOneWidget);
@@ -79,7 +78,7 @@ void main() {
                 ).pgn,
               ),
             );
-            await tester.pumpWidget(
+            await tester.pumpWidgetAndSettle(
               MaterialApp(
                 home: GamePage(
                   maiaEvaluator: maia.call,
@@ -87,7 +86,6 @@ void main() {
                 ),
               ),
             );
-            await tester.pumpAndSettle();
             await queueMove(tester, 'a2a3');
             maia.reply('h8g8');
             await tester.pumpAndSettle();
@@ -123,16 +121,14 @@ void main() {
         preset: 'unlimited',
       ),
     );
-    await tester.pumpWidget(
+    await tester.pumpWidgetAndSettle(
       MaterialApp(
         navigatorObservers: [maiaRouteObserver],
         home: GamePage(maiaEvaluator: maia.call),
       ),
     );
-    await tester.pumpAndSettle();
     await queueMove(tester, 'a2a3');
-    await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
-    await tester.pumpAndSettle();
+    await tester.tapAndSettle(find.byKey(const ValueKey('game-actions-menu')));
     maia.reply('h8g8');
     await tester.pumpAndSettle();
     expect(dialog, findsOneWidget);
@@ -151,7 +147,7 @@ void main() {
         (tester) async {
           setTestView(tester, size);
           final strings = await AppLocalizations.delegate.load(locale);
-          await tester.pumpWidget(
+          await tester.pumpWidgetAndSettle(
             MaterialApp(
               locale: locale,
               localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -167,7 +163,6 @@ void main() {
               ),
             ),
           );
-          await tester.pumpAndSettle();
           expect(dialog, findsOneWidget);
           expect(
             find.widgetWithText(FilledButton, strings.claimADraw).hitTestable(),
@@ -206,10 +201,9 @@ void main() {
         record['clockPaused'] = false;
         await ActiveSessionStore.save(record);
         final maia = ControlledMaia();
-        await tester.pumpWidget(
+        await tester.pumpWidgetAndSettle(
           MaterialApp(home: GamePage(maiaEvaluator: maia.call)),
         );
-        await tester.pumpAndSettle();
         expect(dialog, findsNothing);
         expect(
           find.byKey(const ValueKey('game-conclusion-dialog')),
@@ -235,17 +229,16 @@ void main() {
         ),
       );
       final maia = ControlledMaia();
-      await tester.pumpWidget(
+      await tester.pumpWidgetAndSettle(
         MaterialApp(home: GamePage(maiaEvaluator: maia.call)),
       );
-      await tester.pumpAndSettle();
       expect(dialog, findsOneWidget);
       await choose(tester, 'Continue');
       expect(maia.requests, isEmpty);
-      await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Claim a draw'));
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(
+        find.byKey(const ValueKey('game-actions-menu')),
+      );
+      await tester.tapAndSettle(find.text('Claim a draw'));
       await choose(tester, 'Claim a draw');
       final saved = await ActiveSessionStore.load();
       expect(saved!['forcedResult'], '1/2-1/2');

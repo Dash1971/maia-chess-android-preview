@@ -146,20 +146,15 @@ void main() {
   test(
     'shared identity metadata retains raw duplicate headers and ignored lines',
     () {
-      expect(
-        readPgnGame('[Event "A"]\n[Event "B"]\n1. e4 *').lossless,
-        isFalse,
-      );
-      expect(
-        readPgnGame('[Event "A"]\n1. e4 ; human line\ne5 *').lossless,
-        isFalse,
-      );
-      expect(readPgnGame('% escape\n1. e4 *').lossless, isFalse);
-      expect(
-        readPgnGame('1. e4 {human brace [%clk 0:00:59.123]} *').lossless,
-        isTrue,
-      );
-      expect(readPgnGame('[Result "1-0"]\n1. e4 0-1').lossless, isFalse);
+      for (final (source, lossless) in [
+        ('[Event "A"]\n[Event "B"]\n1. e4 *', false),
+        ('[Event "A"]\n1. e4 ; human line\ne5 *', false),
+        ('% escape\n1. e4 *', false),
+        ('1. e4 {human brace [%clk 0:00:59.123]} *', true),
+        ('[Result "1-0"]\n1. e4 0-1', false),
+      ]) {
+        expect(readPgnGame(source).lossless, lossless, reason: source);
+      }
       expect(
         readPgnGame('[Result "1-0"]\n1. e4 *').game.headers['Result'],
         '1-0',

@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'fixtures/recovery_scenarios.dart' as recovery;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -111,17 +113,12 @@ void main() {
         await File('${archive.path}$suffix').writeAsString(
           jsonEncode(envelope({...game(failed: true), 'schema': 99})),
         );
-        final before = {
-          for (final f in root.listSync(recursive: true).whereType<File>())
-            f.path: await f.readAsBytes(),
-        };
+        final before = recovery.snapshot(root, recursive: true);
         await expectLater(
           store.readPgnForExport('selected-42'),
-          throwsA(isA<UnsupportedSessionFormatException>()),
+          recovery.unsupportedFormat,
         );
-        for (final entry in before.entries) {
-          expect(await File(entry.key).readAsBytes(), entry.value);
-        }
+        await recovery.expectUnchanged(before);
       },
     );
   }
@@ -143,14 +140,11 @@ void main() {
         );
         SharedPreferences.setMockInitialValues({'activeSessionV1': original});
         final preferences = await SharedPreferences.getInstance();
-        final before = {
-          for (final f in root.listSync(recursive: true).whereType<File>())
-            f.path: await f.readAsBytes(),
-        };
+        final before = recovery.snapshot(root, recursive: true);
         if (future) {
           await expectLater(
             ActiveSessionStore.restoreOrMigrate(store, preferences),
-            throwsA(isA<UnsupportedSessionFormatException>()),
+            recovery.unsupportedFormat,
           );
           expect(preferences.getString('activeSessionV1'), original);
         } else {
@@ -160,9 +154,7 @@ void main() {
           );
           expect(preferences.getString('activeSessionV1'), isNull);
         }
-        for (final entry in before.entries) {
-          expect(await File(entry.key).readAsBytes(), entry.value);
-        }
+        await recovery.expectUnchanged(before);
       },
     );
   }
@@ -176,10 +168,7 @@ void main() {
       ...game(failed: true),
       'pgn': '[SetUp "1"]\n[FEN "4k3/8/8/8/8/8/8/RK5R w KQ - 0 1"]\n\n*',
     };
-    await expectLater(
-      store.save(data),
-      throwsA(isA<UnsupportedCastlingSetupException>()),
-    );
+    await expectLater(store.save(data), recovery.unsupportedSetup);
     expect(await active.readAsBytes(), before);
     expect(await Directory('${root.path}/games').exists(), false);
   });

@@ -94,57 +94,63 @@ void main() {
       final scheme = Theme.of(tester.element(find.byType(Clock))).colorScheme;
       final style = ClockStyle.defaultStyle(brightness, scheme);
       expect(background(tester), style.activeBackgroundColor);
-      await showClock(
-        tester,
-        brightness: brightness,
-        milliseconds: 10001,
-        active: false,
-      );
-      expect(background(tester), style.backgroundColor);
-      await showClock(tester, brightness: brightness, milliseconds: 10000);
-      expect(background(tester), style.emergencyBackgroundColor);
-      await showClock(
-        tester,
-        brightness: brightness,
-        milliseconds: 10000,
-        active: false,
-      );
-      expect(
-        background(tester),
-        style.emergencyBackgroundColor.withValues(
-          alpha: style.emergencyBackgroundColor.a * .5,
+      for (final (milliseconds, active, color) in [
+        (10001, false, style.backgroundColor),
+        (10000, true, style.emergencyBackgroundColor),
+        (
+          10000,
+          false,
+          style.emergencyBackgroundColor.withValues(
+            alpha: style.emergencyBackgroundColor.a * .5,
+          ),
         ),
-      );
-      await showClock(
-        tester,
-        brightness: brightness,
-        milliseconds: 0,
-        active: false,
-      );
-      expect(background(tester), style.emergencyBackgroundColor);
+        (0, false, style.emergencyBackgroundColor),
+      ]) {
+        await showClock(
+          tester,
+          brightness: brightness,
+          milliseconds: milliseconds,
+          active: active,
+        );
+        expect(background(tester), color, reason: '$milliseconds / $active');
+      }
     });
   }
 
   testWidgets('tenths preferences, hours and paused subsecond display', (
     tester,
   ) async {
-    await showClock(tester, milliseconds: 9999);
-    expect(display(tester), '0:09.9');
-    await showClock(tester, milliseconds: 10000);
-    expect(display(tester), '0:10');
-    await showClock(tester, milliseconds: 12345, tenths: ClockTenths.always);
-    expect(display(tester), '0:12.3');
-    await showClock(tester, milliseconds: 3600123, tenths: ClockTenths.always);
-    expect(display(tester), '1:00:00');
-    await showClock(tester, milliseconds: 999, active: false);
-    expect(display(tester), '0:00.99');
-    await showClock(
-      tester,
-      milliseconds: 999,
-      active: false,
-      tenths: ClockTenths.never,
-    );
-    expect(display(tester), '0:00');
+    // Clock display cases from Lichess Mobile d675ab8 test/widgets/clock_test.dart
+    // (GPL-3.0), plus Maia's exact rounding and ten-second boundary cases.
+    for (final (milliseconds, active, tenths, expected) in [
+      (9999, true, null, '0:09.9'),
+      (10000, true, null, '0:10'),
+      (12345, true, ClockTenths.always, '0:12.3'),
+      (3600123, true, ClockTenths.always, '1:00:00'),
+      (999, false, null, '0:00.99'),
+      (999, false, ClockTenths.never, '0:00'),
+      (1000, true, null, '0:01.0'),
+      (988, false, null, '0:00.98'),
+      (11000, true, null, '0:11'),
+      (11000, true, ClockTenths.never, '0:11'),
+      (1000, true, ClockTenths.never, '0:01'),
+      (11000, true, ClockTenths.always, '0:11.0'),
+      (1000, true, ClockTenths.always, '0:01.0'),
+      (3599000, true, ClockTenths.always, '59:59.0'),
+      (3601000, true, ClockTenths.always, '1:00:01'),
+    ]) {
+      await showClock(
+        tester,
+        milliseconds: milliseconds,
+        active: active,
+        tenths: tenths,
+      );
+      expect(
+        display(tester),
+        expected,
+        reason: '$milliseconds / $active / $tenths',
+      );
+    }
   });
 
   testWidgets('large text stays on one line within a narrow player row', (

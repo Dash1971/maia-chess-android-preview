@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'fixtures/recovery_scenarios.dart' as recovery;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:maia_chess/main.dart';
@@ -49,13 +51,6 @@ void main() {
       },
     ],
   };
-  final releasedConversion = throwsA(
-    isA<SavedTreeConversionException>().having(
-      (e) => e.recovered,
-      'slot released',
-      true,
-    ),
-  );
 
   Future<File> write(Map value, {bool archive = false}) async {
     final file = File(
@@ -90,7 +85,7 @@ void main() {
           final data = archive
               ? (await repository.open('original-42'))!
               : (await repository.load())!;
-          final savedEnvelope = jsonDecode(await file.readAsString()) as Map;
+          final savedEnvelope = await recovery.readJson(file);
           for (final key in ['id', 'updatedAt', 'gameHistory']) {
             expect(savedEnvelope[key], original[key]);
           }
@@ -220,10 +215,7 @@ void main() {
       );
       expect(converted['currentFen'], data['currentFen']);
       expect(converted['flipped'], isTrue);
-      expect(
-        (jsonDecode(await file.readAsString()) as Map)['id'],
-        'original-42',
-      );
+      expect((await recovery.readJson(file))['id'], 'original-42');
     },
   );
 
@@ -258,10 +250,10 @@ void main() {
         await file.readAsBytes(),
         before,
       ); // Listing never releases a slot.
-      await expectLater(store.load(), releasedConversion);
+      await expectLater(store.load(), recovery.releasedConversion);
       expect(await SessionRepository(directory).load(), isNull);
       final archive = File('${directory.path}/games/original-42.json');
-      final archived = jsonDecode(await archive.readAsString()) as Map;
+      final archived = await recovery.readJson(archive);
       for (final key in ['id', 'updatedAt', 'gameHistory']) {
         expect(archived[key], original[key]);
       }
@@ -272,10 +264,7 @@ void main() {
       });
       expect(await Directory('${directory.path}/recovery').exists(), false);
       final archiveBefore = await archive.readAsBytes();
-      await expectLater(
-        store.open('original-42'),
-        throwsA(isA<SavedTreeConversionException>()),
-      );
+      await expectLater(store.open('original-42'), recovery.failedConversion);
       expect(await archive.readAsBytes(), archiveBefore);
       expect(await store.readPgnForExport('original-42'), data['pgn']);
       expect(await archive.readAsBytes(), archiveBefore);
@@ -302,7 +291,7 @@ void main() {
       await expectLater(store.load(), throwsA(isA<FileSystemException>()));
       expect(await file.readAsBytes(), before);
       await obstruction.delete();
-      await expectLater(store.load(), releasedConversion);
+      await expectLater(store.load(), recovery.releasedConversion);
       expect(await store.load(), isNull);
     },
   );
@@ -316,7 +305,7 @@ void main() {
     final store = SessionRepository(directory);
     await expectLater(
       ActiveSessionStore.restoreOrMigrate(store, preferences),
-      releasedConversion,
+      recovery.releasedConversion,
     );
     expect(preferences.getString('activeSessionV1'), isNull);
     final game = (await store.recent()).single;
@@ -363,7 +352,7 @@ void main() {
         };
         await expectLater(
           SessionRepository(directory).load(),
-          throwsA(isA<UnsupportedSessionFormatException>()),
+          recovery.unsupportedFormat,
         );
         for (final original in originals.entries) {
           expect(
@@ -396,10 +385,7 @@ void main() {
     final store = SessionRepository(directory);
     expect((await store.recent()).single.id, 'original-42');
     expect(await file.readAsString(), before);
-    await expectLater(
-      store.open('original-42'),
-      throwsA(isA<SavedTreeConversionException>()),
-    );
+    await expectLater(store.open('original-42'), recovery.failedConversion);
     expect(await file.readAsString(), before);
     expect((await store.recent()).single.id, 'original-42');
   });
@@ -427,9 +413,9 @@ void main() {
           await write(value);
           await store.load();
         }
-        final current = jsonDecode(
-          await File('${directory.path}/active.json').readAsString(),
-        ) as Map;
+        final current = await recovery.readJson(
+          File('${directory.path}/active.json'),
+        );
         expect(
           (current['data'] as Map)['pgn'],
           contains('[Date "2001.02.03"]'),

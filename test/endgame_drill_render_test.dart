@@ -14,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'endgame_drill_controller_test.dart'
     show MemoryDrillStore, ManualWatch, policy;
+import 'fixtures/widget_actions.dart';
 
 // Opt-in, host-only renders of actual widgets, not an Android screenshot claim.
 void main() {
@@ -91,7 +92,7 @@ void main() {
         evaluator: (_, _) async => policy(),
       );
       final key = GlobalKey();
-      await tester.pumpWidget(
+      await tester.pumpWidgetAndSettle(
         RepaintBoundary(
           key: key,
           child: MaterialApp(
@@ -109,7 +110,6 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
       Future<void> save(String name) async {
         // Let the host's asynchronous SVG decoding complete before capture.
         await tester.runAsync(
@@ -148,11 +148,11 @@ void main() {
             .onChanged!(EndgameKind.queenPieces);
         await tester.pump();
         await save('phone-setup');
-        await tester.tap(find.byKey(const ValueKey('drill-practice-tips')));
-        await tester.pumpAndSettle();
+        await tester.tapAndSettle(
+          find.byKey(const ValueKey('drill-practice-tips')),
+        );
         await save('phone-tips');
-        await tester.tap(find.text('Close'));
-        await tester.pumpAndSettle();
+        await tester.tapAndSettle(find.text('Close'));
       }
       if (size.width > 500) {
         tester
@@ -187,21 +187,20 @@ void main() {
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
         await save('phone-resume');
-        await tester.tap(find.widgetWithText(OutlinedButton, 'Resume'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
-        await tester.pumpAndSettle();
+        await tester.tapAndSettle(
+          find.widgetWithText(OutlinedButton, 'Resume'),
+        );
+        await tester.tapAndSettle(
+          find.byKey(const ValueKey('game-actions-menu')),
+        );
         await save('phone-menu');
-        await tester.tap(find.text('Resign'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.widgetWithText(FilledButton, 'Resign'));
-        await tester.pumpAndSettle();
+        await tester.tapAndSettle(find.text('Resign'));
+        await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Resign'));
         await save('phone-result-pause');
         await tester.pump(const Duration(milliseconds: 1600));
         await tester.pumpAndSettle();
         await save('phone-completed');
-        await tester.tap(find.text('Drill menu'));
-        await tester.pumpAndSettle();
+        await tester.tapAndSettle(find.text('Drill menu'));
         await save('phone-returned-menu');
       }
       if (size.width < 500) {

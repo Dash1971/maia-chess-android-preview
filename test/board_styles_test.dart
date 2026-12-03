@@ -11,6 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 import 'package:maia_chess/l10n/app_localizations.dart';
 
+import 'fixtures/widget_actions.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   BoardPreferencesController controller() =>
@@ -93,7 +95,7 @@ void main() {
       setTestView(tester, const Size(390, 1000));
       final prefs = controller();
       addTearDown(prefs.dispose);
-      await tester.pumpWidget(
+      await tester.pumpWidgetAndSettle(
         app(
           prefs,
           const Scaffold(
@@ -101,15 +103,14 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('board-design-selector')));
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(
+        find.byKey(const ValueKey('board-design-selector')),
+      );
       await tester.ensureVisible(
         find.byKey(const ValueKey('style-board-blue')),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('style-board-blue')));
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(find.byKey(const ValueKey('style-board-blue')));
       expect(prefs.value.board, BoardDesign.blue);
       expect(prefs.value.pieces, PieceDesign.cburnett);
       final semantics = tester.ensureSemantics();
@@ -122,16 +123,16 @@ void main() {
         ui.Tristate.isTrue,
       );
       semantics.dispose();
-      await tester.tap(find.text('Done'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('board-piece-selector')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('style-pieces-merida')));
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(find.text('Done'));
+      await tester.tapAndSettle(
+        find.byKey(const ValueKey('board-piece-selector')),
+      );
+      await tester.tapAndSettle(
+        find.byKey(const ValueKey('style-pieces-merida')),
+      );
       expect(prefs.value.board, BoardDesign.blue);
       expect(prefs.value.pieces, PieceDesign.merida);
-      await tester.tap(find.text('Done'));
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(find.text('Done'));
       expect(find.text('Blue'), findsOneWidget);
       expect(find.text('Merida'), findsOneWidget);
     },
@@ -150,7 +151,7 @@ void main() {
           tester.view.physicalSize = size;
           for (final brightness in Brightness.values) {
             for (final pieces in [false, true]) {
-              await tester.pumpWidget(
+              await tester.pumpWidgetAndSettle(
                 app(
                   prefs,
                   BoardStylePicker(pieceSets: pieces),
@@ -159,7 +160,6 @@ void main() {
                   brightness: brightness,
                 ),
               );
-              await tester.pumpAndSettle();
               await tester.drag(
                 find.byType(CustomScrollView),
                 const Offset(0, -500),
@@ -185,7 +185,7 @@ void main() {
         coordinates: false,
       ),
     );
-    await tester.pumpWidget(
+    await tester.pumpWidgetAndSettle(
       app(
         prefs,
         BoardEditorPage(
@@ -194,7 +194,6 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
     final settings = tester
         .widget<cg.ChessboardEditor>(find.byType(cg.ChessboardEditor))
         .settings;
@@ -220,7 +219,7 @@ void main() {
       cg.ChessgroundImages.instance.clear();
       final prefs = controller();
       addTearDown(prefs.dispose);
-      await tester.pumpWidget(
+      await tester.pumpWidgetAndSettle(
         app(
           prefs,
           Builder(
@@ -230,7 +229,6 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
       final watch = Stopwatch()..start();
       var peak = 0;
       for (final pieces in PieceDesign.values) {
@@ -253,8 +251,7 @@ void main() {
       print(
         'BOARD_STYLE_LOAD ${PieceDesign.values.length} sets: ${watch.elapsedMilliseconds} ms, peak retained RGBA bytes $peak at widget runner DPR 1',
       );
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pumpAndSettle();
+      await tester.pumpWidgetAndSettle(const SizedBox.shrink());
     },
   );
   testWidgets('textured highlight images survive independent aid changes', (
@@ -263,7 +260,7 @@ void main() {
     final prefs = controller();
     addTearDown(prefs.dispose);
     await prefs.select(const BoardPreferences(board: BoardDesign.horsey));
-    await tester.pumpWidget(
+    await tester.pumpWidgetAndSettle(
       app(
         prefs,
         Builder(
@@ -273,7 +270,6 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
     final scheme = BoardDesign.horsey.scheme;
     final cache = cg.ChessgroundImages.instance;
     // Prime both fixtures before changing preferences. The static preview
@@ -295,7 +291,6 @@ void main() {
     expect(cache.get(scheme.selected.image!), same(selected));
     expect(cache.get(scheme.lastMove.image!), same(lastMove));
     expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpAndSettle();
+    await tester.pumpWidgetAndSettle(const SizedBox.shrink());
   });
 }

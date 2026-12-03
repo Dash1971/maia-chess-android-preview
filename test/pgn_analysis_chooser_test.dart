@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fixtures/widget_actions.dart';
+
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
@@ -48,12 +50,12 @@ void main() {
             ),
           ),
         );
-        await tester.tap(find.text('Open analysis'));
-        await tester.pumpAndSettle();
+        await tester.tapAndSettle(find.text('Open analysis'));
         final original = tester.state(find.byType(ReviewPage));
         final checkpoint = await ActiveSessionStore.load();
-        await tester.tap(find.byKey(const ValueKey('analysis-actions-menu')));
-        await tester.pumpAndSettle();
+        await tester.tapAndSettle(
+          find.byKey(const ValueKey('analysis-actions-menu')),
+        );
         await tester.tap(find.text('Open PGN file'));
         if (collection) {
           await pumpUntil(
@@ -85,14 +87,12 @@ void main() {
           expect(find.text('Open analysis'), findsOneWidget);
           expect(await ActiveSessionStore.load(), isNull);
         } else {
-          await tester.tap(find.byTooltip('Back'));
-          await tester.pumpAndSettle();
+          await tester.tapAndSettle(find.byTooltip('Back'));
           expect(tester.state(find.byType(ReviewPage)), same(original));
           expect(await ActiveSessionStore.load(), checkpoint);
         }
         expect(tester.takeException(), isNull);
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pumpAndSettle();
+        await tester.pumpWidgetAndSettle(const SizedBox.shrink());
       },
     );
   }
@@ -102,7 +102,7 @@ void main() {
       'pasted collection ${cancel ? 'cancellation preserves the source' : 'opens the chosen annotated game'}',
       (tester) async {
         final original = AnalysisSession.fromPgn('1. c4 e5 *');
-        await tester.pumpWidget(
+        await tester.pumpWidgetAndSettle(
           MaterialApp(
             navigatorObservers: [maiaRouteObserver],
             home: AnalysisBoardPage(
@@ -115,13 +115,12 @@ void main() {
             ),
           ),
         );
-        await tester.pumpAndSettle();
         final state = tester.state(find.byType(ReviewPage));
         final checkpoint = await ActiveSessionStore.load();
-        await tester.tap(find.byKey(const ValueKey('analysis-actions-menu')));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Import PGN'));
-        await tester.pumpAndSettle();
+        await tester.tapAndSettle(
+          find.byKey(const ValueKey('analysis-actions-menu')),
+        );
+        await tester.tapAndSettle(find.text('Import PGN'));
         await tester.enterText(
           find.byType(TextField),
           '[Event "First"]\n[White "One"]\n\n1. e4 e5 *\n\n'
@@ -160,8 +159,7 @@ void main() {
             find.byType(PgnGamesPage, skipOffstage: false),
             findsOneWidget,
           );
-          await tester.tap(find.byTooltip('Back'));
-          await tester.pumpAndSettle();
+          await tester.tapAndSettle(find.byTooltip('Back'));
           expect(find.byType(PgnGamesPage), findsOneWidget);
           expect(await ActiveSessionStore.load(), checkpoint);
           await tester.tap(find.byKey(const ValueKey('pgn-game-0')));
@@ -185,8 +183,7 @@ void main() {
           expect(await ActiveSessionStore.load(), checkpoint);
         }
         expect(tester.takeException(), isNull);
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pumpAndSettle();
+        await tester.pumpWidgetAndSettle(const SizedBox.shrink());
       },
     );
   }
@@ -223,8 +220,7 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.text('Open'));
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(find.text('Open'));
       await tester.enterText(
         find.byKey(const ValueKey('pgn-games-search')),
         'nEeDlE',
@@ -304,8 +300,7 @@ void main() {
     await pumpUntil(tester, () => selected != null);
     expect(selected!.sanMoves, ['c4', 'e5']);
     expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpAndSettle();
+    await tester.pumpWidgetAndSettle(const SizedBox.shrink());
   });
 
   testWidgets('metadata, search and scroll survive analysis and Back', (
@@ -373,7 +368,6 @@ void main() {
     expect(scroll.position.pixels, offset);
     expect(find.byKey(const ValueKey('pgn-game-20')), findsOneWidget);
     expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpAndSettle();
+    await tester.pumpWidgetAndSettle(const SizedBox.shrink());
   });
 }

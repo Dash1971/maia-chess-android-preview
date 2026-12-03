@@ -7,6 +7,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 
+import 'fixtures/widget_actions.dart';
+
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -49,8 +51,7 @@ void main() {
           maiaPolicyEvaluator: evaluate,
         ),
       );
-      await tester.pumpWidget(page(false));
-      await tester.pumpAndSettle();
+      await tester.pumpWidgetAndSettle(page(false));
       expect(requests.map((r) => r.elo), [600, 700]);
       expect(
         requests.every(
@@ -58,8 +59,7 @@ void main() {
         ),
         isTrue,
       );
-      await tester.pumpWidget(page(true));
-      await tester.pumpAndSettle();
+      await tester.pumpWidgetAndSettle(page(true));
       expect(requests, hasLength(4));
       List<double> policy(String move) {
         final result = List<double>.filled(4352, -10);
@@ -97,7 +97,7 @@ void main() {
     (tester) async {
       final histories = <List<String>>[];
       final transposedReplies = <Completer<String?>>[];
-      await tester.pumpWidget(
+      await tester.pumpWidgetAndSettle(
         MaterialApp(
           home: ReviewPage(
             source: NativeTree.fromPgn('*'),
@@ -122,7 +122,6 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
       Future<void> move(String uci) async {
         tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).onMove!(
           dc.NormalMove.fromUci(uci),
@@ -136,8 +135,7 @@ void main() {
       final first = List<String>.of(histories.last);
       for (var i = 0; i < 4; i++) {
         await tester.ensureVisible(find.byTooltip('Previous move'));
-        await tester.tap(find.byTooltip('Previous move'));
-        await tester.pumpAndSettle();
+        await tester.tapAndSettle(find.byTooltip('Previous move'));
       }
       for (final uci in ['b1c3', 'b8c6', 'c3b1', 'c6b8']) {
         await move(uci);
@@ -164,12 +162,11 @@ void main() {
       expect(find.descendant(of: row, matching: find.text('d4')), findsNothing);
       // The completed first branch must never leak into the selected second one.
       expect(second, isNot(contains(first[1])));
-      await tester.tap(find.byTooltip('Menu'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Continue from here'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('continuation-start-game')));
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(find.byTooltip('Menu'));
+      await tester.tapAndSettle(find.text('Continue from here'));
+      await tester.tapAndSettle(
+        find.byKey(const ValueKey('continuation-start-game')),
+      );
       final continuation = tester.widget<GamePage>(find.byType(GamePage));
       expect(continuation.startingPositionHistory, second);
       expect(continuation.startingUseMoveHistory, isTrue);

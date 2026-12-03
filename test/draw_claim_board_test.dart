@@ -6,6 +6,7 @@ import 'package:maia_chess/main.dart';
 import 'fixtures/electronic_board.dart';
 import 'fixtures/immediate_maia_preferences.dart';
 import 'fixtures/launch_game.dart';
+import 'fixtures/widget_actions.dart';
 
 void main() {
   for (final accept in [false, true]) {
@@ -24,7 +25,7 @@ void main() {
         ),
         'electronicBoard': 'chessnut-go',
       });
-      await tester.pumpWidget(
+      await tester.pumpWidgetAndSettle(
         MaterialApp(
           home: GamePage(
             electronicBoardTransport: board,
@@ -32,7 +33,6 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
       await board.connect();
       await tester.pumpAndSettle();
       expect(maia.requests.length, 1);
@@ -48,13 +48,12 @@ void main() {
       board.position(after.fen);
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('draw-claim-dialog')), findsOneWidget);
-      await tester.tap(
+      await tester.tapAndSettle(
         find.widgetWithText(
           accept ? FilledButton : TextButton,
           accept ? 'Claim a draw' : 'Continue',
         ),
       );
-      await tester.pumpAndSettle();
       var saved = (await ActiveSessionStore.load())!;
       expect(saved['pendingPhysicalMaiaMove'], isNull);
       expect(saved['forcedResult'], accept ? '1/2-1/2' : null);
@@ -86,7 +85,7 @@ void main() {
         ),
         'electronicBoard': 'chessnut-go',
       });
-      await tester.pumpWidget(
+      await tester.pumpWidgetAndSettle(
         MaterialApp(
           home: GamePage(
             electronicBoardTransport: board,
@@ -94,22 +93,20 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
       expect(maia.requests, isEmpty);
       await board.connect();
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('draw-claim-dialog')), findsOneWidget);
       expect(maia.requests, isEmpty);
-      await tester.tap(find.widgetWithText(TextButton, 'Continue'));
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(find.widgetWithText(TextButton, 'Continue'));
       expect(maia.requests.length, 1);
-      await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(
+        find.byKey(const ValueKey('game-actions-menu')),
+      );
       expect(find.widgetWithText(ListTile, 'Claim a draw'), findsOneWidget);
       maia.reply('h8g8');
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(ListTile, 'Claim a draw'));
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(find.widgetWithText(ListTile, 'Claim a draw'));
       expect(find.byKey(const ValueKey('draw-claim-dialog')), findsNothing);
       var saved = (await ActiveSessionStore.load())!;
       expect(saved['pendingPhysicalMaiaMove'], 'h8g8');
@@ -119,12 +116,13 @@ void main() {
       board.position(after.fen);
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('draw-claim-dialog')), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(ListTile, 'Claim a draw'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Claim a draw'));
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(
+        find.byKey(const ValueKey('game-actions-menu')),
+      );
+      await tester.tapAndSettle(find.widgetWithText(ListTile, 'Claim a draw'));
+      await tester.tapAndSettle(
+        find.widgetWithText(FilledButton, 'Claim a draw'),
+      );
       saved = (await ActiveSessionStore.load())!;
       expect(saved['forcedResult'], '1/2-1/2');
       expect(saved['pendingPhysicalMaiaMove'], isNull);

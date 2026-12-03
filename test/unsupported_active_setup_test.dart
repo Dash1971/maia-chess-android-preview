@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'fixtures/recovery_scenarios.dart' as recovery;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
@@ -26,6 +28,15 @@ void main() {
   });
   tearDown(() async => root.delete(recursive: true));
 
+  Future<void> expectActiveHeld(
+    Future<dynamic> action,
+    String original,
+    Matcher error,
+  ) async {
+    await expectLater(action, error);
+    expect(await active.readAsString(), original);
+  }
+
   EndgameDrillController drillController() {
     final controller = EndgameDrillController(
       store: EndgameDrillStore(),
@@ -35,14 +46,6 @@ void main() {
     addTearDown(controller.dispose);
     return controller;
   }
-
-  final releasedSetup = throwsA(
-    isA<UnsupportedCastlingSetupException>().having(
-      (e) => e.recovered,
-      'released',
-      true,
-    ),
-  );
 
   Map<String, dynamic> game({bool valid = false}) => {
     'schema': 1,
@@ -75,35 +78,18 @@ void main() {
         final originalGame = game();
         final data = switch (type) {
           'game' => originalGame,
-          'review' => {
-            'schema': 1,
-            'type': type,
-            'activeGame': originalGame,
-            'session': {'pgn': pgn(unsupported.last)},
-          },
+          'review' => recovery.review(originalGame, pgn(unsupported.last)),
           'analysis' => {
             'schema': 1,
             'type': type,
             'session': {'pgn': pgn(unsupported.first)},
           },
-          _ => {
-            'schema': 1,
-            'type': type,
-            'version': 2,
-            'root': unsupported.first,
-            'game': originalGame,
-          },
+          _ => {...recovery.drill(unsupported.first), 'game': originalGame},
         };
         final original = envelope(data);
         await active.writeAsString(jsonEncode(original));
-        await expectLater(
-          store.load(),
-          throwsA(isA<UnsupportedCastlingSetupException>()),
-        );
-        expect(
-          (jsonDecode(await active.readAsString()) as Map)['data'],
-          isNull,
-        );
+        await expectLater(store.load(), recovery.unsupportedSetup);
+        expect((await recovery.readJson(active))['data'], isNull);
         expect(await SessionRepository(root).load(), isNull);
         final recent = await store.recent();
         if (type == 'game' || type == 'review') {
@@ -116,16 +102,13 @@ void main() {
           expect(recent.single.data, originalGame);
           await expectLater(
             store.open(recent.single.id),
-            throwsA(isA<UnsupportedCastlingSetupException>()),
+            recovery.unsupportedSetup,
           );
           await expectLater(
             store.readPgnForExport(recent.single.id),
-            throwsA(isA<UnsupportedCastlingSetupException>()),
+            recovery.unsupportedSetup,
           );
-          expect(
-            (jsonDecode(await active.readAsString()) as Map)['data'],
-            isNull,
-          );
+          expect((await recovery.readJson(active))['data'], isNull);
         } else {
           expect(recent, isEmpty);
         }
@@ -145,17 +128,12 @@ void main() {
         await future.writeAsString(
           jsonEncode({...envelope(game()), 'version': 99}),
         );
-        final before = {
-          for (final f in root.listSync().whereType<File>())
-            f.path: await f.readAsBytes(),
-        };
+        final before = recovery.snapshot(root);
         await expectLater(
           SessionRepository(root).load(),
-          throwsA(isA<UnsupportedSessionFormatException>()),
+          recovery.unsupportedFormat,
         );
-        for (final item in before.entries) {
-          expect(await File(item.key).readAsBytes(), item.value);
-        }
+        await recovery.expectUnchanged(before);
         expect(await Directory('${root.path}/games').exists(), false);
       },
     );
@@ -168,11 +146,11 @@ void main() {
       await active.writeAsString(original);
       await Directory('${root.path}/games/unsupported-42.json')
           .create(recursive: true);
-      await expectLater(
+      await expectActiveHeld(
         SessionRepository(root).load(),
+        original,
         throwsA(isA<FileSystemException>()),
       );
-      expect(await active.readAsString(), original);
     },
   );
 
@@ -182,16 +160,13 @@ void main() {
     await prefs.setString('activeSessionV1', jsonEncode(original));
     await expectLater(
       ActiveSessionStore.restoreOrMigrate(store, prefs),
-      throwsA(isA<UnsupportedCastlingSetupException>()),
+      recovery.unsupportedSetup,
     );
     expect(prefs.getString('activeSessionV1'), isNull);
     expect(await store.load(), isNull);
     final recent = (await store.recent()).single;
     expect(recent.data, original);
-    await expectLater(
-      store.open(recent.id),
-      throwsA(isA<UnsupportedCastlingSetupException>()),
-    );
+    await expectLater(store.open(recent.id), recovery.unsupportedSetup);
     await store.save(game(valid: true));
     expect((await store.load())!['pgn'], '1. e4 *');
   });
@@ -205,10 +180,10 @@ void main() {
       'session': {'pgn': '1. d4 d5 *'},
     });
     await File('${root.path}/active.json').writeAsString(jsonEncode(original));
-    await expectLater(store.load(), releasedSetup);
-    final archived = jsonDecode(
-      await File('${root.path}/games/unsupported-42.json').readAsString(),
-    ) as Map;
+    await expectLater(store.load(), recovery.releasedSetup);
+    final archived = await recovery.readJson(
+      File('${root.path}/games/unsupported-42.json'),
+    );
     expect(archived['data'], source);
     expect(archived['gameHistory'], original['gameHistory']);
     expect(await store.open('unsupported-42'), source);
@@ -235,7 +210,7 @@ void main() {
         if (suffix == '.pending') await active.writeAsString('{malformed');
         await File('${active.path}.previous')
             .writeAsString(jsonEncode(envelope(game())));
-        await expectLater(store.load(), releasedSetup);
+        await expectLater(store.load(), recovery.releasedSetup);
         expect(await store.load(), isNull);
         expect((await store.recent()).single.data, game());
       },
@@ -256,11 +231,11 @@ void main() {
           futurePreference ? {...data, 'schema': 99} : data,
         );
         await prefs.setString('activeSessionV1', preference);
-        await expectLater(
+        await expectActiveHeld(
           ActiveSessionStore.restoreOrMigrate(SessionRepository(root), prefs),
-          throwsA(isA<UnsupportedSessionFormatException>()),
+          original,
+          recovery.unsupportedFormat,
         );
-        expect(await active.readAsString(), original);
         expect(prefs.getString('activeSessionV1'), preference);
         expect(await Directory('${root.path}/games').exists(), false);
       },
@@ -270,27 +245,21 @@ void main() {
   test('a rejected archive stays listable without blocking another game or accepting fresh invalid input', () async {
     await File('${root.path}/active.json')
         .writeAsString(jsonEncode(envelope(game())));
-    await expectLater(
-      store.load(),
-      throwsA(isA<UnsupportedCastlingSetupException>()),
-    );
+    await expectLater(store.load(), recovery.unsupportedSetup);
     await store.save(game(valid: true));
     final before = await active.readAsBytes();
     final recent = await store.recent();
     expect(recent.length, 2);
     final valid = recent.singleWhere((entry) => entry.id != 'unsupported-42');
     expect(await store.readPgnForExport(valid.id), '1. e4 *');
-    await expectLater(
-      store.open('unsupported-42'),
-      throwsA(isA<UnsupportedCastlingSetupException>()),
-    );
+    await expectLater(store.open('unsupported-42'), recovery.unsupportedSetup);
     await expectLater(
       store.readPgnForExport('unsupported-42'),
-      throwsA(isA<UnsupportedCastlingSetupException>()),
+      recovery.unsupportedSetup,
     );
     await expectLater(
       store.save({...game(valid: true), 'currentFen': unsupported.first}),
-      throwsA(isA<UnsupportedCastlingSetupException>()),
+      recovery.unsupportedSetup,
     );
     expect(await active.readAsBytes(), before);
     expect(await store.open(valid.id), game(valid: true));
@@ -308,10 +277,7 @@ void main() {
         const normal = '{"schema":1,"type":"game","pgn":"1. e4 *"}';
         await prefs.setString('activeSessionV1', normal);
         final drill = {
-          'schema': 1,
-          'type': 'endgame-drill',
-          'version': future ? 99 : 2,
-          'root': unsupported.first,
+          ...recovery.drill(unsupported.first, version: future ? 99 : 2),
           'game': game(),
         };
         final original = jsonEncode(drill);
@@ -420,18 +386,21 @@ void main() {
     await active.writeAsString(original);
     final blocker = Directory('${active.path}.pending');
     await blocker.create();
-    await expectLater(store.load(), throwsA(isA<FileSystemException>()));
-    expect(await active.readAsString(), original);
+    await expectActiveHeld(
+      store.load(),
+      original,
+      throwsA(isA<FileSystemException>()),
+    );
     final archive = File('${root.path}/games/unsupported-42.json');
-    expect((jsonDecode(await archive.readAsString()) as Map)['data'], game());
+    expect((await recovery.readJson(archive))['data'], game());
     await blocker.delete();
-    await expectLater(SessionRepository(root).load(), releasedSetup);
+    await expectLater(SessionRepository(root).load(), recovery.releasedSetup);
     expect(await SessionRepository(root).load(), isNull);
     expect(
       (await SessionRepository(root).recent()).single.id,
       'unsupported-42',
     );
-    expect((jsonDecode(await archive.readAsString()) as Map)['data'], game());
+    expect((await recovery.readJson(archive))['data'], game());
   });
 
   test('legacy archive failure retains the preference until a durable retry succeeds', () async {
@@ -446,14 +415,13 @@ void main() {
     );
     expect(prefs.getString('activeSessionV1'), original);
     expect(
-      (jsonDecode(await File('${root.path}/active.json').readAsString())
-          as Map)['data'],
+      (await recovery.readJson(File('${root.path}/active.json')))['data'],
       game(),
     );
     await blocker.delete();
     await expectLater(
       ActiveSessionStore.restoreOrMigrate(store, prefs),
-      releasedSetup,
+      recovery.releasedSetup,
     );
     expect(prefs.getString('activeSessionV1'), isNull);
     expect((await store.recent()).single.data, game());
@@ -469,28 +437,20 @@ void main() {
           'clockPaused': false,
         };
         final data = review
-            ? {
-                'schema': 1,
-                'type': 'review',
-                'activeGame': source,
-                'session': {'pgn': pgn(unsupported.last)},
-              }
+            ? recovery.review(source, pgn(unsupported.last))
             : source;
         final original = envelope(data);
         await File('${root.path}/active.json')
             .writeAsString(jsonEncode(original));
-        await expectLater(
-          store.load(),
-          throwsA(isA<UnsupportedCastlingSetupException>()),
-        );
+        await expectLater(store.load(), recovery.unsupportedSetup);
         final expected = {
           ...source,
           'recentState': 'incomplete',
           'clockPaused': true,
         };
-        final archived = jsonDecode(
-          await File('${root.path}/games/unsupported-42.json').readAsString(),
-        ) as Map;
+        final archived = await recovery.readJson(
+          File('${root.path}/games/unsupported-42.json'),
+        );
         expect(archived['data'], expected);
         expect(archived['gameHistory'], original['gameHistory']);
         expect(archived['updatedAt'], original['updatedAt']);
@@ -498,13 +458,10 @@ void main() {
         expect(recent.id, original['id']);
         expect(recent.data, expected);
         expect(recent.isIncomplete, true);
-        await expectLater(
-          store.open(recent.id),
-          throwsA(isA<UnsupportedCastlingSetupException>()),
-        );
+        await expectLater(store.open(recent.id), recovery.unsupportedSetup);
         await expectLater(
           store.readPgnForExport(recent.id),
-          throwsA(isA<UnsupportedCastlingSetupException>()),
+          recovery.unsupportedSetup,
         );
       },
     );
@@ -550,19 +507,13 @@ void main() {
       await directory.create();
       await File('${directory.path}/active.json').writeAsString(
         jsonEncode(
-          envelope({
-            'schema': 1,
-            'type': 'endgame-drill',
-            'version': 2,
-            'root': unsupported.first,
-            'game': game(),
-          }),
+          envelope({...recovery.drill(unsupported.first), 'game': game()}),
         ),
       );
       final drills = EndgameDrillStore(
         repository: SessionRepository(directory),
       );
-      await expectLater(drills.load(), releasedSetup);
+      await expectLater(drills.load(), recovery.releasedSetup);
       expect(await drills.load(), isNull);
       expect(
         await File('${normal.directory.path}/active.json').readAsBytes(),
@@ -581,11 +532,11 @@ void main() {
       await archive.parent.create();
       final future = jsonEncode({...envelope(game()), 'version': 99});
       await archive.writeAsString(future);
-      await expectLater(
+      await expectActiveHeld(
         SessionRepository(root).load(),
-        throwsA(isA<UnsupportedSessionFormatException>()),
+        original,
+        recovery.unsupportedFormat,
       );
-      expect(await active.readAsString(), original);
       expect(await archive.readAsString(), future);
       expect(
         await File('${root.path}/games/unsupported-42.json').exists(),
@@ -599,12 +550,7 @@ void main() {
       () async {
         final source = {...game(), 'recentState': 'unknown-state'};
         final data = review
-            ? {
-                'schema': 1,
-                'type': 'review',
-                'activeGame': source,
-                'session': {'pgn': pgn(unsupported.last)},
-              }
+            ? recovery.review(source, pgn(unsupported.last))
             : source;
         final original = jsonEncode(envelope(data));
         await active.writeAsString(original);
@@ -621,21 +567,10 @@ void main() {
     final source = {...game()}..remove('type');
     if (!kind.endsWith('missing')) source['type'] = 'unrecognized-source';
     if (kind.startsWith('review')) {
-      return {
-        'schema': 1,
-        'type': 'review',
-        'activeGame': source,
-        'session': {'pgn': '1. d4 *'},
-      };
+      return recovery.review(source, '1. d4 *');
     }
     if (kind.startsWith('drill')) {
-      return {
-        'schema': 1,
-        'type': 'endgame-drill',
-        'version': 2,
-        'root': unsupported.first,
-        'game': source,
-      };
+      return {...recovery.drill(unsupported.first), 'game': source};
     }
     return source;
   }
@@ -651,11 +586,11 @@ void main() {
     test('unknown $kind recovery preserves original active bytes', () async {
       final original = jsonEncode(envelope(unknownRecord(kind)));
       await active.writeAsString(original);
-      await expectLater(
+      await expectActiveHeld(
         SessionRepository(root).load(),
-        throwsA(isA<UnsupportedSessionFormatException>()),
+        original,
+        recovery.unsupportedFormat,
       );
-      expect(await active.readAsString(), original);
       expect(await Directory('${root.path}/games').exists(), false);
     });
     test(
@@ -666,7 +601,7 @@ void main() {
         await prefs.setString('activeSessionV1', original);
         await expectLater(
           ActiveSessionStore.restoreOrMigrate(SessionRepository(root), prefs),
-          throwsA(isA<UnsupportedSessionFormatException>()),
+          recovery.unsupportedFormat,
         );
         expect(prefs.getString('activeSessionV1'), original);
         expect(await root.list().toList(), isEmpty);
@@ -703,12 +638,15 @@ void main() {
         await safe.writeAsString(
           jsonEncode({...envelope(game(valid: true)), 'id': 'safe'}),
         );
-        await expectLater(switch (operation) {
-          'startNew' => store.startNew(),
-          'open' => store.open('safe'),
-          _ => restore(),
-        }, throwsA(isA<UnsupportedCastlingSetupException>()));
-        expect(await active.readAsString(), original);
+        await expectActiveHeld(
+          switch (operation) {
+            'startNew' => store.startNew(),
+            'open' => store.open('safe'),
+            _ => restore(),
+          },
+          original,
+          recovery.unsupportedSetup,
+        );
       },
     );
   }
@@ -719,11 +657,11 @@ void main() {
       await store.save(game(valid: true));
       final original = jsonEncode(envelope(unknownRecord('root-unknown')));
       await active.writeAsString(original);
-      await expectLater(
+      await expectActiveHeld(
         store.save(game(valid: true)),
-        throwsA(isA<UnsupportedCastlingSetupException>()),
+        original,
+        recovery.unsupportedSetup,
       );
-      expect(await active.readAsString(), original);
     },
   );
 
@@ -734,11 +672,7 @@ void main() {
         final failed = {
           ...game(valid: true),
           'variations': [
-            {
-              'basePly': 0,
-              'baseFen': AnalysisSession.start().positions.first,
-              'sanMoves': ['Qh8'],
-            },
+            recovery.illegalTail(0, AnalysisSession.start().positions.first),
           ],
         };
         final data = {
@@ -760,7 +694,7 @@ void main() {
                   prefs,
                 )
               : SessionRepository(root).load(),
-          throwsA(isA<UnsupportedSessionFormatException>()),
+          recovery.unsupportedFormat,
         );
         expect(
           preference
@@ -793,15 +727,12 @@ void main() {
       'known unsupported drill v$version releases its own slot without requiring a v1 game',
       () async {
         final data = {
-          'schema': 1,
-          'type': 'endgame-drill',
-          'version': version,
-          'root': unsupported.first,
+          ...recovery.drill(unsupported.first, version: version),
           if (version == 3) 'game': game(),
         };
         await File('${root.path}/active.json')
             .writeAsString(jsonEncode(envelope(data)));
-        await expectLater(store.load(), releasedSetup);
+        await expectLater(store.load(), recovery.releasedSetup);
         expect(await store.load(), isNull);
         expect(await store.recent(), isEmpty);
       },
@@ -819,18 +750,7 @@ void main() {
           'endgameDrillSessionV1',
           jsonEncode({
             'schema': 1,
-            'version': 1,
-            'type': 'endgame-drill',
-            'config': const DrillConfig(kind: EndgameKind.queen).toJson(),
-            'root': recovered ? unsupported.first : queenRoot,
-            'seedId': 'fixture',
-            'playerWhite': true,
-            'attemptId': 'drill-1-1',
-            'startedAt': '2020-01-02T03:04:05.000Z',
-            'remainingMillis': 30000,
-            'timedOut': false,
-            'moves': [],
-            'recent': [],
+            ...recovery.drillV1(recovered ? unsupported.first : queenRoot),
           }),
         );
         final controller = drillController();
@@ -862,10 +782,7 @@ void main() {
           'drill v$version ${explicitNull ? 'null' : 'missing'} source stays held (${preference ? 'preference Start' : 'file'})',
           () async {
             final data = {
-              'schema': 1,
-              'type': 'endgame-drill',
-              'version': version,
-              'root': unsupported.first,
+              ...recovery.drill(unsupported.first, version: version),
               if (explicitNull) 'game': null,
             };
             final original = jsonEncode(preference ? data : envelope(data));
@@ -882,11 +799,11 @@ void main() {
               expect(started, false);
             } else {
               await active.writeAsString(original);
-              await expectLater(
+              await expectActiveHeld(
                 SessionRepository(root).load(),
-                throwsA(isA<UnsupportedSessionFormatException>()),
+                original,
+                recovery.unsupportedFormat,
               );
-              expect(await active.readAsString(), original);
             }
           },
         );

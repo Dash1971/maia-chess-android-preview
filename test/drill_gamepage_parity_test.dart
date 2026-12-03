@@ -27,6 +27,16 @@ Future<void> action(WidgetTester tester, String label) async {
   await tester.pumpAndSettle();
 }
 
+String clockText(WidgetTester tester, String side) => tester
+    .widget<Text>(
+      find.descendant(
+        of: find.byKey(ValueKey('$side-clock')),
+        matching: find.byType(Text),
+      ),
+    )
+    .textSpan!
+    .toPlainText();
+
 void main() {
   testWidgets('both drill clocks stay inactive during first-move inspection', (
     tester,
@@ -150,18 +160,7 @@ void main() {
     expect(f.controller.paused, true);
     f.watches.first.millis = 1200;
     await tester.pump(const Duration(milliseconds: 200));
-    expect(
-      tester
-          .widget<Text>(
-            find.descendant(
-              of: find.byKey(const ValueKey('white-clock')),
-              matching: find.byType(Text),
-            ),
-          )
-          .textSpan!
-          .toPlainText(),
-      '0:30',
-    );
+    expect(clockText(tester, 'white'), '0:30');
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('Resume'), findsNothing);
@@ -286,18 +285,7 @@ void main() {
       expect(wake.last, true);
       f.watches.first.millis = 1200;
       await tester.pump(const Duration(milliseconds: 200));
-      expect(
-        tester
-            .widget<Text>(
-              find.descendant(
-                of: find.byKey(const ValueKey('white-clock')),
-                matching: find.byType(Text),
-              ),
-            )
-            .textSpan!
-            .toPlainText(),
-        '0:28',
-      );
+      expect(clockText(tester, 'white'), '0:28');
       expect(find.text('Resume'), findsNothing);
       await f.close(tester);
       expect(wake.last, false);
@@ -403,30 +391,8 @@ void main() {
       watch.millis = 300000;
     }
     await tester.pump(const Duration(seconds: 5));
-    expect(
-      tester
-          .widget<Text>(
-            find.descendant(
-              of: find.byKey(const ValueKey('white-clock')),
-              matching: find.byType(Text),
-            ),
-          )
-          .textSpan!
-          .toPlainText(),
-      '0:30',
-    );
-    expect(
-      tester
-          .widget<Text>(
-            find.descendant(
-              of: find.byKey(const ValueKey('black-clock')),
-              matching: find.byType(Text),
-            ),
-          )
-          .textSpan!
-          .toPlainText(),
-      '1:00',
-    );
+    expect(clockText(tester, 'white'), '0:30');
+    expect(clockText(tester, 'black'), '1:00');
     expect(f.controller.clockActivated, false);
     await f.move(tester, 'd3d4');
     expect(f.controller.clockActivated, true);

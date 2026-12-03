@@ -839,36 +839,30 @@ void main() {
 
   testWidgets(
     'timed takeback replaces mainline clocks and retains existing branch notes',
-    (tester) async {
+    (_) async {
       final maia = ControlledMaia();
       const pgn = '1. e4 e5 2. Nf3 {Keep knight note} Nc6 *';
-      await ActiveSessionStore.save(
-        gameRecord(
-          pgn: pgn,
-          history: [
-            [60000, 60000],
-            [61001, 60000],
-            [61001, 61002],
-            [62003, 61002],
-            [62003, 62004],
-          ],
-        ),
+      final controller = GameController(
+        maiaEvaluator: maia.call,
+        clockFactory: () => TestClock(17),
       );
-      await tester.pumpWidget(
-        MaterialApp(
-          home: GamePage(
-            maiaEvaluator: maia.call,
-            clockFactory: () => TestClock(17),
+      await controller.restoreGameRecord(
+        Map<String, dynamic>.from(
+          gameRecord(
+            pgn: pgn,
+            history: [
+              [60000, 60000],
+              [61001, 60000],
+              [61001, 61002],
+              [62003, 61002],
+              [62003, 62004],
+            ],
           ),
         ),
       );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Takeback'));
-      await tester.pumpAndSettle();
-      boardOf(tester).onMove!(dc.NormalMove.fromUci('f1c4'));
-      await tester.pumpAndSettle();
+      await controller.takeBack();
+      await controller.commitHumanMove('f1c4');
+      await controller.saveGame();
       final saved = (await ActiveSessionStore.load())!;
       final parsed = dc.PgnGame.parsePgn(saved['pgn'] as String);
       final moves = parsed.moves.mainline().toList();
@@ -886,7 +880,7 @@ void main() {
         false,
       );
       expect((saved['clockHistory'] as List).length, 4);
-      await disposeGame(tester);
+      controller.dispose();
     },
   );
 
@@ -1134,31 +1128,26 @@ void main() {
   );
   testWidgets(
     'legacy takeback without snapshots preserves both current clocks',
-    (tester) async {
+    (_) async {
       final maia = ControlledMaia();
-      await ActiveSessionStore.save(
-        gameRecord(pgn: '1. e4 *', white: 7000, black: 9000),
+      final controller = GameController(
+        maiaEvaluator: maia.call,
+        clockFactory: () => TestClock(17),
       );
-      await tester.pumpWidget(
-        MaterialApp(
-          home: GamePage(
-            maiaEvaluator: maia.call,
-            clockFactory: () => TestClock(17),
-          ),
+      await controller.restoreGameRecord(
+        Map<String, dynamic>.from(
+          gameRecord(pgn: '1. e4 *', white: 7000, black: 9000),
         ),
       );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Takeback'));
-      await tester.pumpAndSettle();
+      await controller.takeBack();
+      await controller.saveGame();
       final saved = (await ActiveSessionStore.load())!;
       // White has started a new turn; Black retains the time used before undo.
       expect(saved['whiteMillis'], 6983);
       expect(saved['blackMillis'], 8983);
       expect(saved['clockHistory'], [null]);
       expect(saved['pgn'], isNot(contains('[%clk')));
-      await disposeGame(tester);
+      controller.dispose();
     },
   );
 }

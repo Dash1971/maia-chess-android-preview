@@ -11,6 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 import 'package:maia_chess/l10n/app_localizations.dart';
 
+import 'fixtures/widget_actions.dart';
+
 class FakeScanner extends BoardScanner {
   final pickResult = Completer<BoardScanImage?>();
   final reading = Completer<String>();
@@ -80,7 +82,7 @@ void main() {
   }) async {
     scanner = FakeScanner();
     setTestView(tester, size);
-    await tester.pumpWidget(
+    await tester.pumpWidgetAndSettle(
       MaterialApp(
         locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -97,21 +99,18 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
   }
 
   Future<void> select(WidgetTester tester, {bool camera = false}) async {
-    await tester.tap(find.byKey(const ValueKey('editor-camera')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(camera ? 'Take a photo' : 'Choose a photo'));
-    await tester.pumpAndSettle();
+    await tester.tapAndSettle(find.byKey(const ValueKey('editor-camera')));
+    await tester.tapAndSettle(
+      find.text(camera ? 'Take a photo' : 'Choose a photo'),
+    );
   }
 
   Future<void> copyFen(WidgetTester tester) async {
-    await tester.tap(find.byKey(const ValueKey('editor-share')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Copy FEN'));
-    await tester.pumpAndSettle();
+    await tester.tapAndSettle(find.byKey(const ValueKey('editor-share')));
+    await tester.tapAndSettle(find.text('Copy FEN'));
     ScaffoldMessenger.of(tester.element(find.byType(BoardEditorPage)))
         .removeCurrentSnackBar();
     await tester.pumpAndSettle();
@@ -160,8 +159,9 @@ void main() {
         scanner.reading.complete(recognized);
         await tester.pumpAndSettle();
         if (flipped) {
-          await tester.tap(find.byKey(const ValueKey('board-editor-flip')));
-          await tester.pumpAndSettle();
+          await tester.tapAndSettle(
+            find.byKey(const ValueKey('board-editor-flip')),
+          );
         }
         await copyFen(tester);
         expect(
@@ -171,10 +171,10 @@ void main() {
         final orientation = tester
             .widget<cg.ChessboardEditor>(find.byType(cg.ChessboardEditor))
             .orientation;
-        await tester.tap(find.byKey(const ValueKey('editor-menu')));
-        await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const ValueKey('editor-menu-rotate')));
-        await tester.pumpAndSettle();
+        await tester.tapAndSettle(find.byKey(const ValueKey('editor-menu')));
+        await tester.tapAndSettle(
+          find.byKey(const ValueKey('editor-menu-rotate')),
+        );
         expect(
           tester
               .widget<cg.ChessboardEditor>(find.byType(cg.ChessboardEditor))
@@ -183,10 +183,10 @@ void main() {
         );
         await copyFen(tester);
         expect(clipboard, '8/R7/8/8/3PK3/8/4k3/1r6 b - - 17 42');
-        await tester.tap(find.byKey(const ValueKey('editor-menu')));
-        await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const ValueKey('editor-menu-rotate')));
-        await tester.pumpAndSettle();
+        await tester.tapAndSettle(find.byKey(const ValueKey('editor-menu')));
+        await tester.tapAndSettle(
+          find.byKey(const ValueKey('editor-menu-rotate')),
+        );
         await copyFen(tester);
         expect(clipboard, '$recognized b - - 17 42');
       },
@@ -219,7 +219,7 @@ void main() {
               }
               return null;
             });
-        await tester.pumpWidget(
+        await tester.pumpWidgetAndSettle(
           MaterialApp(
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
@@ -229,13 +229,13 @@ void main() {
             ),
           ),
         );
-        await tester.pumpAndSettle();
         await select(tester);
         if (phase == 'recognize') {
           expect(find.byType(AlertDialog), findsOneWidget);
           expect(find.byType(SnackBar), findsNothing);
-          await tester.tap(find.byKey(const ValueKey('scan-error-close')));
-          await tester.pumpAndSettle();
+          await tester.tapAndSettle(
+            find.byKey(const ValueKey('scan-error-close')),
+          );
         } else {
           expect(find.byType(AlertDialog), findsNothing);
           expect(find.byType(SnackBar), findsOneWidget);
@@ -260,8 +260,7 @@ void main() {
     'closing choices and canceling picker preserve the complete FEN',
     (tester) async {
       await mount(tester);
-      await tester.tap(find.byKey(const ValueKey('editor-camera')));
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(find.byKey(const ValueKey('editor-camera')));
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(scanner.cameras, isEmpty);
@@ -294,8 +293,9 @@ void main() {
         expect(find.byType(LinearProgressIndicator), findsNothing);
         expect(find.byType(SnackBar), findsNothing);
         expect(find.byType(Image), findsWidgets);
-        await tester.tap(find.byKey(const ValueKey('scan-error-close')));
-        await tester.pumpAndSettle();
+        await tester.tapAndSettle(
+          find.byKey(const ValueKey('scan-error-close')),
+        );
         expect(scanner.discarded, ['one-image']);
         await copyFen(tester);
         expect(clipboard, original);
@@ -313,8 +313,7 @@ void main() {
     scanner.reading.complete('not a FEN');
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('scan-error-close')));
-    await tester.pumpAndSettle();
+    await tester.tapAndSettle(find.byKey(const ValueKey('scan-error-close')));
     await copyFen(tester);
     expect(clipboard, original);
   });
@@ -350,8 +349,7 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.text('Open editor'));
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(find.text('Open editor'));
       await select(tester);
       scanner.pickResult.complete(photo());
       await tester.pump();
@@ -359,8 +357,7 @@ void main() {
       await tester.pumpAndSettle();
       await copyFen(tester);
       expect(clipboard, '$scanned w - d6 17 42');
-      await tester.tap(find.byKey(const ValueKey('editor-analyze')));
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(find.byKey(const ValueKey('editor-analyze')));
       expect(result!.fen, '$scanned w - - 17 42');
       expect(
         AnalysisSession.fromFen(result!.fen).positions.single,
@@ -402,7 +399,7 @@ void main() {
               }
               return null;
             });
-        await tester.pumpWidget(
+        await tester.pumpWidgetAndSettle(
           MaterialApp(
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
@@ -412,7 +409,6 @@ void main() {
             ),
           ),
         );
-        await tester.pumpAndSettle();
         await select(tester);
         await tester.pump(const Duration(milliseconds: 300));
         expect(polls, greaterThan(0));
@@ -448,8 +444,9 @@ void main() {
       (tester) async {
         await mount(tester);
         // The detected view replaces even a manually flipped editor view.
-        await tester.tap(find.byKey(const ValueKey('board-editor-flip')));
-        await tester.pumpAndSettle();
+        await tester.tapAndSettle(
+          find.byKey(const ValueKey('board-editor-flip')),
+        );
         scanner.orientation = orientation;
         await select(tester);
         scanner.pickResult.complete(photo());
@@ -484,12 +481,13 @@ void main() {
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
         expect(find.byType(AlertDialog), findsNothing);
-        await tester.tap(find.byKey(const ValueKey('editor-menu')));
-        await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const ValueKey('editor-menu-clear')));
-        await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const ValueKey('board-editor-flip')));
-        await tester.pumpAndSettle();
+        await tester.tapAndSettle(find.byKey(const ValueKey('editor-menu')));
+        await tester.tapAndSettle(
+          find.byKey(const ValueKey('editor-menu-clear')),
+        );
+        await tester.tapAndSettle(
+          find.byKey(const ValueKey('board-editor-flip')),
+        );
         if (fails) {
           scanner.reading.completeError(
             PlatformException(code: 'scan_read_failed'),
@@ -551,7 +549,7 @@ void main() {
 
     await tester.pumpWidget(const SizedBox());
     scanner = FakeScanner();
-    await tester.pumpWidget(
+    await tester.pumpWidgetAndSettle(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
@@ -562,7 +560,6 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
     await select(tester);
     scanner.pickResult.complete(photo());
     await tester.pump();
@@ -576,7 +573,7 @@ void main() {
     'fresh editor scan keeps only physically possible default rights',
     (tester) async {
       scanner = FakeScanner();
-      await tester.pumpWidget(
+      await tester.pumpWidgetAndSettle(
         MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
@@ -587,7 +584,6 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
       await select(tester);
       scanner.pickResult.complete(photo());
       await tester.pump();
@@ -673,14 +669,16 @@ void main() {
           final semantics = tester.ensureSemantics();
           try {
             await mount(tester, locale: locale, scale: 2, size: size);
-            await tester.tap(find.byKey(const ValueKey('editor-camera')));
-            await tester.pumpAndSettle();
+            await tester.tapAndSettle(
+              find.byKey(const ValueKey('editor-camera')),
+            );
             expect(find.byType(ListTile), findsNWidgets(2));
             expect(find.byType(Checkbox), findsNothing);
             await tester.binding.handlePopRoute();
             await tester.pumpAndSettle();
-            await tester.tap(find.byKey(const ValueKey('editor-menu')));
-            await tester.pumpAndSettle();
+            await tester.tapAndSettle(
+              find.byKey(const ValueKey('editor-menu')),
+            );
             final context = tester.element(
               find.byKey(const ValueKey('editor-menu-rotate')),
             );
@@ -691,10 +689,10 @@ void main() {
             final strings = AppLocalizations.of(context)!;
             await tester.binding.handlePopRoute();
             await tester.pumpAndSettle();
-            await tester.tap(find.byKey(const ValueKey('editor-camera')));
-            await tester.pumpAndSettle();
-            await tester.tap(find.text(strings.scanChoosePhoto));
-            await tester.pumpAndSettle();
+            await tester.tapAndSettle(
+              find.byKey(const ValueKey('editor-camera')),
+            );
+            await tester.tapAndSettle(find.text(strings.scanChoosePhoto));
             scanner.pickResult.complete(photo());
             await tester.pump();
             await tester.pump(const Duration(milliseconds: 300));
@@ -727,14 +725,15 @@ void main() {
             await tester.ensureVisible(
               find.byKey(const ValueKey('scan-error-close')),
             );
-            await tester.tap(find.byKey(const ValueKey('scan-error-close')));
-            await tester.pumpAndSettle();
+            await tester.tapAndSettle(
+              find.byKey(const ValueKey('scan-error-close')),
+            );
             expect(find.byType(AlertDialog), findsNothing);
             scanner.busy = true;
-            await tester.tap(find.byKey(const ValueKey('editor-camera')));
-            await tester.pumpAndSettle();
-            await tester.tap(find.text(strings.scanChoosePhoto));
-            await tester.pumpAndSettle();
+            await tester.tapAndSettle(
+              find.byKey(const ValueKey('editor-camera')),
+            );
+            await tester.tapAndSettle(find.text(strings.scanChoosePhoto));
             expect(find.text(strings.scanFinishingPrevious), findsOneWidget);
             expect(tester.takeException(), isNull);
             ScaffoldMessenger.of(tester.element(find.byType(BoardEditorPage)))

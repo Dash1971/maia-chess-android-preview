@@ -144,6 +144,13 @@ void main() {
     );
   });
 
+  Future<MaiaScoreController> enabledScore() async {
+    final controller = MaiaScoreController();
+    addTearDown(controller.dispose);
+    await controller.select(true);
+    return controller;
+  }
+
   final session = AnalysisSession.fromPgn('1. e4 e5 2. Nf3 Nc6 *');
   final source = NativeTree.fromPgn(session.pgn);
   Widget app(
@@ -185,9 +192,7 @@ void main() {
   testWidgets(
     'score details opens the research only on tap and keeps selection',
     (tester) async {
-      final controller = MaiaScoreController();
-      addTearDown(controller.dispose);
-      await controller.select(true);
+      final controller = await enabledScore();
       final links = <MethodCall>[];
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
         maiaEngineChannel,
@@ -275,9 +280,7 @@ void main() {
   testWidgets(
     'engine off hides both cached scores without changing the preference',
     (tester) async {
-      final controller = MaiaScoreController();
-      addTearDown(controller.dispose);
-      await controller.select(true);
+      final controller = await enabledScore();
       await tester.pumpWidget(app(controller));
       await tester.pumpAndSettle();
       expect(find.bySemanticsLabel('M1500 White 60%'), findsOneWidget);
@@ -314,9 +317,7 @@ void main() {
   testWidgets(
     'late Maia results stay hidden while off and navigation restores current scores',
     (tester) async {
-      final controller = MaiaScoreController();
-      addTearDown(controller.dispose);
-      await controller.select(true);
+      final controller = await enabledScore();
       final pending = <int, Completer<MaiaInferenceResult?>>{};
       final requests = <int>[];
       await tester.pumpWidget(
@@ -367,9 +368,7 @@ void main() {
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.resetPhysicalSize);
           addTearDown(tester.view.resetDevicePixelRatio);
-          final controller = MaiaScoreController();
-          addTearDown(controller.dispose);
-          await controller.select(true);
+          final controller = await enabledScore();
           for (final config in [(560.0, 1.0), (390.0, 1.0), (320.0, 2.0)]) {
             await tester.pumpWidget(const SizedBox());
             tester.view.physicalSize = Size(config.$1, 844);
@@ -489,9 +488,7 @@ void main() {
   testWidgets('late results cannot replace the selected rating and position', (
     tester,
   ) async {
-    final controller = MaiaScoreController();
-    addTearDown(controller.dispose);
-    await controller.select(true);
+    final controller = await enabledScore();
     final old = Completer<MaiaInferenceResult?>(),
         current = Completer<MaiaInferenceResult?>();
     Future<MaiaInferenceResult?> infer(List<String> _, int elo) =>
@@ -513,9 +510,7 @@ void main() {
   testWidgets(
     'selected-position change converts Black perspective and clears stale values',
     (tester) async {
-      final controller = MaiaScoreController();
-      addTearDown(controller.dispose);
-      await controller.select(true);
+      final controller = await enabledScore();
       final after = Completer<MaiaInferenceResult?>();
       await tester.pumpWidget(
         app(
@@ -538,9 +533,7 @@ void main() {
   testWidgets(
     'missing outcomes and terminal positions do not invent percentages',
     (tester) async {
-      final controller = MaiaScoreController();
-      addTearDown(controller.dispose);
-      await controller.select(true);
+      final controller = await enabledScore();
       await tester.pumpWidget(
         app(
           controller,
@@ -581,9 +574,7 @@ void main() {
     testWidgets(
       '${locale.languageCode} two scores and settings fit at 200% narrow/landscape',
       (tester) async {
-        final controller = MaiaScoreController();
-        addTearDown(controller.dispose);
-        await controller.select(true);
+        final controller = await enabledScore();
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
