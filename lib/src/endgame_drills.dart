@@ -141,8 +141,15 @@ class EndgameDrillController extends ChangeNotifier {
   final Random timingRandom;
   final Future<void> Function(Duration) responseDelay;
   final MaiaInferenceScope _scope = MaiaInferenceScope();
-  bool busy = false, _disposed = false, unsupportedCheckpoint = false;
-  bool recoveredCheckpoint = false;
+  bool busy = false, _disposed = false;
+  Object? _checkpointError;
+  bool get unsupportedCheckpoint =>
+      _checkpointError is UnsupportedSessionFormatException;
+  bool get recoveredCheckpoint => switch (_checkpointError) {
+    SavedTreeConversionException(:final recovered) => recovered,
+    UnsupportedCastlingSetupException(:final recovered) => recovered,
+    _ => false,
+  };
   Object? _preparation;
   bool _preparing = false, _restoreFailed = false;
   bool _checkpointDirty = false, _archiveRequested = false;
@@ -193,10 +200,7 @@ class EndgameDrillController extends ChangeNotifier {
     StackTrace stack,
   ) async {
     problem = value;
-    unsupportedCheckpoint = error is UnsupportedSessionFormatException;
-    recoveredCheckpoint =
-        (error is SavedTreeConversionException && error.recovered) ||
-        (error is UnsupportedCastlingSetupException && error.recovered);
+    _checkpointError = error;
     _changed();
     unawaited(AppDiagnostics.record('endgame-${value.name}', error, stack));
   }
@@ -213,8 +217,7 @@ class EndgameDrillController extends ChangeNotifier {
       if (_disposed) return;
       if (saved == null) {
         problem = null;
-        unsupportedCheckpoint = false;
-        recoveredCheckpoint = false;
+        _checkpointError = null;
         _changed();
         return;
       }
@@ -318,8 +321,7 @@ class EndgameDrillController extends ChangeNotifier {
       clockActivated = active;
       _gameRecord = restoredRecord;
       problem = null;
-      unsupportedCheckpoint = false;
-      recoveredCheckpoint = false;
+      _checkpointError = null;
       _restoreFailed = false;
       _checkpointDirty = false;
       _archiveRequested = false;
@@ -475,8 +477,7 @@ class EndgameDrillController extends ChangeNotifier {
       if (saved && owner == attemptId && identical(_gameRecord, record)) {
         _checkpointDirty = false;
         if (!_archiveRequested) problem = null;
-        unsupportedCheckpoint = false;
-        recoveredCheckpoint = false;
+        _checkpointError = null;
         _restoreFailed = false;
         _changed();
       }
@@ -593,8 +594,7 @@ class EndgameDrillController extends ChangeNotifier {
       clockActivated = false;
       _gameRecord = record;
       problem = null;
-      unsupportedCheckpoint = false;
-      recoveredCheckpoint = false;
+      _checkpointError = null;
       _restoreFailed = false;
       _checkpointDirty = false;
       _archiveRequested = false;
