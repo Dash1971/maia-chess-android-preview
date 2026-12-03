@@ -628,4 +628,29 @@ void main() {
       );
     },
   );
+  for (final review in [false, true]) {
+    test(
+      'an unknown ordinary ${review ? 'Review source' : 'game'} archive state cannot clear the active original',
+      () async {
+        final source = {...game(), 'recentState': 'unknown-state'};
+        final data = review
+            ? {
+                'schema': 1,
+                'type': 'review',
+                'activeGame': source,
+                'session': {'pgn': pgn(unsupported.last)},
+              }
+            : source;
+        final active = File('${root.path}/active.json');
+        final original = jsonEncode(envelope(data));
+        await active.writeAsString(original);
+        await expectLater(
+          SessionRepository(root).load(),
+          throwsA(isA<FormatException>()),
+        );
+        expect(await active.readAsString(), original);
+        expect(await Directory('${root.path}/games').exists(), false);
+      },
+    );
+  }
 }

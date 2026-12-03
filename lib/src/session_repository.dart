@@ -720,6 +720,11 @@ class SessionRepository {
   Future<void> _archive({bool checkSetup = true}) async {
     final envelope = await _current();
     final data = _recentGameData(envelope?['data']);
+    if (!checkSetup &&
+        GameHistory.gameData(envelope?['data']) != null &&
+        data == null) {
+      throw const FormatException('Saved game has an invalid archive state.');
+    }
     if (envelope != null && data != null) {
       await _write(
         _archiveFile(envelope['id'] as String),
