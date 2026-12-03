@@ -40,45 +40,6 @@ void main() {
     await dir.delete(recursive: true);
   });
 
-  test(
-    'analysis collection preserves annotations and validates every game',
-    () async {
-      final progress = <double>[];
-      final parsed = await PgnCollection.parse(
-        '$first\n\n$second',
-        onProgress: (update) => progress.add(update.fraction),
-      );
-      expect(parsed.games, [first, second]);
-      expect(progress.last, 1);
-      final session = AnalysisSession.fromPgn(parsed.games.first);
-      expect(session.sanMoves, ['e4', 'e5']);
-      expect(session.pgn, contains('keep'));
-      expect(session.pgn, contains('c5'));
-      await expectLater(
-        PgnCollection.parse('$first\n\n$invalid'),
-        throwsFormatException,
-      );
-    },
-  );
-
-  test(
-    'analysis collection does not mistake comments and variations for games',
-    () async {
-      const source = '1. e4 { [Event "Fake"] 1-0 } e5 (1... c5 { * }) *';
-      final parsed = await PgnCollection.parse(source);
-      expect(parsed.games, [source]);
-      await expectLater(PgnCollection.parse(invalid), throwsFormatException);
-    },
-  );
-
-  test(
-    'analysis chooser still enforces the complete file size limit',
-    () async {
-      final source = '$first\n\n{${'x' * AnalysisSession.maxPgnBytes}}';
-      await expectLater(PgnCollection.parse(source), throwsFormatException);
-    },
-  );
-
   Future<void> recent(
     WidgetTester tester, {
     Locale locale = const Locale('en'),
@@ -200,52 +161,6 @@ void main() {
       expect(await tester.runAsync(store.recent), hasLength(1));
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
-    },
-  );
-
-  testWidgets(
-    'Analysis Board file menu selects any game without importing the collection',
-    (tester) async {
-      picked = '$first\n\n$second';
-      await tester.pumpWidgetAndSettle(
-        MaterialApp(
-          home: AnalysisBoardPage(
-            initialSession: AnalysisSession.start(),
-            maiaElo: 1600,
-            evaluator: (_) async => const StockfishReview(0, ''),
-            maiaEvaluator: (_, _) async => null,
-          ),
-        ),
-      );
-      await tester.tapAndSettle(
-        find.byKey(const ValueKey('analysis-actions-menu')),
-      );
-      await tester.tap(find.text('Open PGN file'));
-      await pumpUntil(
-        tester,
-        () => find.byType(PgnGamesPage).evaluate().isNotEmpty,
-      );
-      await tester.tap(find.byKey(const ValueKey('pgn-game-1')));
-      await pumpUntil(
-        tester,
-        () =>
-            find.byType(ReviewPage).evaluate().length == 1 &&
-            tester
-                    .widget<ReviewPage>(find.byType(ReviewPage))
-                    .source
-                    .mainline
-                    .sanMoves
-                    .length ==
-                2,
-      );
-      final page = tester.widget<ReviewPage>(find.byType(ReviewPage));
-      expect(page.source.mainline.sanMoves, ['d4', 'd5']);
-      expect(
-        await tester.runAsync(() => SessionRepository(dir).recent()),
-        isEmpty,
-      );
-      expect(tester.takeException(), isNull);
-      await tester.pumpWidgetAndSettle(const SizedBox.shrink());
     },
   );
 

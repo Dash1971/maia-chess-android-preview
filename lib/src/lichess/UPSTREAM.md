@@ -66,18 +66,29 @@ UCI → dartchess/Freezed + Node/SanMove; SanMove → dartchess/Freezed.
 There is no copied eval.dart, opening/variant/UI-common graph, Firebase, Riverpod,
 or JSON serializer. The three immutable value types still use official Freezed.
 
-Pinned upstream mutable-tree tests are retained, including duplicate sidelines,
-promotion/deletion and standard castling normalization. ViewNode and makeLinePgn
-tests are excluded with their unused APIs; live client-eval merge coverage is
-replaced by native recorded-PGN eval/clock/prose merge regressions. Two branchesOn
-view assertions are omitted; updateAt/updateAll exercise collapse metadata in
-place of unused client-eval attachments. Native annotations, played boundaries,
-D01 and actual save/restore/handoff tests cover the Maia boundary separately.
+The pinned upstream `node_test.dart` has 888 lines and includes removed
+ViewNode/client-eval APIs. Its former 802-line local adaptation duplicated native
+import, traversal, mutation and save/restore contracts. The local file now retains
+a focused adapted subset: surviving disambiguated-child insertion, merge of an
+existing continuation with an imported sideline/clock, and standard-castling
+normalization (both colors/sides plus non-king/occupied-rook exclusions). It is
+neither a verbatim copy nor the complete upstream test suite. No runtime API or
+dependency was added to make upstream-only cases compile.
+
+Canonical Maia coverage remains in `lichess_node_maia_contract_test.dart`
+(metadata-only merge and annotated import/promote/delete),
+`native_node_identity_test.dart` (20,000-node ID range and 26/33 identical
+contexts through copy/disk restore), `native_clock_checkpoint_test.dart`
+(paired/unknown/absent readings and source context), `native_tree_limits_test.dart`
+(admission/ordinal wire validation), and the variation navigation/editing suites
+(D01 and actual save/restore/handoffs). The upstream suite remains the reference
+for unused copied bulk/update/user-added APIs, not a separate Maia product
+contract. All retained adapted and local test lines count as maintained source.
 See [the migration contract](../../../docs/ARCHITECTURE.md#native-tree-and-analysis-handoffs).
 
 | Adapted upstream test | Pinned source | Sync boundary |
 | --- | --- | --- |
-| [`test/lichess_node_upstream_test.dart`](../../../test/lichess_node_upstream_test.dart) | [`test/model/common/node_test.dart`](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/test/model/common/node_test.dart); Git blob `b9d5963b868ec64094d69d9c65957cf0978bc01c`, SHA-256 `74bd6c56938b23219757ed8386509fb24471e0a61279478fde50a72dc83cfa5a`; Lichess contributors, GPL-3.0. | Compare and sync with `model/common/node.dart`, retaining the mutable-slice omissions and metadata substitutions above. Maia-specific contracts remain separate. All adapted test lines remain in maintained test totals. |
+| [`test/lichess_node_upstream_test.dart`](../../../test/lichess_node_upstream_test.dart) | [`test/model/common/node_test.dart`](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/test/model/common/node_test.dart); Git blob `b9d5963b868ec64094d69d9c65957cf0978bc01c`, SHA-256 `74bd6c56938b23219757ed8386509fb24471e0a61279478fde50a72dc83cfa5a`; Lichess contributors, GPL-3.0. | Review the focused retained contracts with `model/common/node.dart` and the canonical Maia suites above; do not claim whole-suite equivalence. Preserve local metadata/ID/clock adaptations. |
 
 Use **verbatim** for unchanged source bytes, **adapted** for a copied file with
 small marked Maia changes, or **ported** only when the implementation follows

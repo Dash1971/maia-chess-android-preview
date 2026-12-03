@@ -97,97 +97,6 @@ void main() {
     );
   }
 
-  for (final cancel in [true, false]) {
-    testWidgets(
-      'pasted collection ${cancel ? 'cancellation preserves the source' : 'opens the chosen annotated game'}',
-      (tester) async {
-        final original = AnalysisSession.fromPgn('1. c4 e5 *');
-        await tester.pumpWidgetAndSettle(
-          MaterialApp(
-            navigatorObservers: [maiaRouteObserver],
-            home: AnalysisBoardPage(
-              initialSession: original,
-              initialCurrentFen: original.positions.last,
-              initialFlipped: true,
-              maiaElo: 1600,
-              evaluator: (_) async => const StockfishReview(0, ''),
-              maiaEvaluator: (_, _) async => null,
-            ),
-          ),
-        );
-        final state = tester.state(find.byType(ReviewPage));
-        final checkpoint = await ActiveSessionStore.load();
-        await tester.tapAndSettle(
-          find.byKey(const ValueKey('analysis-actions-menu')),
-        );
-        await tester.tapAndSettle(find.text('Import PGN'));
-        await tester.enterText(
-          find.byType(TextField),
-          '[Event "First"]\n[White "One"]\n\n1. e4 e5 *\n\n'
-          '[Event "Second"]\n[White "Two"]\n\n1. d4 {Keep my note} d5 (1... Nf6) *',
-        );
-        await tester.tap(find.widgetWithText(FilledButton, 'Load'));
-        await pumpUntil(
-          tester,
-          () => find.byType(PgnGamesPage).evaluate().isNotEmpty,
-        );
-        expect(await ActiveSessionStore.load(), checkpoint);
-        if (cancel) {
-          await tester.binding.handlePopRoute();
-          await tester.pumpAndSettle();
-          expect(tester.state(find.byType(ReviewPage)), same(state));
-          expect(await ActiveSessionStore.load(), checkpoint);
-        } else {
-          await tester.tap(find.byKey(const ValueKey('pgn-game-1')));
-          await pumpUntil(
-            tester,
-            () =>
-                find.byType(PgnGamesPage).evaluate().isEmpty &&
-                tester
-                        .widget<ReviewPage>(find.byType(ReviewPage))
-                        .source
-                        .mainline
-                        .sanMoves
-                        .first ==
-                    'd4',
-          );
-          final page = tester.widget<ReviewPage>(find.byType(ReviewPage));
-          expect(page.source.mainline.sanMoves, ['d4', 'd5']);
-          expect(page.source.export(), contains('Keep my note'));
-          expect(page.source.export(), contains('Nf6'));
-          expect(
-            find.byType(PgnGamesPage, skipOffstage: false),
-            findsOneWidget,
-          );
-          await tester.tapAndSettle(find.byTooltip('Back'));
-          expect(find.byType(PgnGamesPage), findsOneWidget);
-          expect(await ActiveSessionStore.load(), checkpoint);
-          await tester.tap(find.byKey(const ValueKey('pgn-game-0')));
-          await pumpUntil(
-            tester,
-            () => find.byType(ReviewPage).evaluate().isNotEmpty,
-          );
-          expect(
-            tester
-                .widget<ReviewPage>(find.byType(ReviewPage))
-                .source
-                .mainline
-                .sanMoves,
-            ['e4', 'e5'],
-          );
-          await tester.binding.handlePopRoute();
-          await tester.pumpAndSettle();
-          await tester.binding.handlePopRoute();
-          await tester.pumpAndSettle();
-          expect(tester.state(find.byType(ReviewPage)), same(state));
-          expect(await ActiveSessionStore.load(), checkpoint);
-        }
-        expect(tester.takeException(), isNull);
-        await tester.pumpWidgetAndSettle(const SizedBox.shrink());
-      },
-    );
-  }
-
   testWidgets(
     'search keeps source indices for duplicate names and headerless games',
     (tester) async {
@@ -367,6 +276,14 @@ void main() {
     expect(find.text('Needle'), findsOneWidget);
     expect(scroll.position.pixels, offset);
     expect(find.byKey(const ValueKey('pgn-game-20')), findsOneWidget);
+    // A successful child return must release the chooser for another selection.
+    await tester.tap(find.byKey(const ValueKey('pgn-game-20')));
+    await pumpUntil(
+      tester,
+      () => find.text('Selected analysis').evaluate().isNotEmpty,
+    );
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     await tester.pumpWidgetAndSettle(const SizedBox.shrink());
   });

@@ -412,110 +412,64 @@ void main() {
     },
   );
 
-  testWidgets(
-    'zero-move restore keeps saved pairs and uses free-first policy',
-    (tester) async {
+  for (final (name, pgn) in [
+    ('free first move', '*'),
+    ('Black to move', '1. e4 *'),
+    ('White to move', '1. e4 e5 *'),
+    ('completed timeout', '1. e4 e5 0-1'),
+  ]) {
+    testWidgets('saved clock restore: $name', (tester) async {
+      final root = pgn == '*', completed = pgn.endsWith('0-1');
       final watch = TestClock(0);
       final controller = GameController(clockFactory: () => watch);
-      await controller.restoreGameRecord({
-        'type': 'game',
-        'pgn': NativeTree.fromPgn('*').export(),
-        'timePreset': 'custom',
-        'customMinutes': 1,
-        'customIncrement': 2,
-        'playerIsWhite': true,
-        'whiteMillis': 12345,
-        'blackMillis': 23456,
-        'clockPaused': false,
-        'savedAt': '2001-01-01T00:00:00Z',
-        'clockHistory': [
-          [60000, 60000],
-        ],
-      });
-      expect(pair(controller.clock.value), [12345, 23456]);
-      expect(pair(controller.clockAt(0)), [60000, 60000]);
-      expect(controller.clock.value.activeClock, isNull);
-      watch.milliseconds = 900000;
-      await tester.pump(const Duration(minutes: 1));
-      expect(pair(controller.clock.value), [12345, 23456]);
-      expect(controller.makeMove(dc.Move.parse('e2e4')!), isTrue);
-      expect(pair(controller.clockAt(1)), [12345, 23456]);
-      expect(controller.clock.value.activeClock, dc.Side.black);
-      controller.dispose();
-    },
-  );
-
-  for (final pgn in ['1. e4 *', '1. e4 e5 *']) {
-    testWidgets('process-dead time preserves both saved pairs at $pgn', (
-      tester,
-    ) async {
-      final watch = TestClock(0);
-      final controller = GameController(clockFactory: () => watch);
-      final tree = NativeTree.fromPgn('[Date "2000.01.02"]\n\n$pgn');
-      final history = List.generate(
-        tree.playedPath.size + 1,
-        (_) => [60000, 60000],
+      final tree = NativeTree.fromPgn(
+        root ? pgn : '[Date "2000.01.02"]\n${completed ? '[Termination "Time forfeit"]\n' : ''}\n$pgn',
       );
+      final history = completed
+          ? [[60000, 60000], [58000, 60000], [0, 23456]]
+          : List.generate(tree.playedPath.size + 1, (_) => [60000, 60000]);
+      final expected = [completed ? 0 : 12345, 23456];
       await controller.restoreGameRecord({
         'type': 'game',
-        'pgn': tree.exportPlayed(),
-        'tree': tree.toJson(),
-        'timePreset': 'blitz',
-        'playerIsWhite':
-            tree.root.nodeAt(tree.playedPath).position.turn == dc.Side.white,
-        'whiteMillis': 12345,
-        'blackMillis': 23456,
+        'pgn': root ? tree.export() : tree.exportPlayed(),
+        if (!root) 'tree': tree.toJson(),
+        'timePreset': root ? 'custom' : 'blitz',
+        if (root) ...{'customMinutes': 1, 'customIncrement': 2},
+        'playerIsWhite': completed || tree.root.nodeAt(tree.playedPath).position.turn == dc.Side.white,
+        'whiteMillis': expected[0],
+        'blackMillis': expected[1],
         'clockHistory': history,
         'clockPaused': false,
-        'savedAt': '2000-01-02T00:00:00Z',
+        'savedAt': root ? '2001-01-01T00:00:00Z' : '2000-01-02T00:00:00Z',
+        if (completed) ...{'forcedResult': '0-1', 'statusCode': 'whiteOutOfTime'},
       });
-      expect(pair(controller.clock.value), [12345, 23456]);
+      expect(pair(controller.clock.value), expected);
       expect(controller.savedClockHistory, history);
-      expect(controller.tree.headers['Date'], '2000.01.02');
-      expect(controller.finished, false);
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(pair(controller.clock.value), [12345, 23456]);
-      expect(controller.finished, false);
+      if (!root) expect(controller.tree.headers['Date'], '2000.01.02');
+      if (completed) {
+        expect(controller.result, '0-1');
+        expect(controller.statusCode, 'whiteOutOfTime');
+        expect(controller.tree.headers['Termination'], 'Time forfeit');
+        expect(controller.clock.value.activeClock, isNull);
+      } else {
+        expect(controller.finished, false);
+        if (root) {
+          expect(pair(controller.clockAt(0)), [60000, 60000]);
+          expect(controller.clock.value.activeClock, isNull);
+          watch.milliseconds = 900000;
+        }
+        await tester.pump(root ? const Duration(minutes: 1) : const Duration(milliseconds: 100));
+        expect(pair(controller.clock.value), expected);
+        expect(controller.finished, false);
+        if (root) {
+          expect(controller.makeMove(dc.Move.parse('e2e4')!), isTrue);
+          expect(pair(controller.clockAt(1)), expected);
+          expect(controller.clock.value.activeClock, dc.Side.black);
+        }
+      }
       controller.dispose();
     });
   }
-
-  testWidgets(
-    'old completed timeout preserves its result and exact saved history',
-    (tester) async {
-      final controller = GameController(clockFactory: () => TestClock(0));
-      final tree = NativeTree.fromPgn(
-        '[Date "2000.01.02"]\n[Termination "Time forfeit"]\n\n1. e4 e5 0-1',
-      );
-      final history = [
-        [60000, 60000],
-        [58000, 60000],
-        [0, 23456],
-      ];
-      await controller.restoreGameRecord({
-        'type': 'game',
-        'pgn': tree.exportPlayed(),
-        'tree': tree.toJson(),
-        'timePreset': 'blitz',
-        'playerIsWhite': true,
-        'whiteMillis': 0,
-        'blackMillis': 23456,
-        'clockHistory': history,
-        'clockPaused': false,
-        'savedAt': '2000-01-02T00:00:00Z',
-        'forcedResult': '0-1',
-        'statusCode': 'whiteOutOfTime',
-      });
-      expect(controller.result, '0-1');
-      expect(controller.statusCode, 'whiteOutOfTime');
-      expect(controller.tree.headers['Termination'], 'Time forfeit');
-      expect(controller.tree.headers['Date'], '2000.01.02');
-      expect(pair(controller.clock.value), [0, 23456]);
-      expect(controller.savedClockHistory, history);
-      expect(controller.clock.value.activeClock, isNull);
-      controller.dispose();
-    },
-  );
 
   for (final publicCommand in [false, true]) {
     testWidgets(

@@ -30,8 +30,6 @@ List<int> pair(ClockSnapshot clock) => [clock.whiteMillis, clock.blackMillis];
   int blackMillis = 7000,
   int incrementMillis = 2000,
   Side turn = Side.white,
-  bool paused = false,
-  bool activated = true,
   void Function(Side)? onFlag,
 }) {
   final watch = ManualWatch();
@@ -45,8 +43,8 @@ List<int> pair(ClockSnapshot clock) => [clock.whiteMillis, clock.blackMillis];
     incrementMillis: incrementMillis,
     enabled: true,
     turn: turn,
-    paused: paused,
-    activated: activated,
+    paused: false,
+    activated: true,
   );
   return (clock, watch);
 }

@@ -27,6 +27,9 @@ Future<void> action(WidgetTester tester, String label) async {
   await tester.pumpAndSettle();
 }
 
+bool _inactiveClocks(WidgetTester tester) =>
+    tester.widgetList<Clock>(find.byType(Clock)).every((clock) => !clock.active);
+
 String clockText(WidgetTester tester, String side) => tester
     .widget<Text>(
       find.descendant(
@@ -38,19 +41,6 @@ String clockText(WidgetTester tester, String side) => tester
     .toPlainText();
 
 void main() {
-  testWidgets('both drill clocks stay inactive during first-move inspection', (
-    tester,
-  ) async {
-    setImmediateMaiaPreferences({});
-    final f = DrillBoardFixture(white: true);
-    await f.mount(tester, const Size(390, 844));
-    final clocks = tester.widgetList<Clock>(find.byType(Clock)).toList();
-    expect(clocks, hasLength(2));
-    expect(clocks.every((clock) => !clock.active), isTrue);
-    expect(f.controller.clockActivated, isFalse);
-    await f.close(tester);
-  });
-
   testWidgets('drill pacing uses Maia allowance across the 2+1 boundary', (
     tester,
   ) async {
@@ -152,12 +142,7 @@ void main() {
       expect(f.controller.moves, ['d3d4']);
       expect(f.controller.result, isNull);
       expect(f.maia.requests, hasLength(1));
-      expect(
-        tester
-            .widgetList<Clock>(find.byType(Clock))
-            .every((clock) => !clock.active),
-        isTrue,
-      );
+      expect(_inactiveClocks(tester), isTrue);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(f.maia.requests, hasLength(2));
@@ -182,12 +167,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(f.controller.paused, true);
     expect(f.maia.requests, hasLength(1));
-    expect(
-      tester
-          .widgetList<Clock>(find.byType(Clock))
-          .every((clock) => !clock.active),
-      isTrue,
-    );
+    expect(_inactiveClocks(tester), isTrue);
     await f.close(tester);
   });
 
@@ -213,12 +193,7 @@ void main() {
     expect(f.controller.clockActivated, false);
     expect(f.controller.remainingMillis, 30000);
     expect(f.controller.maiaRemainingMillis, 60000);
-    expect(
-      tester
-          .widgetList<Clock>(find.byType(Clock))
-          .every((clock) => !clock.active),
-      isTrue,
-    );
+    expect(_inactiveClocks(tester), isTrue);
     expect(find.text('Move to start'), findsOneWidget);
     await f.close(tester);
   });
@@ -356,6 +331,9 @@ void main() {
     setImmediateMaiaPreferences({});
     final f = DrillBoardFixture(white: true, increment: 2);
     await f.mount(tester, const Size(390, 844));
+    final clocks = tester.widgetList<Clock>(find.byType(Clock)).toList();
+    expect(clocks, hasLength(2));
+    expect(clocks.every((clock) => !clock.active), isTrue);
     for (final watch in f.watches) {
       watch.millis = 300000;
     }
