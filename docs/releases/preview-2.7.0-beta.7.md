@@ -1,6 +1,6 @@
 # Preview 2.7.0-beta.7
 
-Candidate **2.7.0-beta.7+2707**, December 3, 2026. Publication is pending.
+Published **[2.7.0-beta.7+2707](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.7)**, December 4, 2026. GitHub timestamp: `2026-12-03T15:57:26Z`.
 
 This release carries the merged Preview Lichess-alignment stack through #359:
 
@@ -14,10 +14,26 @@ This release carries the merged Preview Lichess-alignment stack through #359:
 
 Earlier Preview features carry forward, including the 79M Maia model, endgame drills, offline scanner and Home recovery. Stable and Dev releases are unchanged. Broader convergence work remains tracked in #324; this release does not claim complete Lichess parity or measured scanner speed improvements.
 
-## Upgrade and qualification
+<a id="upgrade-and-qualification"></a>
 
-Exact-source CI, independent byte-identical Linux reproduction, established production signing, full ARM64/real-79M qualification, actual signed beta.6 upgrade, installed changed-feature checks and public-download verification are required before publication. See [storage and conversion boundaries](../session-storage.md) and [owner decisions](../LICHESS_DIFFERENCES.md) for recovery limitations. Host tests and emulator checks do not establish physical Bluetooth/camera/OEM acceptance.
+## Verification
 
-The release operator reviews current dependencies/security and every imported Lichess inventory source in this cycle. [Dated review](preview-2.7.0-beta.7-upstream.md). Shared build helpers are assessed against Stable; no app promotion or store publication is included.
+Canonical CI and independent Linux APKs matched byte for byte. Established production signing, signature reconstruction, package/version/79M payload, artwork/notices, permissions, all three ABIs and 16 KiB alignment passed. All 18 real-79M ARM64 native tests, 27 promotion cases, 3000 chess positions and 512 variation trees passed. Actual signed beta.6 upgrade and installed changed-feature checks passed, with supported legacy conversion verified through archive/restart fixtures.
 
-Install gold-icon Preview beside Stable: download the APK from the release, or add `https://github.com/Dash1971/maia-chess-android-preview` to Obtainium and enable prereleases. Preview has separate app data; export PGNs to transfer games between channels.
+Qualification caught and fixed two legacy-save duplication cases before publication: reattaching an already represented JSON continuation, and repeated complete lines embedded in untouched old archives. Regression tests cover both, preserve distinct clocks/evaluations and leave new imports/native contexts unchanged. All required checks were repeated on this exact corrected source. Compact evidence records original failures, operator corrections and unchanged-source Maven rate-limit retries.
+
+Source: `c4a7be24020473d7d45aeef1c4304187365e84af`. [Exact-source CI](https://github.com/Dash1971/maia-chess-android-preview/actions/runs/47137311843). Signed APK SHA-256: `dd0d01e26d51c179606e43fb0df5fff26d4a6384f4d27db4c3a8a32b5d490d10`. Compact qualification and fresh upstream review are in `verification.zip`; `SHA256SUMS.txt` covers the APK and evidence.
+
+## Public download and cleanup
+
+Actual public downloads matched qualified APK/evidence hashes, checksums, signer, model/payload and alignment. Immediately afterward, checked cleanup removed task-owned build/APK/archive copies, virtual environment, emulator data, container and completed source checkouts on all three hosts, before this documentation pass. Receipts retain removed paths and before/after disk space; compact evidence is retained separately for verified Mac mini archival. No full model or APK archives are retained. Shared tools/caches, signing keys and other chats were preserved.
+
+Stable and Dev releases are unchanged. Stable tooling #106 remains open with identical executable helpers; its test/dependency CI passes. Shared US English documentation differences have companion #107. Stable verifier companion #120 remains open; all 189 local tool tests pass and the canonical-PGN/clock helpers and regressions match Preview #361. Stable preserves its existing result assertions. Legacy native-tree conversion fixes have no Stable 2.6 counterpart before promotion. Preview-only native fixture changes do not apply to Stable’s pre-promotion UI/tree/clock behavior. No Stable promotion or store publication is included.
+
+See [storage and conversion boundaries](../session-storage.md), the [owner decisions](../LICHESS_DIFFERENCES.md), and the [dated dependency/upstream review](preview-2.7.0-beta.7-upstream.md). Emulator qualification does not establish physical Bluetooth/camera/OEM acceptance.
+
+## Install Preview
+
+Download `Mobile-Maia-Preview-v2.7.0-beta.7.apk` from the release assets. In Obtainium, add `https://github.com/Dash1971/maia-chess-android-preview` and enable prereleases. Gold-icon Preview installs beside Stable and has separate app data; export PGNs to transfer games between channels.
+
+[Public-download receipt](https://github.com/Dash1971/maia-chess-android-preview/releases/download/v2.7.0-beta.7/public-download-verification.json) · [Cleanup receipts](https://github.com/Dash1971/maia-chess-android-preview/releases/download/v2.7.0-beta.7/cleanup-verification.json).

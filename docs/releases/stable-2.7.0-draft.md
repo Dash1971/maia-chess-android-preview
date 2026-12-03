@@ -3,6 +3,8 @@
 Carry these items into the Stable promotion PR and published release notes.
 This is a planning record, not a published release.
 
+- Preview beta.7 Lichess alignment: updated renderer/rules packages, shared game/clock owner, explicit draw claims, native variations, PGN chooser/annotations, engine-line first-move taps and Review/editor/continuation handoffs. Preserve the owner decision register and supported-save conversion/recovery boundaries.
+
 - Offline board scanning with Open Board Scanner, on the [documented licensing basis](../decisions/2026-11-30-board-scanner-stable.md).
   Published Preview beta.6 adds actual processing stages, content-free local
   timings and Lichess-compatible editor settings, viewing side, analysis handoff,
@@ -30,4 +32,4 @@ This is a regular-game bug fix as well as a drill improvement. Keep that scope
 explicit when preparing Stable 2.7 notes. Preview beta.1 and Stable 2.6.0 do not
 contain this fix. See the [drill timing reference](../ENDGAME_DRILLS_27.md).
 
-Published for testing in [Preview 2.7.0-beta.6](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.6); still awaiting separate Stable promotion.
+Published for testing in [Preview 2.7.0-beta.7](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.7); still awaiting separate Stable promotion.

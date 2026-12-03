@@ -1,5 +1,7 @@
 # Chess libraries — Preview 2.7 upgrade
 
+Published for testing in [Preview 2.7.0-beta.7](releases/preview-2.7.0-beta.7.md). Stable promotion remains separate; the historical records below retain their original scope.
+
 <a id="primary-sources-and-exact-pins"></a>
 <a id="upstream-changes-and-retained-behavior"></a>
 <a id="artwork-and-counterpart"></a>

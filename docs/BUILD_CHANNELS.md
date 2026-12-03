@@ -1,13 +1,13 @@
 # Build channels and promotion status
 
-Updated December 2, 2026. This page owns current Preview/Dev status.
+Updated December 4, 2026. This page owns current Preview/Dev status.
 Stable's own [channel and distribution status](https://github.com/Dash1971/maia-chess-android/blob/main/docs/BUILD_CHANNELS.md)
 and [release procedure](https://github.com/Dash1971/maia-chess-android/blob/main/docs/RELEASING.md)
 are authoritative for Stable publication.
 
 | Channel | Published release | Package / model | Scope |
 | --- | --- | --- | --- |
-| Preview | [2.7.0-beta.6 / code2706](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.6) | `com.dash1971.maia_chess.preview`, gold icon, 79M | One-tap Home recovery and scanner progress/private timings with Lichess-aligned handoff, plus earlier 2.7/2.6 features. |
+| Preview | [2.7.0-beta.7 / code2707](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.7) | `com.dash1971.maia_chess.preview`, gold icon, 79M | Lichess-aligned game/clocks and native variations, PGN import/annotations, engine-line taps and terminology, plus earlier Preview features. |
 | Dev | [2.6.0-alpha.2-dev](https://github.com/Dash1971/maia-chess-android-preview-dev/releases) | `com.dash1971.maia_chess.preview.dev`, red icon, 5M | Historical snapshot retaining the former scanner prototype. Future builds follow current source policy. Automatic detailed tracing is Dev-only. |
 
 Both install beside blue-icon Stable with separate app data. PGN transfers games

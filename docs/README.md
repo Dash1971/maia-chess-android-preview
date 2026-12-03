@@ -17,7 +17,7 @@ Start with the [app README](../README.md), [Stable user guide](https://github.co
 
 ## Build and release
 
-- [Channel status](BUILD_CHANNELS.md)
+- [Channel status](BUILD_CHANNELS.md) and [Preview beta.7 qualification/cleanup](releases/preview-2.7.0-beta.7.md)
 - [Release procedure](RELEASING.md)
 - [Reproducible builds](../REPRODUCIBLE_BUILDS.md)
 - [Shared process and ownership](SHARED_BUILD_PROCESS.md)

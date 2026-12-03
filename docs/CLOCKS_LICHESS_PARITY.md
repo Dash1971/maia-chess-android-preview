@@ -10,7 +10,7 @@ remain evidence for that snapshot, not current release qualification.
 [D60](LICHESS_DIFFERENCES.md#ordinary-timed-game-restoration) records the owner's
 December 3 choice: resume ordinary timed games with the saved remaining readings
 after process death. Do not deduct time spent with the process stopped, even if
-the last checkpoint was marked running. Current Preview draft code already does
+the last checkpoint was marked running. Preview beta.7 does
 this; no runtime change is needed for the decision.
 
 The complete pinned Lichess offline-computer flow saves the paired durations

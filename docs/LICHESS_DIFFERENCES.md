@@ -1,5 +1,7 @@
 # Lichess baseline and retained Mobile Maia decisions
 
+Implementation through Preview #359 is published for testing in [beta.7](releases/preview-2.7.0-beta.7.md). Dated draft/source qualifiers below describe their original decision checkpoints; they do not promote Stable or approve unresolved differences.
+
 Owner-review register, audited **2 December 2026**, with direct owner resolutions
 through **3 December 2026**. Read this before replacing
 local behavior or porting Lichess. Keep it current in the same PR as a decision
@@ -253,3 +255,5 @@ is the organizational reference; its product decisions do not transfer here.
 [hold]: https://github.com/Dash1971/maia-chess-android-preview/issues/318
 [panes]: https://github.com/Dash1971/maia-chess-android-preview/pull/249
 [mute]: https://github.com/Dash1971/mute-chess/blob/8ee7e970c44ab17876791972990179a8591facbf/docs/decisions/README.md
+
+Beta.7 release qualification found two concrete legacy-conversion defects before publication: a JSON continuation already represented under another PGN context, and repeated complete lines embedded in an untouched archived PGN. The reader now reuses a unique represented continuation and normalizes only legacy duplicate complete subtrees with matching timing/evaluation metadata, unioning annotations. New imports and native contexts bypass normalization. The second fix adds a 71-line iterative helper; this retained migration cost and its retirement remain under [#77](https://github.com/Dash1971/maia-chess-android-preview/issues/77). Historical line counts above remain dated checkpoints, not current totals. See [release qualification](releases/preview-2.7.0-beta.7.md).

@@ -1,5 +1,7 @@
 # Standard chess through dartchess
 
+Published for testing in [Preview 2.7.0-beta.7](releases/preview-2.7.0-beta.7.md). Stable promotion remains separate; the historical records below retain their original scope.
+
 <a id="claims-and-endings"></a>
 <a id="saved-positions-and-model-probabilities"></a>
 <a id="verification-scope"></a>

@@ -1,5 +1,7 @@
 # One local game controller
 
+Published for testing in [Preview 2.7.0-beta.7](releases/preview-2.7.0-beta.7.md). Stable promotion remains separate; the historical records below retain their original scope.
+
 <a id="state-and-lifetime"></a>
 <a id="actual-upstream-flow-and-adaptations"></a>
 <a id="lifecycle-and-explicit-drill-resume"></a>

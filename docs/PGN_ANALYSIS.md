@@ -101,7 +101,10 @@ See [Stable 2.6.0 qualification](https://github.com/Dash1971/maia-chess-android/
 [Preview beta.13 qualification](https://github.com/Dash1971/maia-chess-android-preview/blob/main/docs/releases/preview-2.6.0-beta.13.md)
 for installed save/share/copy, restoration, near-limit export and signed-upgrade results.
 
-## Stockfish line taps — merged for Preview beta.7
+<a id="stockfish-line-taps--preview-draft"></a>
+<a id="stockfish-line-taps--merged-for-preview-beta7"></a>
+
+## Stockfish line taps — published in Preview beta.7
 
 In the merged 2.7 source, tapping either existing Stockfish row plays only
 the first move of that principal variation through the normal board/variation
@@ -113,5 +116,5 @@ invalid or stale rows cannot play a move; navigation or a source change invalida
 an old action. The existing two rows, search limits, Maia interactions, layouts
 and hold-arrow navigation remain unchanged. This is the owner's
 [tap-only scope](https://github.com/Dash1971/maia-chess-android-preview/issues/319),
-not new engine settings or a deeper-search feature. It is not yet published;
+not new engine settings or a deeper-search feature. It is published in Preview beta.7;
 the Stable app port accompanies the 2.7 app promotion.
