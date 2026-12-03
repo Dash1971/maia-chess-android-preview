@@ -830,7 +830,7 @@ void main() {
               )
               .textSpan!
               .toPlainText(),
-          name == 'timeout' ? '0:00.0' : '0:56',
+          name == 'timeout' ? '0:00.00' : '0:56',
         );
         await tester.tap(find.byKey(const ValueKey('game-share-menu')));
         await tester.pumpAndSettle();
@@ -978,8 +978,10 @@ void main() {
       final pgn = dc.PgnGame.parsePgn(saved['pgn'] as String);
       expect(pgn.headers['TimeControl'], '180+2');
       expect(
-        pgn.moves.mainline().last.comments,
-        contains('[%clk 0:00:06.900]'),
+        dc.PgnComment.fromPgn(
+          pgn.moves.mainline().last.comments!.single,
+        ).clock,
+        const Duration(milliseconds: 6900),
       );
       await tester.tap(find.byKey(const ValueKey('cancel-premoves')));
       await tester.pumpAndSettle();
