@@ -642,6 +642,7 @@ class _GamePageState extends State<GamePage>
     UciPath currentPath,
     bool flipped,
   ) {
+    if (!mounted || !_controller._reviewOpen) return Future<void>.value();
     if (_controller._started) {
       var anchor = _reviewSourcePath ?? UciPath.empty;
       while (tree.root.nodeAtOrNull(anchor) == null) {

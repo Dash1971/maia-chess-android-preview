@@ -5,6 +5,7 @@ import 'package:maia_chess/main.dart';
 import 'package:maia_chess/src/lichess/model/common/uci.dart';
 
 import 'support/legacy_tree_fixture.dart';
+import 'fixtures/full_native_tree.dart';
 
 void main() {
   final session = AnalysisSession.fromPgn(
@@ -379,4 +380,165 @@ void main() {
     );
     expect(NativeTree.fromJson(tree.toJson()).exportPlayed(), exported);
   });
+
+  for (final (label, pgn, endpoint, selected, full, expected) in [
+    (
+      'longer mainline',
+      '1. e4 e5 (1... c5 2. Nf3 d6 3. d4) 2. Nf3 *',
+      null,
+      [0, 1, 0],
+      true,
+      ['e4', 'c5', 'Nf3', 'd6', 'd4'],
+    ),
+    (
+      'later move rank',
+      '1. e4 e5 (1... c5 2. Nf3 d6 3. d4) 2. Nf3 *',
+      null,
+      [0, 1, 0],
+      false,
+      ['e4', 'c5', 'Nf3', 'd6', 'd4'],
+    ),
+    (
+      'already first unplayed tail',
+      '1. e4 e5 2. Nf3 *',
+      [0],
+      [0, 0, 0],
+      true,
+      ['e4', 'e5', 'Nf3'],
+    ),
+    (
+      'nested rank keeps endpoint',
+      '1. e4 e5 (1... c5 2. Nf3 (2. Nc3 Nc6)) 2. Nf3 *',
+      [0],
+      [0, 1, 1],
+      false,
+      ['e4'],
+    ),
+    (
+      'rank from actual nonfirst source',
+      '1. e4 e5 (1... c5 2. Nf3) 2. Nf3 Nc6 *',
+      [0, 1, 0],
+      [0, 0],
+      false,
+      ['e4', 'e5', 'Nf3', 'Nc6'],
+    ),
+  ]) {
+    test('editable promotion: $label', () {
+      final tree = NativeTree.fromPgn(pgn);
+      if (endpoint != null) tree.playedPath = tree.readPath(endpoint)!;
+      final path = tree.readPath(selected)!;
+      tree.promote(path, toMainline: full, editable: true);
+      expect(tree.mainline.sanMoves, expected);
+      expect(AnalysisSession.fromPgn(tree.exportPlayed()).sanMoves, expected);
+      final reopened = NativeTree.fromJson(tree.toJson());
+      expect(reopened.mainline.sanMoves, expected);
+      expect(reopened.exportPlayed(), tree.exportPlayed());
+    });
+  }
+
+  test(
+    'unambiguous replay restores once and merges source and edited annotations',
+    () {
+      final source = NativeTree.fromPgn(
+        '1. e4 e5 \$2 \$14 {Source note [%clk 0:00:59.123] [%eval -0.25]} '
+        '(1... c5 {Retained alternative}) 2. Nf3 {Source tail} *',
+      );
+      source.root.mainline.elementAt(1).localClockCheckpoint = (reading: null);
+      source.root.mainline.last.localClockCheckpoint = (
+        reading: (whiteMillis: 59000, blackMillis: 58000),
+      );
+      var edited = source.copy();
+      final anchor = edited.playedPath.truncate(1);
+      edited.root.deleteAt(edited.playedPath.truncate(2));
+      final parent = edited.root.nodeAt(anchor);
+      final replay = edited
+          .addMoveAt(anchor, parent.position.parseSan('e5')!)
+          .$1!;
+      edited.playedPath = replay;
+      applyNativeNote(edited.root.branchAt(replay)!, {
+        'comments': ['Edited note [%eval 0.75] [%clk 0:00:41.789]'],
+        'startingComments': ['Edited prelude'],
+        'nags': [4, 15],
+      });
+      edited.root.branchAt(replay)!.localClockCheckpoint = (
+        reading: (whiteMillis: 1, blackMillis: 2),
+      );
+      String? once;
+      for (var reopen = 0; reopen < 3; reopen++) {
+        edited.restorePlayedLine(source, edited.playedPath.truncate(1));
+        expect(edited.root.mainline.first.children, hasLength(2));
+        final moves = edited.playedMoves.toList();
+        expect(moves.map((node) => node.sanMove.san), ['e4', 'e5', 'Nf3']);
+        expect(
+          moves[1].comments!.map((comment) => comment.text).whereType<String>(),
+          containsAll(['Source note', 'Edited note']),
+        );
+        expect(
+          RegExp('Edited prelude').allMatches(edited.export()),
+          hasLength(1),
+        );
+        expect(moves[1].nags, [14, 15, 4]);
+        expect(moves[1].clock, const Duration(milliseconds: 41789));
+        expect(moves[1].localClockCheckpoint, (reading: null));
+        expect(moves.last.localClockCheckpoint, (
+          reading: (whiteMillis: 59000, blackMillis: 58000),
+        ));
+        expect(edited.export(), contains('[%eval 0.75]'));
+        expect(edited.export(), isNot(contains('[%eval -0.25]')));
+        expect(edited.export(), contains('Retained alternative'));
+        final normalized = edited.copy().export();
+        once ??= normalized;
+        expect(normalized, once);
+        edited = NativeTree.fromJson(edited.toJson());
+      }
+      // Exercise the same write/copy boundary as accepting a completed empty
+      // rerun: PGN normalizes its cleared quality list to null.
+      edited.root.branchAt(edited.playedPath.truncate(2))!.nags = [4];
+      final session = AnalysisSession.fromTree(edited);
+      PgnAnalysisAnnotations.write(
+        edited,
+        scores: List.filled(
+          session.positions.length,
+          const StockfishReview(75, ''),
+        ),
+        positions: session.positions,
+        uciMoves: session.uciMoves,
+        classifications: const [],
+      );
+      expect(edited.playedMoves.elementAt(1).nags, isEmpty);
+      edited = edited.copy();
+      expect(edited.playedMoves.elementAt(1).nags, isNull);
+      edited.restorePlayedLine(source, edited.playedPath.truncate(1));
+      expect(edited.playedMoves.elementAt(1).nags, [14]);
+      expect(edited.export(), isNot(contains('[%eval -0.25]')));
+    },
+  );
+
+  for (final missing in [false, true]) {
+    test(
+      'source replay at capacity preflights only missing suffix: $missing',
+      () {
+        final source = NativeTree.fromPgn(
+          '1. e4 e5 {Source annotation} ${missing ? '2. Nf3' : ''} *',
+        );
+        final edited = NativeTree.fromPgn('1. e4 e5 {Edited annotation} *');
+        final anchor = edited.playedPath.truncate(1);
+        fillNativeTree(edited);
+        final before = jsonEncode(edited.toJson());
+        if (missing) {
+          expect(
+            () => edited.restorePlayedLine(source, anchor),
+            throwsFormatException,
+          );
+          expect(jsonEncode(edited.toJson()), before);
+        } else {
+          edited.restorePlayedLine(source, anchor);
+          expect(edited.nodeCount, NativeTree.maxNodes);
+          expect(edited.mainline.sanMoves, ['e4', 'e5']);
+          expect(edited.export(), contains('Source annotation'));
+          expect(edited.export(), contains('Edited annotation'));
+        }
+      },
+    );
+  }
 }

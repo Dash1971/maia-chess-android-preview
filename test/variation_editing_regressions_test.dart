@@ -92,12 +92,11 @@ void main() {
         await open();
         await edit('Nc3!', action);
         expect(_nodes(export()), _nodes(_pgn));
-        expect(
-          AnalysisSession.fromPgn(export()).sanMoves,
-          action == 'Make main line'
-              ? ['e4', 'c5', 'Nc3', 'Nc6', 'f4']
-              : original.sanMoves,
-        );
+        final expectedMainline = action == 'Make main line'
+            ? ['e4', 'c5', 'Nc3', 'Nc6', 'f4']
+            : original.sanMoves;
+        expect(AnalysisSession.fromPgn(export()).sanMoves, expectedMainline);
+        expect(tree.mainline.sanMoves, expectedMainline);
         if (action == 'Promote variation') {
           await edit('Nc3!', action);
           expect(AnalysisSession.fromPgn(export()).sanMoves, [
@@ -107,6 +106,10 @@ void main() {
             'Nc6',
             'f4',
           ]);
+          expect(
+            tree.mainline.sanMoves,
+            AnalysisSession.fromPgn(export()).sanMoves,
+          );
           expect(_nodes(export()), _nodes(_pgn));
         }
 
@@ -132,6 +135,10 @@ void main() {
           currentPath = tree.readPath(selectedWire)!;
           await open();
           expect(export(), finalPgn);
+          expect(
+            tree.mainline.sanMoves,
+            AnalysisSession.fromPgn(finalPgn).sanMoves,
+          );
           expect(_nodes(export()), expected);
           expect(
             tester

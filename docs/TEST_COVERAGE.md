@@ -40,7 +40,7 @@ copy of their tests.
 | # | Feature and user behavior | Canonical suite: main entry | Distinct supporting checks | Decisions |
 | --- | --- | --- | --- | --- |
 | 1 | **Legal play and draw rules.** Legal moves, claims, mandatory endings, mate precedence and timeout material. | [offline_rules_test.dart](../test/offline_rules_test.dart) | [draw_claim_test.dart](../test/draw_claim_test.dart)<br>[eboard_threefold_test.dart](../test/eboard_threefold_test.dart) | D47, D59 |
-| 2 | **Clock accounting, display, restore and takebacks.** First move, elapsed time, increments, flags, no-refund takebacks, exact saved readings, tenths/display settings and readable clocks. | [maia_clock_contract_test.dart](../test/maia_clock_contract_test.dart) | [offline_game_controller_test.dart](../test/offline_game_controller_test.dart)<br>[native_clock_checkpoint_test.dart](../test/native_clock_checkpoint_test.dart)<br>[clock_preferences_test.dart](../test/clock_preferences_test.dart)<br>[lichess_clock_test.dart](../test/lichess_clock_test.dart) | D04, D10, D42 |
+| 2 | **Clock accounting, display, restore and takebacks.** First move, elapsed time, increments, flags, no-refund takebacks, saved readings after process death without closed-time deduction (D60), tenths/display settings and readable clocks. | [maia_clock_contract_test.dart](../test/maia_clock_contract_test.dart) | [offline_game_controller_test.dart](../test/offline_game_controller_test.dart)<br>[native_clock_checkpoint_test.dart](../test/native_clock_checkpoint_test.dart)<br>[clock_preferences_test.dart](../test/clock_preferences_test.dart)<br>[lichess_clock_test.dart](../test/lichess_clock_test.dart) | D04, D10, D42, D60 |
 | 3 | **Premoves.** Single/stacked queues, optional 100 ms cost, legality, cancellation and exactly-once execution. | [premove_test.dart](../test/premove_test.dart) | [launch_game_features_test.dart](../test/launch_game_features_test.dart)<br>[premove_lifecycle_test.dart](../test/premove_lifecycle_test.dart) | D04 |
 | 4 | **Sound and haptics.** Independent preferences, correct accepted/rejected feedback, silent replay and stale-feedback cancellation. | [game_feedback_test.dart](../test/game_feedback_test.dart) | [game_feedback_lifecycle_test.dart](../test/game_feedback_lifecycle_test.dart) | D05 |
 | 5 | **Play settings and Maia draw offers.** Persisted defaults, per-game settings, reset boundaries and agreed-draw acceptance/refusal. | [play_preferences_and_draw_test.dart](../test/play_preferences_and_draw_test.dart) | [settings_organization_test.dart](../test/settings_organization_test.dart)<br>[maia_rating_range_test.dart](../test/maia_rating_range_test.dart) | D21, D22, D23, D26, D32 |
@@ -109,21 +109,26 @@ copy of their tests.
 
 ## Known gaps and policy questions
 
-The existing passing suite does not close the four
+The Review follow-up implements fixes for the following bugs; focused regressions pass and full qualification remains pending. The first four were
 [Review findings](https://github.com/Dash1971/maia-chess-android-preview/pull/345#issuecomment-7370149468):
 
 1. Displayed/analyzed mainline and saved/exported mainline can disagree after edits.
 2. Completed analysis can lose its save notification during a position action.
 3. Deleting and replaying a source move can create a duplicate node.
 4. A late Review callback can overwrite the game checkpoint after returning.
+5. Starting replacement classification clears prior move markings too early; Stop
+   during Classifying must preserve them until replacement classification completes
+   (D15). This owner-required fix is implemented in the follow-up and also affects published beta.6.
 
-Their fixes and regressions belong in the variation-editing, position-action
+Their fixes and regressions use the existing variation-editing, position-action
 and saved-analysis families above. In particular, an existing assertion that
-truncates an editable promoted line is under review; it is not approved policy.
+truncated an editable promoted line was corrected; it was not approved policy.
 
-Further clarification remains for ordinary clock restoration while the app was
-closed, standalone Analysis import/editor Back behavior, stopping during
-classification, and the UX of known descriptor-conversion failures under D57.
+D60 resolves ordinary timed restoration after process death: resume the saved
+readings without closed-time deduction. Further clarification remains for
+standalone Analysis import/editor Back behavior and the UX of known
+descriptor-conversion failures under D57. D15 resolves Stop during Classifying:
+retain prior move markings until replacement classification completes.
 D58 already requires selected reopening to reject unsupported setups; it is not
 an unresolved policy. Compare the complete
 upstream flow and the existing owner decisions before adding tests that would

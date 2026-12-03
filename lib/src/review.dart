@@ -220,6 +220,8 @@ class _ReviewPageState extends State<ReviewPage>
   final Map<String, Future<MaiaPositionAnalysis?>> _pendingSecondVariationMaia =
       {};
   bool _sessionNotificationScheduled = false;
+  bool _sessionDirty = false;
+  bool _checkpointRestorePending = false;
   final Set<String> _collapsedVariationKeys = {};
   final ScrollController _moveListScrollController = ScrollController();
   final ScrollController _landscapeMovesController = ScrollController();
@@ -454,6 +456,11 @@ class _ReviewPageState extends State<ReviewPage>
         _tree = widget.source.copy();
         _collapsedVariationKeys.clear();
         _sessionNotificationScheduled = false;
+        _sessionDirty = false;
+        _checkpointRestorePending = false;
+        _positionActionOpen = false;
+        _reviewExitAdmitted = false;
+        _restorePositionCheckpoint = null;
         _flipped = widget.initialFlipped;
         _showMainPly(0);
         final initialPath = widget.initialPath == null
@@ -472,25 +479,37 @@ class _ReviewPageState extends State<ReviewPage>
   }
 
   void _notifySessionChanged() {
-    final callback = widget.onSessionChanged;
-    if (_sessionNotificationScheduled || _positionActionOpen) {
+    _sessionDirty = true;
+    if (_sessionNotificationScheduled ||
+        _positionActionOpen ||
+        _checkpointRestorePending) {
       return;
     }
     _sessionNotificationScheduled = true;
     final tree = _tree;
-    // Persist the potentially large review tree only after Flutter has painted
-    // the move. Game Review also derives export annotations here, so doing the
-    // work synchronously made a played variation feel heavier than the same
-    // move on a short Analysis Board session.
+    // Coalesce changes after painting, without losing a change while a child
+    // owns the checkpoint or letting a popped Review write over its parent.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!identical(tree, _tree)) return;
       _sessionNotificationScheduled = false;
-      if (!mounted || _positionActionOpen) return;
+      if (!mounted) return;
+      if (ModalRoute.of(context)?.isActive == false) {
+        _sessionDirty = false;
+        return;
+      }
+      if (_positionActionOpen || _checkpointRestorePending) return;
+      _sessionDirty = false;
       unawaited(
-        callback(_tree, _selectedPath, _flipped).catchError((
+        widget.onSessionChanged(tree, _selectedPath, _flipped).catchError((
           Object error,
           StackTrace stack,
         ) {
+          if (!mounted ||
+              !identical(tree, _tree) ||
+              ModalRoute.of(context)?.isActive == false) {
+            return;
+          }
+          setState(() => _sessionDirty = true);
           unawaited(AppDiagnostics.recordEvent('analysis-pgn-save-failed'));
           _showAnalysisSaveFailed();
         }),
@@ -582,6 +601,7 @@ class _ReviewPageState extends State<ReviewPage>
     final (newPath, _) = _tree.addMoveAt(path, move);
     if (widget.editableMainline && path == _tree.playedPath) {
       _tree.playedPath = newPath!;
+      _tree.root.promoteAt(newPath, toMainline: true);
     }
     _openNativePath(newPath!, resetGesture: false);
     setState(() => _invalidateGraphAnalysisIfLineChanged(analysisMovesBefore));
@@ -1109,7 +1129,7 @@ class _ReviewPageState extends State<ReviewPage>
 
   void _savePgnAnalysis(
     List<StockfishReview> scores,
-    List<ClassifiedMove> marks,
+    List<ClassifiedMove>? marks,
   ) {
     try {
       final line = _computerAnalysisLine;
@@ -1135,8 +1155,15 @@ class _ReviewPageState extends State<ReviewPage>
 
   Future<void> _analyzeFullGame() async {
     if (!_engineEnabled || !_foreground || _fullAnalysisRunning) return;
+    final line = _computerAnalysisLine;
+    final previousMarks = PgnAnalysisAnnotations.read(
+      _tree,
+      uciMoves: line.uciMoves,
+    ).classifications;
     setState(() {
       _invalidateGraphAnalysisState();
+      _graphLine = line;
+      _graphClassifications = previousMarks;
       _pendingFullScores = [];
       _analysisError = null;
     });
@@ -1211,7 +1238,9 @@ class _ReviewPageState extends State<ReviewPage>
       _graphLine = line;
       _fullAnalysisClassifying = true;
     });
-    _savePgnAnalysis(scores, const []);
+    // A new graph does not replace the previous move markings. Only a
+    // completed classification result (including an empty one) replaces them.
+    _savePgnAnalysis(scores, null);
     try {
       // Load only the small verified asset here; parsing, board features and
       // tree inference stay in the existing cancellable classification worker.
@@ -2541,7 +2570,7 @@ class _ReviewPageState extends State<ReviewPage>
   bool get _atAnalysisEnd =>
       _variationIndex == _openedVariation.branches.length;
 
-  String _exportReviewPgn() => _tree.export();
+  String _exportReviewPgn() => _tree.exportPlayed();
 
   Future<void> _copyPgn() async => PgnFiles.copyToClipboard(
     this,
@@ -2553,6 +2582,7 @@ class _ReviewPageState extends State<ReviewPage>
       PgnFiles.copyToClipboard(this, _currentFen, fen: true);
 
   bool _positionActionOpen = false;
+  bool _reviewExitAdmitted = false;
   Future<void> Function()? _restorePositionCheckpoint;
 
   void _positionActionFailed(Object error, StackTrace stack) {
@@ -2564,10 +2594,17 @@ class _ReviewPageState extends State<ReviewPage>
     BuildContext origin,
     Future<void> Function() action, {
     bool startNew = true,
+    VoidCallback? onRestored,
   }) async {
+    final tree = _tree;
     try {
+      // A failed return still owns its original checkpoint; do not capture the
+      // child's record as a replacement source on the next menu action.
+      if (identical(origin, context)) await _restorePositionCheckpoint?.call();
+      if (!mounted || !identical(tree, _tree)) return;
       final restore = await ActiveSessionStore.preserveCheckpoint();
       if (!mounted ||
+          !identical(tree, _tree) ||
           !origin.mounted ||
           ModalRoute.of(origin)?.isActive != true) {
         return;
@@ -2575,12 +2612,26 @@ class _ReviewPageState extends State<ReviewPage>
       if (identical(origin, context)) _restorePositionCheckpoint = restore;
       try {
         if (startNew) await ActiveSessionStore.startNew();
-        if (!origin.mounted || ModalRoute.of(origin)?.isActive != true) return;
+        if (!mounted ||
+            !identical(tree, _tree) ||
+            !origin.mounted ||
+            ModalRoute.of(origin)?.isActive != true) {
+          return;
+        }
         await action();
       } finally {
         // Home removes the source too; never resurrect its cleared checkpoint.
-        if (origin.mounted && ModalRoute.of(origin)?.isCurrent == true) {
+        if (mounted &&
+            identical(tree, _tree) &&
+            origin.mounted &&
+            ModalRoute.of(origin)?.isCurrent == true) {
           await restore();
+          if (mounted &&
+              identical(tree, _tree) &&
+              origin.mounted &&
+              ModalRoute.of(origin)?.isCurrent == true) {
+            onRestored?.call();
+          }
         }
       }
     } catch (error, stack) {
@@ -2590,21 +2641,124 @@ class _ReviewPageState extends State<ReviewPage>
 
   Future<void> _withPositionAction(Future<void> Function() action) async {
     if (_positionActionOpen) return;
+    final tree = _tree;
+    var restored = false;
+    _positionActionOpen = true;
+    _checkpointRestorePending = true;
+    setState(_syncBoardAfterNavigation);
+    try {
+      await _withChildCheckpoint(
+        context,
+        action,
+        startNew: false,
+        onRestored: () => restored = true,
+      );
+    } finally {
+      if (mounted && identical(tree, _tree)) {
+        _positionActionOpen = false;
+        if (restored) _restorePositionCheckpoint = null;
+        if (identical(tree, _tree)) {
+          _checkpointRestorePending =
+              !restored && _restorePositionCheckpoint != null;
+        }
+        // Re-enable the existing menu/board even after a failed restoration,
+        // so another position action can retry without a new control.
+        setState(_syncBoardAfterNavigation);
+        if (identical(tree, _tree) &&
+            restored &&
+            _sessionDirty &&
+            ModalRoute.of(context)?.isCurrent == true) {
+          _notifySessionChanged();
+        }
+      }
+    }
+  }
+
+  Future<bool> _prepareSourceExit(
+    NativeTree tree,
+    Future<void> Function()? restore,
+  ) async {
+    bool ownsSource() =>
+        mounted &&
+        identical(tree, _tree) &&
+        identical(restore, _restorePositionCheckpoint) &&
+        ModalRoute.of(context)?.isActive == true;
+    if (restore != null) await restore();
+    if (!ownsSource()) return false;
+    // Deliver before leaving or archiving the source, including a notification
+    // queued for the next frame. Never flush from a popped route's finally.
+    while (_sessionDirty) {
+      _sessionDirty = false;
+      try {
+        await widget.onSessionChanged(tree, _selectedPath, _flipped);
+      } catch (_) {
+        if (ownsSource()) _sessionDirty = true;
+        rethrow;
+      }
+      if (!ownsSource()) return false;
+    }
+    _checkpointRestorePending = false;
+    return true;
+  }
+
+  Future<void> _leaveReview({bool systemBack = false}) async {
+    if (_positionActionOpen || ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+    final tree = _tree;
+    final restore = _restorePositionCheckpoint;
     _positionActionOpen = true;
     setState(_syncBoardAfterNavigation);
     try {
-      await _withChildCheckpoint(context, action, startNew: false);
+      if (!await _prepareSourceExit(tree, restore)) return;
+      if (!systemBack && !widget.returnToGame && !widget.returnToPrevious) {
+        if (!await widget.onHome()) return;
+      }
+      if (!mounted ||
+          !identical(tree, _tree) ||
+          ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
+      setState(() => _reviewExitAdmitted = true);
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted ||
+          !identical(tree, _tree) ||
+          ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
+      if (systemBack || widget.returnToGame || widget.returnToPrevious) {
+        Navigator.of(context).pop();
+      } else {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      }
+    } catch (error, stack) {
+      _positionActionFailed(error, stack);
     } finally {
-      _positionActionOpen = false;
-      _restorePositionCheckpoint = null;
+      if (mounted && identical(tree, _tree)) {
+        setState(() {
+          _positionActionOpen = false;
+          _reviewExitAdmitted = false;
+          _syncBoardAfterNavigation();
+        });
+      }
     }
   }
 
   Future<bool> _positionHome() async {
+    final restore = _restorePositionCheckpoint;
+    if (!_positionActionOpen || restore == null) return false;
+    final tree = _tree;
+    final dirty = _sessionDirty;
     try {
-      await _restorePositionCheckpoint?.call();
-      return await widget.onHome();
+      if (!await _prepareSourceExit(tree, restore)) return false;
+      final leave = await widget.onHome();
+      // Canceling Home may still return through the original snapshot.
+      if (!leave && dirty && mounted && identical(tree, _tree)) {
+        _sessionDirty = true;
+      }
+      return leave;
     } catch (error, stack) {
+      if (dirty && mounted && identical(tree, _tree)) _sessionDirty = true;
       _positionActionFailed(error, stack);
       return false;
     }
@@ -3062,16 +3216,7 @@ class _ReviewPageState extends State<ReviewPage>
     final analysisAppBar = AppBar(
       automaticallyImplyLeading: false,
       leading: IconButton(
-        onPressed: () async {
-          if (widget.returnToGame || widget.returnToPrevious) {
-            Navigator.of(context).pop();
-            return;
-          }
-          final leave = await widget.onHome();
-          if (leave && context.mounted) {
-            Navigator.of(context).popUntil((route) => route.isFirst);
-          }
-        },
+        onPressed: _leaveReview,
         icon: Icon(
           widget.returnToGame || widget.returnToPrevious
               ? Icons.arrow_back
@@ -3150,7 +3295,7 @@ class _ReviewPageState extends State<ReviewPage>
         ),
       ],
     );
-    return Scaffold(
+    final scaffold = Scaffold(
       appBar: sidebar ? null : analysisAppBar,
       body: SafeArea(
         child: LayoutBuilder(
@@ -3348,6 +3493,17 @@ class _ReviewPageState extends State<ReviewPage>
           },
         ),
       ),
+    );
+    return PopScope<void>(
+      canPop:
+          _reviewExitAdmitted ||
+          (!_positionActionOpen &&
+              !_checkpointRestorePending &&
+              !_sessionDirty),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_leaveReview(systemBack: true));
+      },
+      child: scaffold,
     );
   }
 }

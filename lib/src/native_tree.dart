@@ -146,21 +146,85 @@ class NativeTree {
     var path = anchor;
     if (anchor.size < source.playedPath.size) {
       final snapshot = source.copy();
-      final suffix = snapshot.root
-          .branchesOn(snapshot.playedPath)
-          .skip(anchor.size)
-          .toList();
+      final sourceParents = source.playedNodes.toList();
+      final suffix = snapshot.playedMoves.skip(anchor.size).toList();
+      final reused = <nt.Branch>[];
+      nt.Node parent = root.nodeAt(anchor);
       for (var i = 0; i < suffix.length; i++) {
-        suffix[i].children
+        final id = suffix[i].id.basePair;
+        final matches = parent.children.where((node) => node.id.basePair == id);
+        // Replayed moves share a context only when neither tree has an
+        // intentional duplicate of that move under the corresponding parent.
+        if (matches.length != 1 ||
+            sourceParents[anchor.size + i].children
+                    .where((node) => node.id.basePair == id)
+                    .length !=
+                1) {
+          break;
+        }
+        reused.add(matches.single);
+        parent = matches.single;
+      }
+      if (nodeCount + suffix.length - reused.length > maxNodes) {
+        throw const FormatException('PGN has too many moves.');
+      }
+      for (var i = 0; i < suffix.length; i++) {
+        final branch = suffix[i];
+        branch.children
           ..clear()
           ..addAll(i + 1 < suffix.length ? [suffix[i + 1]] : []);
       }
-      if (nodeCount + suffix.length > maxNodes) {
-        throw const FormatException('PGN has too many moves.');
+      for (var i = 0; i < reused.length; i++) {
+        final from = suffix[i], to = reused[i];
+        final checkpoint = from.localClockCheckpoint;
+        final oldNags = from.nags;
+        final currentNags = to.nags;
+        final current = [
+          ...?to.comments,
+          ...?to.startingComments,
+          ...?to.lichessAnalysisComments,
+        ];
+        final replaceEval = current.any((comment) => comment.eval != null);
+        final replaceClock = current.any((comment) => comment.clock != null);
+        final replaceEmt = current.any((comment) => comment.emt != null);
+        List<dc.PgnComment>? retained(List<dc.PgnComment>? comments) => comments
+            ?.map(
+              (comment) => dc.PgnComment(
+                text: comment.text,
+                shapes: comment.shapes,
+                commands: comment.commands,
+                eval: replaceEval ? null : comment.eval,
+                clock: replaceClock ? null : comment.clock,
+                emt: replaceEmt ? null : comment.emt,
+              ),
+            )
+            .where((comment) => comment.makeComment().isNotEmpty)
+            .toList();
+        from.comments = retained(from.comments);
+        from.startingComments = retained(from.startingComments);
+        from.lichessAnalysisComments = retained(from.lichessAnalysisComments);
+        // Use the native annotation merge on the detached source node only;
+        // destination branches and their IDs must never be merged or replaced.
+        from.children.clear();
+        from.merge(to);
+        to.comments = from.comments;
+        to.startingComments = from.startingComments;
+        to.lichessAnalysisComments = from.lichessAnalysisComments;
+        // PGN copies normalize an intentionally cleared grade list to null.
+        // Existing edited nodes own quality; only general source glyphs merge.
+        to.nags = {
+          for (final nag in [...?oldNags, ...?currentNags])
+            if (!PgnAnalysisAnnotations._quality.containsKey(nag)) nag,
+          ...?currentNags?.where(PgnAnalysisAnnotations._quality.containsKey),
+        }.toList();
+        to.localClockCheckpoint = checkpoint;
+        path += to.id;
       }
-      root.nodeAt(anchor).addChild(suffix.first);
-      for (final branch in suffix) {
-        path += branch.id;
+      if (reused.length < suffix.length) {
+        parent.addChild(suffix[reused.length]);
+        for (final branch in suffix.skip(reused.length)) {
+          path += branch.id;
+        }
       }
     }
     root.promoteAt(path, toMainline: true);
@@ -242,18 +306,21 @@ class NativeTree {
     return tree.export();
   }
 
-  /// Structural promotion cannot invent recorded plies beyond the endpoint.
+  /// Editable promotion adopts the affected line; game Review keeps its
+  /// recorded endpoint even when its visible variations are reordered.
   void promote(
     UciPath path, {
     required bool toMainline,
     required bool editable,
   }) {
     final previous = playedPath;
+    if (editable) root.promoteAt(previous, toMainline: true);
+    final before = root.mainlinePath;
     root.promoteAt(path, toMainline: toMainline);
     if (editable &&
-        !previous.contains(path) &&
-        (toMainline || previous.contains(path.penultimate))) {
-      playedPath = root.mainlinePath.truncate(previous.size);
+        (root.mainlinePath != before ||
+            (toMainline && !previous.contains(path)))) {
+      playedPath = root.mainlinePath;
     }
   }
 

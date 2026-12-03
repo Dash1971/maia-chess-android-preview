@@ -731,6 +731,38 @@ void main() {
     },
   );
 
+  for (final home in [false, true]) {
+    testWidgets(
+      'late Review notification cannot overwrite ${home ? 'Home' : 'returned game'}',
+      (tester) async {
+        await screen(tester, 'fresh');
+        final review = tester.widget<ReviewPage>(find.byType(ReviewPage));
+        final lateTree = NativeTree.fromPgn(
+          _pgn.replaceFirst('1. e4', '{[%eval 1.23]} 1. e4'),
+        );
+        final release = Completer<void>();
+        final callback = release.future.then(
+          (_) => review.onSessionChanged(lateTree, lateTree.playedPath, true),
+        );
+        if (home) {
+          await tap(tester, find.byTooltip('Home'));
+        } else {
+          await tester.binding.handlePopRoute();
+          await settle(tester);
+        }
+        expect(find.byType(ReviewPage), findsNothing);
+        final before = envelope();
+        release.complete();
+        await pumpIo(tester, () => callback);
+        await settle(tester);
+        expect(envelope(), before);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await settle(tester);
+      },
+    );
+  }
+
   test(
     'checkpoint restore rejects future formats without touching either game',
     () async {
