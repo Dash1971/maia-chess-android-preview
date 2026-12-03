@@ -63,6 +63,7 @@ void main() {
           tester.element(find.byType(GamePage)),
         )!;
         expect(find.text(strings.savedPositionRecoveryLimited), findsOneWidget);
+        expect(find.text(strings.invalidPosition), findsNothing);
         for (final key in ['home-start-game', 'home-analysis-board']) {
           final action = find.byKey(ValueKey(key));
           await tester.ensureVisible(action);

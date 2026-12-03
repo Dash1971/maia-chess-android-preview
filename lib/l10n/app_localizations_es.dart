@@ -2048,5 +2048,5 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get savedPositionRecoveryLimited =>
-      'No se pudo restaurar una posición guardada. Las partidas disponibles están en Partidas recientes para exportarlas en PGN. Es posible que se hayan perdido análisis, variantes editables o progreso de ejercicios. Puedes seguir jugando.';
+      'No se pudo restaurar una posición guardada. Las partidas disponibles están en Partidas recientes. Es posible que se hayan perdido análisis, variantes editables o progreso de ejercicios. Puedes seguir jugando.';
 }

@@ -1893,5 +1893,5 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get savedPositionRecoveryLimited =>
-      '保存した局面を復元できませんでした。保持できた対局は「最近の対局」からPGNでエクスポートできます。解析、編集可能な変化、ドリルの進行状況が失われている場合があります。引き続きプレイできます。';
+      '保存した局面を復元できませんでした。保持できた対局は「最近の対局」にあります。解析、編集可能な変化、ドリルの進行状況が失われている場合があります。引き続きプレイできます。';
 }

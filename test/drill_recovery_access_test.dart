@@ -50,17 +50,8 @@ void main() {
         final strings = AppLocalizations.of(
           tester.element(find.byType(EndgameDrillsPage)),
         )!;
-        expect(
-          find.text(
-            setup
-                ? strings.invalidPosition
-                : strings.savedPositionRecoveryLimited,
-          ),
-          findsOneWidget,
-        );
-        if (setup) {
-          expect(find.text(strings.savedPositionRecoveryLimited), findsNothing);
-        }
+        expect(find.text(strings.savedPositionRecoveryLimited), findsOneWidget);
+        expect(find.text(strings.invalidPosition), findsNothing);
         final retry = find.byKey(const ValueKey('drill-storage-retry'));
         await tester.ensureVisible(retry);
         expect(tester.widget<TextButton>(retry).onPressed, isNotNull);

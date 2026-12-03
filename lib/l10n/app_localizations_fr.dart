@@ -2050,5 +2050,5 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get savedPositionRecoveryLimited =>
-      'Une position enregistrée n’a pas pu être restaurée. Les parties disponibles peuvent être exportées en PGN depuis les parties récentes. Des analyses, variantes modifiables ou progrès d’exercice peuvent être perdus. Vous pouvez continuer à jouer.';
+      'Une position enregistrée n’a pas pu être restaurée. Les parties disponibles sont dans les parties récentes. Des analyses, variantes modifiables ou progrès d’exercice peuvent être perdus. Vous pouvez continuer à jouer.';
 }

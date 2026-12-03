@@ -2053,5 +2053,5 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get savedPositionRecoveryLimited =>
-      'Eine gespeicherte Stellung konnte nicht wiederhergestellt werden. Verfügbare Partien können unter Letzte Partien als PGN exportiert werden. Analysen, bearbeitbare Varianten oder Übungsfortschritte können verloren sein. Du kannst weiterspielen.';
+      'Eine gespeicherte Stellung konnte nicht wiederhergestellt werden. Verfügbare Partien sind unter Letzte Partien. Analysen, bearbeitbare Varianten oder Übungsfortschritte können verloren sein. Du kannst weiterspielen.';
 }

@@ -2022,5 +2022,5 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get savedPositionRecoveryLimited =>
-      'A saved position could not be restored. Any available game is in Recent games for PGN export. Analysis, editable variations or drill progress may be lost. You can continue playing.';
+      'A saved position could not be restored. Any available game is in Recent games. Analysis, editable variations or drill progress may be lost. You can continue playing.';
 }

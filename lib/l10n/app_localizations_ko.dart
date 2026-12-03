@@ -1900,5 +1900,5 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get savedPositionRecoveryLimited =>
-      '저장된 포지션을 복원하지 못했습니다. 보존 가능한 대국은 최근 대국에서 PGN으로 내보낼 수 있습니다. 분석, 편집 가능한 변화 수순 또는 드릴 진행 상황이 손실될 수 있습니다. 계속 플레이할 수 있습니다.';
+      '저장된 포지션을 복원하지 못했습니다. 보존 가능한 대국은 최근 대국에 있습니다. 분석, 편집 가능한 변화 수순 또는 드릴 진행 상황이 손실될 수 있습니다. 계속 플레이할 수 있습니다.';
 }
