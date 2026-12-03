@@ -188,31 +188,79 @@ void main() {
     );
   });
 
-  test('released archive PGN duplicate lines merge notes once', () async {
-    final pgn = await File('tool/hardening/fixtures/duplicate_takebacks.pgn')
-        .readAsString();
-    final session = AnalysisSession.fromPgn(pgn);
-    final tree = readSessionTree({
-      'schema': 1,
-      'type': 'game',
-      'positions': session.positions,
-      'uciMoves': session.uciMoves,
-    }, pgn);
-    final leaves = <String>[];
-    void visit(nt.Node node, List<String> moves) {
-      if (node.children.isEmpty) leaves.add(moves.join(' '));
-      for (final child in node.children) {
-        visit(child, [...moves, child.sanMove.san]);
-      }
-    }
+  for (final (fixture, result, leafCount, notes) in [
+    ('duplicate_takebacks', '1-0', 3, ['Queen note', 'Reply note']),
+    ('incomplete_game', '*', 2, ['Opening note', 'Alternative note']),
+    ('checkmate', '0-1', 1, <String>[]),
+  ]) {
+    for (final archive in [false, true]) {
+      test('release $fixture converts from ${archive ? 'archive' : 'active'} once', () async {
+        final pgn = await File('tool/hardening/fixtures/$fixture.pgn')
+            .readAsString();
+        final session = AnalysisSession.fromPgn(pgn);
+        final original = envelope({
+          'schema': 1,
+          'type': 'game',
+          'pgn': pgn,
+          'positions': session.positions,
+          'uciMoves': session.uciMoves,
+          'recentState': result == '*' ? 'incomplete' : 'completed',
+          if (result != '*') 'forcedResult': result,
+        });
+        await write(original, archive: archive);
+        final repository = SessionRepository(directory);
+        final loaded = (await (archive
+            ? repository.open('original-42')
+            : repository.load()))!;
+        // Archives without JSON descriptors convert when the game reads them,
+        // not during listing/load. Persist that native checkpoint as play does.
+        final tree = readSessionTree(loaded, loaded['pgn'] as String);
+        final converted = {
+          ...loaded,
+          'schema': 2,
+          'tree': tree.toJson(),
+          'pgn': tree.exportPlayed(),
+        };
+        await repository.save(converted);
+        if (archive) await repository.startNew();
+        final leaves = <String>[];
+        void visit(nt.Node node, List<String> moves) {
+          if (node.children.isEmpty) leaves.add(moves.join(' '));
+          for (final child in node.children) {
+            visit(child, [...moves, child.sanMove.san]);
+          }
+        }
 
-    visit(tree.root, []);
-    expect(leaves, hasLength(3));
-    expect(leaves.toSet(), hasLength(3));
-    expect(RegExp('Queen note').allMatches(tree.export()), hasLength(1));
-    expect(RegExp('Reply note').allMatches(tree.export()), hasLength(1));
-    expect(tree.uciMoves, session.uciMoves);
-  });
+        visit(tree.root, []);
+        expect(leaves, hasLength(leafCount));
+        expect(leaves.toSet(), hasLength(leafCount));
+        for (final note in notes) {
+          expect(RegExp(note).allMatches(tree.export()), hasLength(1));
+        }
+        expect(tree.uciMoves, session.uciMoves);
+        expect(tree.headers, NativeTree.fromPgn(pgn).headers);
+        expect(tree.headers['Result'], result);
+        final persisted = File(
+          '${directory.path}/${archive ? 'games/original-42.json' : 'active.json'}',
+        );
+        final saved = await recovery.readJson(persisted);
+        for (final key in ['id', 'gameHistory']) {
+          expect(saved[key], original[key]);
+        }
+        final once = await persisted.readAsString();
+        final restarted = SessionRepository(directory);
+        final reopened = (await (archive
+            ? restarted.open('original-42')
+            : restarted.load()))!;
+        expect(reopened, converted);
+        expect(
+          NativeTree.fromJson(reopened['tree'] as Map).export(),
+          tree.export(),
+        );
+        expect(await persisted.readAsString(), once);
+      });
+    }
+  }
 
   test('legacy cleanup preserves distinct clocks and skips new imports', () {
     const pgn =
