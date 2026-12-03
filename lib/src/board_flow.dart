@@ -64,185 +64,158 @@ extension _ElectronicBoardFlow on _GamePageState {
     };
   }
 
-  Future<String?> _presentChooseBoard(List<BoardCandidate> candidates) async {
+  Future<String?> _presentBoardDialog(WidgetBuilder builder) async {
     Object? opened;
     try {
-      final selected = await showDialog<String>(
+      return await showDialog<String>(
         context: context,
         builder: (dialog) {
           _boardDialogContext = dialog;
           opened = dialog;
-          return AlertDialog(
-            scrollable: true,
-            title: Text(l10n(dialog).chooseBoard),
-            content: SizedBox(
-              width: double.maxFinite,
+          return builder(dialog);
+        },
+      );
+    } finally {
+      if (mounted && identical(_boardDialogContext, opened)) {
+        _boardDialogContext = null;
+      }
+    }
+  }
+
+  Future<String?> _presentChooseBoard(List<BoardCandidate> candidates) =>
+      _presentBoardDialog(
+        (dialog) => AlertDialog(
+          scrollable: true,
+          title: Text(l10n(dialog).chooseBoard),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final candidate in candidates)
+                  ListTile(
+                    key: ValueKey('board-candidate-${candidate.id}'),
+                    leading: const Icon(Icons.bluetooth),
+                    title: Text(candidate.name),
+                    subtitle: Text(switch (candidate.kind) {
+                      BoardKind.chessnut => 'Chessnut',
+                      BoardKind.squareOff => 'Square Off Grand Kingdom',
+                    }),
+                    onTap: () => Navigator.pop(dialog, candidate.id),
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog),
+              child: Text(l10n(dialog).cancel),
+            ),
+          ],
+        ),
+      );
+
+  Future<String?> _presentChooseMove(List<String> candidates) =>
+      _presentBoardDialog(
+        (dialog) => AlertDialog(
+          scrollable: true,
+          title: Text(l10n(dialog).boardChooseMove),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  for (final candidate in candidates)
+                  Text(l10n(dialog).boardAmbiguousMove),
+                  for (final uci in candidates)
                     ListTile(
-                      key: ValueKey('board-candidate-${candidate.id}'),
-                      leading: const Icon(Icons.bluetooth),
-                      title: Text(candidate.name),
-                      subtitle: Text(switch (candidate.kind) {
-                        BoardKind.chessnut => 'Chessnut',
-                        BoardKind.squareOff => 'Square Off Grand Kingdom',
-                      }),
-                      onTap: () => Navigator.pop(dialog, candidate.id),
+                      title: Text(uci),
+                      onTap: () => Navigator.pop(dialog, uci),
                     ),
                 ],
               ),
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialog),
-                child: Text(l10n(dialog).cancel),
-              ),
-            ],
-          );
-        },
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog),
+              child: Text(l10n(dialog).cancel),
+            ),
+          ],
+        ),
       );
-      return selected;
-    } finally {
-      if (mounted && identical(_boardDialogContext, opened)) {
-        _boardDialogContext = null;
-      }
-    }
-  }
 
-  Future<String?> _presentChooseMove(List<String> candidates) async {
-    Object? opened;
-    try {
-      final selected = await showDialog<String>(
-        context: context,
-        builder: (dialog) {
-          _boardDialogContext = dialog;
-          opened = dialog;
-          return AlertDialog(
-            scrollable: true,
-            title: Text(l10n(dialog).boardChooseMove),
-            content: SizedBox(
-              width: double.maxFinite,
-              child: SingleChildScrollView(
-                child: Column(
+  Future<String?> _presentConfirmMotor(String fen, String? promotion) {
+    bool replaced = false;
+    return _presentBoardDialog(
+      (dialog) => StatefulBuilder(
+        builder: (context, updateDialog) => AlertDialog(
+          scrollable: true,
+          title: Text(
+            promotion == null
+                ? l10n(dialog).boardConfirmPosition
+                : l10n(dialog).boardPromotionTitle,
+          ),
+          content: promotion == null
+              ? Text(l10n(dialog).boardConfirmPositionHelp)
+              : Column(
                   mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(l10n(dialog).boardAmbiguousMove),
-                    for (final uci in candidates)
-                      ListTile(
-                        title: Text(uci),
-                        onTap: () => Navigator.pop(dialog, uci),
+                    Text(_motorPromotionText(dialog, promotion)),
+                    const SizedBox(height: 12),
+                    Text(l10n(dialog).boardPromotionHelp),
+                    const SizedBox(height: 12),
+                    Center(
+                      child: Semantics(
+                        image: true,
+                        label: l10n(dialog).boardConfirmPositionHelp,
+                        child: cg.StaticChessboard(
+                          key: const ValueKey('board-promotion-position'),
+                          size: min(
+                            260.0,
+                            max(80.0, MediaQuery.sizeOf(dialog).width - 128),
+                          ),
+                          orientation: _boardOrientation,
+                          fen: fen,
+                          lastMove: dc.NormalMove.fromUci(promotion),
+                          settings: boardPreferencesOf(dialog).editorSettings
+                              .copyWith(enableCoordinates: true),
+                        ),
                       ),
+                    ),
+                    CheckboxListTile(
+                      key: const ValueKey('board-promotion-replaced'),
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(l10n(dialog).boardPromotionReplaced),
+                      value: replaced,
+                      onChanged: (value) =>
+                          updateDialog(() => replaced = value == true),
+                    ),
                   ],
                 ),
-              ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog),
+              child: Text(l10n(dialog).cancel),
             ),
-            actions: [
+            FilledButton(
+              key: const ValueKey('board-motor-confirm'),
+              onPressed: promotion == null || replaced
+                  ? () => Navigator.pop(dialog, 'confirm')
+                  : null,
+              child: Text(l10n(dialog).continueAction),
+            ),
+            if (promotion != null)
               TextButton(
-                onPressed: () => Navigator.pop(dialog),
-                child: Text(l10n(dialog).cancel),
+                key: const ValueKey('board-promotion-phone'),
+                onPressed: () => Navigator.pop(dialog, 'app'),
+                child: Text(l10n(dialog).playInApp),
               ),
-            ],
-          );
-        },
-      );
-      return selected;
-    } finally {
-      if (mounted && identical(_boardDialogContext, opened)) {
-        _boardDialogContext = null;
-      }
-    }
-  }
-
-  Future<String?> _presentConfirmMotor(String fen, String? promotion) async {
-    Object? opened;
-    try {
-      bool replaced = false;
-      final confirmed = await showDialog<String>(
-        context: context,
-        builder: (dialog) {
-          _boardDialogContext = dialog;
-          opened = dialog;
-          return StatefulBuilder(
-            builder: (context, updateDialog) => AlertDialog(
-              scrollable: true,
-              title: Text(
-                promotion == null
-                    ? l10n(dialog).boardConfirmPosition
-                    : l10n(dialog).boardPromotionTitle,
-              ),
-              content: promotion == null
-                  ? Text(l10n(dialog).boardConfirmPositionHelp)
-                  : Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(_motorPromotionText(dialog, promotion)),
-                        const SizedBox(height: 12),
-                        Text(l10n(dialog).boardPromotionHelp),
-                        const SizedBox(height: 12),
-                        Center(
-                          child: Semantics(
-                            image: true,
-                            label: l10n(dialog).boardConfirmPositionHelp,
-                            child: cg.StaticChessboard(
-                              key: const ValueKey('board-promotion-position'),
-                              size: min(
-                                260.0,
-                                max(
-                                  80.0,
-                                  MediaQuery.sizeOf(dialog).width - 128,
-                                ),
-                              ),
-                              orientation: _boardOrientation,
-                              fen: fen,
-                              lastMove: dc.NormalMove.fromUci(promotion),
-                              settings: boardPreferencesOf(dialog)
-                                  .editorSettings
-                                  .copyWith(enableCoordinates: true),
-                            ),
-                          ),
-                        ),
-                        CheckboxListTile(
-                          key: const ValueKey('board-promotion-replaced'),
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(l10n(dialog).boardPromotionReplaced),
-                          value: replaced,
-                          onChanged: (value) =>
-                              updateDialog(() => replaced = value == true),
-                        ),
-                      ],
-                    ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialog),
-                  child: Text(l10n(dialog).cancel),
-                ),
-                FilledButton(
-                  key: const ValueKey('board-motor-confirm'),
-                  onPressed: promotion == null || replaced
-                      ? () => Navigator.pop(dialog, 'confirm')
-                      : null,
-                  child: Text(l10n(dialog).continueAction),
-                ),
-                if (promotion != null)
-                  TextButton(
-                    key: const ValueKey('board-promotion-phone'),
-                    onPressed: () => Navigator.pop(dialog, 'app'),
-                    child: Text(l10n(dialog).playInApp),
-                  ),
-              ],
-            ),
-          );
-        },
-      );
-      return confirmed;
-    } finally {
-      if (mounted && identical(_boardDialogContext, opened)) {
-        _boardDialogContext = null;
-      }
-    }
+          ],
+        ),
+      ),
+    );
   }
 
   void _cancelBoardDialog() {
