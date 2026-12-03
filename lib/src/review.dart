@@ -2691,9 +2691,13 @@ class _ReviewPageState extends State<ReviewPage>
       _sessionDirty = false;
       try {
         await widget.onSessionChanged(tree, _selectedPath, _flipped);
-      } catch (_) {
-        if (ownsSource()) _sessionDirty = true;
-        rethrow;
+      } catch (error, stack) {
+        if (!ownsSource()) return false;
+        _sessionDirty = true;
+        _positionActionFailed(error, stack);
+        // The original source is restored. Like Lichess, a failed annotation
+        // save must not trap Back; Home still runs its own save/archive guard.
+        break;
       }
       if (!ownsSource()) return false;
     }

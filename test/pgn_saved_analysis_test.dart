@@ -44,6 +44,7 @@ class _HeldReviewCheckpoint extends SessionRepository {
   bool holdNext = false;
   bool failRestore = false;
   int restoreFailures = 0;
+  int restores = 0;
   final captured = Completer<void>();
   final release = Completer<void>();
 
@@ -61,6 +62,7 @@ class _HeldReviewCheckpoint extends SessionRepository {
         throw const FileSystemException('Held restore failure');
       }
       await restore();
+      restores++;
     };
   }
 }
@@ -352,9 +354,16 @@ void main() {
     expect(before['a'], annotated);
   });
 
-  for (final exit in <String?>[null, 'Back', 'Home', 'system Back']) {
+  for (final (exit, failedSave, homeOutcome) in <(String?, bool, String)>[
+    for (final exit in <String?>[null, 'Back', 'Home', 'system Back'])
+      (exit, false, 'success'),
+    ('Back', true, 'success'),
+    ('system Back', true, 'success'),
+    ('Home', true, 'canceled'),
+    ('Home', true, 'error'),
+  ]) {
     testWidgets(
-      'completed analysis survives a position action and reopens; restore exit=$exit',
+      'completed analysis position action: exit=$exit saveFailure=$failedSave Home=$homeOutcome',
       (tester) async {
         final dir = (await tester.runAsync(
           () => Directory.systemTemp.createTemp('review-deferred-save-'),
@@ -367,12 +376,22 @@ void main() {
         String? saved;
         var fullCalls = 0;
         var homeCalls = 0;
+        var failAnnotationWrite = false;
+        var annotationFailures = 0;
+        Map<String, dynamic>? sourceCheckpoint;
         final page = ReviewPage(
           source: NativeTree.fromPgn(game),
           playerIsWhite: true,
           returnToPrevious: exit == 'Back',
           onHome: () async {
             homeCalls++;
+            if (failedSave && homeCalls == 1) {
+              expect(await repo.load(), sourceCheckpoint);
+              if (homeOutcome == 'error') {
+                throw const FileSystemException('Home archive failure');
+              }
+              if (homeOutcome == 'canceled') return false;
+            }
             expect(pgn_fixture.read(saved!).classifications, hasLength(6));
             expect(
               pgn_fixture
@@ -396,6 +415,10 @@ void main() {
           }) => labels.future,
           onSessionChanged: (tree, _, _) async {
             saved = tree.export();
+            if (failAnnotationWrite) {
+              annotationFailures++;
+              throw const FileSystemException('Annotation write failure');
+            }
             await repo.save({
               'schema': 2,
               'type': 'analysis',
@@ -426,13 +449,14 @@ void main() {
           tester,
           () => saved != null && pgn_fixture.read(saved!).scores != null,
         );
-        await pumpIo(tester, repo.load);
+        sourceCheckpoint = await pumpIo(tester, repo.load);
         repo.holdNext = true;
         await tester.tap(find.byKey(const ValueKey('analysis-actions-menu')));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
         await tester.tap(find.text('Board Editor'));
         await pumpUntil(tester, () => repo.captured.isCompleted);
+        failAnnotationWrite = failedSave;
         labels.complete(marks);
         await tester.pumpAndSettle();
         expect(
@@ -446,7 +470,7 @@ void main() {
           tester,
           () => find.byType(BoardEditorPage).evaluate().isNotEmpty,
         );
-        repo.failRestore = exit != null;
+        repo.failRestore = exit != null && !failedSave;
         await reviewTap(
           tester,
           find.descendant(
@@ -454,7 +478,22 @@ void main() {
             matching: find.byTooltip('Back'),
           ),
         );
-        if (exit != null) {
+        Future<void> leave() async {
+          if (exit == 'system Back') {
+            await tester.binding.handlePopRoute();
+            await tester.pumpAndSettle();
+          } else {
+            await reviewTap(
+              tester,
+              find.descendant(
+                of: find.byType(ReviewPage),
+                matching: find.byTooltip(exit!),
+              ),
+            );
+          }
+        }
+
+        if (exit != null && !failedSave) {
           await pumpUntil(tester, () => repo.restoreFailures == 1);
           expect(find.byType(BoardEditorPage), findsNothing);
           final reviewContext = tester.element(find.byType(ReviewPage));
@@ -474,20 +513,6 @@ void main() {
                 .classifications,
             isEmpty,
           );
-          Future<void> leave() async {
-            if (exit == 'system Back') {
-              await tester.binding.handlePopRoute();
-              await tester.pumpAndSettle();
-            } else {
-              await reviewTap(
-                tester,
-                find.descendant(
-                  of: find.byType(ReviewPage),
-                  matching: find.byTooltip(exit),
-                ),
-              );
-            }
-          }
 
           // Every existing exit must retry restoration before touching the
           // source owner. A repeated failure leaves Review and storage intact.
@@ -504,11 +529,37 @@ void main() {
           );
           expect(homeCalls, exit == 'Home' ? 1 : 0);
         }
+        if (failedSave) {
+          await pumpUntil(tester, () => annotationFailures > 0);
+          expect(repo.restores, greaterThan(0));
+          expect(await pumpIo(tester, repo.load), sourceCheckpoint);
+          expect(
+            find.text('Could not save analysis. The game is unchanged.'),
+            findsWidgets,
+          );
+          await leave();
+          if (exit == 'Home') {
+            await pumpUntil(tester, () => homeCalls == 1);
+            expect(find.byType(ReviewPage), findsOneWidget);
+            expect(await pumpIo(tester, repo.load), sourceCheckpoint);
+            failAnnotationWrite = false;
+            await leave();
+          }
+          await pumpUntil(
+            tester,
+            () => find.byType(ReviewPage).evaluate().isEmpty,
+          );
+          expect(homeCalls, exit == 'Home' ? 2 : 0);
+        }
         await pumpIo(tester, repo.load);
         expect(pgn_fixture.read(saved!).classifications, hasLength(6));
         final persisted = (await pumpIo(tester, repo.load))!;
         final originalSaved = (persisted['session'] as Map)['pgn'] as String;
-        expect(pgn_fixture.read(originalSaved).classifications, hasLength(6));
+        final retainedMarks = failedSave && exit != 'Home' ? 0 : 6;
+        expect(
+          pgn_fixture.read(originalSaved).classifications,
+          hasLength(retainedMarks),
+        );
         expect(fullCalls, session.positions.length);
         await reviewPump(tester, const SizedBox.shrink());
         var reopenCalls = 0;
@@ -523,11 +574,14 @@ void main() {
             maiaEvaluator: (_, _) async => null,
           ),
         );
-        expect(find.textContaining('e4!!'), findsOneWidget);
+        expect(
+          find.textContaining('e4!!'),
+          retainedMarks == 0 ? findsNothing : findsOneWidget,
+        );
         await reviewTap(tester, find.byTooltip('Computer analysis'));
         final graph = tester.widget<AnalysisGraph>(find.byType(AnalysisGraph));
         expect(graph.scores, hasLength(7));
-        expect(graph.classifications, hasLength(6));
+        expect(graph.classifications, hasLength(retainedMarks));
         expect(reopenCalls, 1);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
