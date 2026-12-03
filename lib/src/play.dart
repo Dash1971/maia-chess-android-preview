@@ -2306,14 +2306,14 @@ class _GamePageState extends State<GamePage>
     return true;
   }
 
-  Future<void> _copyPgn() async => PgnFiles.copy(
+  Future<void> _copyPgn() async => PgnFiles.copyToClipboard(
     this,
     _controller.exportPgn(),
     includeAnalysis: _includePgnAnalysis,
   );
 
   Future<void> _copyCurrentFen() async =>
-      PgnFiles.copy(this, _controller.position.fen, fen: true);
+      PgnFiles.copyToClipboard(this, _controller.position.fen, fen: true);
 
   Future<void> _showGameMenu() async {
     if (_controller.drawOfferEvaluating) return;
