@@ -45,7 +45,10 @@ D58 frees only known unusable active checkpoints through the
 future formats retain rejection/no-write protection.
 
 D47 allows current-position threefold/50-move claims, without intended-move or
-arbiter UI; Maia never claims automatically. A decline suppresses repeat prompts
+arbiter UI. D59 automatically ends e-board games at threefold after normal
+physical-move confirmation, including a restored position after reconnect.
+Phone-only threefold and all 50-move claims remain unchanged; Maia does not claim.
+A decline suppresses repeat prompts
 while leaving the eligible menu action available. Claim dialogs pause clocks,
 add no move/increment and resolve before queued premoves; physical Maia delivery
 must be confirmed first. Mandatory fivefold/150 halfmoves ends play, with mate
@@ -53,7 +56,7 @@ precedence and the existing side-specific timeout-material rule. Repetition uses
 actual surviving native positions, turn, castling and legal EP, excluding counters
 and Maia's neural-history prefix. A standalone FEN invents no earlier history.
 Existing Maia draw offers remain separate. The bounded old drill reader preserves
-its recorded automatic endings and raw-EP identity; live games use D47.
+its recorded automatic endings and raw-EP identity; live games use D47/D59.
 
 Legal enumeration may change; exact policy ties use lexical standard-model UCI.
 Non-tied probability/sampling semantics remain. Historical captures replay their

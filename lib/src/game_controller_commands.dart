@@ -89,6 +89,7 @@ extension GameControllerCommands on GameController {
     presentation?.syncBoard();
     unawaited(saveGame());
     if (!finished) {
+      if (fromChessnut && await _finishConfirmedBoardRepetition()) return;
       final claim = await promptDrawClaim();
       if (claim == true) return;
       if (claim == false) generation = _generation;

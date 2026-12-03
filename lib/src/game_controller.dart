@@ -868,7 +868,13 @@ class GameController extends ChangeNotifier {
     return true;
   }
 
-  Future<bool> claimDraw() async {
+  // D59: only the existing physical-move confirmation paths call this.
+  Future<bool> _finishConfirmedBoardRepetition() async =>
+      _chessnutGameActive &&
+      repetitionCount(position, positions) >= 3 &&
+      await claimDraw(repetition: true);
+
+  Future<bool> claimDraw({bool repetition = false}) async {
     if (!drawClaimAvailable || _physicalMoveInProgress || _pendingPhysicalMaiaMove != null) {
       return false;
     }
@@ -879,7 +885,9 @@ class GameController extends ChangeNotifier {
     _invalidate();
     _setEnding(
       '1/2-1/2',
-      termination: position.halfmoves >= 100 ? '50-move rule' : 'Threefold repetition',
+      termination: !repetition && position.halfmoves >= 100
+          ? '50-move rule'
+          : 'Threefold repetition',
     );
     _status = _PlayMessage.drawResult;
     _changed();

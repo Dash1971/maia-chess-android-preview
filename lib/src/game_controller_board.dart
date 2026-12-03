@@ -465,6 +465,7 @@ extension _GameControllerBoard on GameController {
         unawaited(saveGame());
         if (finished) presentation?.conclusion();
       }
+      if (await _finishConfirmedBoardRepetition()) return;
       if (!finished && await promptDrawClaim() == true) return;
       if (!finished && !isPlayerTurn && !_thinking) {
         unawaited(playMaiaMove());
