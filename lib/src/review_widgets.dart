@@ -264,22 +264,6 @@ class MoveClassifier {
   // En Croissant; a shared node cap changes the sacrifice classification.
   // See THIRD_PARTY_NOTICES.md.
 
-  static Future<List<ClassifiedMove>> classifyOffMainIsolate({
-    required List<StockfishReview> scores,
-    required List<String> positions,
-    required List<String> uciMoves,
-    bool requireReliableComparisons = true,
-    Map<String, int>? materialCache,
-    String? exchangeModelJson,
-  }) => startOffMainIsolate(
-    scores: scores,
-    positions: positions,
-    uciMoves: uciMoves,
-    requireReliableComparisons: requireReliableComparisons,
-    materialCache: materialCache,
-    exchangeModelJson: exchangeModelJson,
-  ).result;
-
   static MoveClassificationJob startOffMainIsolate({
     required List<StockfishReview> scores,
     required List<String> positions,
