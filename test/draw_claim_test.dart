@@ -8,6 +8,7 @@ import 'package:maia_chess/l10n/app_localizations.dart';
 
 import 'fixtures/immediate_maia_preferences.dart';
 import 'fixtures/launch_game.dart';
+import 'fixtures/pump_io.dart';
 import 'fixtures/widget_actions.dart';
 
 void main() {
@@ -213,6 +214,14 @@ void main() {
         await tester.pumpWidgetAndSettle(
           MaterialApp(home: GamePage(maiaEvaluator: maia.call)),
         );
+        await pumpUntil(
+          tester,
+          () => find
+              .byKey(const ValueKey('game-conclusion-dialog'))
+              .evaluate()
+              .isNotEmpty,
+          reason: 'Restored completed draw did not show its conclusion',
+        );
         expect(dialog, findsNothing);
         expect(
           find.byKey(const ValueKey('game-conclusion-dialog')),
@@ -240,6 +249,11 @@ void main() {
       final maia = ControlledMaia();
       await tester.pumpWidgetAndSettle(
         MaterialApp(home: GamePage(maiaEvaluator: maia.call)),
+      );
+      await pumpUntil(
+        tester,
+        () => dialog.evaluate().isNotEmpty,
+        reason: 'Restored threefold position did not offer its draw claim',
       );
       expect(dialog, findsOneWidget);
       await choose(tester, 'Continue');

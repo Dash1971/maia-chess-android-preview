@@ -5,6 +5,7 @@ import 'package:maia_chess/main.dart';
 
 import 'board_connection_widget_test.dart' show DiscoveryBoard;
 import 'fixtures/saved_game.dart';
+import 'fixtures/pump_io.dart';
 import 'fixtures/electronic_board.dart';
 import 'fixtures/home_board_setup.dart';
 import 'fixtures/immediate_maia_preferences.dart';
@@ -146,14 +147,22 @@ void main() {
       });
       final board = SimulatedElectronicBoard();
       final maia = ControlledMaia();
-      Future<void> mount() => tester.pumpWidget(
-        MaterialApp(
-          home: GamePage(
-            electronicBoardTransport: board,
-            maiaEvaluator: maia.call,
+      Future<void> mount() async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: GamePage(
+              electronicBoardTransport: board,
+              maiaEvaluator: maia.call,
+            ),
           ),
-        ),
-      );
+        );
+        await pumpUntil(
+          tester,
+          () => find.byKey(const ValueKey('game-board')).evaluate().isNotEmpty,
+          reason: 'Saved physical repetition game did not finish restoring',
+        );
+      }
+
       await mount();
       await tester.pumpAndSettle();
       expect(_ending, findsNothing);

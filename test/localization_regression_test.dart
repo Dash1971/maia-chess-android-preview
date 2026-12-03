@@ -133,6 +133,7 @@ void main() {
       gameRecord(pgn: '1. e4 e5 *', white: 123000, black: 117000),
     );
     await tester.pumpWidgetAndSettle(const MaiaChessApp());
+    await waitForGameBoard(tester);
     final fen = boardOf(tester).controller.fen;
     final saved = await ActiveSessionStore.load();
     tester.platformDispatcher.localesTestValue = const [Locale('ja')];

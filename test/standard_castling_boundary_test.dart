@@ -69,7 +69,11 @@ void main() {
     final original = jsonEncode({'schema': 1, 'type': 'game', 'pgn': source});
     await prefs.setString('activeSessionV1', original);
     expect((await ActiveSessionStore.load())!['pgn'], source);
-    expect(prefs.getString('activeSessionV1'), original);
+    expect(prefs.getString('activeSessionV1'), isNull);
+    expect(
+      (await (await ActiveSessionStore.repository).load())!['pgn'],
+      source,
+    );
     final directory = await Directory.systemTemp.createTemp(
       'castling-comment-',
     );
@@ -116,13 +120,32 @@ void main() {
       'pgn': pgn(unsupported.last),
     });
     await prefs.setString('activeSessionV1', original);
+    await expectLater(
+      ActiveSessionStore.load(),
+      throwsA(
+        isA<UnsupportedCastlingSetupException>().having(
+          (error) => error.recovered,
+          'recovered',
+          true,
+        ),
+      ),
+    );
+    expect(prefs.getString('activeSessionV1'), isNull);
+    expect(await ActiveSessionStore.load(), isNull);
+    final archived = (await ActiveSessionStore.recent()).single;
+    expect(archived.data, jsonDecode(original));
+    await expectLater(
+      ActiveSessionStore.open(archived.id),
+      throwsFormatException,
+    );
+    expect(await ActiveSessionStore.load(), isNull);
     for (final operation in <Future<dynamic> Function()>[
-      ActiveSessionStore.load,
       ActiveSessionStore.startNew,
       ActiveSessionStore.discardActive,
       ActiveSessionStore.clear,
       () => ActiveSessionStore.save({'type': 'game', 'pgn': '1. e4 *'}),
     ]) {
+      await prefs.setString('activeSessionV1', original);
       await expectLater(operation(), throwsFormatException);
       expect(prefs.getString('activeSessionV1'), original);
     }

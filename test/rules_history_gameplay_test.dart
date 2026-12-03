@@ -31,6 +31,7 @@ Future<ControlledMaia> mountGame(
       ),
     ),
   );
+  await waitForGameBoard(tester);
   expect(maia.requests, isEmpty);
   return maia;
 }
@@ -223,6 +224,7 @@ void main() {
               ),
             ),
           );
+          await waitForGameBoard(tester);
           expect(boardOf(tester).controller.fen, expected);
           expect(restored.requests, isEmpty);
           expect(savedGameMoves((await ActiveSessionStore.load())!), [

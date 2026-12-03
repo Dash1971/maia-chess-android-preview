@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 
 import 'fixtures/saved_game.dart';
+import 'fixtures/pump_io.dart';
 import 'fixtures/immediate_maia_preferences.dart';
 import 'fixtures/launch_game.dart';
 import 'fixtures/widget_actions.dart';
@@ -59,6 +60,13 @@ void main() {
               ),
             ),
           );
+          await pumpUntil(
+            tester,
+            () =>
+                find.byKey(const ValueKey('game-board')).evaluate().isNotEmpty,
+            reason: 'Terminal-move game did not finish restoring',
+          );
+          await tester.pumpAndSettle();
           if (find
               .byKey(const ValueKey('draw-claim-dialog'))
               .evaluate()
