@@ -263,7 +263,7 @@ class NativeTree {
 
   /// Only the native tree owns author comments. This description belongs to the
   /// played-PGN export and must never be loaded back as a native root comment.
-  String? get unplayedDescription {
+  String? _unplayedDescription({bool historical = false}) {
     final end = root.nodeAt(playedPath);
     if (end.children.isEmpty) return null;
     final tail = nt.Root(position: end.position)..children.addAll(end.children);
@@ -285,7 +285,9 @@ class NativeTree {
         .replaceAll('{', '(')
         .replaceAll('}', ')')
         .trim();
-    final label = playedPath.isEmpty
+    final label = !historical
+        ? 'Analysis after ply ${playedPath.size}'
+        : playedPath.isEmpty
         ? 'Unplayed takeback line'
         : 'Unplayed takeback line after ply ${playedPath.size}';
     return '$label: $text';
@@ -296,7 +298,7 @@ class NativeTree {
   String exportPlayed() {
     final tree = copy();
     tree.root.promoteAt(tree.playedPath, toMainline: true);
-    final generated = tree.unplayedDescription;
+    final generated = tree._unplayedDescription();
     if (generated != null) {
       if (!tree.comments.any((comment) => comment.makeComment() == generated)) {
         tree.comments.add(dc.PgnComment(text: generated));
@@ -527,7 +529,7 @@ NativeTree _recoverLegacyTree(Map data, NativeTree tree) {
   }
   // Only remove the exact old exporter description after all JSON moves and
   // annotations have recovered. Prefix-like authored prose remains untouched.
-  final generated = tree.unplayedDescription;
+  final generated = tree._unplayedDescription(historical: true);
   if (generated != null) {
     // The released exporter also stripped header-looking lines inside notes.
     // Compare its exact historical rendering only here, after JSON recovery.

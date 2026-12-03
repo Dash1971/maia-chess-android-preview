@@ -102,8 +102,10 @@ storage, so later tree changes cannot alter that checkpoint.
 D01 remains: tap follows the actual parent/line; hold Back escapes nested lines
 to the outermost played-line divergence, and hold Forward advances one played ply
 from it. Mainline holds reveal endpoints. Repeated holds retain selection/engine
-state. The native root owns author prose; generated takeback descriptions are
-played-PGN export projections and never restored as author comments.
+state. The native root owns author prose. Branches beyond the played endpoint
+use neutral “Analysis after ply N” descriptions in played-PGN exports; these
+projections never become native author comments. Historical takeback wording is
+recognized only by the existing legacy cleanup; imported notes remain intact.
 
 Review and Analysis share editor/Continue actions at the selected position and
 orientation. Child analysis keeps the editor draft and source tree unchanged;

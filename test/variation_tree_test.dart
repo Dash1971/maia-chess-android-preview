@@ -326,29 +326,42 @@ void main() {
   });
   test('human root prose sharing a generated-note prefix survives export copy and reopen', () {
     const prose = 'Unplayed takeback lines explain the alternative';
-    final tree = NativeTree.fromPgn('{ $prose } 1. e4 *');
+    const oldNote = 'Unplayed takeback line after ply 1: 1... c5 *';
+    final tree = NativeTree.fromPgn('{ $prose } {$oldNote} 1. e4 *');
     final copied = tree.copy();
     final exported = copied.exportPlayed();
     expect(exported, contains(prose));
-    expect(NativeTree.fromPgn(exported).comments.single.text, prose);
+    expect(NativeTree.fromPgn(exported).comments.map((c) => c.text), [
+      prose,
+      oldNote,
+    ]);
     tree.root.addMoveAt(
       tree.playedPath,
       tree.root.nodeAt(tree.playedPath).position.parseSan('c5')!,
     );
     final withTail = tree.exportPlayed();
     expect(withTail, contains(prose));
-    expect(withTail, contains('Unplayed takeback line after ply 1'));
+    expect(RegExp('Analysis after ply 1:').allMatches(withTail), hasLength(1));
+    expect(RegExp(RegExp.escape(oldNote)).allMatches(withTail), hasLength(1));
+    expect(NativeTree.fromJson(tree.toJson()).exportPlayed(), withTail);
+    expect(NativeTree.fromPgn(withTail).exportPlayed(), withTail);
   });
   test('terminal portable description retains header-looking prose and blank lines', () {
     const note = 'Intro\n[White "inside comment"]\n\nLast paragraph';
-    final tree = NativeTree.fromPgn('1. e4 e5 {$note} *');
-    tree.playedPath = tree.playedPath.truncate(1);
-    final full = tree.export();
-    final portable = tree.exportPlayed();
-    expect(full, contains(note));
-    expect(portable, contains(note));
-    expect(AnalysisSession.fromPgn(portable).sanMoves, ['e4']);
-    expect(NativeTree.fromJson(tree.toJson()).export(), full);
+    for (final (ply, moves) in [
+      (0, <String>[]),
+      (1, ['e4']),
+    ]) {
+      final tree = NativeTree.fromPgn('1. e4 e5 {$note} *');
+      tree.playedPath = tree.playedPath.truncate(ply);
+      final full = tree.export();
+      final portable = tree.exportPlayed();
+      expect(full, contains(note));
+      expect(portable, contains(note));
+      expect(portable, contains('Analysis after ply $ply:'));
+      expect(AnalysisSession.fromPgn(portable).sanMoves, moves);
+      expect(NativeTree.fromJson(tree.toJson()).export(), full);
+    }
   });
 
   test('conversion removes the exact historical header-stripped description only', () {
@@ -374,10 +387,8 @@ void main() {
     expect(tree.root.mainline.last.comments!.single.text, note);
     final exported = tree.exportPlayed();
     expect(exported, contains(note));
-    expect(
-      RegExp('Unplayed takeback line after ply').allMatches(exported),
-      hasLength(1),
-    );
+    expect(RegExp('Analysis after ply 1:').allMatches(exported), hasLength(1));
+    expect(exported, isNot(contains(historical)));
     expect(NativeTree.fromJson(tree.toJson()).exportPlayed(), exported);
   });
 
