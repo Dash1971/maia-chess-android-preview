@@ -208,7 +208,7 @@ void main() {
       expect((await ActiveSessionStore.load())!['historyPrefix'], [start]);
       await tester.tap(find.byKey(const ValueKey('analysis-actions-menu')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Load FEN'));
+      await tester.tap(find.text('Load a position from FEN'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), start);
       await tester.tap(find.text('Load').last);

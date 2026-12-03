@@ -268,7 +268,6 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text(strings.playMaia), findsNothing);
       expect(
         find.text(
           strings.drillRatingValue(

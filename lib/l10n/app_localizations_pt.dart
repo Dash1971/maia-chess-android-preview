@@ -25,19 +25,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get cancelPremoves => 'Cancelar pré-movimentos';
 
   @override
-  String get chessnutBoard => 'Chessnut';
-
-  @override
-  String get connectChessnut => 'Conectar Chessnut';
-
-  @override
   String get disconnect => 'Desconectar';
 
   @override
   String get engineSettings => 'Configurações do motor';
-
-  @override
-  String get gameMenu => 'Menu da partida';
 
   @override
   String get gameReady => 'Partida pronta';
@@ -47,9 +38,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get home => 'Início';
-
-  @override
-  String get playMaia => 'Jogar contra o Maia';
 
   @override
   String get random => 'Cor aleatória';
@@ -82,7 +70,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get seconds => 'segundos';
 
   @override
-  String get yourSide => 'Sua cor';
+  String get yourSide => 'Cor';
 
   @override
   String get you => 'Você';
@@ -92,12 +80,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get language => 'Idioma';
-
-  @override
-  String get playMaiaRating => 'Rating do Maia nas partidas';
-
-  @override
-  String get minutes => 'Minutos';
 
   @override
   String get increment => 'Incremento';
@@ -162,17 +144,11 @@ class AppLocalizationsPt extends AppLocalizations {
       'Ativada por padrão. Usa temperatura e Top-P 1,0 / 1,0 nos primeiros cinco lances de cada lado e suas configurações a partir do sexto. Preserva opções amplas na abertura e permite excluir lances pouco prováveis depois. Respeita o número do lance da posição, inclusive ao retomar ou continuar uma partida.\n\nDesnecessária em 1,0 / 1,0: a opção fica desligada e indisponível, pois esses valores já oferecem toda a variedade durante a partida.';
 
   @override
-  String get maiaAnalysisRating => 'Rating do Maia na análise';
-
-  @override
   String get addSecondMaiaEngine => 'Adicionar um segundo motor Maia';
 
   @override
   String get compareAnotherMaiaRatingInAnalysisAndReview =>
       'Comparar outro rating do Maia na análise e na revisão';
-
-  @override
-  String get secondMaiaAnalysisRating => 'Rating do segundo Maia na análise';
 
   @override
   String get gameAnalysisQuality => 'Qualidade da análise da partida';
@@ -191,13 +167,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get copyDiagnostics => 'Copiar diagnóstico';
 
   @override
-  String get diagnosticsCopied => 'Diagnóstico copiado';
-
-  @override
   String get newGame => 'Nova partida';
-
-  @override
-  String get resetGame => 'Reiniciar partida';
 
   @override
   String get shareAndExport => 'Compartilhar e exportar';
@@ -263,9 +233,6 @@ class AppLocalizationsPt extends AppLocalizations {
       'Esta partida será apagada permanentemente.';
 
   @override
-  String get startNewGame => 'Iniciar nova partida';
-
-  @override
   String get reset => 'Reiniciar';
 
   @override
@@ -287,9 +254,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get theGameIsADraw => 'A partida terminou em empate.';
 
   @override
-  String get theGameHasEnded => 'A partida terminou';
-
-  @override
   String get rematch => 'Revanche';
 
   @override
@@ -308,16 +272,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get load => 'Carregar';
 
   @override
-  String get editBoard => 'Editar tabuleiro';
-
-  @override
   String get done => 'Concluir';
-
-  @override
-  String get whitePieces => 'Peças brancas';
-
-  @override
-  String get blackPieces => 'Peças pretas';
 
   @override
   String get whiteToMove => 'Brancas jogam';
@@ -350,10 +305,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get clearBoard => 'Limpar tabuleiro';
 
   @override
-  String get loadFen => 'Carregar FEN';
-
-  @override
-  String get loadPgn => 'Carregar PGN';
+  String get loadFen => 'Carregar uma posição com FEN';
 
   @override
   String get openPgnFile => 'Abrir arquivo PGN';
@@ -366,9 +318,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get endPosition => 'posição final';
-
-  @override
-  String get analysisMenu => 'Menu de análise';
 
   @override
   String get turnEngineOff => 'Desativar motor';
@@ -441,9 +390,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get pgnCopied => 'PGN copiado.';
 
   @override
-  String get fenCopied => 'FEN copiada';
-
-  @override
   String get rawProbabilitiesExplanation =>
       'Probabilidades brutas do modelo, normalizadas entre todos os lances legais. Temperatura e Top-P não são aplicados.';
 
@@ -455,7 +401,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get pasteFen => 'Cole uma FEN completa com seis campos';
 
   @override
-  String get pastePgn => 'Cole uma partida em PGN';
+  String get pastePgn => 'Cole a notação PGN aqui';
 
   @override
   String get invalidPosition =>
@@ -466,7 +412,7 @@ class AppLocalizationsPt extends AppLocalizations {
       'Não foi possível carregar a partida em PGN. Verifique o arquivo ou o texto colado.';
 
   @override
-  String get goToNext => 'Ir para o próximo';
+  String get goToNext => 'Próximo';
 
   @override
   String tapForNext(String label) {
@@ -475,9 +421,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get notEnoughMoves => 'Lances insuficientes';
-
-  @override
-  String get gameAccuracy => 'Precisão da partida';
 
   @override
   String get accuracy => 'Precisão';
@@ -650,9 +593,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get phaseEndgame => 'Finais';
 
   @override
-  String get pieceKing => 'Rei';
-
-  @override
   String get pieceQueen => 'Dama';
 
   @override
@@ -663,9 +603,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get pieceKnight => 'Cavalo';
-
-  @override
-  String get piecePawn => 'Peão';
 
   @override
   String recentPlayerMaia(String rating) {
@@ -681,7 +618,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get recentIncomplete => 'Incompleta';
 
   @override
-  String get recentCompleted => 'Concluída';
+  String get recentCompleted => 'Terminado';
 
   @override
   String get recentDeleteFailed =>
@@ -732,25 +669,16 @@ class AppLocalizationsPt extends AppLocalizations {
   String get recentUpdating => 'Atualizando partidas salvas';
 
   @override
-  String get recentCancelSelection => 'Cancelar seleção';
-
-  @override
   String get recentClearSelection => 'Limpar seleção';
 
   @override
   String get recentSelectAll => 'Selecionar todas as partidas';
 
   @override
-  String get recentDeleteSelected => 'Excluir partidas selecionadas';
-
-  @override
   String get recentSelectGames => 'Selecionar partidas';
 
   @override
   String get recentDeleteAll => 'Excluir todas as partidas';
-
-  @override
-  String get recentDeleteOne => 'Excluir partida salva';
 
   @override
   String recentSelectedCount(num count) {
@@ -915,9 +843,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get maiaWins => 'O Maia venceu.';
 
   @override
-  String get gameEnded => 'Partida encerrada.';
-
-  @override
   String get consideringDraw => 'O Maia está avaliando a oferta de empate…';
 
   @override
@@ -940,9 +865,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get chessnutUnavailable => 'Chessnut indisponível';
 
   @override
-  String get chessnutDisconnected => 'Chessnut desconectado';
-
-  @override
   String get reconnect => 'Reconectar';
 
   @override
@@ -953,12 +875,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get checkCheckmateIllegalMoves => 'Xeque, xeque-mate e lances ilegais';
-
-  @override
-  String get offerDrawQuestion => 'Propor empate?';
-
-  @override
-  String get resignGameQuestion => 'Desistir da partida?';
 
   @override
   String get resignEndsImmediately => 'Isso encerrará a partida imediatamente.';
@@ -972,9 +888,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get samplingTitle => 'Temperatura e Top-P';
-
-  @override
-  String get samplingDefaultsQuestion => 'Escolha quanta variedade você quer';
 
   @override
   String get samplingResearch => 'Dados completos de pesquisa (JSONL)';
@@ -995,7 +908,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get enCroissantProjectSource => 'Projeto En Croissant e código-fonte';
 
   @override
-  String get licence => 'Licença';
+  String get licence => 'Ver licenças';
 
   @override
   String get mobileMaiaSource => 'Código-fonte do Mobile Maia';
@@ -1139,18 +1052,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String get boardConnecting => 'Conectando ao tabuleiro…';
 
   @override
-  String get boardDisconnected => 'Tabuleiro desconectado';
-
-  @override
   String get boardConnectionError =>
       'Não foi possível conectar. Verifique o Bluetooth e o tabuleiro e tente novamente.';
 
   @override
   String get boardStartingPosition =>
       'Monte a posição inicial padrão no seu tabuleiro.';
-
-  @override
-  String get boardReady => 'Tabuleiro pronto';
 
   @override
   String get boardGameRestriction =>
@@ -1559,7 +1466,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get editorEraseTool => 'Apagar peças';
 
   @override
-  String get editorEmptySquare => 'Casa vazia';
+  String get editorEmptySquare => 'Vazio';
 
   @override
   String get editorPositionSettings => 'Configurações da posição';
@@ -1726,9 +1633,6 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get recentImportGames => 'Importar PGN';
-
-  @override
   String get includeAnalysisAnnotations => 'Incluir análise';
 
   @override
@@ -1822,9 +1726,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get drillDrawGoal => 'Manter o empate';
 
   @override
-  String get drillWithPawns => 'Com peões';
-
-  @override
   String drillRatingValue(String rating) {
     return 'Rating do Maia · $rating';
   }
@@ -1833,13 +1734,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get drillStart => 'Iniciar exercício';
 
   @override
-  String get drillResume => 'Retomar exercício';
+  String get drillResume => 'Continuar';
 
   @override
   String get drillNewPosition => 'Nova posição';
-
-  @override
-  String get drillPaused => 'Pausado';
 
   @override
   String get drillCheckmate => 'Xeque-mate';
@@ -1858,7 +1756,7 @@ class AppLocalizationsPt extends AppLocalizations {
       'Posição indisponível. Seu exercício atual foi mantido.';
 
   @override
-  String get drillSaveGame => 'Salvar partida';
+  String get drillSaveGame => 'Salvar';
 
   @override
   String get drillSaved => 'Salva em partidas recentes';
@@ -2059,4 +1957,16 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get savedPositionRecoveryLimited =>
       'Não foi possível restaurar uma posição salva. As partidas disponíveis estão nas partidas recentes. Análises, variantes editáveis ou progresso de exercícios podem ter sido perdidos. Você pode continuar jogando.';
+
+  @override
+  String get importPgn => 'Importar PGN';
+
+  @override
+  String get menu => 'Menu';
+
+  @override
+  String get copied => 'Copiado.';
+
+  @override
+  String get gameOver => 'Fim da partida';
 }

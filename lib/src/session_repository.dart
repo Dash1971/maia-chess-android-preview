@@ -1197,7 +1197,7 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
             : null,
         leading: _selecting
             ? IconButton(
-                tooltip: l10n(context).recentCancelSelection,
+                tooltip: l10n(context).cancel,
                 onPressed: _cancelSelection,
                 icon: const Icon(Icons.close),
               )
@@ -1249,7 +1249,7 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
             ),
             IconButton(
               key: const ValueKey('delete-selected-games'),
-              tooltip: l10n(context).recentDeleteSelected,
+              tooltip: l10n(context).deleteAction,
               onPressed: _selected.isEmpty
                   ? null
                   : () => _deleteGames(
@@ -1274,7 +1274,7 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
               itemBuilder: (_) => [
                 PopupMenuItem(
                   value: 'import',
-                  child: Text(l10n(context).recentImportGames),
+                  child: Text(l10n(context).importPgn),
                 ),
                 if (games != null && games.isNotEmpty) ...[
                   PopupMenuItem(
