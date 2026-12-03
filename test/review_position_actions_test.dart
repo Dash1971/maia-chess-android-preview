@@ -643,11 +643,11 @@ void main() {
           tester,
           () =>
               find.byType(ReviewPage).evaluate().isEmpty &&
-              find.text('Start game').evaluate().isNotEmpty,
+              find.text('Play').evaluate().isNotEmpty,
         );
         expect(await pumpIo(tester, ActiveSessionStore.load), isNull);
         expect(find.byType(ReviewPage), findsNothing);
-        expect(find.text('Start game'), findsOneWidget);
+        expect(find.text('Play'), findsOneWidget);
       }
       final recent = (await pumpIo(tester, repository.recent));
       expect(recent.map((game) => game.id), contains(child['id']));
@@ -687,7 +687,7 @@ void main() {
         .popUntil((route) => route.isFirst);
     await settle(tester);
     expect(find.byType(ReviewPage), findsNothing);
-    expect(find.text('Start game'), findsOneWidget);
+    expect(find.text('Play'), findsOneWidget);
     expect(await pumpIo(tester, ActiveSessionStore.load), isNull);
     expect(
       (await pumpIo(tester, repository.recent)).single.data['pgn'],
@@ -724,7 +724,7 @@ void main() {
       tester,
       () =>
           find.byType(ReviewPage).evaluate().isEmpty &&
-          find.text('Start game').evaluate().isNotEmpty,
+          find.text('Play').evaluate().isNotEmpty,
     );
     expect(await pumpIo(tester, ActiveSessionStore.load), isNull);
     final recent = await pumpIo(tester, repository.recent);

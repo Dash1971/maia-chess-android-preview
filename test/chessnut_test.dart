@@ -364,7 +364,7 @@ void main() {
     expect(find.text('87% ⚡'), findsOneWidget);
 
     await closeHomeBoardSetup(tester);
-    final start = find.widgetWithText(FilledButton, 'Start game');
+    final start = find.widgetWithText(FilledButton, 'Play');
     await tester.ensureVisible(start);
     await tester.tap(start);
     await tester.pump();
@@ -444,7 +444,7 @@ void main() {
     await _enableChessnut(tester);
     expect(find.byKey(const ValueKey('time-preset-unlimited')), findsOneWidget);
     await closeHomeBoardSetup(tester);
-    final start = find.widgetWithText(FilledButton, 'Start game');
+    final start = find.widgetWithText(FilledButton, 'Play');
     await tester.ensureVisible(start);
     await tester.tap(start);
     await tester.pumpAndSettle();
@@ -481,7 +481,7 @@ void main() {
     await tester.pumpAndSettle();
     await _enableChessnut(tester);
     await closeHomeBoardSetup(tester);
-    final start = find.widgetWithText(FilledButton, 'Start game');
+    final start = find.widgetWithText(FilledButton, 'Play');
     await tester.ensureVisible(start);
     await tester.tap(start);
     await tester.pump();
@@ -528,11 +528,9 @@ void main() {
       );
       await tester.pumpAndSettle();
       await _enableChessnut(tester);
-      await tester.ensureVisible(
-        find.widgetWithText(FilledButton, 'Start game'),
-      );
+      await tester.ensureVisible(find.widgetWithText(FilledButton, 'Play'));
       await closeHomeBoardSetup(tester);
-      await tester.tap(find.widgetWithText(FilledButton, 'Start game'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Play'));
       await tester.pump();
 
       dc.Position game = dc.Chess.initial;
@@ -593,9 +591,9 @@ void main() {
     await tester.pumpAndSettle();
 
     await _enableChessnut(tester);
-    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Start game'));
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Play'));
     await closeHomeBoardSetup(tester);
-    await tester.tap(find.widgetWithText(FilledButton, 'Start game'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Play'));
     await tester.pump();
     final illegal =
         Map<String, String>.of(ChessnutProtocol.pieceMapFromFen(dc.kInitialFEN))
@@ -627,9 +625,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     await _enableChessnut(tester);
-    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Start game'));
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Play'));
     await closeHomeBoardSetup(tester);
-    await tester.tap(find.widgetWithText(FilledButton, 'Start game'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Play'));
     await tester.pump();
 
     dc.Position game = dc.Chess.initial;

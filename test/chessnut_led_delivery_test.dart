@@ -198,7 +198,7 @@ void main() {
     await tester.pumpAndSettle();
     await _enableChessnut(tester);
     await closeHomeBoardSetup(tester);
-    final start = find.widgetWithText(FilledButton, 'Start game');
+    final start = find.widgetWithText(FilledButton, 'Play');
     await tester.ensureVisible(start);
     await tester.tap(start);
     await tester.pump();
@@ -266,7 +266,7 @@ void main() {
     await tester.pumpAndSettle();
     await _enableChessnut(tester);
     await closeHomeBoardSetup(tester);
-    final start = find.widgetWithText(FilledButton, 'Start game');
+    final start = find.widgetWithText(FilledButton, 'Play');
     await tester.ensureVisible(start);
     await tester.tap(start);
     await tester.pump();

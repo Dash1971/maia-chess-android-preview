@@ -370,7 +370,7 @@ void main() {
       ),
       containsPair('uciMoves', isEmpty),
     );
-    expect(find.widgetWithText(FilledButton, 'Start game'), findsNothing);
+    expect(find.widgetWithText(FilledButton, 'Play'), findsNothing);
     expect(find.byKey(const ValueKey('new-game-button')), findsOneWidget);
     final started = (await tester.runAsync<Map<String, dynamic>?>(
       () => SessionRepository(directory).load(),
@@ -694,7 +694,7 @@ void main() {
       await flush(tester);
       await tester.pumpAndSettle();
       expect(find.byType(AlertDialog), findsNothing);
-      expect(find.widgetWithText(FilledButton, 'Start game'), findsNothing);
+      expect(find.widgetWithText(FilledButton, 'Play'), findsNothing);
       expect(
         find.byKey(const ValueKey('chessnut-status-banner')),
         findsOneWidget,
@@ -789,7 +789,7 @@ void main() {
         expect(saved['timePreset'], 'unlimited');
         expect(requests, 0);
         expect(saved['uciMoves'], isEmpty);
-        expect(find.widgetWithText(FilledButton, 'Start game'), findsNothing);
+        expect(find.widgetWithText(FilledButton, 'Play'), findsNothing);
         board.position((playSan(dc.Chess.initial, 'e4')).fen);
         await flush(tester);
         expect(requests, 0);

@@ -159,7 +159,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('board-confirm-setup')));
     await tester.pumpAndSettle();
     await closeHomeBoardSetup(tester);
-    final start = find.widgetWithText(FilledButton, translations.startGame);
+    final start = find.widgetWithText(FilledButton, translations.play);
     await tester.ensureVisible(start.first);
     await tester.tap(start.first);
     await tester.pumpAndSettle();
