@@ -335,8 +335,79 @@ NativeTree readSessionTree(Map data, String? pgn) =>
       ),
     });
 
+// Released JSON saves could contain repeated complete PGN lines. Normalize only
+// that legacy boundary; new imports and native contexts retain their identity.
+void _mergeLegacyPgnCopies(NativeTree tree) {
+  List<String> metadata(List<dc.PgnComment>? comments) => [
+    for (final c in comments ?? <dc.PgnComment>[])
+      if (c.clock != null || c.emt != null || c.eval != null)
+        dc.PgnComment(clock: c.clock, emt: c.emt, eval: c.eval).makeComment(),
+  ];
+  bool compatible(nt.Branch a, nt.Branch b) {
+    final pending = [(a, b)];
+    while (pending.isNotEmpty) {
+      final (left, right) = pending.removeLast();
+      if (left.sanMove.move != right.sanMove.move ||
+          left.localClockCheckpoint != right.localClockCheckpoint ||
+          left.children.length != right.children.length ||
+          !listEquals(metadata(left.comments), metadata(right.comments)) ||
+          !listEquals(
+            metadata(left.startingComments),
+            metadata(right.startingComments),
+          ) ||
+          !listEquals(
+            metadata(left.lichessAnalysisComments),
+            metadata(right.lichessAnalysisComments),
+          )) {
+        return false;
+      }
+      for (var i = 0; i < left.children.length; i++) {
+        pending.add((left.children[i], right.children[i]));
+      }
+    }
+    return true;
+  }
+
+  void mergeAnnotations(nt.Branch a, nt.Branch b) {
+    final pending = [(a, b)];
+    while (pending.isNotEmpty) {
+      final (left, right) = pending.removeLast();
+      for (var i = 0; i < left.children.length; i++) {
+        pending.add((left.children[i], right.children[i]));
+      }
+      // Merge annotations only: native IDs deliberately distinguish contexts.
+      right.children.clear();
+      if (left.nags != null || right.nags != null) {
+        right.nags = {...?left.nags, ...?right.nags}.toList();
+      }
+      left.merge(right);
+    }
+  }
+
+  final nodes = <nt.Node>[tree.root];
+  for (var i = 0; i < nodes.length; i++) {
+    nodes.addAll(nodes[i].children);
+  }
+  for (final parent in nodes.reversed) {
+    for (var i = 0; i < parent.children.length; i++) {
+      var j = i + 1;
+      while (j < parent.children.length) {
+        if (compatible(parent.children[i], parent.children[j])) {
+          mergeAnnotations(parent.children[i], parent.children.removeAt(j));
+        } else {
+          j++;
+        }
+      }
+    }
+  }
+}
+
 NativeTree _recoverLegacyTree(Map data, NativeTree tree) {
   if (data['tree'] is Map) return tree;
+  if (data.containsKey('variations') ||
+      (data['uciMoves'] is List && data['positions'] is List)) {
+    _mergeLegacyPgnCopies(tree);
+  }
   final pgnNodes = <nt.Node>{};
   tree.root.updateAll(pgnNodes.add);
   final descriptors = data['variations'] as List? ?? const [];
