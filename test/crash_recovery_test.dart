@@ -189,7 +189,7 @@ void main() {
             await tester.pump();
           }
           await tester.pumpAndSettle();
-          expect(find.text('Start game'), findsOneWidget);
+          expect(find.text('Play'), findsOneWidget);
           expect(find.byType(AnalysisBoardPage), findsNothing);
           expect(find.byType(ReviewPage), findsNothing);
           expect(tester.takeException(), isNull);

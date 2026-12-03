@@ -52,9 +52,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settings => 'Settings';
 
   @override
-  String get startGame => 'Start game';
-
-  @override
   String get timeControl => 'Time control';
 
   @override
@@ -218,12 +215,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get continueAction => 'Continue';
 
   @override
-  String get startANewGame => 'Start a new game?';
-
-  @override
-  String get resetGameQuestion => 'Reset game?';
-
-  @override
   String get yourCompletedGameWillRemainInRecentGames =>
       'Your completed game will remain in Recent Games.';
 
@@ -325,7 +316,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get turnEngineOn => 'Turn engine on';
 
   @override
-  String get moves => 'Moves';
+  String get moves => 'Move list';
 
   @override
   String get computerAnalysis => 'Computer analysis';
@@ -376,9 +367,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stopAnalysis => 'Stop';
 
   @override
-  String get runAnalysisAgain => 'Run computer analysis again';
-
-  @override
   String get runAnalysis => 'Run computer analysis';
 
   @override
@@ -396,7 +384,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get showRawProbabilities => 'Show full raw model probabilities';
 
   @override
-  String get pasteFen => 'Paste a complete six-field FEN';
+  String get pasteFen => 'Paste the FEN text here';
 
   @override
   String get pastePgn => 'Paste the PGN text here';
@@ -1697,9 +1685,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get drillStart => 'Start drill';
-
-  @override
   String get drillResume => 'Resume';
 
   @override
@@ -1933,4 +1918,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get gameOver => 'Game Over';
+
+  @override
+  String get play => 'Play';
 }

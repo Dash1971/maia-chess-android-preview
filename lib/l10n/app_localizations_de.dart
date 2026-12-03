@@ -52,9 +52,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settings => 'Einstellungen';
 
   @override
-  String get startGame => 'Partie starten';
-
-  @override
   String get timeControl => 'Bedenkzeit';
 
   @override
@@ -218,12 +215,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get continueAction => 'Fortfahren';
 
   @override
-  String get startANewGame => 'Eine neue Partie starten?';
-
-  @override
-  String get resetGameQuestion => 'Partie zurücksetzen?';
-
-  @override
   String get yourCompletedGameWillRemainInRecentGames =>
       'Deine beendete Partie bleibt unter „Neueste Partien“ gespeichert.';
 
@@ -325,7 +316,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get turnEngineOn => 'Engine einschalten';
 
   @override
-  String get moves => 'Züge';
+  String get moves => 'Zugliste';
 
   @override
   String get computerAnalysis => 'Computer-Analyse';
@@ -378,9 +369,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get stopAnalysis => 'Stopp';
 
   @override
-  String get runAnalysisAgain => 'Computer-Analyse erneut starten';
-
-  @override
   String get runAnalysis => 'Computer-Analyse starten';
 
   @override
@@ -399,7 +387,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Alle rohen Modellwahrscheinlichkeiten anzeigen';
 
   @override
-  String get pasteFen => 'Eine vollständige FEN mit sechs Feldern einfügen';
+  String get pasteFen => 'Füge den FEN-Text hier ein';
 
   @override
   String get pastePgn => 'Füge den PGN-Text hier ein';
@@ -1726,9 +1714,6 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get drillStart => 'Übung starten';
-
-  @override
   String get drillResume => 'Fortsetzen';
 
   @override
@@ -1963,4 +1948,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get gameOver => 'Partie beendet';
+
+  @override
+  String get play => 'Spielen';
 }

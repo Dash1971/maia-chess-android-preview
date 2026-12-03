@@ -363,7 +363,7 @@ void main() {
     expect(await ActiveSessionStore.load(), isNull);
     await tester.tap(find.byKey(const ValueKey('settings-back-button')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Start game'));
+    await tester.tap(find.text('Play'));
     await tester.pumpAndSettle();
     expect((await ActiveSessionStore.load())?['elo'], 600);
     expect(

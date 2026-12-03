@@ -11,15 +11,16 @@ editorial source comparison, not native-speaker acceptance.
 | Original unmapped messages | Count |
 | --- | ---: |
 | Unused; retired after resolved production-caller audit | 17 |
-| Consolidated into a mapped shared getter | 14 |
-| Newly mapped without a getter consolidation | 11 |
-| Context or composition candidate still requiring review | 64 |
+| Consolidated into a mapped shared getter | 18 |
+| Newly mapped without a getter consolidation | 13 |
+| Context, partial-alias or pin-limit candidate not adopted | 57 |
+| Consolidated into an unmapped local getter | 1 |
 | No complete equivalent found in the inspected source scope | 328 |
 | Total | 434 |
 
-The catalog shrinks from 564 to 534 messages; mapped messages change from 130 to
-142. Nineteen unused getters are retired in total, including two already mapped
-piece labels. The remaining 392 messages are the 64 held candidates plus 328
+The catalog shrinks from 564 to 530 messages; mapped messages change from 130 to
+145. Nineteen unused getters are retired in total, including two already mapped
+piece labels. The remaining 385 messages are the 57 held candidates plus 328
 scoped findings. A held candidate is an unverified suggestion, not an approved
 alias; absence from the inspected catalogs is not permanent permission to diverge.
 
@@ -36,6 +37,14 @@ completed-game agreement, Korean/French empty squares, German FEN loading,
 Chinese next-item navigation, the scanner's pinned Choose a photo action and
 US English View licenses. Descriptive castling accessibility labels remain held;
 short O-O labels would lose their spoken wing description.
+
+The context follow-up also shares Play between the configured start actions and
+reuses New game/Reset for confirmation titles while retaining their separate
+warnings and hardware guards. Run analysis again reuses the local Run analysis
+getter; this is local deduplication, not upstream coverage. The notation tooltip
+uses nvui Move list. The generic upstream FEN hint correctly covers the editor's
+placement-only input as well as Analysis's six-field validation. HISTORY/START
+remain replay-position indicators; Recent games/Play would mislabel them.
 
 Current source precedence, pinned app/website revisions and the all-language
 [2 December 2026 scrub](TRANSLATION_SCRUB_2026_12_02.md) supersede the older

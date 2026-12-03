@@ -514,7 +514,7 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
                             dimension: 24,
                             child: CircularProgressIndicator(),
                           )
-                        : Text(s.drillStart),
+                        : Text(s.play),
                   ),
                   if (c.busy)
                     TextButton(
