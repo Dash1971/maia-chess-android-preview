@@ -12,15 +12,15 @@ editorial source comparison, not native-speaker acceptance.
 | --- | ---: |
 | Unused; retired after resolved production-caller audit | 17 |
 | Consolidated into a mapped shared getter | 18 |
-| Newly mapped without a getter consolidation | 13 |
-| Context, partial-alias or pin-limit candidate not adopted | 57 |
+| Newly mapped without a getter consolidation | 12 |
+| Context, partial-alias or pin-limit candidate not adopted | 58 |
 | Consolidated into an unmapped local getter | 1 |
 | No complete equivalent found in the inspected source scope | 328 |
 | Total | 434 |
 
 The catalog shrinks from 564 to 530 messages; mapped messages change from 130 to
-145. Nineteen unused getters are retired in total, including two already mapped
-piece labels. The remaining 385 messages are the 57 held candidates plus 328
+144. Nineteen unused getters are retired in total, including two already mapped
+piece labels. The remaining 386 messages are the 58 held candidates plus 328
 scoped findings. A held candidate is an unverified suggestion, not an approved
 alias; absence from the inspected catalogs is not permanent permission to diverge.
 
@@ -32,11 +32,15 @@ Plain drill Save stays separate from the sampling Save… format chooser.
 
 New mappings follow Mobile `f480b38928103f3ba6d5679e34cf544093e42963` in all ten
 catalogs. The reference records missing native-language fallbacks and actual
-context exceptions: Japanese piece color and completed game, French/Russian
-completed-game agreement, Korean/French empty squares, German FEN loading,
+context exceptions: Japanese piece color, Korean/French empty squares, German FEN loading,
 Chinese next-item navigation, the scanner's pinned Choose a photo action and
 US English View licenses. Descriptive castling accessibility labels remain held;
 short O-O labels would lose their spoken wing description.
+
+The archive/result fallback `recentCompleted` retains its prior local wording.
+It can cover an unknown or inconsistent result, so upstream Finished is not a
+complete equivalent. This rejects the mapping without changing outcome logic,
+saved data or endorsing the existing fallback as an ideal final label.
 
 The context follow-up also shares Play between the configured start actions and
 reuses New game/Reset for confirmation titles while retaining their separate

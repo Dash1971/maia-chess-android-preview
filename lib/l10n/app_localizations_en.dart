@@ -597,7 +597,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recentIncomplete => 'Incomplete';
 
   @override
-  String get recentCompleted => 'Finished';
+  String get recentCompleted => 'Completed';
 
   @override
   String get recentDeleteFailed =>

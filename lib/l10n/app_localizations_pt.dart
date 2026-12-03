@@ -606,7 +606,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get recentIncomplete => 'Incompleta';
 
   @override
-  String get recentCompleted => 'Terminado';
+  String get recentCompleted => 'Concluída';
 
   @override
   String get recentDeleteFailed =>
