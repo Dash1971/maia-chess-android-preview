@@ -40,6 +40,23 @@ void main() {
         .toJson(),
     'data': data,
   };
+  Map<String, dynamic> failedGame() => {
+    ...oldGame(cases[1]),
+    'variations': [
+      {
+        ...cases[1]['legacyVariation'] as Map,
+        'sanMoves': ['Qh8'],
+      },
+    ],
+  };
+  final releasedConversion = throwsA(
+    isA<SavedTreeConversionException>().having(
+      (e) => e.recovered,
+      'slot released',
+      true,
+    ),
+  );
+
   Future<File> write(Map value, {bool archive = false}) async {
     final file = File(
       '${directory.path}/${archive ? 'games/original-42.json' : 'active.json'}',
@@ -241,16 +258,7 @@ void main() {
         await file.readAsBytes(),
         before,
       ); // Listing never releases a slot.
-      await expectLater(
-        store.load(),
-        throwsA(
-          isA<SavedTreeConversionException>().having(
-            (e) => e.recovered,
-            'slot released',
-            true,
-          ),
-        ),
-      );
+      await expectLater(store.load(), releasedConversion);
       expect(await SessionRepository(directory).load(), isNull);
       final archive = File('${directory.path}/games/original-42.json');
       final archived = jsonDecode(await archive.readAsString()) as Map;
@@ -284,17 +292,7 @@ void main() {
   test(
     'failed logical archival leaves the active original available for retry',
     () async {
-      final file = await write(
-        envelope({
-          ...oldGame(cases[1]),
-          'variations': [
-            {
-              ...cases[1]['legacyVariation'] as Map,
-              'sanMoves': ['Qh8'],
-            },
-          ],
-        }),
-      );
+      final file = await write(envelope(failedGame()));
       final before = await file.readAsBytes();
       final obstruction = Directory(
         '${directory.path}/games/original-42.json.pending',
@@ -304,30 +302,13 @@ void main() {
       await expectLater(store.load(), throwsA(isA<FileSystemException>()));
       expect(await file.readAsBytes(), before);
       await obstruction.delete();
-      await expectLater(
-        store.load(),
-        throwsA(
-          isA<SavedTreeConversionException>().having(
-            (e) => e.recovered,
-            'slot released',
-            true,
-          ),
-        ),
-      );
+      await expectLater(store.load(), releasedConversion);
       expect(await store.load(), isNull);
     },
   );
 
   test('failed old preference keeps its logical game in Recent before removing the preference', () async {
-    final data = {
-      ...oldGame(cases[1]),
-      'variations': [
-        {
-          ...cases[1]['legacyVariation'] as Map,
-          'sanMoves': ['Qh8'],
-        },
-      ],
-    };
+    final data = failedGame();
     SharedPreferences.setMockInitialValues({
       'activeSessionV1': '  ${jsonEncode(data)}\n',
     });
@@ -335,13 +316,7 @@ void main() {
     final store = SessionRepository(directory);
     await expectLater(
       ActiveSessionStore.restoreOrMigrate(store, preferences),
-      throwsA(
-        isA<SavedTreeConversionException>().having(
-          (e) => e.recovered,
-          'slot released',
-          true,
-        ),
-      ),
+      releasedConversion,
     );
     expect(preferences.getString('activeSessionV1'), isNull);
     final game = (await store.recent()).single;
@@ -370,17 +345,7 @@ void main() {
     test(
       'a future tree in active$suffix prevents recovery or any rotation',
       () async {
-        final file = await write(
-          envelope({
-            ...oldGame(cases[1]),
-            'variations': [
-              {
-                ...cases[1]['legacyVariation'] as Map,
-                'sanMoves': ['Qh8'],
-              },
-            ],
-          }),
-        );
+        final file = await write(envelope(failedGame()));
         final future = File('${file.path}$suffix');
         await future.writeAsString(
           jsonEncode(
@@ -425,15 +390,7 @@ void main() {
     expect(NativeTree.fromJson(converted['tree'] as Map).playedPath.size, 1);
   });
   test('invalid archived legacy tail remains listed and byte-identical until selected load reports failure', () async {
-    final bad = {
-      ...oldGame(cases[1]),
-      'variations': [
-        {
-          ...cases[1]['legacyVariation'] as Map,
-          'sanMoves': ['Qh8'],
-        },
-      ],
-    };
+    final bad = failedGame();
     final file = await write(envelope(bad), archive: true);
     final before = await file.readAsString();
     final store = SessionRepository(directory);

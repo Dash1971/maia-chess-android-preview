@@ -16,11 +16,33 @@ import 'standard_castling_boundary_test.dart' show pgn, unsupported;
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late Directory root;
+  late File active;
+  late SessionRepository store;
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     root = await Directory.systemTemp.createTemp('unsupported-active-');
+    active = File('${root.path}/active.json');
+    store = SessionRepository(root);
   });
   tearDown(() async => root.delete(recursive: true));
+
+  EndgameDrillController drillController() {
+    final controller = EndgameDrillController(
+      store: EndgameDrillStore(),
+      positions: FixedPositions(),
+      evaluator: (_, _) async => policy(),
+    );
+    addTearDown(controller.dispose);
+    return controller;
+  }
+
+  final releasedSetup = throwsA(
+    isA<UnsupportedCastlingSetupException>().having(
+      (e) => e.recovered,
+      'released',
+      true,
+    ),
+  );
 
   Map<String, dynamic> game({bool valid = false}) => {
     'schema': 1,
@@ -72,10 +94,8 @@ void main() {
             'game': originalGame,
           },
         };
-        final active = File('${root.path}/active.json');
         final original = envelope(data);
         await active.writeAsString(jsonEncode(original));
-        final store = SessionRepository(root);
         await expectLater(
           store.load(),
           throwsA(isA<UnsupportedCastlingSetupException>()),
@@ -120,7 +140,6 @@ void main() {
     test(
       'future generation $suffix blocks unsupported recovery without a write',
       () async {
-        final active = File('${root.path}/active.json');
         await active.writeAsString(jsonEncode(envelope(game())));
         final future = File('${active.path}$suffix');
         await future.writeAsString(
@@ -145,7 +164,6 @@ void main() {
   test(
     'archive failure leaves unsupported ordinary active bytes unchanged',
     () async {
-      final active = File('${root.path}/active.json');
       final original = jsonEncode(envelope(game()));
       await active.writeAsString(original);
       await Directory('${root.path}/games/unsupported-42.json')
@@ -162,7 +180,6 @@ void main() {
     final original = game();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('activeSessionV1', jsonEncode(original));
-    final store = SessionRepository(root);
     await expectLater(
       ActiveSessionStore.restoreOrMigrate(store, prefs),
       throwsA(isA<UnsupportedCastlingSetupException>()),
@@ -188,17 +205,7 @@ void main() {
       'session': {'pgn': '1. d4 d5 *'},
     });
     await File('${root.path}/active.json').writeAsString(jsonEncode(original));
-    final store = SessionRepository(root);
-    await expectLater(
-      store.load(),
-      throwsA(
-        isA<UnsupportedCastlingSetupException>().having(
-          (e) => e.recovered,
-          'released',
-          true,
-        ),
-      ),
-    );
+    await expectLater(store.load(), releasedSetup);
     final archived = jsonDecode(
       await File('${root.path}/games/unsupported-42.json').readAsString(),
     ) as Map;
@@ -211,13 +218,11 @@ void main() {
     test(
       'an unselected unsupported $suffix does not block or mutate a valid selected game',
       () async {
-        final active = File('${root.path}/active.json');
         await active.writeAsString(jsonEncode(envelope(game(valid: true))));
         final backup = File('${active.path}$suffix');
         await backup.writeAsString(jsonEncode(envelope(game())));
         final before = await active.readAsBytes(),
             old = await backup.readAsBytes();
-        final store = SessionRepository(root);
         expect(await store.load(), game(valid: true));
         expect((await store.recent()).single.data, game(valid: true));
         expect(await active.readAsBytes(), before);
@@ -227,21 +232,10 @@ void main() {
     test(
       'selected unsupported previous fallback is retained when primary is ${suffix == '.previous' ? 'missing' : 'malformed'}',
       () async {
-        final active = File('${root.path}/active.json');
         if (suffix == '.pending') await active.writeAsString('{malformed');
         await File('${active.path}.previous')
             .writeAsString(jsonEncode(envelope(game())));
-        final store = SessionRepository(root);
-        await expectLater(
-          store.load(),
-          throwsA(
-            isA<UnsupportedCastlingSetupException>().having(
-              (e) => e.recovered,
-              'released',
-              true,
-            ),
-          ),
-        );
+        await expectLater(store.load(), releasedSetup);
         expect(await store.load(), isNull);
         expect((await store.recent()).single.data, game());
       },
@@ -253,7 +247,6 @@ void main() {
       'future ${futurePreference ? 'preference' : 'file'} wins over unsupported setup with no writes',
       () async {
         final data = game();
-        final active = File('${root.path}/active.json');
         final original = jsonEncode(
           envelope(futurePreference ? data : {...data, 'schema': 99}),
         );
@@ -277,13 +270,11 @@ void main() {
   test('a rejected archive stays listable without blocking another game or accepting fresh invalid input', () async {
     await File('${root.path}/active.json')
         .writeAsString(jsonEncode(envelope(game())));
-    final store = SessionRepository(root);
     await expectLater(
       store.load(),
       throwsA(isA<UnsupportedCastlingSetupException>()),
     );
     await store.save(game(valid: true));
-    final active = File('${root.path}/active.json');
     final before = await active.readAsBytes();
     final recent = await store.recent();
     expect(recent.length, 2);
@@ -351,7 +342,6 @@ void main() {
     testWidgets(
       'rejected active setup ${incoming ? 'still delivers queued Open-with' : 'opens usable Home and starts a valid game'}',
       (tester) async {
-        final store = SessionRepository(root);
         ActiveSessionStore.setTestRepository(store);
         var reads = 0;
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -426,27 +416,16 @@ void main() {
     );
   }
   test('a failed tombstone keeps the archived source and retries with one identity', () async {
-    final active = File('${root.path}/active.json');
     final original = jsonEncode(envelope(game()));
     await active.writeAsString(original);
     final blocker = Directory('${active.path}.pending');
     await blocker.create();
-    final store = SessionRepository(root);
     await expectLater(store.load(), throwsA(isA<FileSystemException>()));
     expect(await active.readAsString(), original);
     final archive = File('${root.path}/games/unsupported-42.json');
     expect((jsonDecode(await archive.readAsString()) as Map)['data'], game());
     await blocker.delete();
-    await expectLater(
-      SessionRepository(root).load(),
-      throwsA(
-        isA<UnsupportedCastlingSetupException>().having(
-          (e) => e.recovered,
-          'released',
-          true,
-        ),
-      ),
-    );
+    await expectLater(SessionRepository(root).load(), releasedSetup);
     expect(await SessionRepository(root).load(), isNull);
     expect(
       (await SessionRepository(root).recent()).single.id,
@@ -461,7 +440,6 @@ void main() {
     await prefs.setString('activeSessionV1', original);
     final blocker = File('${root.path}/games');
     await blocker.writeAsString('archive blocker');
-    final store = SessionRepository(root);
     await expectLater(
       ActiveSessionStore.restoreOrMigrate(store, prefs),
       throwsA(isA<FileSystemException>()),
@@ -475,13 +453,7 @@ void main() {
     await blocker.delete();
     await expectLater(
       ActiveSessionStore.restoreOrMigrate(store, prefs),
-      throwsA(
-        isA<UnsupportedCastlingSetupException>().having(
-          (e) => e.recovered,
-          'released',
-          true,
-        ),
-      ),
+      releasedSetup,
     );
     expect(prefs.getString('activeSessionV1'), isNull);
     expect((await store.recent()).single.data, game());
@@ -507,7 +479,6 @@ void main() {
         final original = envelope(data);
         await File('${root.path}/active.json')
             .writeAsString(jsonEncode(original));
-        final store = SessionRepository(root);
         await expectLater(
           store.load(),
           throwsA(isA<UnsupportedCastlingSetupException>()),
@@ -591,16 +562,7 @@ void main() {
       final drills = EndgameDrillStore(
         repository: SessionRepository(directory),
       );
-      await expectLater(
-        drills.load(),
-        throwsA(
-          isA<UnsupportedCastlingSetupException>().having(
-            (e) => e.recovered,
-            'released',
-            true,
-          ),
-        ),
-      );
+      await expectLater(drills.load(), releasedSetup);
       expect(await drills.load(), isNull);
       expect(
         await File('${normal.directory.path}/active.json').readAsBytes(),
@@ -613,7 +575,6 @@ void main() {
   test(
     'future archive destination prevents unsupported active release',
     () async {
-      final active = File('${root.path}/active.json');
       final original = jsonEncode(envelope(game()));
       await active.writeAsString(original);
       final archive = File('${root.path}/games/unsupported-42.json.pending');
@@ -645,7 +606,6 @@ void main() {
                 'session': {'pgn': pgn(unsupported.last)},
               }
             : source;
-        final active = File('${root.path}/active.json');
         final original = jsonEncode(envelope(data));
         await active.writeAsString(original);
         await expectLater(
@@ -689,17 +649,13 @@ void main() {
     'drill-unknown',
   ]) {
     test('unknown $kind recovery preserves original active bytes', () async {
-      final active = File('${root.path}/active.json');
       final original = jsonEncode(envelope(unknownRecord(kind)));
       await active.writeAsString(original);
-      Object? failure;
-      try {
-        await SessionRepository(root).load();
-      } catch (error) {
-        failure = error;
-      }
+      await expectLater(
+        SessionRepository(root).load(),
+        throwsA(isA<UnsupportedSessionFormatException>()),
+      );
       expect(await active.readAsString(), original);
-      expect(failure, isA<UnsupportedSessionFormatException>());
       expect(await Directory('${root.path}/games').exists(), false);
     });
     test(
@@ -708,18 +664,12 @@ void main() {
         final prefs = await SharedPreferences.getInstance();
         final original = jsonEncode(unknownRecord(kind));
         await prefs.setString('activeSessionV1', original);
-        Object? failure;
-        try {
-          await ActiveSessionStore.restoreOrMigrate(
-            SessionRepository(root),
-            prefs,
-          );
-        } catch (error) {
-          failure = error;
-        }
+        await expectLater(
+          ActiveSessionStore.restoreOrMigrate(SessionRepository(root), prefs),
+          throwsA(isA<UnsupportedSessionFormatException>()),
+        );
         expect(prefs.getString('activeSessionV1'), original);
         expect(await root.list().toList(), isEmpty);
-        expect(failure, isA<UnsupportedSessionFormatException>());
       },
     );
     test(
@@ -728,12 +678,7 @@ void main() {
         final prefs = await SharedPreferences.getInstance();
         final original = jsonEncode(unknownRecord(kind));
         await prefs.setString('endgameDrillSessionV1', original);
-        final controller = EndgameDrillController(
-          store: EndgameDrillStore(),
-          positions: FixedPositions(),
-          evaluator: (_, _) async => policy(),
-        );
-        addTearDown(controller.dispose);
+        final controller = drillController();
         await controller.restore();
         final started = await controller.newPosition(
           const DrillConfig(kind: EndgameKind.queen),
@@ -749,10 +694,8 @@ void main() {
     test(
       'default $operation cannot skip an unsupported unknown active record',
       () async {
-        final store = SessionRepository(root);
         await store.save(game(valid: true));
         final restore = await store.preserveCheckpoint();
-        final active = File('${root.path}/active.json');
         final original = jsonEncode(envelope(unknownRecord('root-unknown')));
         await active.writeAsString(original);
         final safe = File('${root.path}/games/safe.json');
@@ -760,20 +703,12 @@ void main() {
         await safe.writeAsString(
           jsonEncode({...envelope(game(valid: true)), 'id': 'safe'}),
         );
-        Object? failure;
-        try {
-          if (operation == 'startNew') {
-            await store.startNew();
-          } else if (operation == 'open') {
-            await store.open('safe');
-          } else {
-            await restore();
-          }
-        } catch (error) {
-          failure = error;
-        }
+        await expectLater(switch (operation) {
+          'startNew' => store.startNew(),
+          'open' => store.open('safe'),
+          _ => restore(),
+        }, throwsA(isA<UnsupportedCastlingSetupException>()));
         expect(await active.readAsString(), original);
-        expect(failure, isA<UnsupportedCastlingSetupException>());
       },
     );
   }
@@ -781,19 +716,14 @@ void main() {
   test(
     'cached ordinary source cannot overwrite unsupported current disk data',
     () async {
-      final store = SessionRepository(root);
       await store.save(game(valid: true));
-      final active = File('${root.path}/active.json');
       final original = jsonEncode(envelope(unknownRecord('root-unknown')));
       await active.writeAsString(original);
-      Object? failure;
-      try {
-        await store.save(game(valid: true));
-      } catch (error) {
-        failure = error;
-      }
+      await expectLater(
+        store.save(game(valid: true)),
+        throwsA(isA<UnsupportedCastlingSetupException>()),
+      );
       expect(await active.readAsString(), original);
-      expect(failure, isA<UnsupportedCastlingSetupException>());
     },
   );
 
@@ -817,33 +747,27 @@ void main() {
           'game': failed,
         };
         final prefs = await SharedPreferences.getInstance();
-        final active = File('${root.path}/active.json');
         final original = jsonEncode(preference ? data : envelope(data));
         if (preference) {
           await prefs.setString('activeSessionV1', original);
         } else {
           await active.writeAsString(original);
         }
-        Object? failure;
-        try {
-          if (preference) {
-            await ActiveSessionStore.restoreOrMigrate(
-              SessionRepository(root),
-              prefs,
-            );
-          } else {
-            await SessionRepository(root).load();
-          }
-        } catch (error) {
-          failure = error;
-        }
+        await expectLater(
+          preference
+              ? ActiveSessionStore.restoreOrMigrate(
+                  SessionRepository(root),
+                  prefs,
+                )
+              : SessionRepository(root).load(),
+          throwsA(isA<UnsupportedSessionFormatException>()),
+        );
         expect(
           preference
               ? prefs.getString('activeSessionV1')
               : await active.readAsString(),
           original,
         );
-        expect(failure, isA<UnsupportedSessionFormatException>());
         if (preference) expect(await active.exists(), false);
       },
     );
@@ -857,7 +781,6 @@ void main() {
         'type': 'opaque',
         'note': 'Valid generic payload',
       };
-      final store = SessionRepository(root);
       await store.save(opaque);
       expect(await store.load(), opaque);
       await store.startNew();
@@ -878,17 +801,7 @@ void main() {
         };
         await File('${root.path}/active.json')
             .writeAsString(jsonEncode(envelope(data)));
-        final store = SessionRepository(root);
-        await expectLater(
-          store.load(),
-          throwsA(
-            isA<UnsupportedCastlingSetupException>().having(
-              (e) => e.recovered,
-              'released',
-              true,
-            ),
-          ),
-        );
+        await expectLater(store.load(), releasedSetup);
         expect(await store.load(), isNull);
         expect(await store.recent(), isEmpty);
       },
@@ -920,12 +833,7 @@ void main() {
             'recent': [],
           }),
         );
-        final controller = EndgameDrillController(
-          store: EndgameDrillStore(),
-          positions: FixedPositions(),
-          evaluator: (_, _) async => policy(),
-        );
-        addTearDown(controller.dispose);
+        final controller = drillController();
         await controller.restore();
         expect(controller.unsupportedCheckpoint, false);
         expect(controller.recoveredCheckpoint, recovered);
@@ -964,12 +872,7 @@ void main() {
             if (preference) {
               final prefs = await SharedPreferences.getInstance();
               await prefs.setString('endgameDrillSessionV1', original);
-              final controller = EndgameDrillController(
-                store: EndgameDrillStore(),
-                positions: FixedPositions(),
-                evaluator: (_, _) async => policy(),
-              );
-              addTearDown(controller.dispose);
+              final controller = drillController();
               await controller.restore();
               final started = await controller.newPosition(
                 const DrillConfig(kind: EndgameKind.queen),
@@ -978,16 +881,12 @@ void main() {
               expect(controller.unsupportedCheckpoint, true);
               expect(started, false);
             } else {
-              final active = File('${root.path}/active.json');
               await active.writeAsString(original);
-              Object? failure;
-              try {
-                await SessionRepository(root).load();
-              } catch (error) {
-                failure = error;
-              }
+              await expectLater(
+                SessionRepository(root).load(),
+                throwsA(isA<UnsupportedSessionFormatException>()),
+              );
               expect(await active.readAsString(), original);
-              expect(failure, isA<UnsupportedSessionFormatException>());
             }
           },
         );
