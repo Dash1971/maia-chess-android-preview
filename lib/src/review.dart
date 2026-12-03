@@ -2543,13 +2543,14 @@ class _ReviewPageState extends State<ReviewPage>
 
   String _exportReviewPgn() => _tree.export();
 
-  Future<void> _copyPgn() async => PgnFiles.copy(
+  Future<void> _copyPgn() async => PgnFiles.copyToClipboard(
     this,
     _exportReviewPgn(),
     includeAnalysis: _includePgnAnalysis,
   );
 
-  Future<void> _copyFen() async => PgnFiles.copy(this, _currentFen, fen: true);
+  Future<void> _copyFen() async =>
+      PgnFiles.copyToClipboard(this, _currentFen, fen: true);
 
   bool _positionActionOpen = false;
   Future<void> Function()? _restorePositionCheckpoint;
