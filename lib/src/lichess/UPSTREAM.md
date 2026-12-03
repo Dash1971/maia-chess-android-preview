@@ -191,10 +191,13 @@ AST. Native grammar is lenient; legality/FEN checks, 5 MiB input preflight,
 construction are separate; the native AST has already been allocated.
 D44 raw archive/duplicate identity and honest progress remain.
 
-Upstream report drafts are prepared but **not posted**; third-party posting is
-not authorized. Remove the temporary adapter when a released public API passes
-those framing/result cases, raw-source/identity regressions and the complete
-chooser/selected Analysis/atomic Recent flow. See
+Owner-authorized upstream reports are posted:
+[comment-header splitting #64](https://github.com/lichess-org/dartchess/issues/64),
+[headerless-record contract #65](https://github.com/lichess-org/dartchess/issues/65),
+and [bare-draw Result #66](https://github.com/lichess-org/dartchess/issues/66).
+Remove the temporary adapter when a released public API passes those framing/
+result cases, raw-source/identity regressions and the complete chooser/selected
+Analysis/atomic Recent flow. See
 [the PGN API contract](../../../docs/ARCHITECTURE.md#pgn-entry-and-resource-boundaries) for boundaries and counts.
 No new dependency, generated source, schema or build helper is introduced.
 

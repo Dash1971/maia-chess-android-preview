@@ -91,6 +91,11 @@ ordinals, preserving duplicate annotated contexts through promotion/deletion.
 The source's exact surviving anchor controls restoration of its actual suffix;
 deleted unrelated alternatives must not reappear.
 
+ReviewPage requires a stable detached NativeTree source and the native
+(tree, currentPath, flipped) callback; no array-only runtime mode remains.
+The owner derives checkpoint PGN and ordinal paths synchronously before awaiting
+storage, so later tree changes cannot alter that checkpoint.
+
 D01 remains: tap follows the actual parent/line; hold Back escapes nested lines
 to the outermost played-line divergence, and hold Forward advances one played ply
 from it. Mainline holds reveal endpoints. Repeated holds retain selection/engine
@@ -125,12 +130,17 @@ Pinned NAG symbols accompany SAN; unknown codes stay in PGN without a symbol.
 Do not duplicate imported quality symbols with restored classifications.
 Reanalysis replaces only its established evaluation/quality annotations; human
 prose/general NAGs remain. Analysis-free export changes the outgoing copy only.
+Computed annotation updates validate a detached candidate, then atomically copy
+only actual played root/node annotations, preserving live IDs, identity and clocks.
 
 D06 hides computed Maia/Stockfish answers, including cached/late output. Imported
 human comments/general NAGs remain readable. D55 taps only the first legal PV move
 through the existing board/variation handler, with source/evaluator/path/FEN/
 revision guards. It changes no line count, search budget, layout or engine setting.
 No extra visibility controls, practice mode or rating explorer is introduced.
+Selected Stockfish, primary Maia and secondary Maia requests run independently
+with separate caches and cancellation scopes. Maia cache keys include full
+history and Elo; source/path/revision guards still govern publication.
 
 ## Clock accounting and display
 
@@ -194,7 +204,7 @@ headerless records and bare-draw Results; native code owns SAN/comments/NAGs/AST
 Normalize CR/CRLF only for parsing. Canonical duplicate comparison falls back to
 raw source for line/escape comments, duplicate tags, conflicting Results and opaque
 empty legacy content. Comparison/listing never rewrites stored games. Exact source,
-known defects, unposted upstream reports and removal conditions live in UPSTREAM.
+known defects, posted upstream reports and removal conditions live in UPSTREAM.
 
 ## Verification and source accounting
 
