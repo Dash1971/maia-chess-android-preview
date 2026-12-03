@@ -6,6 +6,7 @@ This release carries the merged Preview Lichess-alignment stack through #359:
 
 - Updated Chessground 11.1.0 and dartchess 0.15.0, with the approved offline artwork allowlist and existing Maia capabilities.
 - One shared local game/clock owner and Lichess-based clock display, preserving drill timing and explicit resume behavior. Draw claims use the actual played history; mandatory endings retain checkmate precedence.
+- Prevent duplicate takeback branches when a released save already represents the legacy JSON continuation in its PGN. Reuse the uniquely matching existing context and preserve its clock/annotations. Ambiguity follows the documented recovery boundary.
 - Native move-tree ownership for analysis and variations, with preserved hold-arrow navigation, played-game protection, comments, symbols and clocks. Supported legacy saves convert on actual load; unsupported active checkpoints follow the documented Recent-only recovery/loss policy.
 - Public PGN parsing APIs and a shared multi-game chooser/Analysis/Recent import flow. Imported explanations and symbols appear in existing notation. The temporary framing adapter remains documented until upstream fixes are released.
 - Tap an existing Stockfish line to play its first legal move through the ordinary analysis handler. Review/editor/continuation handoffs preserve source ownership and viewing side.

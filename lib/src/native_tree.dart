@@ -372,6 +372,33 @@ NativeTree _recoverLegacyTree(Map data, NativeTree tree) {
     }
     var path = base;
     final sans = (descriptor['sanMoves'] as List).cast<String>();
+    if (sans.length > 20000 - count) {
+      throw const FormatException('Saved tree has too many moves.');
+    }
+    // The released PGN can already contain this complete JSON continuation
+    // under a second same-move context (for example, without a mover clock).
+    // Reuse that exact line instead of attaching it again to the first child.
+    var represented = <UciPath>[base];
+    for (final san in sans) {
+      final next = <UciPath>[];
+      for (final candidate in represented) {
+        final parent = tree.root.nodeAt(candidate);
+        final move = parent.position.parseSan(san);
+        if (move == null) continue;
+        final normalized = tree.root.normalizeMove(parent.position, move);
+        next.addAll(
+          parent.children
+              .where((child) => child.sanMove.move == normalized)
+              .map((child) => candidate + child.id),
+        );
+      }
+      represented = next;
+      if (represented.isEmpty) break;
+    }
+    if (represented.length > 1) {
+      throw const FormatException('Ambiguous saved variation continuation.');
+    }
+    final existing = represented.singleOrNull;
     final notes = descriptor['annotations'] as List? ?? const [];
     for (var i = 0; i < sans.length; i++) {
       if (++count > 20000) {
@@ -382,8 +409,9 @@ NativeTree _recoverLegacyTree(Map data, NativeTree tree) {
       if (move == null) {
         throw const FormatException('Illegal saved variation move.');
       }
-      final added = tree.addMoveAt(path, move);
-      path = added.$1!;
+      path =
+          existing?.truncate(base.size + i + 1) ??
+          tree.addMoveAt(path, move).$1!;
       if (i < notes.length) {
         final node = tree.root.branchAt(path)!;
         final noteNode = nt.Branch(

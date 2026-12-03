@@ -133,6 +133,61 @@ void main() {
     }
   }
 
+  test(
+    'released PGN continuation is not reattached to another clock context',
+    () {
+      final converted = convertLegacySessionTrees({
+        'schema': 1,
+        'type': 'game',
+        'pgn': '1. e4 {[%clk 0:14:59.900]} (1. e4 c5 {Keep this note}) e5 *',
+        'variations': [
+          {
+            'basePly': 0,
+            'baseFen': AnalysisSession.start().positions.first,
+            'sanMoves': ['e4', 'c5'],
+            'annotations': [
+              <String, Object>{},
+              {
+                'comments': ['Keep this note'],
+              },
+            ],
+          },
+        ],
+      });
+      final tree = NativeTree.fromJson(converted['tree'] as Map);
+      expect(tree.root.children, hasLength(2));
+      final played = tree.root.children.first;
+      final alternative = tree.root.children.last;
+      expect(played.clock, const Duration(milliseconds: 899900));
+      expect(played.children.map((n) => n.sanMove.san), ['e5']);
+      expect(alternative.children.map((n) => n.sanMove.san), ['c5']);
+      expect(
+        alternative.children.single.comments!.single.text,
+        'Keep this note',
+      );
+      expect(tree.uciMoves, ['e2e4', 'e7e5']);
+      expect(convertLegacySessionTrees(converted), converted);
+    },
+  );
+
+  test('ambiguous existing legacy continuations are not guessed', () {
+    expect(
+      () => convertLegacySessionTrees({
+        'schema': 1,
+        'type': 'game',
+        'pgn': '1. e4 {First} (1. e4 {Second} c5) c5 *',
+        'variations': [
+          {
+            'basePly': 0,
+            'baseFen': AnalysisSession.start().positions.first,
+            'sanMoves': ['e4', 'c5'],
+          },
+        ],
+      }),
+      throwsA(isA<SavedTreeConversionException>()),
+    );
+  });
+
   for (final authoritative in [false, true]) {
     test(
       'existing PGN node recovers human JSON notes, authoritative=$authoritative',

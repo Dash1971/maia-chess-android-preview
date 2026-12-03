@@ -49,3 +49,5 @@ Exact final hosted Pub locks and direct ONNX/AGP/Kotlin Maven pins produced **97
 Stable retains its own app/source inventory until 2.7 promotion. Existing shared release safeguards and source-bound dependency-review helper are compared against Stable; any differences are recorded separately. This release changes no shared build mechanics and authorizes no Stable/Dev publication.
 
 Shared tooling counterpart: [Stable #106](https://github.com/Dash1971/maia-chess-android/pull/106) carries the source-bound chess review; it remains open and is not merged by this Preview publication. Existing source-tracking companion [Stable #103](https://github.com/Dash1971/maia-chess-android/pull/103) also remains open. Channel procedures retain their separate gates.
+
+Upgrade-verifier precision companion: [Stable #120](https://github.com/Dash1971/maia-chess-android/pull/120) carries the identical `%clk` fractional-zero comparison and tests. Values, prose, other commands, NAGs and duplicate-path checks remain strict. Preview’s native legacy reader is not present in Stable 2.6, so the app-conversion fix applies only to Preview until promotion.
