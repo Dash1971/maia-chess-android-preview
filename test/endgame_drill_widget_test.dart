@@ -121,7 +121,7 @@ void main() {
     );
     final rating = find.text(s.drillRatingValue('1500'));
     expect(rating, findsOneWidget);
-    expect(find.text(s.playMaiaRating), findsNothing);
+    expect(find.text(s.playRatingValue('1500')), findsNothing);
     expect(
       tester.getRect(rating).top,
       greaterThan(tester.getRect(technique).bottom),
@@ -420,13 +420,13 @@ void main() {
       await start(tester);
       expect(find.text('New position'), findsNothing);
       expect(find.text('Next position'), findsNothing);
-      expect(find.text('Save game'), findsNothing);
+      expect(find.text('Save'), findsNothing);
       expect(store.archives, isEmpty);
       await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
       await tester.pumpAndSettle();
       expect(controller.paused, true);
-      expect(find.text('Save game'), findsOneWidget);
-      await tester.tap(find.text('Save game'));
+      expect(find.text('Save'), findsOneWidget);
+      await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
       expect(find.text('Saved to Recent games'), findsOneWidget);
       expect(store.archives.length, 1);
@@ -442,9 +442,9 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.text('Endgame drills'), findsOneWidget);
-      expect(find.text('Resume drill'), findsOneWidget);
-      await tester.ensureVisible(find.text('Resume drill'));
-      await tester.tap(find.text('Resume drill'));
+      expect(find.text('Resume'), findsOneWidget);
+      await tester.ensureVisible(find.text('Resume'));
+      await tester.tap(find.text('Resume'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(controller.start!.fen, root);
@@ -515,7 +515,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(controller.problem, isNull);
       expect(controller.attemptId, 'drill-1-1');
-      expect(find.text('Resume drill'), findsOneWidget);
+      expect(find.text('Resume'), findsOneWidget);
       expect(
         store.writes,
         1,
@@ -543,7 +543,7 @@ void main() {
       expect(controller.result, '1-0');
       expect(find.byType(cg.Chessboard), findsNothing);
       expect(find.byKey(const ValueKey('start-drill')), findsOneWidget);
-      expect(find.text('Resume drill'), findsNothing);
+      expect(find.text('Resume'), findsNothing);
       expect(
         store.writes,
         1,
@@ -599,7 +599,7 @@ void main() {
       await tester.pump();
       pending.complete(policy());
       await tester.pumpAndSettle();
-      expect(find.text('Save game'), findsNothing);
+      expect(find.text('Save'), findsNothing);
       expect(controller.attemptId, isNot(originalId));
       expect(controller.paused, false);
       expect(controller.waitingForFirstMove, true);
@@ -635,7 +635,7 @@ void main() {
       expect(controller.busy, false);
       expect(controller.attemptId, id);
       expect(store.data!['attemptId'], id);
-      expect(find.text('Resume drill'), findsOneWidget);
+      expect(find.text('Resume'), findsOneWidget);
       await unmount(tester);
     },
   );
@@ -662,8 +662,8 @@ void main() {
       await tester.pump();
       await tester.enterText(find.byType(TextField).first, '0');
       await tester.pump();
-      await tester.ensureVisible(find.text('Resume drill'));
-      await tester.tap(find.text('Resume drill'));
+      await tester.ensureVisible(find.text('Resume'));
+      await tester.tap(find.text('Resume'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(controller.config!.toJson(), original.toJson());

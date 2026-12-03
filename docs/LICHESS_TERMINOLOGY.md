@@ -1,5 +1,42 @@
 # Lichess terminology baseline — 2026-10-06
 
+## Semantic coverage follow-up — December 3, 2026
+
+The [complete original inventory](lichess-translation-coverage.csv) accounts for
+all 434 previously unmapped messages at Preview `6a79ec7`, using production
+callers and 3,885 messages in the pinned Mobile English catalog and eleven Lila
+English modules. This supersedes the older inventory counts below. It is an
+editorial source comparison, not native-speaker acceptance.
+
+| Original unmapped messages | Count |
+| --- | ---: |
+| Unused; retired after resolved production-caller audit | 17 |
+| Consolidated into a mapped shared getter | 14 |
+| Newly mapped without a getter consolidation | 11 |
+| Context or composition candidate still requiring review | 64 |
+| No complete equivalent found in the inspected source scope | 328 |
+| Total | 434 |
+
+The catalog shrinks from 564 to 534 messages; mapped messages change from 130 to
+142. Nineteen unused getters are retired in total, including two already mapped
+piece labels. The remaining 392 messages are the 64 held candidates plus 328
+scoped findings. A held candidate is an unverified suggestion, not an approved
+alias; absence from the inspected catalogs is not permanent permission to diverge.
+
+Menus, copy confirmation, terminal game status and PGN import share canonical
+getters. Reset, New game, Accuracy, Cancel, Delete, Offer draw and Resign reuse
+existing mapped getters. Import destinations, confirmation dialogs, asynchronous
+success feedback and serialized game/status identifiers retain their behavior.
+Plain drill Save stays separate from the sampling Save… format chooser.
+
+New mappings follow Mobile `f480b38928103f3ba6d5679e34cf544093e42963` in all ten
+catalogs. The reference records missing native-language fallbacks and actual
+context exceptions: Japanese piece color and completed game, French/Russian
+completed-game agreement, Korean/French empty squares, German FEN loading,
+Chinese next-item navigation, the scanner's pinned Choose a photo action and
+US English View licenses. Descriptive castling accessibility labels remain held;
+short O-O labels would lose their spoken wing description.
+
 Current source precedence, pinned app/website revisions and the all-language
 [2 December 2026 scrub](TRANSLATION_SCRUB_2026_12_02.md) supersede the older
 baseline below. The earlier review is retained as dated history.

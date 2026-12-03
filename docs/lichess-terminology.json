@@ -312,7 +312,7 @@
         },
         "es": {
           "value": "Nueva partida",
-          "reason": "Spanish UI sentence case is natural; Partida is a common noun, and existing startNewGame/new-game confirmation labels already use lowercase partida. This is a casing adaptation to weak upstream capitalization, not a terminology change."
+          "reason": "Spanish UI sentence case is natural; Partida is a common noun, and existing new-game confirmation labels already use lowercase partida. This is a casing adaptation to weak upstream capitalization, not a terminology change."
         }
       }
     },
@@ -407,7 +407,7 @@
       "adaptations": {
         "hi": {
           "value": "रीसेट करें",
-          "reason": "The reset confirmation starts the current game over. फिर से स्थापित can suggest reinstalling/re-establishing something; the compact familiar reset action states the operation directly and matches resetGame/resetSettingsAction."
+          "reason": "The reset confirmation starts the current game over. फिर से स्थापित can suggest reinstalling/re-establishing something; the compact familiar reset action states the operation directly and matches the game and settings reset actions."
         }
       }
     },
@@ -1218,43 +1218,6 @@
         }
       }
     },
-    "pieceKing": {
-      "upstream_key": "learnTheKing",
-      "upstream": {
-        "en": "The king",
-        "ja": "キング",
-        "zh": "王",
-        "ko": "킹",
-        "es": "El Rey",
-        "de": "Der König",
-        "fr": "Le Roi",
-        "ru": "Король",
-        "hi": "राजा",
-        "pt": "O rei"
-      },
-      "adaptations": {
-        "en": {
-          "value": "King",
-          "reason": "Piece-picker noun; omit the article used in the upstream lesson title."
-        },
-        "es": {
-          "value": "Rey",
-          "reason": "Piece-picker noun; omit the article used in the upstream lesson title."
-        },
-        "de": {
-          "value": "König",
-          "reason": "Piece-picker noun; omit the article used in the upstream lesson title."
-        },
-        "fr": {
-          "value": "Roi",
-          "reason": "Piece-picker noun; omit the article used in the upstream lesson title."
-        },
-        "pt": {
-          "value": "Rei",
-          "reason": "Piece-picker noun; omit the article used in the upstream lesson title."
-        }
-      }
-    },
     "pieceQueen": {
       "upstream_key": "learnTheQueen",
       "upstream": {
@@ -1399,43 +1362,6 @@
         },
         "pt": {
           "value": "Cavalo",
-          "reason": "Piece-picker noun; omit the article used in the upstream lesson title."
-        }
-      }
-    },
-    "piecePawn": {
-      "upstream_key": "learnThePawn",
-      "upstream": {
-        "en": "The pawn",
-        "ja": "ポーン",
-        "zh": "兵",
-        "ko": "폰",
-        "es": "El Peón",
-        "de": "Der Bauer",
-        "fr": "Le pion",
-        "ru": "Пешка",
-        "hi": "प्यादा",
-        "pt": "O peão"
-      },
-      "adaptations": {
-        "en": {
-          "value": "Pawn",
-          "reason": "Piece-picker noun; omit the article used in the upstream lesson title."
-        },
-        "es": {
-          "value": "Peón",
-          "reason": "Piece-picker noun; omit the article used in the upstream lesson title."
-        },
-        "de": {
-          "value": "Bauer",
-          "reason": "Piece-picker noun; omit the article used in the upstream lesson title."
-        },
-        "fr": {
-          "value": "Pion",
-          "reason": "Piece-picker noun; omit the article used in the upstream lesson title."
-        },
-        "pt": {
-          "value": "Peão",
           "reason": "Piece-picker noun; omit the article used in the upstream lesson title."
         }
       }
@@ -2602,27 +2528,6 @@
       },
       "adaptations": {}
     },
-    "recentImportGames": {
-      "upstream_key": "importPgn",
-      "upstream": {
-        "en": "Import PGN",
-        "ja": "PGN をインポート",
-        "zh": "导入 PGN",
-        "ko": "PGN 가져오기",
-        "es": "Importar PGN",
-        "de": "PGN importieren",
-        "fr": "Importer le PGN",
-        "ru": "Импортировать в PGN",
-        "hi": "PGN आयात करें",
-        "pt": "Importar PGN"
-      },
-      "adaptations": {
-        "ru": {
-          "value": "Импорт PGN",
-          "reason": "Import an existing PGN file into saved games, not conversion into the PGN format."
-        }
-      }
-    },
     "drillCheckmate": {
       "upstream_key": "checkmate",
       "upstream": {
@@ -3657,6 +3562,332 @@
       },
       "source": "website",
       "module": "nvui"
+    },
+    "importPgn": {
+      "upstream_key": "importPgn",
+      "upstream": {
+        "en": "Import PGN",
+        "ja": "PGN をインポート",
+        "zh": "导入 PGN",
+        "ko": "PGN 가져오기",
+        "es": "Importar PGN",
+        "de": "PGN importieren",
+        "fr": "Importer le PGN",
+        "ru": "Импортировать в PGN",
+        "hi": "PGN आयात करें",
+        "pt": "Importar PGN"
+      },
+      "adaptations": {
+        "ru": {
+          "value": "Импорт PGN",
+          "reason": "Import an existing PGN file into saved games, not conversion into the PGN format."
+        }
+      }
+    },
+    "menu": {
+      "upstream_key": "menu",
+      "upstream": {
+        "en": "Menu",
+        "ja": "メニュー",
+        "zh": "菜单",
+        "ko": "메뉴",
+        "es": "Menú",
+        "de": "Menü",
+        "fr": "Menu",
+        "ru": "Меню",
+        "hi": "मेनू",
+        "pt": "Menu"
+      },
+      "adaptations": {}
+    },
+    "copied": {
+      "upstream_key": "mobileCopied",
+      "upstream": {
+        "en": "Copied.",
+        "ja": "コピーしました。",
+        "zh": "复制成功！",
+        "ko": "복사 완료.",
+        "es": "Copiado.",
+        "de": "Kopiert.",
+        "fr": "Copié.",
+        "ru": "Скопировано.",
+        "hi": null,
+        "pt": "Copiado."
+      },
+      "adaptations": {
+        "hi": {
+          "value": "कॉपी हो गया",
+          "reason": "No translation for this key in the pinned upstream catalog; retain native Mobile Maia wording without the copied-object qualifier because the immediately preceding action identifies it."
+        }
+      }
+    },
+    "gameOver": {
+      "upstream_key": "gameOver",
+      "upstream": {
+        "en": "Game Over",
+        "ja": "終局",
+        "zh": "对局结束",
+        "ko": "대국 종료",
+        "es": "Fin de la partida",
+        "de": "Partie beendet",
+        "fr": "Partie terminée",
+        "ru": "Партия окончена",
+        "hi": "खेल समाप्त",
+        "pt": "Fim da partida"
+      },
+      "adaptations": {}
+    },
+    "yourSide": {
+      "upstream_key": "side",
+      "upstream": {
+        "en": "Side",
+        "ja": "先手後手",
+        "zh": "执棋方",
+        "ko": "색",
+        "es": "Color",
+        "de": "Farbe",
+        "fr": "Côté",
+        "ru": "Сторона",
+        "hi": "पक्ष",
+        "pt": "Cor"
+      },
+      "adaptations": {
+        "ja": {
+          "value": "駒の色",
+          "reason": "This control selects chess piece color, not first/second-player order; retain 駒の色 rather than 先手後手."
+        }
+      }
+    },
+    "loadFen": {
+      "upstream_key": "studyLoadAPositionFromFen",
+      "upstream": {
+        "en": "Load a position from FEN",
+        "ja": "局面を FEN で読み込み",
+        "zh": "从 FEN 加载局面",
+        "ko": "FEN으로 포지션 가져오기",
+        "es": "Cargar una posición vía código FEN",
+        "de": "Lade eine Partie mittels FEN",
+        "fr": "Charger une position par FEN",
+        "ru": "Загрузить позицию из FEN",
+        "hi": "FEN द्वारा स्थिति लोड करें",
+        "pt": "Carregar uma posição com FEN"
+      },
+      "adaptations": {
+        "de": {
+          "value": "FEN laden",
+          "reason": "FEN imports a position, not a whole game (Partie); retain the concise FEN action."
+        }
+      }
+    },
+    "stopAnalysis": {
+      "upstream_key": "stop",
+      "upstream": {
+        "en": "Stop",
+        "ja": null,
+        "zh": "停止",
+        "ko": "중지",
+        "es": "Detener",
+        "de": "Stopp",
+        "fr": "Arrêter",
+        "ru": "Стоп",
+        "hi": null,
+        "pt": null
+      },
+      "adaptations": {
+        "ja": {
+          "value": "解析を停止",
+          "reason": "No translation for this key in the pinned upstream catalog; retain native Mobile Maia wording."
+        },
+        "hi": {
+          "value": "विश्लेषण रोकें",
+          "reason": "No translation for this key in the pinned upstream catalog; retain native Mobile Maia wording."
+        },
+        "pt": {
+          "value": "Interromper análise",
+          "reason": "No translation for this key in the pinned upstream catalog; retain native Mobile Maia wording."
+        }
+      }
+    },
+    "pastePgn": {
+      "upstream_key": "pasteThePgnStringHere",
+      "upstream": {
+        "en": "Paste the PGN text here",
+        "ja": "ここにPGN形式の棋譜をペースト",
+        "zh": "在此处粘贴 PGN 文本",
+        "ko": "PGN값을 붙여 넣으세요",
+        "es": "Pega el texto PGN aquí",
+        "de": "Füge den PGN-Text hier ein",
+        "fr": "Coller le PGN ici",
+        "ru": "Вставьте текст в формате PGN",
+        "hi": "PGN को यहा रखें (paste)",
+        "pt": "Cole a notação PGN aqui"
+      },
+      "adaptations": {}
+    },
+    "goToNext": {
+      "upstream_key": "next",
+      "upstream": {
+        "en": "Next",
+        "ja": "次",
+        "zh": "继续",
+        "ko": "다음으로",
+        "es": "Siguiente",
+        "de": "Nächster",
+        "fr": "Suivant",
+        "ru": "Далее",
+        "hi": "अगला",
+        "pt": "Próximo"
+      },
+      "adaptations": {
+        "zh": {
+          "value": "转到下一个",
+          "reason": "Screen-reader hint jumps to the next classified move; keep explicit next-item navigation rather than generic Continue."
+        }
+      }
+    },
+    "recentCompleted": {
+      "upstream_key": "finished",
+      "upstream": {
+        "en": "Finished",
+        "ja": "終了したトーナメント",
+        "zh": "已结束",
+        "ko": "종료됨",
+        "es": "Terminado",
+        "de": "Beendet",
+        "fr": "Terminé",
+        "ru": "Завершён",
+        "hi": "समाप्त",
+        "pt": "Terminado"
+      },
+      "adaptations": {
+        "ja": {
+          "value": "完了",
+          "reason": "Recent lists individual completed games, not finished tournaments; omit the upstream tournament qualification."
+        },
+        "fr": {
+          "value": "Terminée",
+          "reason": "Completed describes an implied partie; retain feminine agreement."
+        },
+        "ru": {
+          "value": "Завершена",
+          "reason": "Completed describes an implied партия; retain feminine agreement."
+        }
+      }
+    },
+    "editorEmptySquare": {
+      "upstream_key": "studyEmpty",
+      "upstream": {
+        "en": "Empty",
+        "ja": "空白",
+        "zh": "空",
+        "ko": "초기 포지션",
+        "es": "Vacío",
+        "de": "Leer",
+        "fr": "Par défaut",
+        "ru": "Пусто",
+        "hi": "खाली",
+        "pt": "Vazio"
+      },
+      "adaptations": {
+        "ko": {
+          "value": "빈 칸",
+          "reason": "The spoken square has no piece; upstream initial position describes a different state. Retain the empty-square phrase."
+        },
+        "fr": {
+          "value": "Case vide",
+          "reason": "The spoken square has no piece; upstream default describes a different state. Retain the empty-square phrase."
+        }
+      }
+    },
+    "scanChoosePhoto": {
+      "upstream_key": "selectImage",
+      "upstream": {
+        "en": "Select image",
+        "ja": "画像を選択",
+        "zh": "选择图像",
+        "ko": "이미지 선택",
+        "es": "Seleccionar imagen",
+        "de": "Bild auswählen",
+        "fr": "Sélectionner une image",
+        "ru": null,
+        "hi": null,
+        "pt": null
+      },
+      "adaptations": {
+        "en": {
+          "value": "Choose a photo",
+          "reason": "The pinned Lichess board-scanner source sheet says Choose a photo for the gallery action; preserve that complete-flow wording while sharing the Select image concept."
+        },
+        "ru": {
+          "value": "Выбрать фото",
+          "reason": "No translation for this key in the pinned upstream catalog; retain native Mobile Maia wording."
+        },
+        "hi": {
+          "value": "फ़ोटो चुनें",
+          "reason": "No translation for this key in the pinned upstream catalog; retain native Mobile Maia wording."
+        },
+        "pt": {
+          "value": "Escolher uma foto",
+          "reason": "No translation for this key in the pinned upstream catalog; retain native Mobile Maia wording."
+        }
+      }
+    },
+    "drillResume": {
+      "upstream_key": "resume",
+      "upstream": {
+        "en": "Resume",
+        "ja": "再開する",
+        "zh": "继续",
+        "ko": "재개",
+        "es": "Reanudar",
+        "de": "Fortsetzen",
+        "fr": "Reprendre",
+        "ru": "Возобновить",
+        "hi": "फिर से शुरू करें",
+        "pt": "Continuar"
+      },
+      "adaptations": {}
+    },
+    "drillSaveGame": {
+      "upstream_key": "save",
+      "upstream": {
+        "en": "Save",
+        "ja": "保存",
+        "zh": "保存",
+        "ko": "저장하기",
+        "es": "Guardar",
+        "de": "Speichern",
+        "fr": "Enregistrer",
+        "ru": "Сохранить",
+        "hi": "सहेजें",
+        "pt": "Salvar"
+      },
+      "adaptations": {}
+    },
+    "licence": {
+      "upstream_key": "mobileViewLicenses",
+      "upstream": {
+        "en": "View licences",
+        "ja": "ライセンスを表示",
+        "zh": "查看许可",
+        "ko": "라이선스 보기",
+        "es": "Ver licencias",
+        "de": "Lizenzen anzeigen",
+        "fr": "Voir les licences",
+        "ru": "Посмотреть лицензии",
+        "hi": null,
+        "pt": "Ver licenças"
+      },
+      "adaptations": {
+        "en": {
+          "value": "View licenses",
+          "reason": "US English spelling for the existing action that opens the application and dependency licenses."
+        },
+        "hi": {
+          "value": "लाइसेंस",
+          "reason": "No translation for this key in the pinned upstream catalog; retain native Mobile Maia wording."
+        }
+      }
     }
   },
   "reviewed_on": "2026-12-02",

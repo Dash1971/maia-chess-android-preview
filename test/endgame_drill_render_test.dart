@@ -187,7 +187,7 @@ void main() {
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
         await save('phone-resume');
-        await tester.tap(find.widgetWithText(OutlinedButton, 'Resume drill'));
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Resume'));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
         await tester.pumpAndSettle();

@@ -164,7 +164,7 @@ void main() {
     );
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text('Resume drill'), findsNothing);
+    expect(find.text('Resume'), findsNothing);
     expect(f.controller.paused, false);
     await f.close(tester);
   });
@@ -298,7 +298,7 @@ void main() {
             .toPlainText(),
         '0:28',
       );
-      expect(find.text('Resume drill'), findsNothing);
+      expect(find.text('Resume'), findsNothing);
       await f.close(tester);
       expect(wake.last, false);
     },
@@ -360,7 +360,7 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(f.controller.paused, false);
-      expect(find.text('Resume drill'), findsNothing);
+      expect(find.text('Resume'), findsNothing);
       expect(f.controller.pgn, contains('[%clk '));
       await f.close(tester);
     },
