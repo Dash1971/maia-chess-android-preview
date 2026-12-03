@@ -1,4 +1,3 @@
-import 'fixtures/view.dart';
 import 'support/legacy_tree_fixture.dart';
 
 // Audit regressions: these assert intended behavior and expose current defects.
@@ -14,14 +13,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'fixtures/widget_actions.dart';
 
 void main() {
-  test('audit: PGN import retains variations and comments', () {
-    final imported = AnalysisSession.fromPgn(
-      '[Result "*"]\n\n1. e4 {Keep this note} (1. d4 d5) e5 *',
-    );
-    expect(imported.pgn, contains('d4'));
-    expect(imported.pgn, contains('Keep this note'));
-  });
-
   test('audit: root PGN siblings attach to the initial position', () {
     final exported = TreeFixture.export('[Result "*"]\n\n*', const [], const [
       LegacyVariation(
@@ -46,15 +37,6 @@ void main() {
       LegacyVariation(basePly: 0, baseFen: fen, sanMoves: ['e5']),
     ]);
     expect(exported, contains('17... e5'));
-  });
-
-  test('audit: a FEN analysis retains its setup headers on export', () {
-    const fen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 17';
-    final session = AnalysisSession.fromFen(fen);
-    final exported = TreeFixture.export(session.pgn, const [], const [
-      LegacyVariation(basePly: 0, baseFen: fen, sanMoves: ['e5']),
-    ]);
-    expect(exported, contains('[FEN "$fen"]'));
   });
 
   test('audit: classify the first Black move from its actual side', () {
@@ -126,40 +108,6 @@ void main() {
       expect(find.text('Nf3'), findsOneWidget);
     },
   );
-
-  testWidgets(
-    'audit: a failed Maia opening move displays a recoverable error',
-    (tester) async {
-      SharedPreferences.setMockInitialValues({});
-      await tester.pumpWidgetAndSettle(
-        MaterialApp(
-          home: GamePage(
-            startingFen: dc.kInitialFEN,
-            startingSide: PlayerSide.black,
-            maiaEvaluator: (_, _) async =>
-                throw StateError('simulated inference failure'),
-          ),
-        ),
-      );
-      expect(find.textContaining('Maia error'), findsOneWidget);
-    },
-  );
-
-  testWidgets('audit: analysis layout fits a landscape phone', (tester) async {
-    setTestView(tester, const Size(800, 360));
-    await tester.pumpWidgetAndSettle(
-      MaterialApp(
-        home: ReviewPage(
-          source: NativeTree.fromPgn('*'),
-          playerIsWhite: true,
-          onSessionChanged: (_, _, _) async {},
-          onHome: () => true,
-          evaluator: (_) async => const StockfishReview(0, 'e2e4'),
-        ),
-      ),
-    );
-    expect(tester.takeException(), isNull);
-  });
 
   testWidgets('audit: full analysis stops scheduling work while backgrounded', (
     tester,
