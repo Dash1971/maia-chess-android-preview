@@ -193,17 +193,12 @@ class GameController extends ChangeNotifier {
   bool get isPlayerTurn => position.turn == _playerColor;
   bool get drawClaimAvailable => _started && !finished && canClaimDraw(position, positions);
 
-  Iterable<nt.Branch> get playedMoves => _tree.root.branchesOn(_tree.playedPath);
+  Iterable<nt.Branch> get playedMoves => _tree.playedMoves;
   Iterable<String> get sanMoves => playedMoves.map((node) => node.sanMove.san);
-  Iterable<dc.Position> get positions =>
-      _tree.root.nodesOn(_tree.playedPath).map((node) => node.position);
+  Iterable<dc.Position> get positions => _tree.playedNodes.map((node) => node.position);
   Iterable<String> get positionFens => positions.map((p) => p.fen);
   Iterable<String> get uciMoves sync* {
-    var before = _tree.root.position;
-    for (final node in playedMoves) {
-      yield standardUci(before, node.sanMove.move);
-      before = node.position;
-    }
+    yield* _tree.uciMoves;
   }
 
   dc.Position positionAt(int ply) => _tree.root.nodeAt(_tree.playedPath.truncate(ply)).position;

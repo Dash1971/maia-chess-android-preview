@@ -26,17 +26,14 @@ class AnalysisSession {
       AnalysisSession.fromPgn(json['pgn'] as String);
 
   factory AnalysisSession.fromTree(NativeTree tree, {String? pgn}) {
-    final nodes = tree.root.nodesOn(tree.playedPath).toList();
-    final branches = tree.root.branchesOn(tree.playedPath).toList();
     return AnalysisSession(
-      positions: List.unmodifiable(nodes.map((node) => node.position.fen)),
-      sanMoves: List.unmodifiable(branches.map((node) => node.sanMove.san)),
-      uciMoves: List.unmodifiable(
-        Iterable.generate(
-          branches.length,
-          (i) => standardUci(nodes[i].position, branches[i].sanMove.move),
-        ),
+      positions: List.unmodifiable(
+        tree.playedNodes.map((node) => node.position.fen),
       ),
+      sanMoves: List.unmodifiable(
+        tree.playedMoves.map((node) => node.sanMove.san),
+      ),
+      uciMoves: List.unmodifiable(tree.uciMoves),
       pgn: pgn ?? tree.export(),
     );
   }

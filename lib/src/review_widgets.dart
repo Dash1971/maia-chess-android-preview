@@ -1,7 +1,11 @@
 part of '../main.dart';
 
 class ComputerAnalysisLine {
-  const ComputerAnalysisLine({required this.positions, required this.uciMoves});
+  ComputerAnalysisLine({
+    required Iterable<String> positions,
+    required Iterable<String> uciMoves,
+  }) : positions = List.unmodifiable(positions),
+       uciMoves = List.unmodifiable(uciMoves);
 
   final List<String> positions;
   final List<String> uciMoves;

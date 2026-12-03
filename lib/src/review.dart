@@ -195,8 +195,7 @@ class _ReviewPageState extends State<ReviewPage>
   MoveClassificationJob? _classificationJob;
   List<StockfishReview>? _graphScores;
   bool _pgnNeedsInitialScore = false;
-  List<String> _graphPositions = const [];
-  List<String> _graphMoves = const [];
+  ComputerAnalysisLine? _graphLine;
   List<ClassifiedMove> _graphClassifications = const [];
   int _maiaContextGeneration = 0;
   late final cg.ChessboardController _boardController;
@@ -361,7 +360,6 @@ class _ReviewPageState extends State<ReviewPage>
   }
 
   String get _currentFen => _boardPosition.fen;
-  StockfishReview? get _review => _variationReview;
 
   // A result belongs to this source and evaluator, not merely a ply number.
   ({NativeTree tree, Object? evaluator, Object? analyzer})
@@ -374,23 +372,10 @@ class _ReviewPageState extends State<ReviewPage>
   UciPath get _selectedPath => _openedVariation.pathAt(_variationIndex);
   ReviewLine get _rootMainline => _tree.mainline;
 
-  ComputerAnalysisLine _replayLine(ReviewLine line) {
-    final nodes = _tree.root.nodesOn(line.end).skip(line.base.size).toList();
-    return ComputerAnalysisLine(
-      positions: nodes.map((node) => node.position.fen).toList(),
-      uciMoves: [
-        for (var i = 1; i < nodes.length; i++)
-          standardUci(
-            nodes[i - 1].position,
-            (nodes[i] as nt.Branch).sanMove.move,
-          ),
-      ],
-    );
-  }
-
-  ComputerAnalysisLine get _computerAnalysisLine => _replayLine(_rootMainline);
-
-  void _showComputerAnalysisPly(int ply) => _openVariation(_rootMainline, ply);
+  ComputerAnalysisLine get _computerAnalysisLine => ComputerAnalysisLine(
+    positions: _tree.playedNodes.map((node) => node.position.fen),
+    uciMoves: _tree.uciMoves,
+  );
 
   @override
   void initState() {
@@ -1020,8 +1005,7 @@ class _ReviewPageState extends State<ReviewPage>
     _fullAnalysisClassifying = false;
     _graphScores = null;
     _pgnNeedsInitialScore = false;
-    _graphPositions = const [];
-    _graphMoves = const [];
+    _graphLine = null;
     _graphClassifications = const [];
   }
 
@@ -1054,8 +1038,7 @@ class _ReviewPageState extends State<ReviewPage>
       final saved = PgnAnalysisAnnotations.read(_tree, uciMoves: line.uciMoves);
       _graphScores = saved.scores;
       _graphClassifications = saved.classifications;
-      _graphPositions = line.positions;
-      _graphMoves = line.uciMoves;
+      _graphLine = line;
       _pgnNeedsInitialScore = saved.moveScores != null;
       if (_pgnNeedsInitialScore && _engineEnabled && _foreground) {
         unawaited(
@@ -1152,15 +1135,9 @@ class _ReviewPageState extends State<ReviewPage>
 
   Future<void> _analyzeFullGame() async {
     if (!_engineEnabled || !_foreground || _fullAnalysisRunning) return;
-    _cancelClassificationJob();
     setState(() {
+      _invalidateGraphAnalysisState();
       _pendingFullScores = [];
-      _fullAnalysisClassifying = false;
-      _graphScores = null;
-      _pgnNeedsInitialScore = false;
-      _graphPositions = const [];
-      _graphMoves = const [];
-      _graphClassifications = const [];
       _analysisError = null;
     });
     final quality = widget.gameAnalysisQuality;
@@ -1168,7 +1145,7 @@ class _ReviewPageState extends State<ReviewPage>
       AppDiagnostics.recordEvent(
         'stockfish-full-analysis-start quality=${quality.name} '
         'depth=${quality.depth} moveTimeMs=${quality.moveTimeMs} '
-        'positions=${_computerAnalysisLine.positions.length}',
+        'positions=${_tree.playedPath.size + 1}',
       ),
     );
     await _continueFullAnalysis();
@@ -1231,8 +1208,7 @@ class _ReviewPageState extends State<ReviewPage>
     setState(() {
       _analysisError = null;
       _graphScores = List.unmodifiable(scores);
-      _graphPositions = List.unmodifiable(positions);
-      _graphMoves = List.unmodifiable(line.uciMoves);
+      _graphLine = line;
       _fullAnalysisClassifying = true;
     });
     _savePgnAnalysis(scores, const []);
@@ -1385,7 +1361,7 @@ class _ReviewPageState extends State<ReviewPage>
   }
 
   List<String> get _stockfishMoves {
-    final review = _review;
+    final review = _variationReview;
     if (review == null) return const [];
     final valid = RegExp(r'^[a-h][1-8][a-h][1-8][qrbn]?$');
     final candidates = <String>[
@@ -1442,10 +1418,11 @@ class _ReviewPageState extends State<ReviewPage>
       return null;
     }
     final graphPly = _variationIndex;
-    if (graphPly <= 0 || graphPly > _graphMoves.length) return null;
+    final moves = _graphLine?.uciMoves ?? const <String>[];
+    if (graphPly <= 0 || graphPly > moves.length) return null;
     final classification = _classificationAt(graphPly);
     if (classification == null) return null;
-    final uci = _graphMoves[graphPly - 1];
+    final uci = moves[graphPly - 1];
     if (uci.length < 4) return null;
     return (square: uci.substring(2, 4), classification: classification);
   }
@@ -1717,7 +1694,7 @@ class _ReviewPageState extends State<ReviewPage>
   }
 
   Widget _engineLinesPanel() {
-    final review = _review;
+    final review = _variationReview;
     final maiaAnalysis = _selectedMaiaAnalysis;
     final secondMaiaAnalysis = _selectedSecondMaiaAnalysis;
     final maiaMove = maiaAnalysis?.topMove;
@@ -2953,9 +2930,6 @@ class _ReviewPageState extends State<ReviewPage>
     ),
   );
 
-  Widget _movesTab({bool scrollable = true}) =>
-      _movesNotation(scrollable: scrollable);
-
   Widget _graphTab({bool scrollable = true}) {
     final content = _graphContent();
     return scrollable
@@ -2969,22 +2943,23 @@ class _ReviewPageState extends State<ReviewPage>
 
   Widget _graphContent() {
     final scores = _graphScores;
-    if (scores != null) {
+    final line = _graphLine;
+    if (scores != null && line != null) {
       return Padding(
         padding: const EdgeInsets.all(8),
         child: Column(
           children: [
             AccuracySummary(
               scores: scores,
-              startsWithWhite: _graphPositions.first.split(' ')[1] == 'w',
+              startsWithWhite: line.positions.first.split(' ')[1] == 'w',
             ),
             const SizedBox(height: 8),
             AnalysisGraph(
               scores: scores,
-              positions: _graphPositions,
+              positions: line.positions,
               classifications: _graphClassifications,
               selectedPly: _selectedComputerAnalysisPly,
-              onSelected: _showComputerAnalysisPly,
+              onSelected: _showMainPly,
             ),
             const SizedBox(height: 8),
             if (_fullAnalysisClassifying) ...[
@@ -3004,7 +2979,7 @@ class _ReviewPageState extends State<ReviewPage>
               MoveClassificationSummary(
                 moves: _graphClassifications,
                 selectedPly: _selectedComputerAnalysisPly,
-                onSelected: _showComputerAnalysisPly,
+                onSelected: _showMainPly,
               ),
             if (_analysisError != null) ...[
               const SizedBox(height: 8),
@@ -3026,7 +3001,7 @@ class _ReviewPageState extends State<ReviewPage>
         ),
       );
     }
-    final total = _computerAnalysisLine.positions.length;
+    final total = _tree.playedPath.size + 1;
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -3084,8 +3059,8 @@ class _ReviewPageState extends State<ReviewPage>
 
   @override
   Widget build(BuildContext context) {
-    final evaluation = _review?.evaluation;
-    final mate = _review?.mate;
+    final evaluation = _variationReview?.evaluation;
+    final mate = _variationReview?.mate;
     final openingName = OpeningNames.identifyPositions(
       _tree.root.nodesOn(_selectedPath).map((node) => node.position.fen),
     );
@@ -3310,7 +3285,7 @@ class _ReviewPageState extends State<ReviewPage>
                 final panel = SizedBox(
                   key: const ValueKey('analysis-tab-panel'),
                   width: double.infinity,
-                  child: _showGraph ? _graphTab() : _movesTab(),
+                  child: _showGraph ? _graphTab() : _movesNotation(),
                 );
                 // Engine output and notation have separate, bounded viewports.
                 // Move gestures and reveal animations cannot scroll the header.

@@ -68,13 +68,9 @@ class PgnAnalysisAnnotations {
     required List<String> uciMoves,
     List<ClassifiedMove>? classifications,
   }) {
-    final nodes = tree.root.nodesOn(tree.playedPath).toList();
-    final branches = tree.root.branchesOn(tree.playedPath).toList();
-    final actualMoves = [
-      for (var i = 0; i < branches.length; i++)
-        standardUci(nodes[i].position, branches[i].sanMove.move),
-    ];
-    if (!listEquals(actualMoves.take(uciMoves.length).toList(), uciMoves) ||
+    final nodes = tree.playedNodes.toList();
+    final branches = tree.playedMoves.toList();
+    if (!listEquals(tree.uciMoves.take(uciMoves.length).toList(), uciMoves) ||
         positions.length != uciMoves.length + 1 ||
         !sameChessPosition(nodes.first.position.fen, positions.first) ||
         scores.length != positions.length) {
@@ -124,14 +120,11 @@ class PgnAnalysisAnnotations {
   }
 
   static SavedPgnAnalysis read(NativeTree tree, {List<String>? uciMoves}) {
-    final nodes = tree.root.nodesOn(tree.playedPath).toList();
-    final branches = tree.root.branchesOn(tree.playedPath).toList();
+    final nodes = tree.playedNodes.toList();
+    final branches = tree.playedMoves.toList();
     final count = uciMoves?.length ?? branches.length;
     if (uciMoves != null &&
-        !listEquals([
-          for (var i = 0; i < min(count, branches.length); i++)
-            standardUci(nodes[i].position, branches[i].sanMove.move),
-        ], uciMoves)) {
+        !listEquals(tree.uciMoves.take(count).toList(), uciMoves)) {
       return const SavedPgnAnalysis(null, []);
     }
     final notes = [

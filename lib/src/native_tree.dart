@@ -19,6 +19,18 @@ class NativeTree {
   List<dc.PgnComment> comments;
   UciPath playedPath;
 
+  Iterable<nt.Node> get playedNodes => root.nodesOn(playedPath);
+  Iterable<nt.Branch> get playedMoves => root.branchesOn(playedPath);
+
+  /// Boundary UCI uses standard castling destinations, not native tree IDs.
+  Iterable<String> get uciMoves sync* {
+    var before = root.position;
+    for (final node in playedMoves) {
+      yield standardUci(before, node.sanMove.move);
+      before = node.position;
+    }
+  }
+
   factory NativeTree.fromPgn(String source) =>
       NativeTree._fromParsedPgn(pg.readPgnGame(source).game);
 

@@ -8,8 +8,16 @@ void main() {
       AnalysisSession.fromPgn(tree.export()),
       AnalysisSession.fromTree(tree),
     ];
+    final graph = ComputerAnalysisLine(
+      positions: tree.playedNodes.map((node) => node.position.fen),
+      uciMoves: tree.uciMoves,
+    );
     tree.recordLine(['e4', 'e5'], []);
     expect(tree.root.mainline, hasLength(2));
+    expect(graph.positions, snapshots.first.positions);
+    expect(graph.uciMoves, ['e2e4']);
+    expect(() => graph.positions.clear(), throwsUnsupportedError);
+    expect(() => graph.uciMoves.clear(), throwsUnsupportedError);
     for (final snapshot in snapshots) {
       expect(snapshot.sanMoves, ['e4']);
       expect(snapshot.uciMoves, ['e2e4']);
