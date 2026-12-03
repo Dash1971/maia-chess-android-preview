@@ -182,7 +182,7 @@ records 69 maintained + 46 generated incremental lines beyond the retained
 historical 396 + 82: 146 maintained and 36 generated lines removed.
 
 That source CI does not qualify later coherent source or publication. D58's
-active-checkpoint follow-up remains pending separate qualification through
+active-checkpoint follow-up is merged through #359; release qualification remains separate from source CI for
 [#334](https://github.com/Dash1971/maia-chess-android-preview/pull/334) and
 [#337](https://github.com/Dash1971/maia-chess-android-preview/pull/337).
 No new decoder/support-export service is selected. A single honest warning must
