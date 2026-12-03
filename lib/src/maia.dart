@@ -298,35 +298,6 @@ class MaiaEncoding {
     'random': random,
   };
 
-  static ({double probability, String topMove}) reviewMove(
-    dc.Position game,
-    String playedMove,
-    List<double> logits,
-  ) {
-    final legalMoves = standardLegalMoves(game);
-    final scored = legalMoves.map((move) {
-      final moveUci = standardUci(game, move);
-      return (
-        uci: moveUci,
-        logit: logits[moveIndex(moveUci, game.turn == dc.Side.black)],
-      );
-    }).toList();
-    final maxLogit = scored.map((item) => item.logit).reduce(max);
-    final weights = scored.map((item) => exp(item.logit - maxLogit)).toList();
-    final total = weights.reduce((a, b) => a + b);
-    var probability = 0.0;
-    var bestIndex = 0;
-    for (var i = 0; i < scored.length; i++) {
-      if (scored[i].uci == playedMove) probability = weights[i] / total;
-      if (weights[i] > weights[bestIndex] ||
-          (weights[i] == weights[bestIndex] &&
-              scored[i].uci.compareTo(scored[bestIndex].uci) < 0)) {
-        bestIndex = i;
-      }
-    }
-    return (probability: probability, topMove: scored[bestIndex].uci);
-  }
-
   /// Raw Maia policy probabilities normalized over legal moves only.
   ///
   /// Temperature and Top-P deliberately do not apply here: this is an
