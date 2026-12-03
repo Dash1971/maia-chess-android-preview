@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 
+import 'fixtures/saved_game.dart';
+import 'fixtures/pump_io.dart';
 import 'fixtures/immediate_maia_preferences.dart';
 import 'fixtures/launch_game.dart';
+import 'fixtures/widget_actions.dart';
 
 void main() {
   for (final multiple in [false, true]) {
@@ -17,8 +20,8 @@ void main() {
         '1/2-1/2',
       ),
       (
-        'fifty moves',
-        '7k/8/8/8/8/3Q4/P7/4K3 b - - 99 50',
+        'seventy-five moves',
+        '7k/8/8/8/8/3Q4/P7/4K3 b - - 149 75',
         'h8g8',
         'a2a3',
         '1/2-1/2',
@@ -30,24 +33,24 @@ void main() {
         'a1b1',
         '1/2-1/2',
       ),
-      ('threefold', '', 'f6g8', 'e2e4', '1/2-1/2'),
+      ('fivefold', '', 'f6g8', 'e2e4', '1/2-1/2'),
     ]) {
       testWidgets(
         'Maia ${scenario.$1} cancels premoves without invalid feedback, stacked=$multiple',
         (tester) async {
           setImmediateMaiaPreferences({'multiplePremoves': multiple});
           await ActiveSessionStore.clear();
-          if (scenario.$1 == 'threefold') {
+          if (scenario.$1 == 'fivefold') {
             await ActiveSessionStore.save(
               gameRecord(
-                pgn: '1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 *',
+                pgn: '1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 Ng8 5. Nf3 Nf6 6. Ng1 Ng8 7. Nf3 Nf6 8. Ng1 *',
                 preset: 'unlimited',
               ),
             );
           }
           final maia = ControlledMaia();
           final events = <GameFeedbackEvent>[];
-          await tester.pumpWidget(
+          await tester.pumpWidgetAndSettle(
             MaterialApp(
               home: GamePage(
                 startingFen: scenario.$2.isEmpty ? null : scenario.$2,
@@ -57,7 +60,19 @@ void main() {
               ),
             ),
           );
+          await pumpUntil(
+            tester,
+            () =>
+                find.byKey(const ValueKey('game-board')).evaluate().isNotEmpty,
+            reason: 'Terminal-move game did not finish restoring',
+          );
           await tester.pumpAndSettle();
+          if (find
+              .byKey(const ValueKey('draw-claim-dialog'))
+              .evaluate()
+              .isNotEmpty) {
+            await tester.tapAndSettle(find.text('Continue'));
+          }
           await queueMove(tester, scenario.$4);
           if (multiple) {
             expect(find.byKey(const ValueKey('premove-queue')), findsOneWidget);
@@ -84,8 +99,16 @@ void main() {
             1,
           );
           final saved = await ActiveSessionStore.load();
-          expect(saved!['uciMoves'], [
-            if (scenario.$1 == 'threefold') ...[
+          expect(savedGameMoves(saved!), [
+            if (scenario.$1 == 'fivefold') ...[
+              'g1f3',
+              'g8f6',
+              'f3g1',
+              'f6g8',
+              'g1f3',
+              'g8f6',
+              'f3g1',
+              'f6g8',
               'g1f3',
               'g8f6',
               'f3g1',

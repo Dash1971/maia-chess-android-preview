@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -23,10 +25,7 @@ void main() {
         testWidgets('Home layout and direct drill entry: $size $locale $scale', (
           tester,
         ) async {
-          tester.view.physicalSize = size;
-          tester.view.devicePixelRatio = 1;
-          addTearDown(tester.view.resetPhysicalSize);
-          addTearDown(tester.view.resetDevicePixelRatio);
+          setTestView(tester, size);
           SharedPreferences.setMockInitialValues({});
           const capture = bool.fromEnvironment('CAPTURE_HOME_UI');
           if (capture && locale.languageCode == 'en' && scale == 1) {

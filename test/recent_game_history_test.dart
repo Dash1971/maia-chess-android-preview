@@ -449,10 +449,10 @@ void main() {
             ? <String, Object?>{
                 'schema': 1,
                 'type': 'review',
-                'activeGame': {...game('2020.02.29'), 'schema': 2},
+                'activeGame': {...game('2020.02.29'), 'schema': 3},
                 'session': {'pgn': '*'},
               }
-            : <String, Object?>{...game('2020.02.29'), 'schema': 2};
+            : <String, Object?>{...game('2020.02.29'), 'schema': 3};
         final active = await fixture(
           'inner-future',
           null,

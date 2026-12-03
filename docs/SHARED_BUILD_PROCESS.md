@@ -26,6 +26,9 @@ or publish another channel.
 
 The following operator files are shared verbatim:
 
+- `tool/review_chess_upstream.py`
+- `tool/review_chess_upstream_test.py`
+- `docs/CHESS_UPSTREAM_REVIEW.md`
 - `tool/requirements-release-test.txt`
 - `tool/setup_release_tests.py`
 - `tool/release_test_preflight.py`
@@ -45,6 +48,14 @@ Both CI suites discover the shared Python tests through `*_test.py`.
 
 The shared PGN manifest regression covers the 2.6 document-routing policy in
 both repositories. It runs through normal Python test discovery.
+
+## Lichess source tracking
+
+Follow the [offline-core provenance inventory](../lib/src/lichess/UPSTREAM.md)
+when copying, porting or syncing Lichess code. Review upstream changes alongside
+the channel's dependency audit and retain dated taken/declined decisions. Port
+applicable shared fixes with linked companion PRs; document inventory differences
+while feature promotions are pending. This does not change channel release gates.
 
 ## Documentation paths and promotion sync
 

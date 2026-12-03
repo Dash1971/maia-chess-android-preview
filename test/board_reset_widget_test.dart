@@ -1,14 +1,16 @@
+import 'package:dartchess/dartchess.dart' as dc;
+
 import 'dart:io';
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:chess/chess.dart' as chess;
 import 'package:chessground/chessground.dart' as cg;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 import 'package:maia_chess/l10n/app_localizations.dart';
 
+import 'fixtures/saved_game.dart';
 import 'fixtures/electronic_board.dart';
 import 'fixtures/immediate_maia_preferences.dart';
 import 'support/sampling_replay.dart' show readExport;
@@ -236,8 +238,8 @@ void main() {
     await flush(tester);
     await tester.pumpAndSettle();
     board.status(ElectronicBoardConnectionState.ready);
-    final position = chess.Chess()..move('e4');
-    if (playerIsWhite) position.move('e5');
+    dc.Position position = playSan(dc.Chess.initial, 'e4');
+    if (playerIsWhite) position = position.play(position.parseSan('e5')!);
     board.position(position.fen);
     await flush(tester);
     await tester.pumpAndSettle();
@@ -336,7 +338,7 @@ void main() {
       await tester.runAsync<Map<String, dynamic>?>(
         () => SessionRepository(directory).load(),
       ),
-      containsPair('uciMoves', isEmpty),
+      isA<Map>().having(savedGameMoves, 'played moves', isEmpty),
     );
     final recent = (await tester.runAsync(
       () => SessionRepository(directory).recent(),
@@ -348,7 +350,7 @@ void main() {
     );
     expect(board.leds.last.toSet(), {'e2', 'e4', 'e7', 'e5'});
     // Intermediate physical placements belong to setup and cannot create moves.
-    final partial = chess.Chess()..move('e4');
+    final partial = playSan(dc.Chess.initial, 'e4');
     board.position(partial.fen);
     await flush(tester);
     await tester.pumpAndSettle();
@@ -356,10 +358,10 @@ void main() {
       await tester.runAsync<Map<String, dynamic>?>(
         () => SessionRepository(directory).load(),
       ),
-      containsPair('uciMoves', isEmpty),
+      isA<Map>().having(savedGameMoves, 'played moves', isEmpty),
     );
     expect(board.leds.last.toSet(), {'e2', 'e4'});
-    board.position(chess.Chess.DEFAULT_POSITION);
+    board.position(dc.kInitialFEN);
     await flush(tester);
     await tester.pumpAndSettle();
     expect(board.leds.last, isEmpty);
@@ -367,9 +369,9 @@ void main() {
       await tester.runAsync<Map<String, dynamic>?>(
         () => SessionRepository(directory).load(),
       ),
-      containsPair('uciMoves', isEmpty),
+      isA<Map>().having(savedGameMoves, 'played moves', isEmpty),
     );
-    expect(find.widgetWithText(FilledButton, 'Start game'), findsNothing);
+    expect(find.widgetWithText(FilledButton, 'Play'), findsNothing);
     expect(find.byKey(const ValueKey('new-game-button')), findsOneWidget);
     final started = (await tester.runAsync<Map<String, dynamic>?>(
       () => SessionRepository(directory).load(),
@@ -424,7 +426,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    await tester.tap(find.widgetWithText(FilledButton, 'Start new game'));
+    await tester.tap(find.widgetWithText(FilledButton, 'New game'));
     await flush(tester);
     await tester.pumpAndSettle();
     final recent = (await tester.runAsync(
@@ -489,7 +491,7 @@ void main() {
           await flush(tester);
           await tester.pumpAndSettle();
           board.status(ElectronicBoardConnectionState.ready);
-          final physical = chess.Chess()..move('e4');
+          dc.Position physical = playSan(dc.Chess.initial, 'e4');
           board.position(physical.fen);
           await waitFor(
             tester,
@@ -509,7 +511,7 @@ void main() {
           // reset LED setup) is still held. A snapshot here was the old race.
           expect(
             await tester.runAsync(() => SessionRepository(directory).load()),
-            containsPair('uciMoves', isEmpty),
+            isA<Map>().having(savedGameMoves, 'played moves', isEmpty),
           );
           expect(board.leds.last, isEmpty);
           if (completion == 'during save') {
@@ -534,11 +536,11 @@ void main() {
           expect(requests, 1);
           expect(
             await tester.runAsync(() => SessionRepository(directory).load()),
-            containsPair('uciMoves', isEmpty),
+            isA<Map>().having(savedGameMoves, 'played moves', isEmpty),
           );
 
           if (delayLed) {
-            // Reconnect while the previous connection's LED acknowledgement
+            // Reconnect while the previous connection's LED acknowledgment
             // is outstanding. New guidance must complete first; the retired
             // connection's completion must not restore its state/start Maia.
             board.status(ElectronicBoardConnectionState.disconnected);
@@ -550,13 +552,13 @@ void main() {
                 boardId: 'reset-board',
               ),
             );
-            physical.move('d5');
+            physical = physical.play(physical.parseSan('d5')!);
             board.position(physical.fen);
             await tester.pump(const Duration(seconds: 2));
             await waitFor(
               tester,
               () => board.ledEvents.contains('complete:d5,d7,e2,e4'),
-              'newer LED request completes before the old acknowledgement',
+              'newer LED request completes before the old acknowledgment',
             );
             expect(board.ledEvents, isNot(contains('complete:e2,e4')));
             ledCompletion.complete();
@@ -566,11 +568,11 @@ void main() {
             expect(requests, 1);
             expect(
               await tester.runAsync(() => SessionRepository(directory).load()),
-              containsPair('uciMoves', isEmpty),
+              isA<Map>().having(savedGameMoves, 'played moves', isEmpty),
             );
           }
           // Completing physical setup clears guidance without inventing a move.
-          board.position(chess.Chess.DEFAULT_POSITION);
+          board.position(dc.kInitialFEN);
           await waitFor(
             tester,
             () => board.leds.last.isEmpty,
@@ -593,13 +595,13 @@ void main() {
                 .widget<cg.Chessboard>(find.byKey(const ValueKey('game-board')))
                 .controller
                 .fen,
-            chess.Chess.DEFAULT_POSITION,
+            dc.kInitialFEN,
           );
           expect(board.leds.last, isEmpty);
           expect(requests, 1);
           expect(
             await tester.runAsync(() => SessionRepository(directory).load()),
-            containsPair('uciMoves', isEmpty),
+            isA<Map>().having(savedGameMoves, 'played moves', isEmpty),
           );
           await tester.pumpWidget(const SizedBox.shrink());
           await flush(tester);
@@ -633,10 +635,10 @@ void main() {
       await flush(tester);
       await tester.pumpAndSettle();
       board.status(ElectronicBoardConnectionState.ready);
-      final physical = chess.Chess()
-        ..move('f3')
-        ..move('e5')
-        ..move('g4');
+      dc.Position physical = playSan(
+        playSan(playSan(dc.Chess.initial, 'f3'), 'e5'),
+        'g4',
+      );
       board.position(physical.fen);
       await flush(tester);
       await tester.pumpAndSettle();
@@ -644,16 +646,13 @@ void main() {
       await flush(tester);
       await tester.pumpAndSettle();
       expect(find.widgetWithText(FilledButton, 'Reset'), findsOneWidget);
-      physical.move('Qh4#');
+      physical = physical.play(physical.parseSan('Qh4#')!);
       board.position(physical.fen);
       await flush(tester);
       await tester.pumpAndSettle();
       expect(find.byType(AlertDialog), findsOneWidget);
-      expect(
-        find.widgetWithText(FilledButton, 'Start new game'),
-        findsOneWidget,
-      );
-      await tester.tap(find.widgetWithText(FilledButton, 'Start new game'));
+      expect(find.widgetWithText(FilledButton, 'New game'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'New game'));
       await flush(tester);
       await tester.pumpAndSettle();
       final recent = (await tester.runAsync(
@@ -676,7 +675,7 @@ void main() {
       }
       expect(reset, isNotNull);
       expect(reset!['chessnutResetPending'], true);
-      expect(reset['uciMoves'], isEmpty);
+      expect(savedGameMoves(reset), isEmpty);
 
       await tester.pumpWidget(const SizedBox.shrink());
       await flush(tester);
@@ -696,7 +695,7 @@ void main() {
       await flush(tester);
       await tester.pumpAndSettle();
       expect(find.byType(AlertDialog), findsNothing);
-      expect(find.widgetWithText(FilledButton, 'Start game'), findsNothing);
+      expect(find.widgetWithText(FilledButton, 'Play'), findsNothing);
       expect(
         find.byKey(const ValueKey('chessnut-status-banner')),
         findsOneWidget,
@@ -711,7 +710,7 @@ void main() {
         await tester.runAsync<Map<String, dynamic>?>(
           () => SessionRepository(directory).load(),
         ),
-        containsPair('uciMoves', isEmpty),
+        isA<Map>().having(savedGameMoves, 'played moves', isEmpty),
       );
       final recent = (await tester.runAsync(
         () => SessionRepository(directory).recent(),
@@ -790,13 +789,13 @@ void main() {
         expect(saved['clockPaused'], true);
         expect(saved['timePreset'], 'unlimited');
         expect(requests, 0);
-        expect(saved['uciMoves'], isEmpty);
-        expect(find.widgetWithText(FilledButton, 'Start game'), findsNothing);
-        board.position((chess.Chess()..move('e4')).fen);
+        expect(savedGameMoves(saved), isEmpty);
+        expect(find.widgetWithText(FilledButton, 'Play'), findsNothing);
+        board.position((playSan(dc.Chess.initial, 'e4')).fen);
         await flush(tester);
         expect(requests, 0);
         expect(board.leds.last.toSet(), {'e2', 'e4'});
-        board.position(chess.Chess.DEFAULT_POSITION);
+        board.position(dc.kInitialFEN);
         await flush(tester);
         await tester.pumpAndSettle();
         saved = await waitForSaved(
@@ -804,15 +803,15 @@ void main() {
           (data) =>
               data['chessnutResetPending'] == null &&
               data['clockPaused'] == false &&
-              (data['uciMoves'] as List?)?.length == (playerIsWhite ? 0 : 1),
+              savedGameMoves(data).length == (playerIsWhite ? 0 : 1),
           'completed board setup checkpoint',
         );
         expect(saved['chessnutResetPending'], isNull);
         expect(saved['clockPaused'], false);
         expect(requests, playerIsWhite ? 0 : 1);
-        expect(saved['uciMoves'], hasLength(playerIsWhite ? 0 : 1));
+        expect(savedGameMoves(saved), hasLength(playerIsWhite ? 0 : 1));
         // Duplicate board snapshots cannot start another inference or reset again.
-        board.position(chess.Chess.DEFAULT_POSITION);
+        board.position(dc.kInitialFEN);
         await flush(tester);
         expect(requests, playerIsWhite ? 0 : 1);
         await tester.pumpWidget(const SizedBox.shrink());
@@ -867,15 +866,15 @@ void main() {
           'sampling-preserving reset checkpoint',
         );
         expect(checkpoint['maiaSampling'], profile.toJson());
-        expect(checkpoint['uciMoves'], isEmpty);
+        expect(savedGameMoves(checkpoint), isEmpty);
         expect(requests, 0);
 
-        board.position(chess.Chess.DEFAULT_POSITION);
+        board.position(dc.kInitialFEN);
         final played = await waitForSaved(
           tester,
           (data) =>
               data['chessnutResetPending'] == null &&
-              (data['uciMoves'] as List?)?.length == 1,
+              savedGameMoves(data).length == 1,
           'first Maia move after physical reset setup',
         );
         expect(played['maiaSampling'], profile.toJson());
@@ -916,7 +915,7 @@ void main() {
       await flush(tester);
       await tester.pumpAndSettle();
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-      board.position(chess.Chess.DEFAULT_POSITION);
+      board.position(dc.kInitialFEN);
       await flush(tester);
       expect(requests, 0);
       board.status(ElectronicBoardConnectionState.disconnected);
@@ -972,11 +971,11 @@ void main() {
     await flush(tester);
     await tester.pumpAndSettle();
     board.status(ElectronicBoardConnectionState.ready);
-    board.position((chess.Chess()..move('e4')).fen);
+    board.position((playSan(dc.Chess.initial, 'e4')).fen);
     await flush(tester);
     expect(requests, 0);
     expect(board.leds.last.toSet(), {'e2', 'e4'});
-    board.position(chess.Chess.DEFAULT_POSITION);
+    board.position(dc.kInitialFEN);
     await flush(tester);
     await tester.pumpAndSettle();
     expect(requests, 1);
@@ -1008,15 +1007,15 @@ void main() {
       await tester.pumpAndSettle();
       final write = Completer<void>();
       board.writeGate = write;
-      board.position(chess.Chess.DEFAULT_POSITION);
+      board.position(dc.kInitialFEN);
       await tester.pump(const Duration(milliseconds: 10));
       // The pieces changed again while the write completing setup was outstanding.
-      board.position((chess.Chess()..move('e4')).fen);
+      board.position((playSan(dc.Chess.initial, 'e4')).fen);
       write.complete();
       await flush(tester);
       expect(requests, 0);
       expect(board.leds.last.toSet(), {'e2', 'e4'});
-      board.position(chess.Chess.DEFAULT_POSITION);
+      board.position(dc.kInitialFEN);
       await flush(tester);
       expect(requests, 1);
       await tester.pumpWidget(const SizedBox.shrink());
@@ -1044,7 +1043,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
       await tester.pumpAndSettle();
-      board.position(chess.Chess.DEFAULT_POSITION);
+      board.position(dc.kInitialFEN);
       await flush(tester);
       expect(requests, 0);
       tester.state<NavigatorState>(find.byType(Navigator)).pop();

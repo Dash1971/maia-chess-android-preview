@@ -3,9 +3,9 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:dartchess/dartchess.dart' as dc;
-import 'package:chess/chess.dart' as chess;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/src/endgame_positions.dart';
+import 'package:maia_chess/src/standard_chess.dart';
 
 void main() {
   final certificate =
@@ -28,13 +28,13 @@ void main() {
         expect(record['mateInOne'], false);
         expect(record['verifiedOn'], isNotEmpty);
         if (record['sourceFen'] != null) {
-          final source = chess.Chess.fromFEN(record['sourceFen'] as String);
-          final move = source.generate_moves().singleWhere(
-            (m) =>
-                '${m.fromAlgebraic}${m.toAlgebraic}${m.promotion?.name ?? ''}' ==
-                record['sourceMove'],
+          dc.Position source = dc.Chess.fromSetup(
+            dc.Setup.parseFen(record['sourceFen'] as String),
           );
-          source.move(move);
+          final move = standardLegalMoves(
+            source,
+          ).singleWhere((m) => standardUci(source, m) == record['sourceMove']);
+          source = source.play(move);
           expect(
             '${source.fen.split(' ').take(2).join(' ')} - - 0 1',
             record['fen'],

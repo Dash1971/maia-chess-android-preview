@@ -47,19 +47,22 @@ void main() {
     },
   );
 
-  test('truncated UTF-8 in pending does not hide or block a saved game', () async {
-    const game = {'type': 'game', 'pgn': '1. e4 *'};
-    await store.save(game);
-    final pending = File('${directory.path}/active.json.pending');
-    await pending.writeAsBytes([...utf8.encode('{"name":"'), 0xe3, 0x81]);
-    final restarted = SessionRepository(directory);
-    expect(await restarted.load(), game);
-    expect((await restarted.recent()).single.data, game);
-    const updated = {'type': 'game', 'pgn': '1. e4 e5 *'};
-    await restarted.save(updated);
-    expect(await SessionRepository(directory).load(), updated);
-    expect(await pending.exists(), isFalse);
-  });
+  test(
+    'truncated UTF-8 in pending does not hide or block a saved game',
+    () async {
+      const game = {'type': 'game', 'pgn': '1. e4 *'};
+      await store.save(game);
+      final pending = File('${directory.path}/active.json.pending');
+      await pending.writeAsBytes([...utf8.encode('{"name":"'), 0xe3, 0x81]);
+      final restarted = SessionRepository(directory);
+      expect(await restarted.load(), game);
+      expect((await restarted.recent()).single.data, game);
+      const updated = {'type': 'game', 'pgn': '1. e4 e5 *'};
+      await restarted.save(updated);
+      expect(await SessionRepository(directory).load(), updated);
+      expect(await pending.exists(), isFalse);
+    },
+  );
 
   test(
     'analysis sessions are excluded while games remain reopenable',
@@ -116,52 +119,69 @@ void main() {
   });
 
   test('recent game labels show colors and final result', () {
-    final playerWhite = RecentSession('white', DateTime.utc(2026), {
-      'playerIsWhite': true,
-      'elo': 1600,
-      'recentState': 'completed',
-      'pgn': '[Result "1-0"]\n\n1-0',
-    });
-    final playerBlack = RecentSession('black', DateTime.utc(2026), {
-      'playerIsWhite': false,
-      'elo': 1900,
-      'recentState': 'completed',
-      'forcedResult': '1/2-1/2',
-      'pgn': '[Result "*"]\n\n*',
-    });
-    final incomplete = RecentSession('open', DateTime.utc(2026), {
-      'playerIsWhite': false,
-      'elo': 1100,
-      'recentState': 'incomplete',
-      'pgn': '[Result "*"]\n\n*',
-    });
-
-    expect(playerWhite.title, 'Player — Maia 1600');
-    expect(playerWhite.resultLabel, '1-0');
-    expect(playerBlack.title, 'Maia 1900 — Player');
-    expect(playerBlack.resultLabel, '1/2-1/2');
-    expect(incomplete.title, 'Maia 1100 — Player');
-    expect(incomplete.resultLabel, 'Incomplete');
+    for (final (data, title, result) in [
+      ((true, 1600, 'completed', '1-0', null), 'Player — Maia 1600', '1-0'),
+      (
+        (false, 1900, 'completed', '*', '1/2-1/2'),
+        'Maia 1900 — Player',
+        '1/2-1/2',
+      ),
+      (
+        (false, 1100, 'incomplete', '*', null),
+        'Maia 1100 — Player',
+        'Incomplete',
+      ),
+    ]) {
+      final (white, elo, state, pgnResult, forced) = data;
+      final game = RecentSession('label', DateTime.utc(2026), {
+        'playerIsWhite': white,
+        'elo': elo,
+        'recentState': state,
+        'forcedResult': ?forced,
+        'pgn': '[Result "$pgnResult"]\n\n$pgnResult',
+      });
+      expect(game.title, title);
+      expect(game.resultLabel, result);
+    }
   });
 
-  test('review checkpoints expose only their saved game', () async {
-    await store.save({
-      'type': 'review',
-      'activeGame': {
-        'type': 'game',
-        'recentState': 'completed',
-        'pgn': '[Result "0-1"]\n\n0-1',
-      },
-      'session': {'pgn': '[Result "*"]\n\n*'},
-    });
-
-    final recent = (await store.recent()).single;
-    expect(recent.data['type'], 'game');
-    await store.startNew();
-    final reopened = await store.open(recent.id);
-    expect(reopened!['type'], 'game');
-    expect(reopened['pgn'], contains('0-1'));
-  });
+  test(
+    'native Review preserves its tree while Recent exposes the played game',
+    () async {
+      final played = NativeTree.fromPgn('[Result "0-1"]\n\n0-1');
+      final analysis = NativeTree.fromPgn('1. d4 {readable note} d5 *');
+      final saved = {
+        'schema': 2,
+        'type': 'review',
+        'activeGame': {
+          'schema': 2,
+          'type': 'game',
+          'recentState': 'completed',
+          'pgn': '[Result "0-1"]\n\n0-1',
+          'tree': played.toJson(),
+        },
+        'tree': analysis.toJson(),
+      };
+      await store.save(saved);
+      expect(await SessionRepository(directory).load(), saved);
+      final recent = (await store.recent()).single;
+      expect(recent.data['type'], 'game');
+      expect(recent.resultLabel, '0-1');
+      expect(await store.readPgnForExport(recent.id), contains('0-1'));
+      await store.startNew();
+      final reopened = await store.open(recent.id);
+      expect(reopened!['type'], 'game');
+      expect(reopened['pgn'], contains('0-1'));
+      final standalone = {
+        'schema': 2,
+        'type': 'analysis',
+        'tree': analysis.toJson(),
+      };
+      await store.save(standalone);
+      expect(await SessionRepository(directory).load(), standalone);
+      expect((await store.recent()).map((game) => game.id), [recent.id]);
+    },
+  );
 
   test('bulk deletion removes selected games and recovery files', () async {
     await store.save({'type': 'game', 'pgn': '1. e4 *'});

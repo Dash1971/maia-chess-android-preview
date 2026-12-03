@@ -20,7 +20,7 @@ and swaps their order on flip. Each has hand/move, six pieces and erase. Selecte
 piece taps repeatedly place/remove that exact piece, matching upstream; palette
 pieces can also be dragged onto the board. A palette drag returns to hand mode.
 Existing pieces can be dragged, moved by two taps, or discarded off-board. Erase
-mode supports touch/pan deletion. Unpainted, labelled square semantics add an
+mode supports touch/pan deletion. Unpainted, labeled square semantics add an
 accessible editing path without intercepting pointer dragging.
 
 At 320 px, palettes wrap to two rows to preserve 44 px targets. Landscape uses a
@@ -33,9 +33,10 @@ castling rights are filtered to king/rook starting-square availability.
 Board-only FEN loading preserves metadata. Full FEN loading updates all six fields
 atomically. Malformed/variant FEN is rejected without replacing the draft. Missing
 or duplicate kings remain editable, while Analysis and Continue validate through
-Dartchess and the existing AnalysisSession validator. Only a valid Analysis result
-replaces the parent analysis. Continue uses the existing side/rating/time-control
-dialog and GamePage callback, leaving the editor/parent unchanged if cancelled.
+Dartchess and the existing AnalysisSession validator. Published versions through
+Preview beta.6 replace the parent analysis with a valid Analysis result; the
+draft navigation correction below preserves that parent. Continue uses the existing side/rating/time-control
+dialog and GamePage callback, leaving the editor/parent unchanged if canceled.
 No e-board adapter, connection owner or synchronization policy is replaced. For Chessnut connection and setup from a chosen position, see
 [Continue from here on an electronic board](CONTINUATION_ELECTRONIC_BOARD.md).
 [Physical-board editing (#39)](https://github.com/Dash1971/maia-chess-android-preview/issues/39)
@@ -82,3 +83,31 @@ metadata. Analysis/play instead normalize the en-passant field through the
 legal position, matching Lichess's PGN handoff. This prevents stale targets from
 creating phantom Maia captures while preserving valid en-passant captures and
 without resetting the user's selection in the editor.
+
+## Draft analysis navigation correction
+
+The current draft follows [Lichess Mobile v0.31.10](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/view/board_editor/board_editor_screen.dart#L405):
+Analysis opens a separate analysis screen above the editor. Back, including
+Android system Back, returns to the same editor draft and selected tools;
+another Back returns to the original analysis tree, position and orientation.
+Opening the editor also preserves the analysis board's viewing side. Manual
+view flips and scanner-detected orientation continue into the child analysis.
+The Home scanner uses the same editor-to-analysis navigation.
+
+The child uses the existing Maia/Stockfish settings and validation. An edited
+position starts its own move history; it cannot inherit a sequence invalidated
+by manual editing. The source analysis does not receive child moves or PGN
+annotations. Its checkpoint is restored on return, with save failures reported.
+Leaving the entire route stack for Home cannot resurrect an older checkpoint.
+The existing recovery checkpoint still represents the last active analysis;
+the navigation stack and unconfirmed editor drafts remain in memory, as before.
+Continue from here and electronic-board handoffs retain their existing behavior.
+
+This is draft source behavior, not a published Preview or Stable update.
+
+
+In the unpublished rules migration, full-FEN loading rejects effective retained
+castling rights that require a nonstandard king or rook home. Native cleanup of
+impossible stale rights is preserved, and no-rights custom positions remain
+editable. A rejected load leaves the previous draft unchanged; it does not
+silently clear supported metadata. See [the exact boundary](DARTCHESS_MIGRATION.md#standard-only-castling-boundary).

@@ -16,7 +16,7 @@ cancels selection. Previous saved-game return position and PGN export remain.
 ## Qualification
 
 - [Exact-source CI](https://github.com/Dash1971/maia-chess-android-preview/actions/runs/43973988387): 1,436 passed, 4 expected skips; Android passed.
-- Canonical and independent Linux unsigned APKs match byte for byte. Established production signer, package/version, 79M/artwork/licences, alignment and byte-identical signature reconstruction passed.
+- Canonical and independent Linux unsigned APKs match byte for byte. Established production signer, package/version, 79M/artwork/licenses, alignment and byte-identical signature reconstruction passed.
 - Full ARM64 API36 real79M native: 16 plus score/continuation tests, all passed. Expanded oracles: 3,000 positions and 512 variation trees/four round trips; 27 promotion regressions passed.
 - 337 focused tests with real Roboto and 31 Analysis/adaptive/channel tests passed. Stable/unflavored exclusions each passed four tests plus one expected skip. Twelve workspace-helper tests passed in each repository; shared helpers are identical. Static analysis and catalog/terminology contracts passed; translation editorial review was not repeated.
 - Actual production-signed beta.6 upgrade preserved UID, games/captures/preferences including timing off. Real79M sampling and three game/archive/restart fixtures passed.

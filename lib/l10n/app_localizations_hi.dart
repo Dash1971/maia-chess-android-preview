@@ -13,7 +13,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get about => 'के बारे में';
 
   @override
-  String get analysisBoard => 'विश्लेषण पट';
+  String get analysisBoard => 'विश्लेषण बोर्ड';
 
   @override
   String get back => 'पीछे';
@@ -25,19 +25,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get cancelPremoves => 'पहले से चुनी गयी चालें रद्द करें';
 
   @override
-  String get chessnutBoard => 'Chessnut';
-
-  @override
-  String get connectChessnut => 'Chessnut जोड़ें';
-
-  @override
   String get disconnect => 'कनेक्शन हटाएँ';
 
   @override
   String get engineSettings => 'इंजन सेटिंग्स';
-
-  @override
-  String get gameMenu => 'खेल मेन्यू';
 
   @override
   String get gameReady => 'खेल तैयार है';
@@ -49,9 +40,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get home => 'होम';
 
   @override
-  String get playMaia => 'Maia के साथ खेलें';
-
-  @override
   String get random => 'कोई भी रंग';
 
   @override
@@ -61,10 +49,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get resign => 'हार मान लें';
 
   @override
-  String get settings => 'व्यवस्था (सेटिंग्स)';
-
-  @override
-  String get startGame => 'खेल शुरू करें';
+  String get settings => 'सेटिंग्स';
 
   @override
   String get timeControl => 'समय नियंत्रण';
@@ -82,7 +67,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get seconds => 'सेकंड';
 
   @override
-  String get yourSide => 'आपका पक्ष';
+  String get yourSide => 'पक्ष';
 
   @override
   String get you => 'आप';
@@ -92,12 +77,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get language => 'भाषा';
-
-  @override
-  String get playMaiaRating => 'खेलने के लिए Maia की रेटिंग';
-
-  @override
-  String get minutes => 'मिनट';
 
   @override
   String get increment => 'वृद्धि';
@@ -162,17 +141,11 @@ class AppLocalizationsHi extends AppLocalizations {
       'डिफ़ॉल्ट रूप से चालू। दोनों पक्षों की पहली पाँच चालों में तापमान और Top-P 1.0 / 1.0 और छठी चाल से आपकी सेटिंग लागू होती है। इससे ओपनिंग में विविधता रहती है और बाद में कम संभावित चालें हटाई जा सकती हैं। खेल फिर शुरू करने या जारी रखने पर भी स्थिति की चाल संख्या का उपयोग होता है।\n\n1.0 / 1.0 पर इसकी ज़रूरत नहीं: स्विच बंद और अनुपलब्ध रहता है क्योंकि ये मान पूरे खेल में पूरी विविधता देते हैं।';
 
   @override
-  String get maiaAnalysisRating => 'Maia की विश्लेषण रेटिंग';
-
-  @override
   String get addSecondMaiaEngine => 'दूसरा Maia इंजन जोड़ें';
 
   @override
   String get compareAnotherMaiaRatingInAnalysisAndReview =>
       'विश्लेषण और समीक्षा में Maia की दूसरी रेटिंग से तुलना करें';
-
-  @override
-  String get secondMaiaAnalysisRating => 'दूसरे Maia इंजन की विश्लेषण रेटिंग';
 
   @override
   String get gameAnalysisQuality => 'खेल विश्लेषण की गुणवत्ता';
@@ -191,13 +164,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get copyDiagnostics => 'निदान जानकारी कॉपी करें';
 
   @override
-  String get diagnosticsCopied => 'निदान जानकारी कॉपी हो गई';
-
-  @override
-  String get newGame => 'नया खेल ';
-
-  @override
-  String get resetGame => 'खेल रीसेट करें';
+  String get newGame => 'नया खेल';
 
   @override
   String get shareAndExport => 'साझा करें और निर्यात करें';
@@ -206,10 +173,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get savePgnFile => 'PGN फ़ाइल सहेजें';
 
   @override
-  String get sharePgn => 'पीजीएन शेयर करें';
+  String get sharePgn => 'PGN साझा करें';
 
   @override
-  String get copyPgn => 'पीजीएन की नकल लें';
+  String get copyPgn => 'PGN कॉपी करें';
 
   @override
   String get copyFen => 'FEN कॉपी करें';
@@ -249,12 +216,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get continueAction => 'जारी रखें';
 
   @override
-  String get startANewGame => 'नया खेल शुरू करें?';
-
-  @override
-  String get resetGameQuestion => 'खेल रीसेट करें?';
-
-  @override
   String get yourCompletedGameWillRemainInRecentGames =>
       'आपका पूरा हुआ खेल हाल के खेलों में रहेगा।';
 
@@ -263,16 +224,13 @@ class AppLocalizationsHi extends AppLocalizations {
       'यह खेल हमेशा के लिए मिटा दिया जाएगा।';
 
   @override
-  String get startNewGame => 'नया खेल शुरू करें';
-
-  @override
-  String get reset => 'फिर से स्थापित (रीसेट) करें';
+  String get reset => 'रीसेट करें';
 
   @override
   String get flipBoard => 'बोर्ड पलटें';
 
   @override
-  String get offerDraw => 'खेल को बराबरी पर समाप्त करने का प्रस्ताव दें';
+  String get offerDraw => 'ड्रॉ का प्रस्ताव दें';
 
   @override
   String get takeBackMove => 'चाल को वापस लें';
@@ -284,10 +242,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get blackIsVictorious => 'काला विजयी हुआ';
 
   @override
-  String get theGameIsADraw => 'खेल ड्रॉ है ।';
-
-  @override
-  String get theGameHasEnded => 'खेल समाप्त हो गया है';
+  String get theGameIsADraw => 'खेल ड्रॉ है।';
 
   @override
   String get rematch => 'फिर से खेलें';
@@ -308,16 +263,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get load => 'लोड करें';
 
   @override
-  String get editBoard => 'बोर्ड संपादित करें';
-
-  @override
   String get done => 'हो गया';
-
-  @override
-  String get whitePieces => 'सफ़ेद मोहरे';
-
-  @override
-  String get blackPieces => 'काले मोहरे';
 
   @override
   String get whiteToMove => 'सफेद की चाल';
@@ -344,16 +290,13 @@ class AppLocalizationsHi extends AppLocalizations {
   String get enPassantTarget => 'एन पासां का लक्ष्य खाना';
 
   @override
-  String get startingPosition => 'शुरू करने की स्थिति:';
+  String get startingPosition => 'शुरुआती स्थिति';
 
   @override
   String get clearBoard => 'बोर्ड साफ़ करें';
 
   @override
-  String get loadFen => 'FEN लोड करें';
-
-  @override
-  String get loadPgn => 'PGN लोड करें';
+  String get loadFen => 'FEN द्वारा स्थिति लोड करें';
 
   @override
   String get openPgnFile => 'PGN फ़ाइल खोलें';
@@ -366,9 +309,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get endPosition => 'अंतिम स्थिति';
-
-  @override
-  String get analysisMenu => 'विश्लेषण मेन्यू';
 
   @override
   String get turnEngineOff => 'इंजन बंद करें';
@@ -429,9 +369,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get stopAnalysis => 'विश्लेषण रोकें';
 
   @override
-  String get runAnalysisAgain => 'कंप्यूटर विश्लेषण फिर करें';
-
-  @override
   String get runAnalysis => 'कंप्यूटर विश्लेषण करें';
 
   @override
@@ -442,9 +379,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get pgnCopied => 'PGN कॉपी हो गया';
 
   @override
-  String get fenCopied => 'FEN कॉपी हो गया';
-
-  @override
   String get rawProbabilitiesExplanation =>
       'मॉडल की मूल चाल-चयन प्रायिकताएँ, जिन्हें सभी वैध चालों पर सामान्यीकृत किया गया है। तापमान और Top-P लागू नहीं किए गए हैं।';
 
@@ -453,10 +387,10 @@ class AppLocalizationsHi extends AppLocalizations {
       'मॉडल की सभी मूल चाल-चयन प्रायिकताएँ दिखाएँ';
 
   @override
-  String get pasteFen => 'पूरे छह फ़ील्ड वाला FEN पेस्ट करें';
+  String get pasteFen => 'FEN को यहा रखें (paste)';
 
   @override
-  String get pastePgn => 'PGN खेल पेस्ट करें';
+  String get pastePgn => 'PGN को यहा रखें (paste)';
 
   @override
   String get invalidPosition => 'स्थिति अमान्य है। बोर्ड और FEN जाँचें।';
@@ -466,7 +400,7 @@ class AppLocalizationsHi extends AppLocalizations {
       'PGN खेल लोड नहीं हो सका। फ़ाइल या पेस्ट किया गया पाठ जाँचें।';
 
   @override
-  String get goToNext => 'अगले पर जाएँ';
+  String get goToNext => 'अगला';
 
   @override
   String tapForNext(String label) {
@@ -475,9 +409,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get notEnoughMoves => 'पर्याप्त चालें नहीं हैं';
-
-  @override
-  String get gameAccuracy => 'खेल की सटीकता';
 
   @override
   String get accuracy => 'सटीकता';
@@ -647,9 +578,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get phaseEndgame => 'एंडगेम';
 
   @override
-  String get pieceKing => 'राजा';
-
-  @override
   String get pieceQueen => 'वज़ीर';
 
   @override
@@ -660,9 +588,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get pieceKnight => 'घोड़ा';
-
-  @override
-  String get piecePawn => 'प्यादा';
 
   @override
   String recentPlayerMaia(String rating) {
@@ -727,25 +652,16 @@ class AppLocalizationsHi extends AppLocalizations {
   String get recentUpdating => 'सहेजे गए खेल अपडेट हो रहे हैं';
 
   @override
-  String get recentCancelSelection => 'चयन रद्द करें';
-
-  @override
   String get recentClearSelection => 'चयन हटाएँ';
 
   @override
   String get recentSelectAll => 'सभी खेल चुनें';
 
   @override
-  String get recentDeleteSelected => 'चुने गए खेल हटाएँ';
-
-  @override
   String get recentSelectGames => 'खेल चुनें';
 
   @override
   String get recentDeleteAll => 'सभी खेल हटाएँ';
-
-  @override
-  String get recentDeleteOne => 'सहेजा गया खेल हटाएँ';
 
   @override
   String recentSelectedCount(num count) {
@@ -890,7 +806,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get checkmateYouWin => 'शहमात — आप जीत गए!';
 
   @override
-  String get drawResult => 'खेल बराबरी पे समाप्त';
+  String get drawResult => 'ड्रॉ';
 
   @override
   String get drawByAgreement => 'आपसी सहमति से ड्रॉ';
@@ -900,9 +816,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get maiaWins => 'Maia जीता।';
-
-  @override
-  String get gameEnded => 'खेल समाप्त हो गया।';
 
   @override
   String get consideringDraw => 'Maia ड्रॉ के प्रस्ताव पर विचार कर रहा है…';
@@ -927,9 +840,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get chessnutUnavailable => 'Chessnut उपलब्ध नहीं';
 
   @override
-  String get chessnutDisconnected => 'Chessnut का कनेक्शन हट गया';
-
-  @override
   String get reconnect => 'फिर जोड़ें';
 
   @override
@@ -943,12 +853,6 @@ class AppLocalizationsHi extends AppLocalizations {
       'शह, शहमात और नियमों के विरुद्ध चालें';
 
   @override
-  String get offerDrawQuestion => 'ड्रॉ का प्रस्ताव दें?';
-
-  @override
-  String get resignGameQuestion => 'हार मान लें?';
-
-  @override
   String get resignEndsImmediately => 'इससे खेल तुरंत समाप्त हो जाएगा।';
 
   @override
@@ -960,10 +864,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get samplingTitle => 'तापमान और Top-P';
-
-  @override
-  String get samplingDefaultsQuestion =>
-      'तय करें कि चालों में कितनी विविधता चाहिए';
 
   @override
   String get samplingResearch => 'शोध का पूरा डेटा (JSONL)';
@@ -1004,7 +904,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get aboutReviewCredits =>
-      'चालों का वर्गीकरण En Croissant पर आधारित है। शानदार चालों की पहचान के लिए Open Brilly Finder का उपयोग होता है।';
+      'चालों का वर्गीकरण En Croissant पर आधारित है। अद्भुत चालों की पहचान के लिए Open Brilly Finder का उपयोग होता है।';
 
   @override
   String get aboutLicence =>
@@ -1129,18 +1029,12 @@ class AppLocalizationsHi extends AppLocalizations {
   String get boardConnecting => 'बोर्ड से कनेक्ट हो रहा है…';
 
   @override
-  String get boardDisconnected => 'बोर्ड का कनेक्शन टूट गया';
-
-  @override
   String get boardConnectionError =>
       'कनेक्ट नहीं हो पाया। ब्लूटूथ और बोर्ड की जाँच करके फिर कोशिश करें।';
 
   @override
   String get boardStartingPosition =>
       'अपने बोर्ड पर मानक शुरुआती स्थिति में मोहरे रखें।';
-
-  @override
-  String get boardReady => 'बोर्ड तैयार है';
 
   @override
   String get boardGameRestriction =>
@@ -1350,7 +1244,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get samplingLoss => 'हार';
 
   @override
-  String get samplingDraw => 'खेल बराबरी पे समाप्त';
+  String get samplingDraw => 'ड्रॉ';
 
   @override
   String get samplingDeleteData => 'डेटा हटाएँ';
@@ -1367,7 +1261,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get resetSettingsDefaultsScope =>
-      'इन सेटिंग्स और एंडगेम अभ्यास की सेटिंग्स को रीसेट करता है। सहेजी गई बाज़ियाँ, फिर शुरू किए जा सकने वाले अभ्यास और सैंपलिंग डेटा सुरक्षित रहते हैं।';
+      'इन सेटिंग्स और एंडगेम अभ्यास की सेटिंग्स को रीसेट करता है। सहेजी गई बाज़ियाँ, फिर शुरू किए जा सकने वाले अभ्यास और चाल चयन का डेटा सुरक्षित रहते हैं।';
 
   @override
   String get settingsResetError =>
@@ -1379,7 +1273,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get resetSettingsKeepData =>
-      'सहेजी गई बाज़ियाँ, फिर शुरू किए जा सकने वाले अभ्यास और सैंपलिंग डेटा सुरक्षित रहते हैं।';
+      'सहेजी गई बाज़ियाँ, फिर शुरू किए जा सकने वाले अभ्यास और चाल चयन का डेटा सुरक्षित रहते हैं।';
 
   @override
   String get resetSettingsAction => 'सेटिंग्स रीसेट करें';
@@ -1486,7 +1380,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get boardAnimation => 'मोहरों का एनीमेशन';
 
   @override
-  String get boardMagnify => 'घसीटते वक्त पीस बड़ा दिखाएं';
+  String get boardMagnify => 'खींचे जा रहे मोहरे को बड़ा दिखाएँ';
 
   @override
   String get boardDragTarget => 'खींचे जा रहे मोहरे का लक्ष्य';
@@ -1529,7 +1423,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get maiaScoreInputsHelp =>
-      'यह अनुमान दोनों खिलाड़ियों के लिए चुनी हुई Maia विश्लेषण रेटिंग का उपयोग करता है। दो Maia चालू होने पर, हर Maia अपनी रेटिंग के अनुसार अपना अनुमान दिखाती है।';
+      'यह अनुमान दोनों खिलाड़ियों के लिए चुनी हुई Maia विश्लेषण रेटिंग का उपयोग करता है। दो Maia चालू होने पर, हर Maia अपनी रेटिंग के अनुसार अपना अनुमान दिखाता है।';
 
   @override
   String get maiaScorePreferenceError =>
@@ -1550,7 +1444,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get editorEraseTool => 'मोहरे हटाएँ';
 
   @override
-  String get editorEmptySquare => 'खाली खाना';
+  String get editorEmptySquare => 'खाली';
 
   @override
   String get editorPositionSettings => 'स्थिति की सेटिंग';
@@ -1640,7 +1534,7 @@ class AppLocalizationsHi extends AppLocalizations {
       'Dev की निदान जानकारी सहेजी नहीं जा सकी।';
 
   @override
-  String get boardPromotionTitle => 'Maia के पदोन्नयन की पुष्टि करें';
+  String get boardPromotionTitle => 'Maia के प्यादे की पदोन्नति की पुष्टि करें';
 
   @override
   String boardPromotionMove(String square, String piece) {
@@ -1649,11 +1543,11 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get boardPromotionHelp =>
-      'मोटर रुकने तक प्रतीक्षा करें। प्यादे को बताई गई गोटी से बदलें और बिसात की पूरी स्थिति का स्क्रीन से मिलान करें। चाल अधूरी है या संदेह है तो ऐप में खेल जारी रखें।';
+      'मोटर रुकने तक प्रतीक्षा करें। प्यादे को बताए गए मोहरे से बदलें और बिसात की पूरी स्थिति का स्क्रीन से मिलान करें। चाल अधूरी है या संदेह है तो ऐप में खेल जारी रखें।';
 
   @override
   String get boardPromotionReplaced =>
-      'मोटर रुक गई है, मैंने प्यादा बदल दिया है और सभी गोटियाँ स्क्रीन से मेल खाती हैं।';
+      'सभी मोटर रुक गई हैं, मैंने प्यादा बदल दिया है और हर मोहरा स्क्रीन से मेल खाता है।';
 
   @override
   String get recentExportGames => 'खेल को निर्यात (एक्सपोर्ट) करें';
@@ -1664,7 +1558,14 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String pgnCollectionImported(int count) {
-    return 'हाल के खेलों में $count खेल जोड़े गए।';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'हाल के खेलों में $count खेल जोड़े गए।',
+      one: 'हाल के खेलों में $count खेल जोड़ा गया।',
+      zero: 'हाल के खेलों में $count खेल जोड़े गए।',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1688,31 +1589,26 @@ class AppLocalizationsHi extends AppLocalizations {
   String get settingsDiagnostics => 'निदान';
 
   @override
-  String get pgnImportProgress => 'बाज़ियाँ आयात हो रही हैं…';
+  String get pgnImportProgress => 'खेल आयात हो रहे हैं…';
 
   @override
   String pgnCollectionImportSummary(int imported, int duplicates) {
     String _temp0 = intl.Intl.pluralLogic(
       imported,
       locale: localeName,
-      other: '$imported बाज़ियाँ आयात हुईं',
-      one: '$imported बाज़ी आयात हुई',
+      other: '$imported खेल आयात हुए',
+      one: '$imported खेल आयात हुआ',
+      zero: '$imported खेल आयात हुए',
     );
     String _temp1 = intl.Intl.pluralLogic(
       duplicates,
       locale: localeName,
       other: '$duplicates डुप्लिकेट छोड़े गए',
       one: '$duplicates डुप्लिकेट छोड़ा गया',
+      zero: '$duplicates डुप्लिकेट छोड़े गए',
     );
     return '$_temp0 · $_temp1';
   }
-
-  @override
-  String get recentImportGames => 'PGN आयात करें';
-
-  @override
-  String get pgnFirstGameOnly =>
-      'केवल पहली बाज़ी खोली गई है। सभी बाज़ियाँ आयात करने के लिए हाल के खेल → PGN आयात करें चुनें।';
 
   @override
   String get includeAnalysisAnnotations => 'विश्लेषण शामिल करें';
@@ -1807,24 +1703,15 @@ class AppLocalizationsHi extends AppLocalizations {
   String get drillDrawGoal => 'बाज़ी बराबर रखें';
 
   @override
-  String get drillWithPawns => 'प्यादों के साथ';
-
-  @override
   String drillRatingValue(String rating) {
     return 'Maia की रेटिंग · $rating';
   }
 
   @override
-  String get drillStart => 'अभ्यास शुरू करें';
-
-  @override
-  String get drillResume => 'अभ्यास फिर शुरू करें';
+  String get drillResume => 'फिर से शुरू करें';
 
   @override
   String get drillNewPosition => 'नई स्थिति';
-
-  @override
-  String get drillPaused => 'रुका हुआ';
 
   @override
   String get drillCheckmate => 'शह और मात';
@@ -1836,17 +1723,17 @@ class AppLocalizationsHi extends AppLocalizations {
   String get drillDrawHeld => 'बराबरी बनाए रखी';
 
   @override
-  String get drillDraw => 'खेल बराबरी पे समाप्त';
+  String get drillDraw => 'ड्रॉ';
 
   @override
   String get drillPositionUnavailable =>
       'स्थिति उपलब्ध नहीं है। आपका मौजूदा अभ्यास सुरक्षित है।';
 
   @override
-  String get drillSaveGame => 'बाज़ी सहेजें';
+  String get drillSaveGame => 'सहेजें';
 
   @override
-  String get drillSaved => 'हाल की बाज़ियों में सहेजा गया';
+  String get drillSaved => 'हाल के खेलों में सहेजा गया';
 
   @override
   String get drillStorageError =>
@@ -1905,11 +1792,11 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get drillTechniquePawnDraw =>
-      'ऑपोज़िशन, मुख्य घरों और सक्रिय राजा से पदोन्नति रोकें और ड्रॉ बचाएँ।';
+      'ऑपोज़िशन, महत्वपूर्ण खानों और सक्रिय राजा से पदोन्नति रोकें और ड्रॉ बचाएँ।';
 
   @override
   String get drillTechniqueQueen =>
-      'राजा और वज़ीर को साथ रखें; वज़ीर के छोड़े घर पर राजा लाएँ। विरोधी राजा को कोने में धकेलें और स्टेलमेट से बचकर मात दें।';
+      'राजा और वज़ीर को साथ रखें; वज़ीर के छोड़े हुए खाने पर राजा लाएँ। विरोधी राजा को कोने में धकेलें और स्टेलमेट से बचकर मात दें।';
 
   @override
   String get drillTechniqueQueenPieces =>
@@ -1970,6 +1857,7 @@ class AppLocalizationsHi extends AppLocalizations {
       locale: localeName,
       other: '$count चालें',
       one: '$count चाल',
+      zero: '$count चालें',
     );
     return '$_temp0';
   }
@@ -2005,4 +1893,56 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get scanFinishingPrevious =>
       'पिछला स्कैन पूरा हो रहा है। थोड़ी देर बाद फिर कोशिश करें।';
+
+  @override
+  String get claimADraw => 'बराबरी का दावा करें';
+
+  @override
+  String get threefoldRepetition => 'तीन बार दोहराव';
+
+  @override
+  String get fiftyMovesWithoutProgress => 'पचास चालें बिना किसी प्रगति के';
+
+  @override
+  String pgnGameCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count खेल',
+      one: '$count खेल',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tenthsOfSeconds => 'सेकेंड का दसवाँ हिस्सा';
+
+  @override
+  String get whenTimeRemainingLessThanTenSeconds =>
+      'जब बचा हुआ समय < 10 सेकेंड';
+
+  @override
+  String get always => 'हमेशा';
+
+  @override
+  String get never => 'कभी नहीं';
+
+  @override
+  String get savedPositionRecoveryLimited =>
+      'सहेजी गई स्थिति बहाल नहीं हो सकी। उपलब्ध बाज़ियाँ हाल की बाज़ियों में हैं। विश्लेषण, संपादन योग्य विकल्प या अभ्यास की प्रगति खो सकती है। आप खेलना जारी रख सकते हैं।';
+
+  @override
+  String get importPgn => 'PGN आयात करें';
+
+  @override
+  String get menu => 'मेनू';
+
+  @override
+  String get copied => 'कॉपी हो गया';
+
+  @override
+  String get gameOver => 'खेल समाप्त';
+
+  @override
+  String get play => 'खेलें';
 }

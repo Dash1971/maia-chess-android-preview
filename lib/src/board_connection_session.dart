@@ -170,7 +170,13 @@ class BoardConnectionSession {
     required bool restorePrevious,
   }) async {
     if (lease._disposed) return;
-    if (lease.isOwner && disconnect) {
+    var previous = lease._previous;
+    while (previous != null && previous._disposed) {
+      previous = previous._previous;
+    }
+    // A returning child keeps the connection for its live source owner. If
+    // none survives, normal disconnect cleanup still applies.
+    if (lease.isOwner && disconnect && !(restorePrevious && previous != null)) {
       try {
         await _command(lease, transport.disconnect);
       } catch (error, stack) {
@@ -189,10 +195,6 @@ class BoardConnectionSession {
     if (lease.isOwner) {
       _commandEpoch++;
       _owner = null;
-      var previous = lease._previous;
-      while (previous != null && previous._disposed) {
-        previous = previous._previous;
-      }
       if (restorePrevious && previous != null) {
         _owner = previous;
         final restored = previous;
@@ -273,7 +275,7 @@ class BoardConnectionLease implements ElectronicBoardTransport {
       command(() => rawTransport.setLeds(squares));
   @override
   Future<void> beep({int frequencyHz = 1000, int durationMs = 200}) async {
-    // Sound acknowledgements must not delay position LEDs or disconnection.
+    // Sound acknowledgments must not delay position LEDs or disconnection.
     // Native transport still orders its writes; only LED/handoff commands need
     // the extra cross-owner ordering maintained by this session.
     if (!isOwner) return;

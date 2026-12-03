@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
@@ -142,7 +144,15 @@ void main() {
     );
   });
 
+  Future<MaiaScoreController> enabledScore() async {
+    final controller = MaiaScoreController();
+    addTearDown(controller.dispose);
+    await controller.select(true);
+    return controller;
+  }
+
   final session = AnalysisSession.fromPgn('1. e4 e5 2. Nf3 Nc6 *');
+  final source = NativeTree.fromPgn(session.pgn);
   Widget app(
     MaiaScoreController controller, {
     int elo = 1500,
@@ -163,11 +173,11 @@ void main() {
         child: child!,
       ),
       home: ReviewPage(
-        positions: (positionSession ?? session).positions,
-        uciMoves: (positionSession ?? session).uciMoves,
-        sanMoves: (positionSession ?? session).sanMoves,
-        pgn: (positionSession ?? session).pgn,
+        source: positionSession == null
+            ? source
+            : NativeTree.fromPgn(positionSession.pgn),
         playerIsWhite: true,
+        onSessionChanged: (_, _, _) async {},
         onHome: () => true,
         maiaElo: elo,
         secondMaiaElo: second,
@@ -182,9 +192,7 @@ void main() {
   testWidgets(
     'score details opens the research only on tap and keeps selection',
     (tester) async {
-      final controller = MaiaScoreController();
-      addTearDown(controller.dispose);
-      await controller.select(true);
+      final controller = await enabledScore();
       final links = <MethodCall>[];
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
         maiaEngineChannel,
@@ -201,7 +209,10 @@ void main() {
       );
       await tester.pumpWidget(app(controller));
       await tester.pumpAndSettle();
-      final fen = tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).controller.pieces;
+      final fen = tester
+          .widget<cg.Chessboard>(find.byType(cg.Chessboard))
+          .controller
+          .pieces;
       await tester.tap(find.byKey(const ValueKey('maia-score-details')));
       await tester.pumpAndSettle();
       expect(links.where((call) => call.method == 'openUrl'), isEmpty);
@@ -217,7 +228,13 @@ void main() {
       );
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).controller.pieces, fen);
+      expect(
+        tester
+            .widget<cg.Chessboard>(find.byType(cg.Chessboard))
+            .controller
+            .pieces,
+        fen,
+      );
       expect(controller.enabled, isTrue);
       expect(tester.takeException(), isNull);
     },
@@ -225,10 +242,7 @@ void main() {
   testWidgets(
     'each engine has its own rating-conditioned score and board size is unchanged',
     (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+      setTestView(tester, const Size(390, 844));
       final controller = MaiaScoreController();
       addTearDown(controller.dispose);
       await tester.pumpWidget(app(controller));
@@ -266,9 +280,7 @@ void main() {
   testWidgets(
     'engine off hides both cached scores without changing the preference',
     (tester) async {
-      final controller = MaiaScoreController();
-      addTearDown(controller.dispose);
-      await controller.select(true);
+      final controller = await enabledScore();
       await tester.pumpWidget(app(controller));
       await tester.pumpAndSettle();
       expect(find.bySemanticsLabel('M1500 White 60%'), findsOneWidget);
@@ -305,20 +317,23 @@ void main() {
   testWidgets(
     'late Maia results stay hidden while off and navigation restores current scores',
     (tester) async {
-      final controller = MaiaScoreController();
-      addTearDown(controller.dispose);
-      await controller.select(true);
+      final controller = await enabledScore();
       final pending = <int, Completer<MaiaInferenceResult?>>{};
       final requests = <int>[];
-      await tester.pumpWidget(app(controller, infer: (history, elo) {
-        requests.add(history.length);
-        if (history.length == 1) {
-          return pending.putIfAbsent(elo, () => Completer()).future;
-        }
-        return Future.value(
-          elo == 1500 ? result(.1, .2, .7) : result(.2, .2, .6),
-        );
-      }));
+      await tester.pumpWidget(
+        app(
+          controller,
+          infer: (history, elo) {
+            requests.add(history.length);
+            if (history.length == 1) {
+              return pending.putIfAbsent(elo, () => Completer()).future;
+            }
+            return Future.value(
+              elo == 1500 ? result(.1, .2, .7) : result(.2, .2, .6),
+            );
+          },
+        ),
+      );
       await tester.pumpAndSettle();
       expect(pending.keys, unorderedEquals([1500, 2600]));
       final toggle = find.byKey(const ValueKey('analysis-engine-toggle'));
@@ -353,9 +368,7 @@ void main() {
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.resetPhysicalSize);
           addTearDown(tester.view.resetDevicePixelRatio);
-          final controller = MaiaScoreController();
-          addTearDown(controller.dispose);
-          await controller.select(true);
+          final controller = await enabledScore();
           for (final config in [(560.0, 1.0), (390.0, 1.0), (320.0, 2.0)]) {
             await tester.pumpWidget(const SizedBox());
             tester.view.physicalSize = Size(config.$1, 844);
@@ -475,9 +488,7 @@ void main() {
   testWidgets('late results cannot replace the selected rating and position', (
     tester,
   ) async {
-    final controller = MaiaScoreController();
-    addTearDown(controller.dispose);
-    await controller.select(true);
+    final controller = await enabledScore();
     final old = Completer<MaiaInferenceResult?>(),
         current = Completer<MaiaInferenceResult?>();
     Future<MaiaInferenceResult?> infer(List<String> _, int elo) =>
@@ -499,9 +510,7 @@ void main() {
   testWidgets(
     'selected-position change converts Black perspective and clears stale values',
     (tester) async {
-      final controller = MaiaScoreController();
-      addTearDown(controller.dispose);
-      await controller.select(true);
+      final controller = await enabledScore();
       final after = Completer<MaiaInferenceResult?>();
       await tester.pumpWidget(
         app(
@@ -524,9 +533,7 @@ void main() {
   testWidgets(
     'missing outcomes and terminal positions do not invent percentages',
     (tester) async {
-      final controller = MaiaScoreController();
-      addTearDown(controller.dispose);
-      await controller.select(true);
+      final controller = await enabledScore();
       await tester.pumpWidget(
         app(
           controller,
@@ -567,9 +574,7 @@ void main() {
     testWidgets(
       '${locale.languageCode} two scores and settings fit at 200% narrow/landscape',
       (tester) async {
-        final controller = MaiaScoreController();
-        addTearDown(controller.dispose);
-        await controller.select(true);
+        final controller = await enabledScore();
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
@@ -596,10 +601,7 @@ void main() {
             tester.getRect(find.byKey(const ValueKey('analysis-engine-lines'))),
             engineRect,
           );
-          expect(
-            tester.getRect(panel),
-            moveRect,
-          );
+          expect(tester.getRect(panel), moveRect);
           expect(tester.takeException(), isNull);
           await tester.pumpWidget(
             MaiaScoreScope(

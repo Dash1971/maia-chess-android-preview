@@ -1,7 +1,10 @@
+import 'fixtures/view.dart';
+
+import 'package:dartchess/dartchess.dart' as dc;
+
 import 'dart:typed_data';
 import 'dart:async';
 
-import 'package:chess/chess.dart' as chess;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'fixtures/electronic_board.dart';
 import 'fixtures/immediate_maia_preferences.dart';
 import 'fixtures/home_board_setup.dart';
+import 'fixtures/widget_actions.dart';
 
 const before = 'r3k2r/pppp1ppp/2n5/4P3/8/8/PPP2PPP/R3K2R b KQkq - 0 11';
 const target = 'r3k2r/ppp2ppp/2n5/3pP3/8/8/PPP2PPP/R3K2R w KQkq d6 0 12';
@@ -66,7 +70,7 @@ class ChoosingBoard extends SimulatedElectronicBoard
         deviceName: 'Chessnut Air',
       ),
     );
-    position(chess.Chess.DEFAULT_POSITION);
+    position(dc.kInitialFEN);
   }
 
   @override
@@ -117,13 +121,11 @@ void main() {
     double scale = 1,
   }) async {
     MaiaInferenceQueue.resetForTesting();
-    tester.view.physicalSize = scale > 1
-        ? const Size(320, 568)
-        : const Size(600, 1000);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(
+    setTestView(
+      tester,
+      scale > 1 ? const Size(320, 568) : const Size(600, 1000),
+    );
+    await tester.pumpWidgetAndSettle(
       MaterialApp(
         locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -147,7 +149,6 @@ void main() {
               ),
       ),
     );
-    await tester.pumpAndSettle();
   }
 
   Future<void> tapKey(WidgetTester tester, String key) async {
@@ -156,8 +157,7 @@ void main() {
     final f = toggle.evaluate().isNotEmpty ? toggle : tile;
     await tester.ensureVisible(f);
     await tester.pumpAndSettle();
-    await tester.tap(f);
-    await tester.pumpAndSettle();
+    await tester.tapAndSettle(f);
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pumpAndSettle();
   }
@@ -169,13 +169,11 @@ void main() {
     await tapKey(tester, 'analysis-actions-menu');
     final strings = await AppLocalizations.delegate.load(locale);
     await tester.ensureVisible(find.text(strings.continueFromHere));
-    await tester.tap(find.text(strings.continueFromHere));
-    await tester.pumpAndSettle();
+    await tester.tapAndSettle(find.text(strings.continueFromHere));
   }
 
   Future<void> dispose(WidgetTester tester) async {
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpAndSettle();
+    await tester.pumpWidgetAndSettle(const SizedBox.shrink());
   }
 
   testWidgets(
@@ -200,7 +198,7 @@ void main() {
       expect(
         board.leds.last.toSet(),
         ChessnutProtocol.mismatchSquares(
-          ChessnutProtocol.pieceMapFromFen(chess.Chess.DEFAULT_POSITION),
+          ChessnutProtocol.pieceMapFromFen(dc.kInitialFEN),
           ChessnutProtocol.pieceMapFromFen(target),
         ).toSet(),
       );
@@ -240,11 +238,13 @@ void main() {
         find.byKey(const ValueKey('continuation-custom-minutes')),
         findsOneWidget,
       );
-      await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
-      await tester.pumpAndSettle();
-      expect(tester.widget<ReviewPage>(find.byType(ReviewPage)).positions, [
-        target,
-      ]);
+      await tester.tapAndSettle(find.widgetWithText(TextButton, 'Cancel'));
+      expect(
+        AnalysisSession.fromTree(
+          tester.widget<ReviewPage>(find.byType(ReviewPage)).source,
+        ).positions,
+        [target],
+      );
       expect(find.byType(GamePage), findsNothing);
       await dispose(tester);
     },
@@ -260,14 +260,12 @@ void main() {
       await closeHomeBoardSetup(tester);
       final analysis = find.widgetWithText(OutlinedButton, 'Analysis Board');
       await tester.ensureVisible(analysis);
-      await tester.tap(analysis);
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(analysis);
       await open(tester);
       await tapKey(tester, 'continuation-use-board');
       expect(board.connects, 1);
       expect(find.text('Chessnut connected'), findsOneWidget);
-      await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(find.widgetWithText(TextButton, 'Cancel'));
       expect(board.disconnects, 0);
       await open(tester);
       await tapKey(tester, 'continuation-use-board');
@@ -373,15 +371,17 @@ void main() {
     await screen(tester);
     await open(tester);
     await tapKey(tester, 'continuation-use-board');
-    await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
-    await tester.pumpAndSettle();
+    await tester.tapAndSettle(find.widgetWithText(TextButton, 'Cancel'));
     gate.complete();
     await tester.pumpAndSettle();
     expect(find.byType(GamePage), findsNothing);
     expect(board.disconnects, 1);
-    expect(tester.widget<ReviewPage>(find.byType(ReviewPage)).positions, [
-      target,
-    ]);
+    expect(
+      AnalysisSession.fromTree(
+        tester.widget<ReviewPage>(find.byType(ReviewPage)).source,
+      ).positions,
+      [target],
+    );
     await dispose(tester);
   });
 

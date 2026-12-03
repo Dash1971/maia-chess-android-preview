@@ -1,0 +1,10 @@
+# Review position handoffs
+
+<a id="upstream-comparison"></a>
+<a id="decisions-and-ownership-preserved"></a>
+<a id="verification-and-channel-scope"></a>
+
+See [Review/editor/Continue and Back/Home ownership](ARCHITECTURE.md#native-tree-and-analysis-handoffs) and the [owner decisions](LICHESS_DIFFERENCES.md).
+
+[Historical source comparison and measurements](https://github.com/Dash1971/maia-chess-android-preview/blob/28570826265c88a400cf5299e85a71a67a27e2e6/docs/REVIEW_POSITION_HANDOFFS.md)
+remain evidence for that snapshot, not current release qualification.

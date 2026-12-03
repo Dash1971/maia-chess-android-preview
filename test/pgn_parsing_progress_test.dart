@@ -1,3 +1,5 @@
+import 'fixtures/pgn_import_contract.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -86,29 +88,6 @@ void main() {
       .widgetList<ModalBarrier>(find.byType(ModalBarrier))
       .any((barrier) => (barrier.color?.a ?? 0) > 0);
 
-  Future<BuildContext> importScreen(
-    WidgetTester tester, {
-    VoidCallback? onTap,
-  }) async {
-    late BuildContext page;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: Builder(
-            builder: (context) {
-              page = context;
-              return TextButton(
-                onPressed: onTap ?? () {},
-                child: const Text('Original screen'),
-              );
-            },
-          ),
-        ),
-      ),
-    );
-    return page;
-  }
-
   for (final single in [true, false]) {
     testWidgets(
       'quick ${single ? 'single' : 'collection'} import never shows or dims a dialog',
@@ -163,7 +142,7 @@ void main() {
       final store = ControlledImportRepository(directory);
       ActiveSessionStore.setTestRepository(store);
       var taps = 0;
-      final context = await importScreen(tester, onTap: () => taps++);
+      final context = await importScreen(tester, onTap: (_) => taps++);
       final operation = PgnFiles.importText(context, '$game\n$incomplete');
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 299));
@@ -177,29 +156,24 @@ void main() {
       await tester.pump(const Duration(milliseconds: 1));
       expect(find.byType(AlertDialog), findsOneWidget);
       expect(hasDimming(tester), isTrue);
-      double value() => tester
-          .widget<LinearProgressIndicator>(
-            find.byKey(const ValueKey('pgn-import-progress')),
-          )
-          .value!;
-      expect(value(), 0);
+      expect(importProgress(tester), 0);
       update!(const PgnImportProgress(1, 4));
       await tester.pump();
-      expect(value(), 0.125);
+      expect(importProgress(tester), 0.125);
       update!(const PgnImportProgress(3, 4));
       await tester.pump();
-      expect(value(), 0.375);
+      expect(importProgress(tester), 0.375);
       parse.complete(collection);
       await tester.pump();
       expect(store.entered.isCompleted, isTrue);
       await tester.pump();
-      expect(value(), 0.5);
+      expect(importProgress(tester), 0.5);
       store.update!(const PgnImportProgress(0, 10));
       await tester.pump();
-      expect(value(), 0.5);
+      expect(importProgress(tester), 0.5);
       store.update!(const PgnImportProgress(5, 10));
       await tester.pump();
-      expect(value(), 0.75);
+      expect(importProgress(tester), 0.75);
       await tester.binding.handlePopRoute();
       await tester.pump();
       expect(find.byType(AlertDialog), findsOneWidget);

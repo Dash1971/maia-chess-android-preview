@@ -1,12 +1,14 @@
+import 'support/legacy_tree_fixture.dart';
+
 import 'dart:typed_data';
 
-import 'package:chess/chess.dart' as chess;
 import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 
+import 'fixtures/saved_game.dart';
 import 'fixtures/launch_game.dart';
 import 'fixtures/electronic_board.dart';
 import 'fixtures/immediate_maia_preferences.dart';
@@ -132,11 +134,11 @@ void main() {
             maia.reply('e2e4');
             await tester.pumpAndSettle();
             var saved = await ActiveSessionStore.load();
-            expect(saved!['uciMoves'], ['e2e4', 'g8f6']);
+            expect(savedGameMoves(saved!), ['e2e4', 'g8f6']);
             final history = saved['clockHistory'] as List;
             expect(
               history[2],
-              unlimited ? [5000, 5000] : [6983, penalty ? 6900 : 6983],
+              unlimited ? [5000, 5000] : [5000, penalty ? 6900 : 6983],
             );
             expect(maia.requests.length, 2);
             if (multiple) {
@@ -147,7 +149,7 @@ void main() {
               maia.reply('d2d4');
               await tester.pumpAndSettle();
               saved = await ActiveSessionStore.load();
-              expect(saved!['uciMoves'], ['e2e4', 'g8f6', 'd2d4', 'f6g4']);
+              expect(savedGameMoves(saved!), ['e2e4', 'g8f6', 'd2d4', 'f6g4']);
               expect(maia.requests.length, 3);
               expect(find.byKey(const ValueKey('premove-queue')), findsNothing);
             }
@@ -231,7 +233,7 @@ void main() {
           dc.Square.fromName(destination): true,
         });
         expect(
-          (await ActiveSessionStore.load())!['uciMoves'],
+          savedGameMoves((await ActiveSessionStore.load())!),
           playerWhite ? ['e2e4', 'e7e5', 'g1f3'] : ['e2e4', 'g8f6'],
         );
         updates.clear();
@@ -247,7 +249,7 @@ void main() {
           isEmpty,
         );
         expect(
-          (await ActiveSessionStore.load())!['uciMoves'],
+          savedGameMoves((await ActiveSessionStore.load())!),
           playerWhite
               ? ['e2e4', 'e7e5', 'g1f3', 'd7d5', 'f3g5']
               : ['e2e4', 'g8f6', 'd2d4', 'f6g4'],
@@ -278,8 +280,8 @@ void main() {
     expect(find.byKey(const ValueKey('premove-queue')), findsNothing);
     expect(maia.requests, hasLength(1));
     final saved = (await ActiveSessionStore.load())!;
-    expect(saved['uciMoves'], ['f2f3', 'e7e5', 'g2g4', 'd8h4']);
-    expect(boardOf(tester).controller.fen, (saved['positions'] as List).last);
+    expect(savedGameMoves(saved), ['f2f3', 'e7e5', 'g2g4', 'd8h4']);
+    expect(boardOf(tester).controller.fen, savedGamePositions(saved).last);
     await disposeGame(tester);
   });
 
@@ -314,7 +316,7 @@ void main() {
           maia.reply(playerWhite ? 'e7e5' : 'e2e4');
           await tester.pumpAndSettle();
           final saved = (await ActiveSessionStore.load())!;
-          final moves = saved['uciMoves'] as List;
+          final moves = savedGameMoves(saved);
           final history = saved['clockHistory'] as List;
           if (remaining <= 100) {
             expect(moves.length, playerWhite ? 2 : 1);
@@ -359,14 +361,14 @@ void main() {
       maia.reply('d3b1');
       await tester.pumpAndSettle();
       final saved = (await ActiveSessionStore.load())!;
-      expect(saved['uciMoves'], ['d3b1']);
+      expect(savedGameMoves(saved), ['d3b1']);
       expect(saved['whiteMillis'], 4983);
-      expect((saved['clockHistory'] as List).last, [5000, 6983]);
+      expect((saved['clockHistory'] as List).last, [5000, 5000]);
       expect(saved['forcedResult'], isNull);
       expect(find.byKey(const ValueKey('premove-queue')), findsNothing);
       expect(
         boardOf(tester).controller.fen,
-        (chess.Chess.fromFEN(fen)..move('Bxb1')).fen,
+        (playSan(dc.Chess.fromSetup(dc.Setup.parseFen(fen)), 'Bxb1')).fen,
       );
       await disposeGame(tester);
     },
@@ -390,14 +392,14 @@ void main() {
           await queueMove(tester, 'f6g4');
           await tester.tap(find.byKey(const ValueKey('cancel-premoves')));
           await tester.pumpAndSettle();
-          expect(boardOf(tester).controller.fen, chess.Chess.DEFAULT_POSITION);
+          expect(boardOf(tester).controller.fen, dc.kInitialFEN);
         } else {
           await queueMove(tester, 'b8c6');
         }
         maia.reply('e2e4');
         await tester.pumpAndSettle();
         expect(
-          (await ActiveSessionStore.load())!['uciMoves'],
+          savedGameMoves((await ActiveSessionStore.load())!),
           multiple ? ['e2e4'] : ['e2e4', 'b8c6'],
         );
         await disposeGame(tester);
@@ -441,9 +443,17 @@ void main() {
       final savedBefore = await ActiveSessionStore.load();
       final previous = find.byKey(const ValueKey('game-previous-move-button'));
       final next = find.byKey(const ValueKey('game-next-move-button'));
-      String clock(String side) =>
-          tester.widget<Text>(find.byKey(ValueKey('$side-clock'))).data!;
-      if (completed) expect(clock('black'), '0:00.0');
+      String clock(String side) {
+        final text = tester.widget<Text>(
+          find.descendant(
+            of: find.byKey(ValueKey('$side-clock')),
+            matching: find.byType(Text),
+          ),
+        );
+        return text.data ?? text.textSpan!.toPlainText();
+      }
+
+      if (completed) expect(clock('black'), '0:00.00');
       await tester.tap(previous);
       await tester.pumpAndSettle();
       expect(
@@ -456,7 +466,7 @@ void main() {
       }
       await tester.longPress(previous);
       await tester.pumpAndSettle();
-      expect(boardOf(tester).controller.fen, chess.Chess.DEFAULT_POSITION);
+      expect(boardOf(tester).controller.fen, dc.kInitialFEN);
       expect(tester.widget<InkResponse>(previous).onTap, isNull);
       expect(tester.widget<InkResponse>(previous).onLongPress, isNull);
       if (completed) {
@@ -478,7 +488,7 @@ void main() {
       expect(tester.widget<InkResponse>(next).onLongPress, isNull);
       if (completed) {
         expect(clock('white'), '1:01');
-        expect(clock('black'), '0:00.0');
+        expect(clock('black'), '0:00.00');
       }
       expect(await ActiveSessionStore.load(), savedBefore);
       expect(maia.requests, isEmpty);
@@ -564,7 +574,7 @@ void main() {
       await queueMove(tester, 'g8f6');
       maia.reply('e2e4');
       await tester.pumpAndSettle();
-      expect((await ActiveSessionStore.load())!['uciMoves'], ['e2e4']);
+      expect(savedGameMoves((await ActiveSessionStore.load())!), ['e2e4']);
       await disposeGame(tester);
     },
   );
@@ -592,10 +602,13 @@ void main() {
         await tester.pumpAndSettle();
         final before = await ActiveSessionStore.load();
         expect(find.byTooltip('New game'), findsOneWidget);
-        expect(find.byTooltip('Reset game'), findsNothing);
+        expect(find.byTooltip('Reset'), findsNothing);
         await tester.tap(find.byKey(const ValueKey('new-game-button')));
         await tester.pumpAndSettle();
-        expect(find.text('Start a new game?'), findsOneWidget);
+        expect(
+          tester.widget<AlertDialog>(find.byType(AlertDialog)).title,
+          isA<Text>().having((title) => title.data, 'title', 'New game'),
+        );
         expect(
           find.text('Your completed game will remain in Recent Games.'),
           findsOneWidget,
@@ -605,10 +618,10 @@ void main() {
         expect(await ActiveSessionStore.load(), before);
         await tester.tap(find.byKey(const ValueKey('new-game-button')));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Start new game'));
+        await tester.tap(find.widgetWithText(FilledButton, 'New game'));
         await tester.pumpAndSettle();
-        expect((await ActiveSessionStore.load())!['uciMoves'], isEmpty);
-        expect(find.byTooltip('Reset game'), findsOneWidget);
+        expect(savedGameMoves((await ActiveSessionStore.load())!), isEmpty);
+        expect(find.byTooltip('Reset'), findsOneWidget);
         await disposeGame(tester);
       },
     );
@@ -690,7 +703,7 @@ void main() {
       await tester.pumpAndSettle();
       final saved = (await ActiveSessionStore.load())!;
       expect(
-        saved['uciMoves'],
+        savedGameMoves(saved),
         ['cancel', 'restart', 'history'].contains(action)
             ? ['e2e4', 'e7e5']
             : [],
@@ -700,14 +713,17 @@ void main() {
           AnalysisSession.fromPgn(saved['pgn'] as String).uciMoves,
           isEmpty,
         );
-        expect(saved['variations'], isNotEmpty);
+        expect(
+          NativeTree.fromJson(saved['tree'] as Map).root.children,
+          isNotEmpty,
+        );
         // This checkpoint must restore the actual starting position, not the unplayed line.
         await disposeGame(tester);
         await tester.pumpWidget(
           MaterialApp(home: GamePage(maiaEvaluator: maia.call)),
         );
         await tester.pumpAndSettle();
-        expect(boardOf(tester).controller.fen, chess.Chess.DEFAULT_POSITION);
+        expect(boardOf(tester).controller.fen, dc.kInitialFEN);
       }
       await disposeGame(tester);
     });
@@ -751,8 +767,8 @@ void main() {
         maia.reply(scenario.$3);
         await tester.pumpAndSettle();
         final saved = (await ActiveSessionStore.load())!;
-        expect(saved['uciMoves'], [scenario.$3, scenario.$4]);
-        expect((saved['clockHistory'] as List).last, [6900, 6983]);
+        expect(savedGameMoves(saved), [scenario.$3, scenario.$4]);
+        expect((saved['clockHistory'] as List).last, [6900, 5000]);
         await disposeGame(tester);
       },
     );
@@ -765,8 +781,10 @@ void main() {
         const fen = '4k3/pp6/8/8/8/8/PP6/4K3 w - - 0 1';
         await ActiveSessionStore.save(
           gameRecord(
-            pgn: AnalysisSession.fromFen(fen).pgn,
+            pgn: '[SetUp "1"]\n[FEN "$fen"]\n\n1. a3 a6 *',
             history: [
+              [5000, 5000],
+              [5000, 5000],
               [5000, 5000],
             ],
           ),
@@ -798,11 +816,21 @@ void main() {
         expect(saved['blackMillis'], 5000);
         expect(saved['clockHistory'], [
           [5000, 5000],
+          [5000, 5000],
+          [5000, 5000],
         ]);
         clock.milliseconds = 4999;
         await tester.pump(const Duration(seconds: 1));
         expect(
-          tester.widget<Text>(find.byKey(const ValueKey('white-clock'))).data,
+          tester
+              .widget<Text>(
+                find.descendant(
+                  of: find.byKey(const ValueKey('white-clock')),
+                  matching: find.byType(Text),
+                ),
+              )
+              .textSpan!
+              .toPlainText(),
           '0:03.7',
         );
         await disposeGame(tester);
@@ -812,43 +840,37 @@ void main() {
 
   testWidgets(
     'timed takeback replaces mainline clocks and retains existing branch notes',
-    (tester) async {
+    (_) async {
       final maia = ControlledMaia();
       const pgn = '1. e4 e5 2. Nf3 {Keep knight note} Nc6 *';
-      await ActiveSessionStore.save(
-        gameRecord(
-          pgn: pgn,
-          history: [
-            [60000, 60000],
-            [61001, 60000],
-            [61001, 61002],
-            [62003, 61002],
-            [62003, 62004],
-          ],
-        ),
+      final controller = GameController(
+        maiaEvaluator: maia.call,
+        clockFactory: () => TestClock(17),
       );
-      await tester.pumpWidget(
-        MaterialApp(
-          home: GamePage(
-            maiaEvaluator: maia.call,
-            clockFactory: () => TestClock(17),
+      await controller.restoreGameRecord(
+        Map<String, dynamic>.from(
+          gameRecord(
+            pgn: pgn,
+            history: [
+              [60000, 60000],
+              [61001, 60000],
+              [61001, 61002],
+              [62003, 61002],
+              [62003, 62004],
+            ],
           ),
         ),
       );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Takeback'));
-      await tester.pumpAndSettle();
-      boardOf(tester).onMove!(dc.NormalMove.fromUci('f1c4'));
-      await tester.pumpAndSettle();
+      await controller.takeBack();
+      await controller.commitHumanMove('f1c4');
+      await controller.saveGame();
       final saved = (await ActiveSessionStore.load())!;
       final parsed = dc.PgnGame.parsePgn(saved['pgn'] as String);
       final moves = parsed.moves.mainline().toList();
       expect(moves.map((move) => move.san), ['e4', 'e5', 'Bc4']);
-      expect(moves.last.comments, ['[%clk 0:01:02.984]']);
+      expect(moves.last.comments, ['[%clk 0:00:06.966]']);
       expect(saved['pgn'], contains('Keep knight note'));
-      final branches = PgnVariationExporter.parseTree(saved['pgn'] as String)
+      final branches = TreeFixture.parseTree(saved['pgn'] as String)
           .single
           .children;
       expect(branches.single.sanMoves, ['Nf3', 'Nc6']);
@@ -859,7 +881,7 @@ void main() {
         false,
       );
       expect((saved['clockHistory'] as List).length, 4);
-      await disposeGame(tester);
+      controller.dispose();
     },
   );
 
@@ -894,12 +916,16 @@ void main() {
       final exported = saved['pgn'] as String;
       expect(RegExp(r'\[%clk ').allMatches(exported).length, 2);
       expect(AnalysisSession.fromPgn(exported).uciMoves, ['e2e4', 'e7e5']);
-      expect(exported, contains('Unplayed takeback line after ply 2'));
+      final native = NativeTree.fromJson(saved['tree'] as Map);
+      expect(
+        native.root.nodeAt(native.playedPath).children.single.sanMove.san,
+        'Nf3',
+      );
       expect(exported, contains('Keep knight note'));
       expect(exported, contains(r'$1'));
-      final branch = (saved['variations'] as List)
+      final branch = fixtureJson(saved)
           .map(
-            (item) => RecordedVariation.fromJson(
+            (item) => LegacyVariation.fromJson(
               Map<String, dynamic>.from(item as Map),
             ),
           )
@@ -924,15 +950,15 @@ void main() {
       boardOf(tester).onMove!(dc.NormalMove.fromUci('f1c4'));
       await tester.pumpAndSettle();
       final continued = (await ActiveSessionStore.load())!['pgn'] as String;
-      expect(continued, isNot(contains('Unplayed takeback line')));
-      expect(
-        PgnVariationExporter.parseTree(continued)
-            .single
-            .children
-            .single
-            .sanMoves,
-        ['Nf3', 'Nc6'],
-      );
+      // The native root owns author prose. Played-PGN summaries are generated
+      // export descriptions and must not be imported back as author comments.
+      expect(continued, isNot(contains('Unplayed takeback line after ply 2')));
+      expect(continued, isNot(contains('Analysis after ply 2')));
+      expect(RegExp('Keep knight note').allMatches(continued), hasLength(1));
+      expect(TreeFixture.parseTree(continued).single.children.single.sanMoves, [
+        'Nf3',
+        'Nc6',
+      ]);
       await disposeGame(tester);
     },
   );
@@ -963,7 +989,10 @@ void main() {
       maia.reply('a2a3');
       await tester.pumpAndSettle();
       expect(find.text('Black is victorious'), findsOneWidget);
-      expect((await ActiveSessionStore.load())!['uciMoves'], ['a2a3', 'e2e1']);
+      expect(savedGameMoves((await ActiveSessionStore.load())!), [
+        'a2a3',
+        'e2e1',
+      ]);
       expect(find.byKey(const ValueKey('premove-queue')), findsNothing);
       expect(maia.requests.length, 1);
       await disposeGame(tester);
@@ -993,7 +1022,10 @@ void main() {
       await tester.pumpAndSettle();
       final saved = (await ActiveSessionStore.load())!;
       expect(saved['blackMillis'], remaining <= 100 ? 0 : 1);
-      expect(saved['uciMoves'], remaining <= 100 ? ['e2e4'] : ['e2e4', 'g8f6']);
+      expect(
+        savedGameMoves(saved),
+        remaining <= 100 ? ['e2e4'] : ['e2e4', 'g8f6'],
+      );
       await disposeGame(tester);
     });
   }
@@ -1013,13 +1045,16 @@ void main() {
     await queueMove(tester, 'e1h1');
     maia.reply('a7a6');
     await tester.pumpAndSettle();
-    expect((await ActiveSessionStore.load())!['uciMoves'], ['a7a6', 'e1g1']);
+    expect(savedGameMoves((await ActiveSessionStore.load())!), [
+      'a7a6',
+      'e1g1',
+    ]);
     await disposeGame(tester);
   });
   testWidgets(
     'completed history never starts the clock and Chessnut never queues premoves',
     (tester) async {
-      var clocks = 0;
+      final clocks = <TestClock>[];
       await ActiveSessionStore.save(
         gameRecord(pgn: '1. e4 e5 1-0', result: '1-0'),
       );
@@ -1027,8 +1062,9 @@ void main() {
         MaterialApp(
           home: GamePage(
             clockFactory: () {
-              clocks++;
-              return TestClock(0);
+              final clock = TestClock(0);
+              clocks.add(clock);
+              return clock;
             },
           ),
         ),
@@ -1044,7 +1080,8 @@ void main() {
         find.byKey(const ValueKey('game-next-move-button')),
       );
       await tester.pumpAndSettle();
-      expect(clocks, 0);
+      expect(clocks, hasLength(1));
+      expect(clocks.single.isRunning, isFalse);
       await disposeGame(tester);
       setImmediateMaiaPreferences({
         'multiplePremoves': true,
@@ -1095,38 +1132,36 @@ void main() {
       expect(find.textContaining('1. g8–f6  2. f6–g4'), findsOneWidget);
       maia.reply('e2e4');
       await tester.pumpAndSettle();
-      expect((await ActiveSessionStore.load())!['uciMoves'], ['e2e4', 'g8f6']);
+      expect(savedGameMoves((await ActiveSessionStore.load())!), [
+        'e2e4',
+        'g8f6',
+      ]);
       expect(find.textContaining('1. f6–g4'), findsOneWidget);
       await disposeGame(tester);
     },
   );
   testWidgets(
     'legacy takeback without snapshots preserves both current clocks',
-    (tester) async {
+    (_) async {
       final maia = ControlledMaia();
-      await ActiveSessionStore.save(
-        gameRecord(pgn: '1. e4 *', white: 7000, black: 9000),
+      final controller = GameController(
+        maiaEvaluator: maia.call,
+        clockFactory: () => TestClock(17),
       );
-      await tester.pumpWidget(
-        MaterialApp(
-          home: GamePage(
-            maiaEvaluator: maia.call,
-            clockFactory: () => TestClock(17),
-          ),
+      await controller.restoreGameRecord(
+        Map<String, dynamic>.from(
+          gameRecord(pgn: '1. e4 *', white: 7000, black: 9000),
         ),
       );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Takeback'));
-      await tester.pumpAndSettle();
+      await controller.takeBack();
+      await controller.saveGame();
       final saved = (await ActiveSessionStore.load())!;
       // White has started a new turn; Black retains the time used before undo.
       expect(saved['whiteMillis'], 6983);
       expect(saved['blackMillis'], 8983);
       expect(saved['clockHistory'], [null]);
       expect(saved['pgn'], isNot(contains('[%clk')));
-      await disposeGame(tester);
+      controller.dispose();
     },
   );
 }

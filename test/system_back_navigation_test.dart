@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -47,10 +49,7 @@ void main() {
   });
 
   Future<void> mount(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(800, 1000);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestView(tester, const Size(800, 1000));
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpWidget(const MaiaChessApp());
     await tester.pumpAndSettle();
@@ -96,7 +95,7 @@ void main() {
         await tester.pumpAndSettle();
         expectAppHandlesBack();
         await back(tester);
-        expect(find.text('Start game'), findsOneWidget);
+        expect(find.text('Play'), findsOneWidget);
         expectNoExit();
       });
     }
@@ -141,7 +140,7 @@ void main() {
           await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
           await tester.pumpAndSettle();
         }
-        expect(find.text('Start game'), findsOneWidget);
+        expect(find.text('Play'), findsOneWidget);
         expect(await ActiveSessionStore.load(), isNull);
         expectNoExit();
       });

@@ -1,0 +1,272 @@
+import 'fixtures/saved_game.dart';
+import 'fixtures/view.dart';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:maia_chess/main.dart';
+import 'package:maia_chess/l10n/app_localizations.dart';
+
+import 'fixtures/immediate_maia_preferences.dart';
+import 'fixtures/launch_game.dart';
+import 'fixtures/pump_io.dart';
+import 'fixtures/widget_actions.dart';
+
+void main() {
+  final dialog = find.byKey(const ValueKey('draw-claim-dialog'));
+  Future<void> choose(WidgetTester tester, String label) async {
+    await tester.tapAndSettle(
+      find.descendant(of: dialog, matching: find.text(label)).last,
+    );
+  }
+
+  setUp(() async {
+    setImmediateMaiaPreferences({});
+    await ActiveSessionStore.clear();
+  });
+
+  testWidgets(
+    'claim after own move pauses before Maia, adds no extra increment',
+    (tester) async {
+      final maia = ControlledMaia();
+      await ActiveSessionStore.save(
+        gameRecord(
+          pgn: AnalysisSession.fromFen('7k/8/8/8/8/3Q4/P7/4K3 w - - 99 50').pgn,
+        ),
+      );
+      await tester.pumpWidgetAndSettle(
+        MaterialApp(
+          home: GamePage(
+            maiaEvaluator: maia.call,
+            clockFactory: () => TestClock(0),
+          ),
+        ),
+      );
+      await queueMove(tester, 'd3e3');
+      await tester.pumpAndSettle();
+      expect(dialog, findsOneWidget);
+      expect(maia.requests, isEmpty);
+      final paused = await ActiveSessionStore.load();
+      expect(paused!['clockPaused'], isTrue);
+      expect(paused['whiteMillis'], 5000);
+      expect(paused['blackMillis'], 5000);
+      await tester.pump(const Duration(seconds: 30));
+      await choose(tester, 'Claim a draw');
+      final saved = await ActiveSessionStore.load();
+      expect(savedGameMoves(saved!), ['d3e3']);
+      expect(saved['whiteMillis'], paused['whiteMillis']);
+      expect(saved['blackMillis'], paused['blackMillis']);
+      expect(saved['pgn'], contains('[Termination "50-move rule"]'));
+      expect(saved['forcedResult'], '1/2-1/2');
+      expect(maia.requests, isEmpty);
+      await disposeGame(tester);
+    },
+  );
+
+  for (final multiple in [false, true]) {
+    for (final penalty in [false, true]) {
+      for (final accept in [false, true]) {
+        testWidgets(
+          'Maia claim precedes premove; accept=$accept stacked=$multiple penalty=$penalty',
+          (tester) async {
+            setImmediateMaiaPreferences({
+              'multiplePremoves': multiple,
+              'premovePenalty': penalty,
+            });
+            final maia = ControlledMaia();
+            await ActiveSessionStore.save(
+              gameRecord(
+                pgn: AnalysisSession.fromFen(
+                  '7k/8/8/8/8/3Q4/P7/4K3 b - - 99 50',
+                ).pgn,
+              ),
+            );
+            await tester.pumpWidgetAndSettle(
+              MaterialApp(
+                home: GamePage(
+                  maiaEvaluator: maia.call,
+                  clockFactory: () => TestClock(0),
+                ),
+              ),
+            );
+            await queueMove(tester, 'a2a3');
+            maia.reply('h8g8');
+            await tester.pumpAndSettle();
+            expect(dialog, findsOneWidget);
+            expect(savedGameMoves((await ActiveSessionStore.load())!), [
+              'h8g8',
+            ]);
+            await choose(tester, accept ? 'Claim a draw' : 'Continue');
+            final saved = await ActiveSessionStore.load();
+            expect(
+              savedGameMoves(saved!),
+              accept ? ['h8g8'] : ['h8g8', 'a2a3'],
+            );
+            expect(maia.requests.length, accept ? 1 : 2);
+            expect(saved['forcedResult'], accept ? '1/2-1/2' : null);
+            expect(
+              saved['whiteMillis'],
+              accept
+                  ? 5000
+                  : penalty
+                  ? 6900
+                  : 7000,
+            );
+            expect(saved['blackMillis'], 5000);
+            await disposeGame(tester);
+          },
+        );
+      }
+    }
+  }
+  testWidgets('claim over an open game menu precedes the queued premove', (
+    tester,
+  ) async {
+    final maia = ControlledMaia();
+    await ActiveSessionStore.save(
+      gameRecord(
+        pgn: AnalysisSession.fromFen('7k/8/8/8/8/3Q4/P7/4K3 b - - 99 50').pgn,
+        preset: 'unlimited',
+      ),
+    );
+    await tester.pumpWidgetAndSettle(
+      MaterialApp(
+        navigatorObservers: [maiaRouteObserver],
+        home: GamePage(maiaEvaluator: maia.call),
+      ),
+    );
+    await queueMove(tester, 'a2a3');
+    await tester.tapAndSettle(find.byKey(const ValueKey('game-actions-menu')));
+    maia.reply('h8g8');
+    await tester.pumpAndSettle();
+    expect(dialog, findsOneWidget);
+    expect(savedGameMoves((await ActiveSessionStore.load())!), ['h8g8']);
+    expect(maia.requests.length, 1);
+    await choose(tester, 'Continue');
+    expect(savedGameMoves((await ActiveSessionStore.load())!), [
+      'h8g8',
+      'a2a3',
+    ]);
+    expect(maia.requests.length, 2);
+    await disposeGame(tester);
+  });
+
+  for (final locale in AppLocalizations.supportedLocales) {
+    for (final size in [const Size(320, 568), const Size(568, 320)]) {
+      testWidgets(
+        'claim dialog fits ${locale.languageCode} $size at 200 percent',
+        (tester) async {
+          setTestView(tester, size);
+          final strings = await AppLocalizations.delegate.load(locale);
+          await tester.pumpWidgetAndSettle(
+            MaterialApp(
+              locale: locale,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: TextScaler.linear(2)),
+                child: child!,
+              ),
+              home: const GamePage(
+                startingFen: '7k/8/8/8/8/3Q4/P7/4K3 w - - 100 50',
+                startingSide: PlayerSide.white,
+              ),
+            ),
+          );
+          expect(dialog, findsOneWidget);
+          expect(
+            find.widgetWithText(FilledButton, strings.claimADraw).hitTestable(),
+            findsOneWidget,
+          );
+          expect(
+            find
+                .widgetWithText(TextButton, strings.continueAction)
+                .hitTestable(),
+            findsOneWidget,
+          );
+          expect(tester.takeException(), isNull);
+          await disposeGame(tester);
+        },
+      );
+    }
+  }
+
+  for (final mandatory in [true, false]) {
+    testWidgets(
+      'restore preserves clocks and ${mandatory ? 'repairs mandatory draw' : 'retains completed old draw'}',
+      (tester) async {
+        final record = gameRecord(
+          pgn:
+              AnalysisSession.fromFen(
+                '7k/8/8/8/8/3Q4/P7/4K3 w - - ${mandatory ? 150 : 100} 80',
+              ).pgn.replaceFirst(
+                '[Result "*"]',
+                mandatory ? '[Result "*"]' : '[Result "1/2-1/2"]',
+              ),
+        );
+        record['recentState'] = mandatory ? 'active' : 'completed';
+        record['savedAt'] = DateTime.now()
+            .subtract(const Duration(days: 1))
+            .toIso8601String();
+        record['clockPaused'] = false;
+        await ActiveSessionStore.save(record);
+        final maia = ControlledMaia();
+        await tester.pumpWidgetAndSettle(
+          MaterialApp(home: GamePage(maiaEvaluator: maia.call)),
+        );
+        await pumpUntil(
+          tester,
+          () => find
+              .byKey(const ValueKey('game-conclusion-dialog'))
+              .evaluate()
+              .isNotEmpty,
+          reason: 'Restored completed draw did not show its conclusion',
+        );
+        expect(dialog, findsNothing);
+        expect(
+          find.byKey(const ValueKey('game-conclusion-dialog')),
+          findsOneWidget,
+        );
+        final saved = await ActiveSessionStore.load();
+        expect(saved!['whiteMillis'], 5000);
+        expect(saved['blackMillis'], 5000);
+        expect(saved['pgn'], contains('[Result "1/2-1/2"]'));
+        expect(maia.requests, isEmpty);
+        await disposeGame(tester);
+      },
+    );
+  }
+
+  testWidgets(
+    'restored unfinished claim can decline and later claim through menu',
+    (tester) async {
+      await ActiveSessionStore.save(
+        gameRecord(
+          pgn: '1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 Ng8 *',
+          preset: 'unlimited',
+        ),
+      );
+      final maia = ControlledMaia();
+      await tester.pumpWidgetAndSettle(
+        MaterialApp(home: GamePage(maiaEvaluator: maia.call)),
+      );
+      await pumpUntil(
+        tester,
+        () => dialog.evaluate().isNotEmpty,
+        reason: 'Restored threefold position did not offer its draw claim',
+      );
+      expect(dialog, findsOneWidget);
+      await choose(tester, 'Continue');
+      expect(maia.requests, isEmpty);
+      await tester.tapAndSettle(
+        find.byKey(const ValueKey('game-actions-menu')),
+      );
+      await tester.tapAndSettle(find.text('Claim a draw'));
+      await choose(tester, 'Claim a draw');
+      final saved = await ActiveSessionStore.load();
+      expect(saved!['forcedResult'], '1/2-1/2');
+      expect(saved['pgn'], contains('[Termination "Threefold repetition"]'));
+      await disposeGame(tester);
+    },
+  );
+}

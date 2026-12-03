@@ -1,3 +1,5 @@
+import 'fixtures/pgn_annotations.dart' as pgn_fixture;
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -433,19 +435,18 @@ void main() {
     final source =
         '[SetUp "1"]\n[FEN "${positive['fenBefore']}"]\n\n12. ${positive['san']} {note [%clk 0:05:00]} *';
     final session = AnalysisSession.fromPgn(source);
-    String write(String pgn, List<ClassifiedMove> marks) =>
-        PgnAnalysisAnnotations.write(
-          pgn,
-          scores: w.scores.sublist(1),
-          positions: session.positions,
-          uciMoves: session.uciMoves,
-          classifications: marks,
-        );
+    String write(String pgn, List<ClassifiedMove> marks) => pgn_fixture.write(
+      pgn,
+      scores: w.scores.sublist(1),
+      positions: session.positions,
+      uciMoves: session.uciMoves,
+      classifications: marks,
+    );
     final annotated = write(source, [
       ClassifiedMove(ply: 1, classification: awarded.classification),
     ]);
     expect(RegExp(r'\$3\b').allMatches(annotated), hasLength(1));
-    final restored = PgnAnalysisAnnotations.read(annotated);
+    final restored = pgn_fixture.read(annotated);
     expect(
       restored.classifications.single.classification,
       MoveClassification.brilliant,
@@ -457,7 +458,7 @@ void main() {
     ]) {
       expect(clean, contains('note'));
       expect(clean, contains('[%clk 0:05:00]'));
-      expect(PgnAnalysisAnnotations.read(clean).classifications, isEmpty);
+      expect(pgn_fixture.read(clean).classifications, isEmpty);
     }
   });
 }

@@ -1,12 +1,16 @@
+import 'fixtures/view.dart';
+
+import 'package:dartchess/dartchess.dart' as dc;
+
 import 'dart:typed_data';
 
-import 'package:chess/chess.dart' as chess;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fixtures/launch_game.dart';
+import 'fixtures/widget_actions.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -23,10 +27,7 @@ void main() {
   });
 
   void largeScreen(WidgetTester tester) {
-    tester.view.physicalSize = const Size(1000, 1400);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestView(tester, const Size(1000, 1400));
   }
 
   void expectRange(Slider slider) {
@@ -36,15 +37,15 @@ void main() {
   }
 
   Future<void> openSettings(WidgetTester tester) async {
-    await tester.tap(find.byKey(const ValueKey('home-settings-button')));
-    await tester.pumpAndSettle();
+    await tester.tapAndSettle(
+      find.byKey(const ValueKey('home-settings-button')),
+    );
     if (find.byKey(const ValueKey('adaptive-settings')).evaluate().isNotEmpty) {
-      await tester.tap(
+      await tester.tapAndSettle(
         find.byKey(
           ValueKey('settings-category-${Icons.analytics_outlined.codePoint}'),
         ),
       );
-      await tester.pumpAndSettle();
     }
   }
 
@@ -73,14 +74,12 @@ void main() {
       }
       return null;
     });
-    await tester.pumpWidget(
+    await tester.pumpWidgetAndSettle(
       MaterialApp(
         home: ReviewPage(
-          positions: const [chess.Chess.DEFAULT_POSITION],
-          uciMoves: const [],
-          sanMoves: const [],
+          source: NativeTree.fromPgn('*'),
           playerIsWhite: true,
-          pgn: '*',
+          onSessionChanged: (_, _, _) async {},
           onHome: () => true,
           maiaElo: 2600,
           secondMaiaElo: 2600,
@@ -90,13 +89,11 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
     for (var i = 0; i < 5; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(received, [2600, 2600]);
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpAndSettle();
+    await tester.pumpWidgetAndSettle(const SizedBox.shrink());
     for (final startingRating in [500, 2600, 5000]) {
       final received = <int>[];
       SharedPreferences.setMockInitialValues({'humanTiming': false});
@@ -108,16 +105,15 @@ void main() {
         }
         return null;
       });
-      await tester.pumpWidget(
+      await tester.pumpWidgetAndSettle(
         MaterialApp(
           home: GamePage(
-            startingFen: chess.Chess.DEFAULT_POSITION,
+            startingFen: dc.kInitialFEN,
             startingSide: PlayerSide.black,
             startingElo: startingRating,
           ),
         ),
       );
-      await tester.pumpAndSettle();
       for (var i = 0; i < 5; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
@@ -127,8 +123,7 @@ void main() {
         normalizeMaiaRating(startingRating),
       );
       expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pumpAndSettle();
+      await tester.pumpWidgetAndSettle(const SizedBox.shrink());
     }
   });
 
@@ -145,8 +140,7 @@ void main() {
       });
       final expected = rating == 500 ? 600 : rating;
       for (var restart = 0; restart < 2; restart++) {
-        await tester.pumpWidget(const MaterialApp(home: GamePage()));
-        await tester.pumpAndSettle();
+        await tester.pumpWidgetAndSettle(const MaterialApp(home: GamePage()));
         expect(find.text('Maia rating · $expected'), findsOneWidget);
         final play = tester.widget<Slider>(find.byType(Slider).first);
         expectRange(play);
@@ -167,8 +161,7 @@ void main() {
         ]) {
           expect(preferences.getInt(key), expected);
         }
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pumpAndSettle();
+        await tester.pumpWidgetAndSettle(const SizedBox.shrink());
       }
     });
   }
@@ -184,8 +177,7 @@ void main() {
         secondMaiaEloPreferenceKey: invalid,
         secondMaiaEnabledPreferenceKey: true,
       });
-      await tester.pumpWidget(const MaterialApp(home: GamePage()));
-      await tester.pumpAndSettle();
+      await tester.pumpWidgetAndSettle(const MaterialApp(home: GamePage()));
       expect(find.text('Maia rating · 1500'), findsOneWidget);
       await openSettings(tester);
       expect(find.text('Maia analysis rating: 1500'), findsOneWidget);
@@ -209,8 +201,7 @@ void main() {
     SharedPreferences.setMockInitialValues({
       secondMaiaEnabledPreferenceKey: true,
     });
-    await tester.pumpWidget(const MaterialApp(home: GamePage()));
-    await tester.pumpAndSettle();
+    await tester.pumpWidgetAndSettle(const MaterialApp(home: GamePage()));
     final play = tester.widget<Slider>(find.byType(Slider).first);
     play.onChanged!(2600);
     play.onChangeEnd!(2600);
@@ -225,10 +216,8 @@ void main() {
       slider.onChangeEnd!(2600);
       await tester.pumpAndSettle();
     }
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpAndSettle();
-    await tester.pumpWidget(const MaterialApp(home: GamePage()));
-    await tester.pumpAndSettle();
+    await tester.pumpWidgetAndSettle(const SizedBox.shrink());
+    await tester.pumpWidgetAndSettle(const MaterialApp(home: GamePage()));
     expect(find.text('Maia rating · 2600'), findsOneWidget);
     await openSettings(tester);
     expect(find.text('Maia analysis rating: 2600'), findsOneWidget);
@@ -243,24 +232,21 @@ void main() {
       SharedPreferences.setMockInitialValues({
         maiaPlayEloPreferenceKey: rating,
       });
-      await tester.pumpWidget(
+      await tester.pumpWidgetAndSettle(
         MaterialApp(
           home: AnalysisBoardPage(
-            initialSession: AnalysisSession.fromFen(
-              chess.Chess.DEFAULT_POSITION,
-            ),
+            initialSession: AnalysisSession.fromFen(dc.kInitialFEN),
             maiaElo: 1600,
             evaluator: (_) async => const StockfishReview(0, 'e2e4'),
             maiaEvaluator: (_, _) async => null,
           ),
         ),
       );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('analysis-actions-menu')));
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(
+        find.byKey(const ValueKey('analysis-actions-menu')),
+      );
       await tester.ensureVisible(find.text('Continue from here'));
-      await tester.tap(find.text('Continue from here'));
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(find.text('Continue from here'));
       final slider = tester.widget<Slider>(
         find.byKey(const ValueKey('continuation-rating')),
       );
@@ -268,8 +254,9 @@ void main() {
       expect(slider.value, rating == 500 ? 600 : 2600);
       slider.onChanged!(2600);
       await tester.pump();
-      await tester.tap(find.byKey(const ValueKey('continuation-start-game')));
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(
+        find.byKey(const ValueKey('continuation-start-game')),
+      );
       expect(tester.widget<GamePage>(find.byType(GamePage)).startingElo, 2600);
       expect((await ActiveSessionStore.load())?['elo'], 2600);
       expect(
@@ -279,8 +266,7 @@ void main() {
         rating == 500 ? 600 : 2600,
       );
       expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pumpAndSettle();
+      await tester.pumpWidgetAndSettle(const SizedBox.shrink());
     });
   }
 
@@ -306,8 +292,7 @@ void main() {
           'treeIsAuthoritative': true,
           'variations': <Object?>[],
         });
-        await tester.pumpWidget(const MaterialApp(home: GamePage()));
-        await tester.pumpAndSettle();
+        await tester.pumpWidgetAndSettle(const MaterialApp(home: GamePage()));
         final primary = savedRating == 500
             ? 600
             : savedRating is int && savedRating >= 600 && savedRating <= 2600
@@ -323,15 +308,17 @@ void main() {
         final review = tester.widget<ReviewPage>(find.byType(ReviewPage));
         expect(review.maiaElo, primary);
         expect(review.secondMaiaElo, secondary);
-        expect(review.positions, session.positions);
         expect(
-          AnalysisSession.fromPgn(review.pgn).positions,
+          AnalysisSession.fromTree(review.source).positions,
           session.positions,
         );
-        expect(review.initialTreeIsAuthoritative, isTrue);
+        expect(
+          AnalysisSession.fromPgn(review.source.export()).positions,
+          session.positions,
+        );
+        expect(review.source, isNotNull);
         expect(tester.takeException(), isNull);
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pumpAndSettle();
+        await tester.pumpWidgetAndSettle(const SizedBox.shrink());
       });
     }
   }
@@ -346,26 +333,23 @@ void main() {
       'elo': 500,
       'pgn': '[White "Player"]\n[Black "Maia-3 79M (500)"]\n[Result "*"]\n\n*',
     });
-    await tester.pumpWidget(const MaterialApp(home: GamePage()));
-    await tester.pumpAndSettle();
+    await tester.pumpWidgetAndSettle(const MaterialApp(home: GamePage()));
     expect((await ActiveSessionStore.load())?['elo'], 500);
     expect(
       (await SharedPreferences.getInstance()).getInt(maiaPlayEloPreferenceKey),
       600,
     );
-    await tester.tap(find.byKey(const ValueKey('game-home-button')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Continue').last);
-    await tester.pumpAndSettle();
+    await tester.tapAndSettle(find.byKey(const ValueKey('game-home-button')));
+    await tester.tapAndSettle(find.text('Continue').last);
     expect(find.text('Maia rating · 600'), findsOneWidget);
     expectRange(tester.widget<Slider>(find.byType(Slider).first));
     expect(await ActiveSessionStore.load(), isNull);
     await openSettings(tester);
     expect(await ActiveSessionStore.load(), isNull);
-    await tester.tap(find.byKey(const ValueKey('settings-back-button')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Start game'));
-    await tester.pumpAndSettle();
+    await tester.tapAndSettle(
+      find.byKey(const ValueKey('settings-back-button')),
+    );
+    await tester.tapAndSettle(find.text('Play'));
     expect((await ActiveSessionStore.load())?['elo'], 600);
     expect(
       (await ActiveSessionStore.load())?['pgn'],

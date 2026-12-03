@@ -1,3 +1,6 @@
+import 'fixtures/view.dart';
+import 'fixtures/session_storage.dart';
+
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -11,6 +14,7 @@ import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'endgame_drill_controller_test.dart' show checkpoint, queenRoot;
+import 'fixtures/widget_actions.dart';
 
 class _SettingsCapture extends SamplingCapture {
   bool blockReset = false;
@@ -70,8 +74,7 @@ Widget settingsApp({
 Finder key(String value) => find.byKey(ValueKey(value));
 Future<void> openSettings(WidgetTester tester) async {
   await tester.pumpAndSettle();
-  await tester.tap(key('home-settings-button'));
-  await tester.pumpAndSettle();
+  await tester.tapAndSettle(key('home-settings-button'));
 }
 
 void main() {
@@ -130,23 +133,18 @@ void main() {
             'bishopKnight': {'preset': '120', 'seconds': 120, 'increment': 0},
           },
         }),
-        'endgameDrillSessionV1': jsonEncode(
-          checkpoint(
-            const DrillConfig(
-              kind: EndgameKind.queen,
-              seconds: 17,
-              increment: 2,
-            ),
-            queenRoot,
-            moves: ['d3d4', 'h8h7'],
-            remaining: 12000,
-          ),
-        ),
         'savedGame': 'saved-session-sentinel',
         'recentGames': 'saved-games-sentinel',
         maiaPlayEloPreferenceKey: 1800,
       };
+      final drillBefore = checkpoint(
+        const DrillConfig(kind: EndgameKind.queen, seconds: 17, increment: 2),
+        queenRoot,
+        moves: ['d3d4', 'h8h7'],
+        remaining: 12000,
+      );
       SharedPreferences.setMockInitialValues(before);
+      await seedDrillCheckpoint(drillBefore);
       final language = AppLanguageController();
       addTearDown(language.dispose);
       await language.initialize();
@@ -188,8 +186,7 @@ void main() {
         expect(tester.widget<SwitchListTile>(key(id)).onChanged, isNull);
       }
       await tester.ensureVisible(key('premoves-setting'));
-      await tester.tap(key('premoves-setting'));
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(key('premoves-setting'));
       for (final id in [
         'premove-penalty-setting',
         'multiple-premoves-setting',
@@ -207,10 +204,8 @@ void main() {
         findsNothing,
       );
       await tester.ensureVisible(key('reset-settings-defaults'));
-      await tester.tap(key('reset-settings-defaults'));
-      await tester.pumpAndSettle();
-      await tester.tap(key('confirm-reset-settings'));
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(key('reset-settings-defaults'));
+      await tester.tapAndSettle(key('confirm-reset-settings'));
       final defaults = <String, Object>{
         'premovesEnabled': true,
         'premovePenalty': false,
@@ -235,12 +230,7 @@ void main() {
       for (final entry in defaults.entries) {
         expect(prefs.get(entry.key), entry.value);
       }
-      for (final id in [
-        'savedGame',
-        'recentGames',
-        'endgameDrillSessionV1',
-        maiaPlayEloPreferenceKey,
-      ]) {
+      for (final id in ['savedGame', 'recentGames', maiaPlayEloPreferenceKey]) {
         expect(prefs.get(id), before[id]);
       }
       expect(prefs.containsKey('endgameDrillSettingsV1'), isFalse);
@@ -253,6 +243,29 @@ void main() {
       expect(recovered.remainingMillis, 12000);
       expect(recovered.paused, true);
       recovered.dispose();
+      final converted = (await EndgameDrillStore().load())!;
+      final original = drillBefore;
+      expect(converted['version'], 3);
+      expect(converted['schema'], 2);
+      for (final field in [
+        'config',
+        'root',
+        'seedId',
+        'playerWhite',
+        'attemptId',
+        'startedAt',
+        'remainingMillis',
+        'timedOut',
+        'moves',
+        'recent',
+      ]) {
+        expect(converted[field], original[field], reason: field);
+      }
+      final convertedTree = NativeTree.fromJson(
+        (converted['game'] as Map)['tree'] as Map,
+      );
+      expect(convertedTree.playedPath.size, 2);
+      expect(convertedTree.root.position.fen, queenRoot);
       expect(capture.records, 24);
       expect(capture.enabled, isFalse);
       expect(language.selectedCode, isNull);
@@ -263,8 +276,7 @@ void main() {
       );
       expect(key('second-maia-rating-setting'), findsNothing);
       expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox());
-      await tester.pumpAndSettle();
+      await tester.pumpWidgetAndSettle(const SizedBox());
       await tester.pumpWidget(settingsApp(language: language));
       await openSettings(tester);
       expect(
@@ -283,10 +295,10 @@ void main() {
       for (final entry in defaults.entries) {
         expect(prefs.get(entry.key), entry.value);
       }
-      await tester.pumpWidget(const SizedBox());
-      await tester.pumpAndSettle();
-      await tester.pumpWidget(settingsApp(home: const EndgameDrillsPage()));
-      await tester.pumpAndSettle();
+      await tester.pumpWidgetAndSettle(const SizedBox());
+      await tester.pumpWidgetAndSettle(
+        settingsApp(home: const EndgameDrillsPage()),
+      );
       final kinds = find.byType(DropdownButtonFormField<EndgameKind>);
       expect(
         tester.widget<DropdownButtonFormField<EndgameKind>>(kinds).initialValue,
@@ -311,12 +323,8 @@ void main() {
         tester.element(find.byType(EndgameDrillsPage)),
       )!;
       expect(find.text(s.drillResume), findsOneWidget);
-      expect(
-        prefs.getString('endgameDrillSessionV1'),
-        before['endgameDrillSessionV1'],
-      );
-      await tester.pumpWidget(const SizedBox());
-      await tester.pumpAndSettle();
+      expect(await EndgameDrillStore().load(), converted);
+      await tester.pumpWidgetAndSettle(const SizedBox());
     },
   );
 
@@ -337,10 +345,8 @@ void main() {
       capture.failReset = true;
       capture.notifyListeners();
       await tester.pumpAndSettle();
-      await tester.tap(key('reset-settings-defaults'));
-      await tester.pumpAndSettle();
-      await tester.tap(key('confirm-reset-settings'));
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(key('reset-settings-defaults'));
+      await tester.tapAndSettle(key('confirm-reset-settings'));
       expect(
         find.text('Some settings could not be reset. Please try again.'),
         findsOneWidget,
@@ -348,15 +354,12 @@ void main() {
       expect(capture.records, 24);
       expect(capture.enabled, isTrue);
       capture.failReset = false;
-      await tester.tap(key('reset-settings-defaults'));
-      await tester.pumpAndSettle();
-      await tester.tap(key('confirm-reset-settings'));
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(key('reset-settings-defaults'));
+      await tester.tapAndSettle(key('confirm-reset-settings'));
       expect(capture.enabled, isFalse);
       expect(capture.records, 24);
       expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox());
-      await tester.pumpAndSettle();
+      await tester.pumpWidgetAndSettle(const SizedBox());
     },
   );
 
@@ -364,10 +367,7 @@ void main() {
     testWidgets(
       'reset confirmation preserves settings on dismissal in ${locale.languageCode}',
       (tester) async {
-        tester.view.physicalSize = const Size(320, 568);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
+        setTestView(tester, const Size(320, 568));
         final before = <String, Object>{
           'endgameDrillSettingsV1': '{"kind":"rook","noPawns":true}',
           'endgameDrillSessionV1': 'untouched-drill-checkpoint',
@@ -388,8 +388,7 @@ void main() {
         final prefs = await SharedPreferences.getInstance();
         for (final dismiss in ['cancel', 'back', 'outside']) {
           await tester.ensureVisible(key('reset-settings-defaults'));
-          await tester.tap(key('reset-settings-defaults'));
-          await tester.pumpAndSettle();
+          await tester.tapAndSettle(key('reset-settings-defaults'));
           expect(find.text(strings.resetSettingsConfirmation), findsOneWidget);
           expect(find.text(strings.resetSettingsKeepData), findsOneWidget);
           expect(key('confirm-reset-settings').hitTestable(), findsOneWidget);
@@ -409,8 +408,7 @@ void main() {
           expect(capture.records, 24);
           expect(tester.takeException(), isNull);
         }
-        await tester.pumpWidget(const SizedBox());
-        await tester.pumpAndSettle();
+        await tester.pumpWidgetAndSettle(const SizedBox());
       },
     );
   }
@@ -421,8 +419,7 @@ void main() {
     await tester.pumpWidget(settingsApp());
     await openSettings(tester);
     await tester.ensureVisible(key('reset-settings-defaults'));
-    await tester.tap(key('reset-settings-defaults'));
-    await tester.pumpAndSettle();
+    await tester.tapAndSettle(key('reset-settings-defaults'));
     capture.blockReset = true;
     capture.notifyListeners();
     await tester.pump();
@@ -437,17 +434,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(capture.enabled, isTrue);
     expect(capture.records, 24);
-    await tester.pumpWidget(const SizedBox());
-    await tester.pumpAndSettle();
+    await tester.pumpWidgetAndSettle(const SizedBox());
   });
 
   testWidgets(
     'all settings actions remain accessible at 320px and 200% in every language',
     (tester) async {
-      tester.view.physicalSize = const Size(320, 568);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+      setTestView(tester, const Size(320, 568));
       final semantics = tester.ensureSemantics();
       try {
         for (final locale in AppLocalizations.supportedLocales) {
@@ -534,8 +527,7 @@ void main() {
                 .tooltip,
             contains(strings.shareAndExport),
           );
-          await tester.pumpWidget(const SizedBox());
-          await tester.pumpAndSettle();
+          await tester.pumpWidgetAndSettle(const SizedBox());
         }
       } finally {
         semantics.dispose();
@@ -547,10 +539,7 @@ void main() {
   final output = Platform.environment['MAIA_SETTINGS_SCREENSHOT_DIR'];
   if (output != null) {
     testWidgets('render Settings proposal', (tester) async {
-      tester.view.physicalSize = const Size(412, 892);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+      setTestView(tester, const Size(412, 892));
       final previousShadows = debugDisableShadows;
       debugDisableShadows = false;
       try {
@@ -625,18 +614,15 @@ void main() {
         await shot('reset-settings');
         await tester.tap(key('reset-settings-defaults'));
         await shot('reset-confirmation');
-        await tester.tap(find.text(strings.cancel));
-        await tester.pumpAndSettle();
+        await tester.tapAndSettle(find.text(strings.cancel));
         await tester.ensureVisible(key('sampling-help'));
         await tester.tap(key('sampling-help'));
         await shot('engine-help');
-        await tester.tap(find.text(strings.close));
-        await tester.pumpAndSettle();
+        await tester.tapAndSettle(find.text(strings.close));
         await tester.ensureVisible(key('maia-history-help'));
         await tester.tap(key('maia-history-help'));
         await shot('history-help');
-        await tester.tap(find.text(strings.close));
-        await tester.pumpAndSettle();
+        await tester.tapAndSettle(find.text(strings.close));
         final samplingHelp = find.descendant(
           of: key('sampling-data-toggle'),
           matching: find.byType(IconButton),
@@ -644,15 +630,13 @@ void main() {
         await tester.ensureVisible(samplingHelp);
         await tester.tap(samplingHelp);
         await shot('sampling-help');
-        await tester.tap(find.text(strings.close));
-        await tester.pumpAndSettle();
+        await tester.tapAndSettle(find.text(strings.close));
         await tester.ensureVisible(key('sampling-actions'));
         await tester.tap(key('sampling-actions'));
         await shot('sampling-menu');
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
-        await tester.pumpWidget(const SizedBox());
-        await tester.pumpAndSettle();
+        await tester.pumpWidgetAndSettle(const SizedBox());
       } finally {
         debugDisableShadows = previousShadows;
       }

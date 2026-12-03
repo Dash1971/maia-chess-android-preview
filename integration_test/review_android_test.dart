@@ -1,3 +1,6 @@
+import '../test/fixtures/saved_game.dart';
+import '../test/support/legacy_tree_fixture.dart';
+
 import 'dart:typed_data';
 import 'dart:async';
 import 'dart:io';
@@ -5,7 +8,6 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:chess/chess.dart' as chess;
 import 'package:chessground/chessground.dart' as cg;
 import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
@@ -107,8 +109,8 @@ void main() {
         // Dev deliberately ships a different model. Validate its native bridge,
         // but reserve the 79M numerical reference comparison for Preview.
         if (useDevModel) continue;
-        final game = chess.Chess.fromFEN(reference.fen);
-        final blackToMove = game.turn == chess.Color.BLACK;
+        final game = dc.Chess.fromSetup(dc.Setup.parseFen(reference.fen));
+        final blackToMove = game.turn == dc.Side.black;
         for (final expected in reference.legalMoveLogits.entries) {
           final index = MaiaEncoding.moveIndex(expected.key, blackToMove);
           expect(
@@ -150,11 +152,14 @@ void main() {
     tester,
   ) async {
     final session = AnalysisSession.fromPgn(variationNavigationPgn);
-    final root = PgnVariationExporter.parseTree(session.pgn).single;
+    final root = TreeFixture.parseTree(session.pgn).single;
     final branch = root.children.singleWhere((v) => v.basePly == 30);
-    final position = chess.Chess.fromFEN(branch.baseFen);
+    dc.Position position = dc.Chess.fromSetup(
+      dc.Setup.parseFen(branch.baseFen),
+    );
     for (final san in branch.sanMoves) {
-      expect(position.move(san), isTrue);
+      expect(position.isLegal(position.parseSan(san)!), isTrue);
+      position = position.play(position.parseSan(san)!);
     }
     await tester.pumpWidget(
       MaterialApp(
@@ -215,10 +220,15 @@ void main() {
     for (var attempt = 0; attempt < 100; attempt++) {
       await tester.pump(const Duration(milliseconds: 100));
       final review = tester.widget<ReviewPage>(find.byType(ReviewPage));
-      if (review.sanMoves.lastOrNull == 'Ra4#') break;
+      if (review.source.mainline.sanMoves.lastOrNull == 'Ra4#') break;
     }
     expect(
-      tester.widget<ReviewPage>(find.byType(ReviewPage)).sanMoves.last,
+      tester
+          .widget<ReviewPage>(find.byType(ReviewPage))
+          .source
+          .mainline
+          .sanMoves
+          .last,
       'Ra4#',
     );
     expect(find.text('Qc3'), findsOneWidget);
@@ -241,11 +251,9 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: positions,
-          uciMoves: const ['f2f3', 'e7e5', 'g2g4', 'd8h4'],
-          sanMoves: const ['f3', 'e5', 'g4', 'Qh4#'],
+          source: NativeTree.fromPgn('1. f3 e5 2. g4 Qh4#'),
           playerIsWhite: true,
-          pgn: '1. f3 e5 2. g4 Qh4#',
+          onSessionChanged: (_, _, _) async {},
           onHome: () => true,
           maiaEvaluator: (_, _) async => null,
         ),
@@ -266,11 +274,9 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: positions,
-          uciMoves: const ['f2f3', 'e7e5', 'g2g4', 'd8h4'],
-          sanMoves: const ['f3', 'e5', 'g4', 'Qh4#'],
+          source: NativeTree.fromPgn('1. f3 e5 2. g4 Qh4#'),
           playerIsWhite: true,
-          pgn: '1. f3 e5 2. g4 Qh4#',
+          onSessionChanged: (_, _, _) async {},
           onHome: () => true,
           maiaEvaluator: (_, _) async => null,
         ),
@@ -330,35 +336,26 @@ void main() {
 39. Rxb6 Rxd3+ 40. Kc2 Rxg3+ 41. Kc1 Rg1+ 42. Kd2 Rg2+
 43. Kc1 Rg1+ 44. Kd2 Rg2+ 45. Kc1 Rg1+ 1/2-1/2
 ''';
-    final loaded = chess.Chess()..load_pgn(pgn);
-    final history = loaded.getHistory({
-      'verbose': true,
-    }).cast<Map<String, dynamic>>();
-    final replay = chess.Chess();
+    final parsed = dc.PgnGame.parsePgn(pgn);
+    dc.Position replay = dc.PgnGame.startingPosition(parsed.headers);
     final positions = <String>[replay.fen];
     final uciMoves = <String>[];
     final sanMoves = <String>[];
-    for (final move in history) {
-      final from = move['from'] as String;
-      final to = move['to'] as String;
-      final promotion = move['promotion'] as String?;
-      expect(
-        replay.move({'from': from, 'to': to, 'promotion': ?promotion}),
-        isTrue,
-      );
-      uciMoves.add('$from$to${promotion ?? ''}');
-      sanMoves.add(move['san'] as String);
+    for (final node in parsed.moves.mainline()) {
+      final move = replay.parseSan(node.san);
+      expect(move, isNotNull, reason: node.san);
+      uciMoves.add(standardUci(replay, move!));
+      sanMoves.add(node.san);
+      replay = replay.play(move);
       positions.add(replay.fen);
     }
 
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: positions,
-          uciMoves: uciMoves,
-          sanMoves: sanMoves,
+          source: NativeTree.fromPgn(pgn),
           playerIsWhite: true,
-          pgn: pgn,
+          onSessionChanged: (_, _, _) async {},
           onHome: () => true,
           evaluator: (_) async => const StockfishReview(0, 'e2e4'),
         ),
@@ -391,18 +388,15 @@ void main() {
   testWidgets('checkmate evaluation rebuild survives on Android', (
     tester,
   ) async {
-    const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
     const checkmate =
         'rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3';
 
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(
-          positions: const [start, checkmate],
-          uciMoves: const ['d8h4'],
-          sanMoves: const ['Qh4#'],
+          source: NativeTree.fromPgn('1. f3 e5 2. g4 Qh4#'),
           playerIsWhite: true,
-          pgn: '1. f3 e5 2. g4 Qh4#',
+          onSessionChanged: (_, _, _) async {},
           onHome: () => true,
           evaluator: (fen) async => fen == checkmate
               ? const StockfishReview(0, '(none)', mate: -1)
@@ -411,9 +405,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('next-move-button')));
-    await tester.pumpAndSettle();
-
+    for (var ply = 0; ply < 4; ply++) {
+      await tester.tap(find.byKey(const ValueKey('next-move-button')));
+      await tester.pumpAndSettle();
+    }
     expect(find.text('#-1'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
@@ -489,10 +484,7 @@ void main() {
         () => find.text('Recent games').evaluate().isNotEmpty,
       );
       await openHomeBoardSetup(tester);
-      expect(
-        find.byKey(const ValueKey('chessnut-setup-status')),
-        findsNothing,
-      );
+      expect(find.byKey(const ValueKey('chessnut-setup-status')), findsNothing);
       expect(
         find.byKey(const ValueKey('home-board-play-in-app')),
         findsNothing,
@@ -565,14 +557,14 @@ void main() {
       );
       for (var i = 0; i < 100; i++) {
         await tester.pump(const Duration(milliseconds: 100));
-        if (((await ActiveSessionStore.load())?['uciMoves'] as List?)?.length ==
-            4) {
+        final checkpoint = await ActiveSessionStore.load();
+        if (checkpoint != null && savedGameMoves(checkpoint).length == 4) {
           break;
         }
       }
       final saved = (await ActiveSessionStore.load())!;
-      expect(saved['uciMoves'], hasLength(4));
-      expect((saved['uciMoves'] as List).take(3), ['e2e4', 'e7e5', 'g1f3']);
+      expect(savedGameMoves(saved), hasLength(4));
+      expect(savedGameMoves(saved).take(3), ['e2e4', 'e7e5', 'g1f3']);
       expect(saved['electronicBoard'], isNull);
       await tester.tap(find.byKey(const ValueKey('game-home-button')));
       await tester.pumpAndSettle();
@@ -617,7 +609,7 @@ void main() {
     await ActiveSessionStore.save({
       ...gameRecord(pgn: session.pgn, result: '1-0'),
       'variations': [
-        RecordedVariation(
+        LegacyVariation(
           basePly: 1,
           baseFen: dc.Chess.fromSetup(dc.Setup.parseFen(session.positions[1]))
               .fen,
@@ -636,7 +628,7 @@ void main() {
     await tester.pumpAndSettle();
     final saved = (await ActiveSessionStore.load())!;
     expect(saved['pgn'], contains('Android legacy note'));
-    final root = PgnVariationExporter.parseTree(saved['pgn'] as String).single;
+    final root = TreeFixture.parseTree(saved['pgn'] as String).single;
     expect(root.sanMoves, ['e4', 'e5']);
     expect(root.children.single.sanMoves, ['c5', 'Nf3']);
     await tester.tap(find.byKey(const ValueKey('game-share-menu')));
@@ -699,7 +691,7 @@ void main() {
       await open();
       await action('Takeback');
       await action('Takeback');
-      expect((await ActiveSessionStore.load())!['uciMoves'], hasLength(23));
+      expect(savedGameMoves((await ActiveSessionStore.load())!), hasLength(23));
       boardOf(tester).onMove!(dc.NormalMove.fromUci('d8e7'));
       await waitFor(tester, () => maia.requests.isNotEmpty);
       maia.reply('g1g2');
@@ -714,7 +706,7 @@ void main() {
         final saved = (await ActiveSessionStore.load())!;
         checkLine(saved['pgn'] as String);
         expect(saved['pgn'], before['pgn']);
-        expect(saved['uciMoves'], before['uciMoves']);
+        expect(savedGameMoves(saved), savedGameMoves(before));
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpAndSettle();
         await open();
@@ -794,11 +786,27 @@ void main() {
         await tester.pumpAndSettle();
         if (session.uciMoves.isNotEmpty) {
           expect(
-            tester.widget<Text>(find.byKey(const ValueKey('white-clock'))).data,
+            tester
+                .widget<Text>(
+                  find.descendant(
+                    of: find.byKey(const ValueKey('white-clock')),
+                    matching: find.byType(Text),
+                  ),
+                )
+                .textSpan!
+                .toPlainText(),
             '1:00',
           );
           expect(
-            tester.widget<Text>(find.byKey(const ValueKey('black-clock'))).data,
+            tester
+                .widget<Text>(
+                  find.descendant(
+                    of: find.byKey(const ValueKey('black-clock')),
+                    matching: find.byType(Text),
+                  ),
+                )
+                .textSpan!
+                .toPlainText(),
             '1:00',
           );
         }
@@ -807,7 +815,15 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(
-          tester.widget<Text>(find.byKey(const ValueKey('black-clock'))).data,
+          tester
+              .widget<Text>(
+                find.descendant(
+                  of: find.byKey(const ValueKey('black-clock')),
+                  matching: find.byType(Text),
+                ),
+              )
+              .textSpan!
+              .toPlainText(),
           name == 'timeout' ? '0:00.0' : '0:56',
         );
         await tester.tap(find.byKey(const ValueKey('game-share-menu')));
@@ -840,7 +856,7 @@ void main() {
         ]) {
           expect(after.data[field], before.data[field], reason: '$name $field');
         }
-        expect((await ActiveSessionStore.load())!['uciMoves'], isEmpty);
+        expect(savedGameMoves((await ActiveSessionStore.load())!), isEmpty);
         await disposeGame(tester);
       }
     },
@@ -881,7 +897,7 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Reset'));
       await waitFor(
         tester,
-        () => boardOf(tester).controller.fen == chess.Chess.DEFAULT_POSITION,
+        () => boardOf(tester).controller.fen == dc.kInitialFEN,
       );
       expect(
         (await ActiveSessionStore.recent()).any((game) => game.id == old.id),
@@ -947,9 +963,9 @@ void main() {
       for (var i = 0; i < 100; i++) {
         await tester.pump(const Duration(milliseconds: 100));
         saved = await ActiveSessionStore.load();
-        if ((saved?['uciMoves'] as List?)?.length == 2) break;
+        if (saved != null && savedGameMoves(saved).length == 2) break;
       }
-      expect((saved!['uciMoves'] as List).last, 'g8f6');
+      expect(savedGameMoves(saved!).last, 'g8f6');
       expect((saved['clockHistory'] as List).last, [6983, 6900]);
       final pgn = dc.PgnGame.parsePgn(saved['pgn'] as String);
       expect(pgn.headers['TimeControl'], '180+2');

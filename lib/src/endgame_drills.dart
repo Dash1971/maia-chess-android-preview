@@ -57,6 +57,9 @@ class EndgameDrillStore {
   Future<SessionRepository>? _backing;
   Future<SessionRepository> _openRepository() async {
     if (_override != null) return _override;
+    if (ActiveSessionStore._testDrillRepository != null) {
+      return ActiveSessionStore._testDrillRepository!;
+    }
     // Resolve our own directory so a failed ordinary-session initializer cannot
     // poison every subsequent drill retry through its cached Future.
     final path = await maiaEngineChannel.invokeMethod<String>('dataDirectory');
@@ -76,38 +79,12 @@ class EndgameDrillStore {
     }
   }
 
-  Future<Map<String, dynamic>?> load() async {
-    if (_override != null || ActiveSessionStore._usingRepository) {
-      return (await _repository).load();
-    }
-    final text = (await SharedPreferences.getInstance()).getString(
-      'endgameDrillSessionV1',
-    );
-    return text == null
-        ? null
-        : Map<String, dynamic>.from(jsonDecode(text) as Map);
-  }
+  Future<Map<String, dynamic>?> load() async => (await _repository).load();
 
-  Future<void> save(Map<String, Object?> value) async {
-    if (_override != null || ActiveSessionStore._usingRepository) {
-      await (await _repository).save({'schema': 1, ...value});
-    } else if (!await (await SharedPreferences.getInstance()).setString(
-      'endgameDrillSessionV1',
-      jsonEncode(value),
-    )) {
-      throw const FileSystemException('Drill checkpoint unavailable');
-    }
-  }
+  Future<void> save(Map<String, Object?> value) async =>
+      (await _repository).save({'schema': 1, ...value});
 
-  Future<void> clear() async {
-    if (_override != null || ActiveSessionStore._usingRepository) {
-      await (await _repository).discardActive();
-    } else if (!await (await SharedPreferences.getInstance()).remove(
-      'endgameDrillSessionV1',
-    )) {
-      throw const FileSystemException('Drill checkpoint unavailable');
-    }
-  }
+  Future<void> clear() async => (await _repository).discardActive();
 
   Future<void> archive(String id, Map<String, Object?> data) async =>
       (await ActiveSessionStore.repository).saveDrill(id, data);
@@ -135,7 +112,15 @@ class EndgameDrillController extends ChangeNotifier {
   final Random timingRandom;
   final Future<void> Function(Duration) responseDelay;
   final MaiaInferenceScope _scope = MaiaInferenceScope();
-  bool busy = false, _disposed = false, unsupportedCheckpoint = false;
+  bool busy = false, _disposed = false;
+  Object? _checkpointError;
+  bool get unsupportedCheckpoint =>
+      _checkpointError is UnsupportedSessionFormatException;
+  bool get recoveredCheckpoint => switch (_checkpointError) {
+    SavedTreeConversionException(:final recovered) => recovered,
+    UnsupportedCastlingSetupException(:final recovered) => recovered,
+    _ => false,
+  };
   Object? _preparation;
   bool _preparing = false, _restoreFailed = false;
   bool _checkpointDirty = false, _archiveRequested = false;
@@ -158,9 +143,8 @@ class EndgameDrillController extends ChangeNotifier {
       (_gameRecord['uciMoves'] as List? ?? const []).cast<String>();
   List<String> get history =>
       (_gameRecord['positions'] as List? ?? const []).cast<String>();
-  String get fen => history.isEmpty
-      ? start?.fen ?? chess.Chess.DEFAULT_POSITION
-      : history.last;
+  String get fen =>
+      history.isEmpty ? start?.fen ?? dc.kInitialFEN : history.last;
   String? get result {
     final value = _gameRecord['forcedResult'] ?? _gameRecord['result'];
     return value is String && value != '*' ? value : null;
@@ -187,7 +171,7 @@ class EndgameDrillController extends ChangeNotifier {
     StackTrace stack,
   ) async {
     problem = value;
-    unsupportedCheckpoint = error is UnsupportedSessionFormatException;
+    _checkpointError = error;
     _changed();
     unawaited(AppDiagnostics.record('endgame-${value.name}', error, stack));
   }
@@ -200,15 +184,16 @@ class EndgameDrillController extends ChangeNotifier {
   Future<void> restore() async {
     try {
       final saved = await store.load();
+      validateSessionSchema(saved);
       if (_disposed) return;
       if (saved == null) {
         problem = null;
-        unsupportedCheckpoint = false;
+        _checkpointError = null;
         _changed();
         return;
       }
       final version = saved['version'];
-      if (version != 1 && version != 2) {
+      if (version != 1 && version != 2 && version != 3) {
         throw UnsupportedSessionFormatException('endgame-drill', version);
       }
       if (saved['type'] != 'endgame-drill') {
@@ -237,7 +222,7 @@ class EndgameDrillController extends ChangeNotifier {
           ? _legacyGame(saved, cfg, root, white)
           : Map<String, dynamic>.from(saved['game'] as Map);
       final session = AnalysisSession.fromPgn(record['pgn'] as String);
-      if (!PgnVariationExporter._samePosition(session.positions.first, root) ||
+      if (!sameChessPosition(session.positions.first, root) ||
           session.uciMoves.length > 20000 ||
           record['playerIsWhite'] != white) {
         throw const FormatException('Invalid drill game');
@@ -248,11 +233,7 @@ class EndgameDrillController extends ChangeNotifier {
         }
       }
       final resultTag =
-          dc.PgnGame.parsePgn(
-            record['pgn'] as String,
-            initHeaders: dc.PgnGame.emptyHeaders,
-          ).headers['Result'] ??
-          '*';
+          pg.readPgnGame(record['pgn'] as String).game.headers['Result'] ?? '*';
       const results = ['1-0', '0-1', '1/2-1/2'];
       final forced = record['forcedResult'];
       if ((!results.contains(resultTag) && resultTag != '*') ||
@@ -292,6 +273,17 @@ class EndgameDrillController extends ChangeNotifier {
         'uciMoves': session.uciMoves,
         'clockPaused': true,
       };
+      if (version < 3 && record['tree'] is Map) {
+        await store.save(
+          {
+            ...saved,
+            'schema': 2,
+            'version': 3,
+            'game': restoredRecord,
+            'clockActivated': active,
+          }..remove('variations'),
+        );
+      }
       config = cfg;
       start = restoredStart;
       attemptId = id;
@@ -300,7 +292,7 @@ class EndgameDrillController extends ChangeNotifier {
       clockActivated = active;
       _gameRecord = restoredRecord;
       problem = null;
-      unsupportedCheckpoint = false;
+      _checkpointError = null;
       _restoreFailed = false;
       _checkpointDirty = false;
       _archiveRequested = false;
@@ -319,66 +311,87 @@ class EndgameDrillController extends ChangeNotifier {
     String root,
     bool white,
   ) {
-    final game = chess.Chess.fromFEN(root);
+    dc.Position game = dc.Chess.fromSetup(dc.Setup.parseFen(root));
     final moves = (saved['moves'] as List).cast<String>();
-    final roots = <String>[root];
+    final played = <dc.Position>[game];
+    // The version-1 writer ended these games automatically. Preserve that
+    // recorded behavior only while reading that format; live games use D47.
+    // chess 0.8.1 used raw FEN EP identity, even when capture was unavailable.
+    String? legacyResult() {
+      final intrinsic = naturalGameResult(game);
+      if (intrinsic != null) return intrinsic;
+      if (game.halfmoves >= 100) return '1/2-1/2';
+      final key = game.zobristHash(mode: dc.EnPassantMode.always);
+      final occurrences = played
+          .where((p) => p.zobristHash(mode: dc.EnPassantMode.always) == key)
+          .take(3)
+          .length;
+      return occurrences >= 3 ? '1/2-1/2' : null;
+    }
+
+    final sanMoves = <String>[];
     for (final uci in moves) {
-      if (game.game_over) {
+      if (legacyResult() != null) {
         throw const FormatException('Move after terminal position');
       }
-      final move = game
-          .generate_moves()
-          .where((m) => MaiaEncoding.uci(m) == uci)
-          .firstOrNull;
-      if (move == null) throw const FormatException('Invalid drill move');
-      game.move(move);
-      roots.add(game.fen);
+      final move = dc.Move.parse(uci);
+      if (move == null || !game.isLegal(move)) {
+        throw const FormatException('Invalid drill move');
+      }
+      final next = game.makeSan(move);
+      game = next.$1;
+      sanMoves.add(next.$2);
+      played.add(game);
     }
     final forced = saved['timedOut'] == true
         ? saved['timeoutResult'] as String? ?? timeoutGameResult(game)
         : null;
+    final result = legacyResult() ?? forced;
+    final roots = played.map((p) => p.fen).toList();
     final date = DateTime.parse(saved['startedAt'] as String);
-    game.set_header([
-      'Event',
-      'Mobile Maia Endgame Drill',
-      'Site',
-      'Mobile Maia',
-      'Date',
-      GameHistory.started(date).playedOn!.replaceAll('-', '.'),
-      'White',
-      white ? 'Player' : 'Maia ${cfg.elo}',
-      'Black',
-      white ? 'Maia ${cfg.elo}' : 'Player',
-      'Result',
-      naturalGameResult(game) ?? forced ?? '*',
-      'SetUp',
-      '1',
-      'FEN',
-      root,
-    ]);
+    final headers = <String, String>{
+      'Event': 'Mobile Maia Endgame Drill',
+      'Site': 'Mobile Maia',
+      'Date': GameHistory.started(date).playedOn!.replaceAll('-', '.'),
+      'White': white ? 'Player' : 'Maia ${cfg.elo}',
+      'Black': white ? 'Maia ${cfg.elo}' : 'Player',
+      'Result': result ?? '*',
+      'SetUp': '1',
+      'FEN': root,
+    };
     final remaining = saved['remainingMillis'];
     final maia =
         saved['maiaRemainingMillis'] ??
         saved['maiaInitialMillis'] ??
         cfg.seconds * 1000;
-    final tree = (saved['variations'] as List? ?? const [])
-        .map(
-          (v) =>
-              RecordedVariation.fromJson(Map<String, dynamic>.from(v as Map)),
-        )
-        .toList();
-    final pgn = PgnVariationExporter.export(
-      game.pgn(),
-      game.getHistory().cast<String>(),
-      tree,
-      mainPositions: roots,
-      mainAnnotations: (saved['annotations'] as List? ?? const [])
+    var tree = saved['tree'] is Map
+        ? NativeTree.fromJson(saved['tree'] as Map)
+        : NativeTree.fromPgn(
+            dc.PgnGame(
+              headers: headers,
+              moves: dc.PgnNode<dc.PgnNodeData>(),
+              comments: const [],
+            ).makePgn(),
+          );
+    tree.headers
+      ..clear()
+      ..addAll(headers);
+    tree.recordLine(
+      sanMoves,
+      (saved['annotations'] as List? ?? const [])
           .map((n) => Map<String, dynamic>.from(n as Map))
           .toList(),
-      startingComments: (saved['comments'] as List? ?? const []).cast<String>(),
-      preserveEmptyMainline: true,
     );
+    tree.comments = (saved['comments'] as List? ?? const [])
+        .cast<String>()
+        .map(dc.PgnComment.fromPgn)
+        .toList();
+    if (saved['variations'] is List) {
+      tree = readSessionTree(saved, tree.export());
+    }
+    final pgn = tree.exportPlayed();
     return {
+      'schema': 2,
       'type': 'game',
       'pgn': pgn,
       'positions': roots,
@@ -393,15 +406,16 @@ class EndgameDrillController extends ChangeNotifier {
       'blackMillis': white ? maia : remaining,
       'clockPaused': true,
       'forcedResult': forced,
-      'result': naturalGameResult(game) ?? forced,
+      'result': result,
       'maiaUseMoveHistory': saved['useMoveHistory'] == true,
       'maiaSampling': saved['sampling'],
-      'variations': saved['variations'] ?? [],
+      'tree': tree.toJson(),
     };
   }
 
   Map<String, Object?> _snapshot({Map<String, dynamic>? game}) => {
-    'version': 2,
+    'schema': (game ?? _gameRecord)['tree'] is Map ? 2 : 1,
+    'version': (game ?? _gameRecord)['tree'] is Map ? 3 : 2,
     'type': 'endgame-drill',
     'config': config!.toJson(),
     'root': start!.fen,
@@ -434,7 +448,7 @@ class EndgameDrillController extends ChangeNotifier {
       if (saved && owner == attemptId && identical(_gameRecord, record)) {
         _checkpointDirty = false;
         if (!_archiveRequested) problem = null;
-        unsupportedCheckpoint = false;
+        _checkpointError = null;
         _restoreFailed = false;
         _changed();
       }
@@ -487,29 +501,24 @@ class EndgameDrillController extends ChangeNotifier {
       final now = DateTime.now();
       final id =
           'drill-${now.microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 30)}';
-      final game = chess.Chess.fromFEN(root.fen);
-      game.set_header([
-        'Event',
-        'Mobile Maia Endgame Drill',
-        'Site',
-        'Mobile Maia',
-        'Date',
-        GameHistory.started(now).playedOn!.replaceAll('-', '.'),
-        'White',
-        root.playerWhite ? 'Player' : 'Maia ${cfg.elo}',
-        'Black',
-        root.playerWhite ? 'Maia ${cfg.elo}' : 'Player',
-        'Result',
-        '*',
-        'SetUp',
-        '1',
-        'FEN',
-        root.fen,
-      ]);
+      final headers = <String, String>{
+        'Event': 'Mobile Maia Endgame Drill',
+        'Site': 'Mobile Maia',
+        'Date': GameHistory.started(now).playedOn!.replaceAll('-', '.'),
+        'White': root.playerWhite ? 'Player' : 'Maia ${cfg.elo}',
+        'Black': root.playerWhite ? 'Maia ${cfg.elo}' : 'Player',
+        'Result': '*',
+        'SetUp': '1',
+        'FEN': root.fen,
+      };
       final human = cfg.seconds * 1000, maia = cfg.maiaSeconds * 1000;
       final record = <String, dynamic>{
         'type': 'game',
-        'pgn': game.pgn(),
+        'pgn': dc.PgnGame(
+          headers: headers,
+          moves: dc.PgnNode<dc.PgnNodeData>(),
+          comments: const [],
+        ).makePgn(),
         'positions': [root.fen],
         'uciMoves': <String>[],
         'playerIsWhite': root.playerWhite,
@@ -556,7 +565,7 @@ class EndgameDrillController extends ChangeNotifier {
       clockActivated = false;
       _gameRecord = record;
       problem = null;
-      unsupportedCheckpoint = false;
+      _checkpointError = null;
       _restoreFailed = false;
       _checkpointDirty = false;
       _archiveRequested = false;
@@ -603,7 +612,7 @@ class EndgameDrillController extends ChangeNotifier {
       if (owner != attemptId || _disposed) return false;
       await store.archive(owner, {
         ...record,
-        'schema': 1,
+        'schema': record['tree'] is Map ? 2 : 1,
         'type': 'game',
         'recentState': completed ? 'completed' : 'incomplete',
         // A saved copy opens as an ordinary untimed game, not a drill.

@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
@@ -75,10 +77,7 @@ class DrillBoardFixture {
     Locale locale = const Locale('en'),
     bool asRoute = false,
   }) async {
-    tester.view.physicalSize = size;
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestView(tester, size);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
       'endgameDrillSettingsV1',
@@ -386,14 +385,23 @@ void main() {
           await f.move(tester, 'd3d4');
           await f.move(tester, 'd4d5');
           tester.binding.handleAppLifecycleStateChanged(
-            AppLifecycleState.inactive,
+            AppLifecycleState.paused,
+          );
+          await tester.pump();
+          // Complete the stale request while backgrounded, then render the
+          // paused state on foreground return; paused bindings skip frames.
+          await f.reply(tester, 'a7a6');
+          tester.binding.handleAppLifecycleStateChanged(
+            AppLifecycleState.resumed,
           );
           await tester.pumpAndSettle();
+          expect(
+            find.byKey(const ValueKey('drill-resume-clock')),
+            findsOneWidget,
+          );
           expect(highlights(tester), isEmpty);
           expect(f.board(tester).controller.premove, isNull);
           expect(f.board(tester).controller.fen, f.controller.fen);
-          // A reply from the old inference must not revive the queue.
-          await f.reply(tester, 'a7a6');
           expect(f.controller.moves, [rotated('d3d4', white)]);
           await f.close(tester);
         },

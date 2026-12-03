@@ -23,7 +23,7 @@ from release_common import (apk_identity, file_digest, require, run,
                             sdk_arguments, sdk_tools, write_report)
 
 FIXTURE = Path(__file__).resolve().parent / 'hardening/fixtures/duplicate_takebacks.pgn'
-PRESERVED = ('uciMoves', 'positions', 'clockHistory', 'whiteMillis', 'blackMillis', 'forcedResult')
+PRESERVED = ('clockHistory', 'whiteMillis', 'blackMillis', 'forcedResult')
 
 
 class CommentBuilder(chess.pgn.GameBuilder):
@@ -72,15 +72,42 @@ def semantics(pgn):
     return notes, Counter(leaves)
 
 
+def recorded_line(data):
+    """Read the native recorded endpoint, or the published legacy move arrays."""
+    tree = data.get('tree')
+    if tree is None:
+        return data['uciMoves'], data['positions']
+    require(isinstance(tree, dict) and tree.get('version') == 2,
+            'Unsupported native tree version.')
+    node = parse_pgn(tree['pgn'])
+    require(node.headers['Result'] == parse_pgn(data['pgn']).headers['Result'],
+            'Native tree result differs from the saved game.')
+    path = tree.get('playedPath')
+    require(isinstance(path, list), 'Native tree has no recorded path.')
+    moves, positions = [], [node.board().fen(en_passant='fen')]
+    for index in path:
+        require(type(index) is int and 0 <= index < len(node.variations),
+                'Invalid native recorded path.')
+        node = node.variations[index]
+        moves.append(node.move.uci())
+        positions.append(node.board().fen(en_passant='fen'))
+    return moves, positions
+
+
 def check_restored(before, after):
     require(after['id'] == before['id'], 'Saved game ID changed.')
     for key in PRESERVED:
         require(after['data'].get(key) == before['data'].get(key), f'Saved {key} changed.')
+    old_moves, old_positions = recorded_line(before['data'])
+    moves, positions = recorded_line(after['data'])
+    require(moves == old_moves, 'Saved uciMoves changed.')
+    require(positions == old_positions, 'Saved positions changed.')
     for record in (before, after):
         game = parse_pgn(record['data']['pgn'])
-        require([move.uci() for move in game.mainline_moves()] == record['data']['uciMoves'],
+        saved_moves, saved_positions = recorded_line(record['data'])
+        require([move.uci() for move in game.mainline_moves()] == saved_moves,
                 'PGN played main line differs from the saved moves.')
-        require(game.board().fen(en_passant='fen') == record['data']['positions'][0],
+        require(game.board().fen(en_passant='fen') == saved_positions[0],
                 'PGN starting position differs from the saved position.')
     old_notes, old_paths = semantics(before['data']['pgn'])
     notes, paths = semantics(after['data']['pgn'])
@@ -138,6 +165,8 @@ def check_baseline(fixture, before):
     # Natural endings can replace the seed's forced-result marker with null.
     # The chess result must still match; subsequent upgrade comparisons check
     # the baseline app's actual saved representation, including this marker.
+    require(recorded_line(before['data']) == recorded_line(fixture['data']),
+            'Baseline did not retain the fixture recorded line.')
     for field in PRESERVED:
         if field != 'forcedResult':
             require(before['data'].get(field) == fixture['data'].get(field),

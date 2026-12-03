@@ -1,8 +1,11 @@
+import 'fixtures/view.dart';
+
+import 'package:dartchess/dartchess.dart' as dc;
+
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:chess/chess.dart' as chess;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -14,13 +17,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'board_connection_widget_test.dart' show DiscoveryBoard;
 import 'fixtures/electronic_board.dart';
 import 'fixtures/home_board_setup.dart';
+import 'fixtures/widget_actions.dart';
 
 Future<void> _tap(WidgetTester tester, Finder target) async {
   await tester.ensureVisible(target);
   await tester.pumpAndSettle();
   expect(target.hitTestable(), findsOneWidget);
-  await tester.tap(target);
-  await tester.pumpAndSettle();
+  await tester.tapAndSettle(target);
   expect(tester.takeException(), isNull);
 }
 
@@ -37,10 +40,7 @@ void main() {
       (const Locale('en'), 1.0),
     ]) {
       testWidgets('Home board dismiss: $size $locale $scale', (tester) async {
-        tester.view.physicalSize = size;
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
+        setTestView(tester, size);
         final preferredTime = scale == 1
             ? TimePreset.blitzFive
             : TimePreset.custom;
@@ -71,7 +71,7 @@ void main() {
           }
         }
         final boundary = GlobalKey();
-        await tester.pumpWidget(
+        await tester.pumpWidgetAndSettle(
           RepaintBoundary(
             key: boundary,
             child: MaterialApp(
@@ -92,7 +92,6 @@ void main() {
             ),
           ),
         );
-        await tester.pumpAndSettle();
         final dismiss = _key('home-board-dismiss');
         final notice = _key('home-board-status');
         final start = _key('home-start-game');
@@ -115,9 +114,7 @@ void main() {
           ElectronicBoardEvent(
             type: 'position',
             connectionSession: 'session-selected-board',
-            position: ChessnutProtocol.pieceMapFromFen(
-              chess.Chess.DEFAULT_POSITION,
-            ),
+            position: ChessnutProtocol.pieceMapFromFen(dc.kInitialFEN),
           ),
         );
         await tester.pumpAndSettle();
@@ -176,8 +173,7 @@ void main() {
         expect(notice, findsNothing);
         expect(tester.widget<FilledButton>(start).onPressed, isNotNull);
         await captureFrame('on-screen');
-        await tester.pumpWidget(const SizedBox());
-        await tester.pumpAndSettle();
+        await tester.pumpWidgetAndSettle(const SizedBox());
       });
     }
   }
@@ -209,7 +205,7 @@ void main() {
 
     final board = SimulatedElectronicBoard();
     addTearDown(board.close);
-    await tester.pumpWidget(
+    await tester.pumpWidgetAndSettle(
       MaterialApp(
         home: GamePage(
           electronicBoardTransport: board,
@@ -217,7 +213,6 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
     await until(
       () =>
           tester.widget<FilledButton>(_key('home-start-game')).onPressed !=
@@ -233,7 +228,7 @@ void main() {
           tester.widget<IconButton>(_key('game-actions-menu')).onPressed !=
               null,
     );
-    final position = chess.Chess()..move('e4');
+    final position = playSan(dc.Chess.initial, 'e4');
     board.position(position.fen);
     await until(() => find.text('e4').evaluate().isNotEmpty);
     await tester.pumpAndSettle();
@@ -258,7 +253,6 @@ void main() {
       tester.widget<FilledButton>(_key('home-start-game')).onPressed,
       isNotNull,
     );
-    await tester.pumpWidget(const SizedBox());
-    await tester.pumpAndSettle();
+    await tester.pumpWidgetAndSettle(const SizedBox());
   });
 }

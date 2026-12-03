@@ -25,19 +25,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cancelPremoves => 'Cancel premoves';
 
   @override
-  String get chessnutBoard => 'Chessnut';
-
-  @override
-  String get connectChessnut => 'Connect Chessnut';
-
-  @override
   String get disconnect => 'Disconnect';
 
   @override
   String get engineSettings => 'Engine settings';
-
-  @override
-  String get gameMenu => 'Game menu';
 
   @override
   String get gameReady => 'Game ready';
@@ -47,9 +38,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get home => 'Home';
-
-  @override
-  String get playMaia => 'Play Maia';
 
   @override
   String get random => 'Random';
@@ -62,9 +50,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settings => 'Settings';
-
-  @override
-  String get startGame => 'Start game';
 
   @override
   String get timeControl => 'Time control';
@@ -82,7 +67,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get seconds => 'seconds';
 
   @override
-  String get yourSide => 'Your side';
+  String get yourSide => 'Side';
 
   @override
   String get you => 'You';
@@ -92,12 +77,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get language => 'Language';
-
-  @override
-  String get playMaiaRating => 'Play Maia rating';
-
-  @override
-  String get minutes => 'Minutes';
 
   @override
   String get increment => 'Increment';
@@ -161,17 +140,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'On by default. Uses Temperature and Top-P 1.0 / 1.0 for the first five moves by each side, then your configured settings from move 6. This keeps broad opening choices while allowing you to trim low-probability moves later. It follows the position’s move number, including when resuming or continuing a game.\n\nNot needed at 1.0 / 1.0: the switch is off and unavailable because those settings already give full variety throughout.';
 
   @override
-  String get maiaAnalysisRating => 'Maia analysis rating';
-
-  @override
   String get addSecondMaiaEngine => 'Add second Maia engine';
 
   @override
   String get compareAnotherMaiaRatingInAnalysisAndReview =>
       'Compare another Maia rating in analysis and review';
-
-  @override
-  String get secondMaiaAnalysisRating => 'Second Maia analysis rating';
 
   @override
   String get gameAnalysisQuality => 'Game analysis quality';
@@ -190,13 +163,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get copyDiagnostics => 'Copy diagnostics';
 
   @override
-  String get diagnosticsCopied => 'Diagnostics copied';
-
-  @override
   String get newGame => 'New game';
-
-  @override
-  String get resetGame => 'Reset game';
 
   @override
   String get shareAndExport => 'Share and export';
@@ -248,21 +215,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get continueAction => 'Continue';
 
   @override
-  String get startANewGame => 'Start a new game?';
-
-  @override
-  String get resetGameQuestion => 'Reset game?';
-
-  @override
   String get yourCompletedGameWillRemainInRecentGames =>
       'Your completed game will remain in Recent Games.';
 
   @override
   String get thisGameWillBePermanentlyErased =>
       'This game will be permanently erased.';
-
-  @override
-  String get startNewGame => 'Start new game';
 
   @override
   String get reset => 'Reset';
@@ -286,9 +244,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get theGameIsADraw => 'The game is a draw';
 
   @override
-  String get theGameHasEnded => 'The game has ended';
-
-  @override
   String get rematch => 'Rematch';
 
   @override
@@ -307,16 +262,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get load => 'Load';
 
   @override
-  String get editBoard => 'Edit Board';
-
-  @override
   String get done => 'Done';
-
-  @override
-  String get whitePieces => 'White pieces';
-
-  @override
-  String get blackPieces => 'Black pieces';
 
   @override
   String get whiteToMove => 'White to move';
@@ -349,10 +295,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clearBoard => 'Clear board';
 
   @override
-  String get loadFen => 'Load FEN';
-
-  @override
-  String get loadPgn => 'Load PGN';
+  String get loadFen => 'Load a position from FEN';
 
   @override
   String get openPgnFile => 'Open PGN file';
@@ -367,16 +310,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get endPosition => 'end position';
 
   @override
-  String get analysisMenu => 'Analysis menu';
-
-  @override
   String get turnEngineOff => 'Turn engine off';
 
   @override
   String get turnEngineOn => 'Turn engine on';
 
   @override
-  String get moves => 'Moves';
+  String get moves => 'Move list';
 
   @override
   String get computerAnalysis => 'Computer analysis';
@@ -424,10 +364,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get graphReadyClassifying => 'Graph ready · classifying moves…';
 
   @override
-  String get stopAnalysis => 'Stop analysis';
-
-  @override
-  String get runAnalysisAgain => 'Run computer analysis again';
+  String get stopAnalysis => 'Stop';
 
   @override
   String get runAnalysis => 'Run computer analysis';
@@ -440,9 +377,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pgnCopied => 'PGN copied';
 
   @override
-  String get fenCopied => 'FEN copied';
-
-  @override
   String get rawProbabilitiesExplanation =>
       'Raw model probabilities normalized across every legal move. Temperature and Top-P are not applied.';
 
@@ -450,10 +384,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get showRawProbabilities => 'Show full raw model probabilities';
 
   @override
-  String get pasteFen => 'Paste a complete six-field FEN';
+  String get pasteFen => 'Paste the FEN text here';
 
   @override
-  String get pastePgn => 'Paste a PGN game';
+  String get pastePgn => 'Paste the PGN text here';
 
   @override
   String get invalidPosition => 'Invalid position. Check the board and FEN.';
@@ -463,7 +397,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not load the PGN game. Check the file or pasted text.';
 
   @override
-  String get goToNext => 'Go to next';
+  String get goToNext => 'Next';
 
   @override
   String tapForNext(String label) {
@@ -472,9 +406,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notEnoughMoves => 'Not enough moves';
-
-  @override
-  String get gameAccuracy => 'Game accuracy';
 
   @override
   String get accuracy => 'Accuracy';
@@ -611,7 +542,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String materialDescription(String side, String description) {
-    return '$side material: $description';
+    return '$side material difference: $description';
   }
 
   @override
@@ -641,9 +572,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get phaseEndgame => 'Endgame';
 
   @override
-  String get pieceKing => 'King';
-
-  @override
   String get pieceQueen => 'Queen';
 
   @override
@@ -654,9 +582,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pieceKnight => 'Knight';
-
-  @override
-  String get piecePawn => 'Pawn';
 
   @override
   String recentPlayerMaia(String rating) {
@@ -718,25 +643,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recentUpdating => 'Updating saved games';
 
   @override
-  String get recentCancelSelection => 'Cancel selection';
-
-  @override
   String get recentClearSelection => 'Clear selection';
 
   @override
   String get recentSelectAll => 'Select all games';
 
   @override
-  String get recentDeleteSelected => 'Delete selected games';
-
-  @override
   String get recentSelectGames => 'Select games';
 
   @override
   String get recentDeleteAll => 'Delete all games';
-
-  @override
-  String get recentDeleteOne => 'Delete saved game';
 
   @override
   String recentSelectedCount(num count) {
@@ -891,9 +807,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get maiaWins => 'Maia wins.';
 
   @override
-  String get gameEnded => 'Game ended.';
-
-  @override
   String get consideringDraw => 'Maia is considering the draw offer…';
 
   @override
@@ -915,9 +828,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chessnutUnavailable => 'Chessnut unavailable';
 
   @override
-  String get chessnutDisconnected => 'Chessnut disconnected';
-
-  @override
   String get reconnect => 'Reconnect';
 
   @override
@@ -931,12 +841,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Check, checkmate, and illegal moves';
 
   @override
-  String get offerDrawQuestion => 'Offer draw?';
-
-  @override
-  String get resignGameQuestion => 'Resign game?';
-
-  @override
   String get resignEndsImmediately => 'This will end the game immediately.';
 
   @override
@@ -947,9 +851,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get samplingTitle => 'Temperature and Top-P';
-
-  @override
-  String get samplingDefaultsQuestion => 'Choose how much variety you want';
 
   @override
   String get samplingResearch => 'Full research data (JSONL)';
@@ -970,7 +871,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get enCroissantProjectSource => 'En Croissant project and source code';
 
   @override
-  String get licence => 'Licence';
+  String get licence => 'View licenses';
 
   @override
   String get mobileMaiaSource => 'Mobile Maia source code';
@@ -993,7 +894,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutLicence =>
-      'Mobile Maia is free software distributed under AGPL-3.0-only, without any warranty. You may redistribute and modify it under the terms of that licence. The complete source code is available from the project repository.';
+      'Mobile Maia is free software distributed under AGPL-3.0-only, without any warranty. You may redistribute and modify it under the terms of that license. The complete source code is available from the project repository.';
 
   @override
   String get aboutIndependent =>
@@ -1114,18 +1015,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get boardConnecting => 'Connecting to board…';
 
   @override
-  String get boardDisconnected => 'Board disconnected';
-
-  @override
   String get boardConnectionError =>
       'Could not connect. Check Bluetooth and the board, then retry.';
 
   @override
   String get boardStartingPosition =>
       'Set up the standard starting position on your board.';
-
-  @override
-  String get boardReady => 'Board ready';
 
   @override
   String get boardGameRestriction =>
@@ -1531,7 +1426,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editorEraseTool => 'Erase pieces';
 
   @override
-  String get editorEmptySquare => 'Empty square';
+  String get editorEmptySquare => 'Empty';
 
   @override
   String get editorPositionSettings => 'Position settings';
@@ -1693,13 +1588,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get recentImportGames => 'Import PGN';
-
-  @override
-  String get pgnFirstGameOnly =>
-      'Only the first game was opened. To import all games, use Recent games → Import PGN.';
-
-  @override
   String get includeAnalysisAnnotations => 'Include analysis';
 
   @override
@@ -1792,24 +1680,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get drillDrawGoal => 'Hold the draw';
 
   @override
-  String get drillWithPawns => 'With pawns';
-
-  @override
   String drillRatingValue(String rating) {
     return 'Maia rating · $rating';
   }
 
   @override
-  String get drillStart => 'Start drill';
-
-  @override
-  String get drillResume => 'Resume drill';
+  String get drillResume => 'Resume';
 
   @override
   String get drillNewPosition => 'New position';
-
-  @override
-  String get drillPaused => 'Paused';
 
   @override
   String get drillCheckmate => 'Checkmate';
@@ -1828,7 +1707,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Position unavailable. Your current drill has been kept.';
 
   @override
-  String get drillSaveGame => 'Save game';
+  String get drillSaveGame => 'Save';
 
   @override
   String get drillSaved => 'Saved to Recent games';
@@ -1990,4 +1869,56 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get scanFinishingPrevious =>
       'Finishing the previous scan. Try again shortly.';
+
+  @override
+  String get claimADraw => 'Claim a draw';
+
+  @override
+  String get threefoldRepetition => 'Threefold repetition';
+
+  @override
+  String get fiftyMovesWithoutProgress => 'Fifty moves without progress';
+
+  @override
+  String pgnGameCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count games',
+      one: '$count game',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tenthsOfSeconds => 'Tenths of seconds';
+
+  @override
+  String get whenTimeRemainingLessThanTenSeconds =>
+      'When time remaining < 10 seconds';
+
+  @override
+  String get always => 'Always';
+
+  @override
+  String get never => 'Never';
+
+  @override
+  String get savedPositionRecoveryLimited =>
+      'A saved position could not be restored. Any available game is in Recent games. Analysis, editable variations or drill progress may be lost. You can continue playing.';
+
+  @override
+  String get importPgn => 'Import PGN';
+
+  @override
+  String get menu => 'Menu';
+
+  @override
+  String get copied => 'Copied.';
+
+  @override
+  String get gameOver => 'Game Over';
+
+  @override
+  String get play => 'Play';
 }

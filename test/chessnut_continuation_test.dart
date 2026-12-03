@@ -1,3 +1,5 @@
+import 'support/legacy_tree_fixture.dart';
+
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -9,9 +11,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fixtures/saved_game.dart';
 import 'fixtures/electronic_board.dart';
 import 'fixtures/immediate_maia_preferences.dart';
 import 'fixtures/home_board_setup.dart';
+import 'fixtures/widget_actions.dart';
 
 Map<String, Object?> savedGame({
   String pgn = '1. e4 e5 *',
@@ -39,7 +43,7 @@ Future<void> mountGame(
   SimulatedElectronicBoard board, {
   Future<Float32List> Function(List<String>, int)? evaluator,
 }) async {
-  await tester.pumpWidget(
+  await tester.pumpWidgetAndSettle(
     MaterialApp(
       home: GamePage(
         electronicBoardTransport: board,
@@ -47,20 +51,17 @@ Future<void> mountGame(
       ),
     ),
   );
-  await tester.pumpAndSettle();
 }
 
 Future<void> playInApp(WidgetTester tester) async {
-  await tester.tap(find.text('Play in app'));
-  await tester.pumpAndSettle();
+  await tester.tapAndSettle(find.text('Play in app'));
 }
 
 Future<void> disposeGame(
   WidgetTester tester,
   SimulatedElectronicBoard board,
 ) async {
-  await tester.pumpWidget(const SizedBox.shrink());
-  await tester.pumpAndSettle();
+  await tester.pumpWidgetAndSettle(const SizedBox.shrink());
   await board.close();
 }
 
@@ -84,8 +85,7 @@ void main() {
           'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2';
       await ActiveSessionStore.save(savedGame(extra: {'clockPaused': false}));
       await mountGame(tester, board);
-      await tester.tap(find.text('Reconnect'));
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(find.text('Reconnect'));
       final decoder = ChessnutEventDecoder(detailed: true);
       board.controller.add(
         decoder.decode({
@@ -133,7 +133,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Reconnect'), findsNothing);
-      expect((await ActiveSessionStore.load())!['uciMoves'], [
+      expect(savedGameMoves((await ActiveSessionStore.load())!), [
         'e2e4',
         'e7e5',
         'g1f3',
@@ -182,8 +182,7 @@ void main() {
       expect(board.connects, 0);
       await tester.tapAt(const Offset(10, 100));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('game-home-button')));
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(find.byKey(const ValueKey('game-home-button')));
       await openHomeBoardSetup(tester);
       expect(
         find.widgetWithText(OutlinedButton, 'Connect board'),
@@ -221,14 +220,13 @@ void main() {
       expect(saved['recentState'], 'incomplete');
       boardWidget(tester).onMove!(dc.NormalMove.fromUci('g1f3'));
       await tester.pumpAndSettle();
-      expect((await ActiveSessionStore.load())!['uciMoves'], [
+      expect(savedGameMoves((await ActiveSessionStore.load())!), [
         'e2e4',
         'e7e5',
         'g1f3',
         'b8c6',
       ]);
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pumpAndSettle();
+      await tester.pumpWidgetAndSettle(const SizedBox.shrink());
       await mountGame(tester, board);
       expect(
         find.byKey(const ValueKey('chessnut-status-banner')),
@@ -253,8 +251,9 @@ void main() {
         .last;
     await ActiveSessionStore.save(game);
     await mountGame(tester, board);
-    await tester.tap(find.byKey(const ValueKey('chessnut-inline-reconnect')));
-    await tester.pumpAndSettle();
+    await tester.tapAndSettle(
+      find.byKey(const ValueKey('chessnut-inline-reconnect')),
+    );
     expect(board.connects, 1);
     expect(boardWidget(tester).controller.game.playerSide, cg.PlayerSide.none);
     expect(find.text('Your turn on Chessnut.'), findsOneWidget);
@@ -267,8 +266,9 @@ void main() {
     await disposeGame(tester, board);
   });
   Future<void> openBoardPanel(WidgetTester tester) async {
-    await tester.tap(find.byKey(const ValueKey('chessnut-status-button')));
-    await tester.pumpAndSettle();
+    await tester.tapAndSettle(
+      find.byKey(const ValueKey('chessnut-status-button')),
+    );
   }
 
   testWidgets('connected board can be left before connection is lost', (
@@ -278,8 +278,7 @@ void main() {
     await ActiveSessionStore.save(savedGame());
     await mountGame(tester, board);
     board.connectFen = boardWidget(tester).controller.fen;
-    await tester.tap(find.text('Reconnect'));
-    await tester.pumpAndSettle();
+    await tester.tapAndSettle(find.text('Reconnect'));
     await openBoardPanel(tester);
     expect(find.text('Disconnect'), findsOneWidget);
     await playInApp(tester);
@@ -352,8 +351,7 @@ void main() {
         },
       );
       board.connectFen = boardWidget(tester).controller.fen;
-      await tester.tap(find.text('Reconnect'));
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(find.text('Reconnect'));
       expect(replies, hasLength(1));
       board.status(ElectronicBoardConnectionState.disconnected);
       await tester.pump();
@@ -363,7 +361,10 @@ void main() {
       await tester.pumpAndSettle();
       replies[0].complete(policy('c7c5'));
       await tester.pumpAndSettle();
-      expect((await ActiveSessionStore.load())!['uciMoves'], ['e2e4', 'e7e5']);
+      expect(savedGameMoves((await ActiveSessionStore.load())!), [
+        'e2e4',
+        'e7e5',
+      ]);
       expect(boardWidget(tester).controller.interactive, isTrue);
       expect(
         (await ActiveSessionStore.load())!['pendingPhysicalMaiaMove'],
@@ -384,7 +385,7 @@ void main() {
               if (takeback) 'chessnutTakebackRestore': true,
               if (!takeback) 'pendingPhysicalMaiaMove': 'e7e5',
               'variations': [
-                RecordedVariation(
+                LegacyVariation(
                   basePly: 0,
                   baseFen: AnalysisSession.start().positions.first,
                   sanMoves: ['d4'],
@@ -410,10 +411,19 @@ void main() {
         await tester.pump(const Duration(seconds: 5));
         expect(board.leds, hasLength(commandCount));
         final saved = (await ActiveSessionStore.load())!;
-        expect(saved['uciMoves'], ['e2e4', 'e7e5']);
+        expect(savedGameMoves(saved), ['e2e4', 'e7e5']);
         expect(saved['pendingPhysicalMaiaMove'], isNull);
         expect(saved['chessnutTakebackRestore'], isNull);
-        expect(saved['variations'], hasLength(1));
+        final tree = NativeTree.fromJson(saved['tree'] as Map);
+        expect(tree.playedPath.size, 2);
+        expect(tree.root.mainline.map((node) => node.sanMove.san), [
+          'e4',
+          'e5',
+        ]);
+        expect(tree.root.children.map((node) => node.sanMove.san), [
+          'e4',
+          'd4',
+        ]);
         expect(saved['status'], 'Your move.');
         expect(boardWidget(tester).controller.fen, before);
         expect(boardWidget(tester).controller.interactive, isTrue);
@@ -440,7 +450,10 @@ void main() {
       await playInApp(tester);
       gate.complete();
       await tester.pumpAndSettle();
-      expect((await ActiveSessionStore.load())!['uciMoves'], ['e2e4', 'e7e5']);
+      expect(savedGameMoves((await ActiveSessionStore.load())!), [
+        'e2e4',
+        'e7e5',
+      ]);
       await disposeGame(tester, board);
     },
   );
@@ -463,10 +476,12 @@ void main() {
     );
     await playInApp(tester);
     expect(calls, 0);
-    await tester.tap(find.text('Maia error. Retry'));
-    await tester.pumpAndSettle();
+    await tester.tapAndSettle(find.text('Maia error. Retry'));
     expect(calls, 1);
-    expect((await ActiveSessionStore.load())!['uciMoves'], ['e2e4', 'e7e5']);
+    expect(savedGameMoves((await ActiveSessionStore.load())!), [
+      'e2e4',
+      'e7e5',
+    ]);
     await disposeGame(tester, board);
   });
 
@@ -477,7 +492,7 @@ void main() {
       final draw = Completer<StockfishReview>();
       final session = AnalysisSession.fromFen('7k/8/8/8/8/8/P7/KR6 w - - 0 1');
       await ActiveSessionStore.save(savedGame(pgn: session.pgn));
-      await tester.pumpWidget(
+      await tester.pumpWidgetAndSettle(
         MaterialApp(
           home: GamePage(
             electronicBoardTransport: board,
@@ -485,16 +500,15 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
       board.connectFen = session.positions.single;
-      await tester.tap(find.text('Reconnect'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Offer draw'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Offer draw'));
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(find.text('Reconnect'));
+      await tester.tapAndSettle(
+        find.byKey(const ValueKey('game-actions-menu')),
+      );
+      await tester.tapAndSettle(find.text('Offer draw'));
+      await tester.tapAndSettle(
+        find.widgetWithText(FilledButton, 'Offer draw'),
+      );
       board.status(ElectronicBoardConnectionState.disconnected);
       await tester.pump();
       await playInApp(tester);
@@ -510,14 +524,13 @@ void main() {
     },
   );
   testWidgets(
-    'switching after Maia checkmate releases the physical acknowledgement gate',
+    'switching after Maia checkmate releases the physical acknowledgment gate',
     (tester) async {
       final board = SimulatedElectronicBoard();
       await ActiveSessionStore.save(savedGame(pgn: '1. f3 e5 2. g4 *'));
       await mountGame(tester, board, evaluator: (_, _) async => policy('d8h4'));
       board.connectFen = boardWidget(tester).controller.fen;
-      await tester.tap(find.text('Reconnect'));
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(find.text('Reconnect'));
       await tester.pump(const Duration(seconds: 1));
       await tester.pumpAndSettle();
       expect(
@@ -535,7 +548,7 @@ void main() {
       final saved = (await ActiveSessionStore.load())!;
       expect(saved['pendingPhysicalMaiaMove'], isNull);
       expect(saved['recentState'], 'completed');
-      expect(saved['uciMoves'], ['f2f3', 'e7e5', 'g2g4', 'd8h4']);
+      expect(savedGameMoves(saved), ['f2f3', 'e7e5', 'g2g4', 'd8h4']);
       await disposeGame(tester, board);
     },
   );

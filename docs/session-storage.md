@@ -27,8 +27,14 @@ Android uses app-private session files. The existing version-1 envelope retains
   Legacy games usually lack this information; leave it null.
 - `updatedAt` is still the envelope's latest-save timestamp. It is neither the
   display date nor the Recent Games sort key.
-- The payload's `savedAt` and clock snapshots retain their existing recovery
-  meaning. Do not use historical metadata to calculate elapsed game time.
+- In the controller-migration source, `savedAt` is truthful UTC snapshot metadata.
+  Restore the recorded remaining pair without charging process-dead wall time;
+  it is independent of the original played date. Preserve old completed results.
+- `clockHistory` is the boundary serialization of exact/unknown paired native
+  node readings for historical Review and PGN metadata. Live undo retains current
+  remaining time and adds no increment; it does not refund a historical pair.
+  See [clock accounting](ARCHITECTURE.md#clock-accounting-and-display) for the
+  source behavior and concrete old-save effects.
 - The envelope ID identifies the game across its game/review representations.
   PGN content, date, engine rating, and filename modification time are not IDs.
 
@@ -88,7 +94,9 @@ An unsupported envelope, session schema, or history version is not corruption.
 Check the primary, previous, and pending generations before overwriting or
 deleting them. Refuse the operation instead of silently falling back and
 destroying newer-format data. Missing schema in legacy file payloads remains
-allowed; preference migration retains its existing schema-1 requirement.
+allowed. Preview native readers accept supported preference schemas 1/2 and
+preflight them even beside a current file/Home checkpoint before preference
+removal, conversion or writes.
 Corrupt JSON can still recover from a valid previous generation. A directory
 obstructing the pending path must fail writes without hiding the readable last
 checkpoint; other unreadable-file errors must not be treated as missing saves.
@@ -134,6 +142,79 @@ separate from saving completed evaluation/quality annotations in PGN, delivered
 in beta.13; see [PGN analysis](PGN_ANALYSIS.md). PGN import transfers games and
 supported annotations, not live clocks, motor sessions or all app preferences.
 
+## Native schema and conversion
+
+Preview 2.7 uses session schema 2 and a native tree record with version 2, complete
+editable PGN and sibling-index playedPath. Checkpoint currentPath uses ordinals
+in its corresponding tree. Game Review protects played moves from deletion
+(D64), so it no longer writes or needs the draft sourcePath replay anchor. Envelope/history versions remain 1; drill
+checkpoints use version 3. Released schema 1/old drill
+versions 1/2 use their supported readers. Earlier unreleased native version 1 is
+rejected, not supported by a second ID decoder. Old apps reject schema 2; portable
+PGN is the interchange route and arbitrary downgrades are not promised.
+
+New Analysis/Review checkpoints store the editable tree once, without a duplicate
+serialized analysis session. Ordinary game snapshots derive played positions and
+moves from that tree rather than writing redundant arrays. Drill records retain
+the arrays their existing progress logic consumes. Supported old session/PGN and
+array inputs remain readable; this does not add a downgrade guarantee. The played
+PGN and full editable tree remain distinct where their endpoints differ.
+
+D50's one-time reader restores JSON-only takeback branches directly into native
+nodes, validating SAN, parent context, FEN, depth and move budget. Existing PGN
+engine evaluations/quality/clocks stay authoritative; JSON-only human prose,
+diagrams/unknown commands/general NAGs survive. Remove only exact recovered
+legacy generated descriptions, never authored prefix-like prose or prose parsed
+as a hidden tree. Preserve identity/history (including unknown dates), played
+endpoint/result/clocks and source ownership. Convert nested payloads before any
+atomic write, and only on actual load/selected open/save. Listing, fingerprints
+and preflight remain read-only. Retirement needs its own #77 decision and fixtures.
+
+## Selected Recent-only failure recovery
+
+The owner chose D57 after rejecting the full opaque-generation/manifest/ZIP/
+Settings-export proposal. Adopted [source `8673e33`](https://github.com/Dash1971/maia-chess-android-preview/commit/8673e33ca89549471b48ef7e0ab62203cf9f4f5d)
+passed [CI 46987617333](https://github.com/Dash1971/maia-chess-android-preview/actions/runs/46987617333)
+(Android skipped); [public cost/qualification evidence](https://github.com/Dash1971/maia-chess-android-preview/issues/77#issuecomment-7361784211)
+records 69 maintained + 46 generated incremental lines beyond the retained
+173-line reader + 8-line original exception. At that source the exclusive family is 250 maintained
+(173 reader + 11 current exception + 66 other) + 46 generated, versus the rejected
+historical 396 + 82: 146 maintained and 36 generated lines removed.
+
+That source CI does not qualify later coherent source or publication. D58's
+active-checkpoint follow-up remains pending separate qualification through
+[#334](https://github.com/Dash1971/maia-chess-android-preview/pull/334) and
+[#337](https://github.com/Dash1971/maia-chess-android-preview/pull/337).
+No new decoder/support-export service is selected. A single honest warning must
+allow startup/queued PGN delivery to complete without claiming unavailable recovery.
+
+| Known legacy conversion failure (D57) or unsupported active checkpoint (D58) | Selected retained data and accepted loss |
+| --- | --- |
+| Ordinary game | For D58, reuse existing `_archive(checkSetup: false)` at the failed active-source boundary. Preserve moves/setup/annotations, PGN/raw descriptors, precise clocks/clockHistory, ID/date and recorded history in Recent before freeing the active slot. Normalize active archive status to incomplete/clockPaused so Recent displays it; missing history metadata may be initialized. This is logical game preservation, not a verbatim envelope or all-generation guarantee. |
+| Review | Retain only its nested activeGame as above; outer Review edits, annotations, selection/orientation and checkpoint progress can be lost. |
+| Standalone Analysis | Clear only its known-unusable checkpoint; current selection/edits can be lost. |
+| Drill | Clear only its known-unusable active attempt/nested game/current clocks/progress; unrelated setup/preferences and the separate normal slot remain. |
+
+Failed Recent opens preserve that archive. D57's read-only PGN fallback applies
+only when its original recorded PGN validates; failed JSON-only tails are never
+exported. D58's unsupported setup still rejects selected reopening **and export**,
+using existing Invalid position feedback rather than promising a readable recovery
+PGN. No rights are sanitized and no Chess960 reader is added. All checkpoint operations use the same session repository; the old preference
+remains a supported migration input rather than an alternate storage backend.
+
+Future-format preflight still checks every generation before writes. Future formats
+and malformed source PGN remain outside these narrow recovery paths: no automatic
+release/reset or saved-data writes. An archive failure must not free the ordinary
+active slot or falsely report preservation.
+
+Automatic recovery requires a recognized root checkpoint kind; unknown/missing
+root kinds retain blocking/no-write behavior. Present nested ordinary-game
+sources must use existing recognized shapes, without new missing-kind
+normalization. A Review's ordinary source must be extractable through existing
+`GameHistory.gameData`/`_recentGameData` before it can be released. Opaque
+repository payloads without a recovery error remain valid; default destructive
+writes/archives still validate the actual selected setup.
+
 ## Required regression coverage
 
 | Contract | Checked-in tests |
@@ -150,3 +231,12 @@ All tests above run in normal PR CI. When changing this contract, update its
 fixtures and documentation together. Verify device lifecycle behavior separately
 before release; host storage tests do not simulate Android process termination
 or physical flash failures.
+
+
+## Draft standard-only castling rejection
+
+The unpublished [rules migration](DARTCHESS_MIGRATION.md#standard-only-castling-boundary)
+rejects selected records with retained nonstandard king/rook castling homes,
+including Recent reopening/export. D58 separately permits the active-checkpoint
+handling above so normal use continues; it does not treat the setup as valid,
+clear effective rights or add Chess960. Future-format guards still run first.

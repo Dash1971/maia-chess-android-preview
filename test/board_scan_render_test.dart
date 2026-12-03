@@ -9,6 +9,7 @@ import 'package:maia_chess/main.dart';
 import 'package:maia_chess/l10n/app_localizations.dart';
 
 import 'board_scan_test.dart' show FakeScanner;
+import 'fixtures/widget_actions.dart';
 
 // Opt-in host renders with a synthetic preview, never the user's photo.
 void main() {
@@ -46,7 +47,7 @@ void main() {
       final boundary = GlobalKey();
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
-      await tester.pumpWidget(
+      await tester.pumpWidgetAndSettle(
         RepaintBoundary(
           key: boundary,
           child: MaterialApp(
@@ -55,13 +56,13 @@ void main() {
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             home: BoardEditorPage(
+              onAnalyze: (_) async {},
               initialFen: AnalysisSession.start().positions.first,
               scanner: scanner,
             ),
           ),
         ),
       );
-      await tester.pumpAndSettle();
       final context = tester.element(find.byType(BoardEditorPage));
       final images = tester.widgetList<Image>(find.byType(Image)).toList();
       await tester.runAsync(
@@ -81,10 +82,8 @@ void main() {
             .asUint8List();
         image.dispose();
       });
-      await tester.tap(find.byKey(const ValueKey('editor-camera')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Choose a photo'));
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(find.byKey(const ValueKey('editor-camera')));
+      await tester.tapAndSettle(find.text('Choose a photo'));
       await tester.runAsync(
         () => precacheImage(
           MemoryImage(preview),
@@ -117,8 +116,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('scan-error-close')), findsOneWidget);
       await capture('failure');
-      await tester.tap(find.byKey(const ValueKey('scan-error-close')));
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(find.byKey(const ValueKey('scan-error-close')));
       await tester.pumpWidget(const SizedBox());
     }
     tester.view.resetPhysicalSize();

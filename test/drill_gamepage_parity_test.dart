@@ -7,6 +7,7 @@ import 'package:dartchess/dartchess.dart' as chess_types;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 import 'package:maia_chess/l10n/app_localizations.dart';
+import 'package:maia_chess/src/lichess/widgets/clock.dart';
 
 import 'drill_board_interaction_test.dart' show DrillBoardFixture;
 import 'fixtures/immediate_maia_preferences.dart';
@@ -26,58 +27,57 @@ Future<void> action(WidgetTester tester, String label) async {
   await tester.pumpAndSettle();
 }
 
+bool _inactiveClocks(WidgetTester tester) => tester
+    .widgetList<Clock>(find.byType(Clock))
+    .every((clock) => !clock.active);
+
+String clockText(WidgetTester tester, String side) => tester
+    .widget<Text>(
+      find.descendant(
+        of: find.byKey(ValueKey('$side-clock')),
+        matching: find.byType(Text),
+      ),
+    )
+    .textSpan!
+    .toPlainText();
+
 void main() {
-  for (final (seconds, increment, targetMillis) in [
-    (0, 0, 1649),
-    (15, 0, 824),
-    (30, 0, 824),
-    (60, 0, 824),
-    (90, 1, 824),
-    (109, 1, 824),
-    (110, 1, 1237),
-    (120, 0, 824),
-    (120, 1, 1237),
-    (149, 0, 824),
-    (150, 0, 1237),
-    (150, 2, 1237),
-    (300, 0, 1237),
-    (300, 3, 1237),
-    (449, 0, 1237),
-    (450, 0, 1649),
-    (410, 1, 1649),
-  ]) {
-    testWidgets(
-      'Maia timing uses actual starting allowance: player $seconds+$increment',
-      (tester) async {
-        setImmediateMaiaPreferences({'humanTiming': true});
-        final random = SequenceRandom([1, 0, .5]);
-        Duration? requested;
-        final gate = Completer<void>();
-        final f = DrillBoardFixture(
-          white: true,
-          seconds: seconds,
-          increment: increment,
-          timingRandom: random,
-          delay: (value) {
-            requested = value;
-            return gate.future;
-          },
-        );
-        await f.mount(tester, const Size(390, 844));
-        await f.move(tester, 'd3d4');
-        f.maia.reply('a7a6');
-        await tester.pumpAndSettle();
-        // These fixed targets test the selected range independently of the
-        // helper: Maia's +30 seconds moves 2+1 across the bullet boundary.
-        expect(requested, Duration(milliseconds: targetMillis));
-        expect(f.controller.moves, ['d3d4']);
-        gate.complete();
-        await tester.pumpAndSettle();
-        expect(f.controller.moves, ['d3d4', 'a7a6']);
-        await f.close(tester);
+  testWidgets('drill pacing uses Maia allowance across the 2+1 boundary', (
+    tester,
+  ) async {
+    setImmediateMaiaPreferences({'humanTiming': true});
+    Duration? requested;
+    final gate = Completer<void>();
+    final f = DrillBoardFixture(
+      white: true,
+      seconds: 120,
+      increment: 1,
+      timingRandom: SequenceRandom([1, 0, .5]),
+      delay: (value) {
+        requested = value;
+        return gate.future;
       },
     );
-  }
+    await f.mount(tester, const Size(390, 844));
+    Clock clock(String side) => tester.widget<Clock>(
+      find.descendant(
+        of: find.byKey(ValueKey('$side-clock')),
+        matching: find.byType(Clock),
+      ),
+    );
+    expect(clock('white').emergencyThreshold, const Duration(seconds: 15));
+    expect(clock('black').emergencyThreshold, const Duration(seconds: 18));
+    await f.move(tester, 'd3d4');
+    f.maia.reply('a7a6');
+    await tester.pumpAndSettle();
+    // Maia's extra 30 seconds selects the middle range, not human's bullet range.
+    expect(requested, const Duration(milliseconds: 1237));
+    expect(f.controller.moves, ['d3d4']);
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(f.controller.moves, ['d3d4', 'a7a6']);
+    await f.close(tester);
+  });
 
   testWidgets('drill uses regular history navigation and board flip', (
     tester,
@@ -108,7 +108,7 @@ void main() {
     await f.close(tester);
   });
 
-  testWidgets('menu keeps the clock running and closes without Resume', (
+  testWidgets('drill menu pauses elapsed time and resumes only after closing', (
     tester,
   ) async {
     setImmediateMaiaPreferences({});
@@ -117,69 +117,135 @@ void main() {
     await f.move(tester, 'd3d4');
     await f.reply(tester, 'a7a6');
     await menu(tester);
-    expect(f.controller.paused, false);
-    f.watches.last.millis = 1200;
+    expect(f.controller.paused, true);
+    f.watches.first.millis = 1200;
     await tester.pump(const Duration(milliseconds: 200));
-    expect(
-      tester.widget<Text>(find.byKey(const ValueKey('white-clock'))).data,
-      '0:28',
-    );
+    expect(clockText(tester, 'white'), '0:30');
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text('Resume drill'), findsNothing);
+    expect(find.text('Resume'), findsNothing);
     expect(f.controller.paused, false);
     await f.close(tester);
-  });
-
-  testWidgets('lifecycle resumes automatically and shares wake-lock behavior', (
-    tester,
-  ) async {
-    setImmediateMaiaPreferences({});
-    final wake = <bool>[];
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(maiaEngineChannel, (call) async {
-          if (call.method == 'setKeepScreenOn') {
-            wake.add((call.arguments as Map)['enabled'] as bool);
-          }
-          return null;
-        });
-    addTearDown(
-      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(maiaEngineChannel, null),
-    );
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    final f = DrillBoardFixture(white: true);
-    await f.mount(tester, const Size(390, 844));
-    await f.move(tester, 'd3d4');
-    await f.reply(tester, 'a7a6');
-    expect(wake.last, true);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    await tester.pumpAndSettle();
-    expect(f.controller.paused, true);
-    expect(wake.last, false);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    await tester.pumpAndSettle();
-    expect(wake.last, true);
-    f.watches.last.millis = 1200;
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(
-      tester.widget<Text>(find.byKey(const ValueKey('white-clock'))).data,
-      '0:28',
-    );
-    expect(find.text('Resume drill'), findsNothing);
-    await f.close(tester);
-    expect(wake.last, false);
   });
 
   testWidgets(
-    'takeback restores both clock snapshots without another inspection period',
+    'drill menu rejects stale Maia work and restarts only after close',
+    (tester) async {
+      setImmediateMaiaPreferences({});
+      final f = DrillBoardFixture(white: true);
+      await f.mount(tester, const Size(390, 844));
+      await f.move(tester, 'd3d4');
+      await menu(tester);
+      expect(f.controller.paused, true);
+      f.maia.reply('a7a6');
+      f.watches.first.millis = 90000;
+      await tester.pump(const Duration(seconds: 2));
+      expect(f.controller.moves, ['d3d4']);
+      expect(f.controller.result, isNull);
+      expect(f.maia.requests, hasLength(1));
+      expect(_inactiveClocks(tester), isTrue);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(f.maia.requests, hasLength(2));
+      await f.reply(tester, 'a7a6');
+      expect(f.controller.moves, ['d3d4', 'a7a6']);
+      await f.close(tester);
+    },
+  );
+
+  testWidgets('closing a drill menu preserves an already paused failure', (
+    tester,
+  ) async {
+    setImmediateMaiaPreferences({});
+    final f = DrillBoardFixture(white: true);
+    await f.mount(tester, const Size(390, 844));
+    await f.move(tester, 'd3d4');
+    f.maia.requests.last.$2.completeError(StateError('inference failure'));
+    await tester.pumpAndSettle();
+    expect(f.controller.paused, true);
+    await menu(tester);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(f.controller.paused, true);
+    expect(f.maia.requests, hasLength(1));
+    expect(_inactiveClocks(tester), isTrue);
+    await f.close(tester);
+  });
+
+  testWidgets('new position from a drill menu stays in free inspection', (
+    tester,
+  ) async {
+    setImmediateMaiaPreferences({});
+    final f = DrillBoardFixture(white: true, increment: 2);
+    await f.mount(tester, const Size(390, 844));
+    await f.move(tester, 'd3d4');
+    await f.reply(tester, 'a7a6');
+    final before = f.controller.attemptId;
+    await action(
+      tester,
+      AppLocalizations.of(tester.element(find.byType(GamePage)))!
+          .drillNewPosition,
+    );
+    expect(f.controller.busy, true);
+    f.maia.requests.last.$2.complete(policy());
+    await tester.pumpAndSettle();
+    expect(f.controller.attemptId, isNot(before));
+    expect(f.controller.moves, isEmpty);
+    expect(f.controller.clockActivated, false);
+    expect(f.controller.remainingMillis, 30000);
+    expect(f.controller.maiaRemainingMillis, 60000);
+    expect(_inactiveClocks(tester), isTrue);
+    expect(find.text('Move to start'), findsOneWidget);
+    await f.close(tester);
+  });
+
+  testWidgets(
+    'temporary inactivity keeps clock billing and shares wake-lock behavior',
+    (tester) async {
+      setImmediateMaiaPreferences({});
+      final wake = <bool>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(maiaEngineChannel, (call) async {
+            if (call.method == 'setKeepScreenOn') {
+              wake.add((call.arguments as Map)['enabled'] as bool);
+            }
+            return null;
+          });
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(maiaEngineChannel, null),
+      );
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      final f = DrillBoardFixture(white: true);
+      await f.mount(tester, const Size(390, 844));
+      await f.move(tester, 'd3d4');
+      await f.reply(tester, 'a7a6');
+      expect(wake.last, true);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pumpAndSettle();
+      expect(f.controller.paused, false);
+      expect(wake.last, false);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(wake.last, true);
+      f.watches.first.millis = 1200;
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(clockText(tester, 'white'), '0:28');
+      expect(find.text('Resume'), findsNothing);
+      await f.close(tester);
+      expect(wake.last, false);
+    },
+  );
+
+  testWidgets(
+    'takeback refunds neither elapsed time nor increments or inspection',
     (tester) async {
       setImmediateMaiaPreferences({});
       final f = DrillBoardFixture(white: true, increment: 2);
       await f.mount(tester, const Size(390, 844));
       await f.move(tester, 'd3d4');
       await f.reply(tester, 'a7a6');
-      f.watches.last.millis = 1500;
+      f.watches.first.millis = 1500;
       await tester.pump(const Duration(milliseconds: 200));
       await action(
         tester,
@@ -187,8 +253,8 @@ void main() {
             .takeBackMove,
       );
       expect(f.controller.moves, isEmpty);
-      expect(f.controller.remainingMillis, 30000);
-      expect(f.controller.maiaRemainingMillis, 60000);
+      expect(f.controller.remainingMillis, 30500);
+      expect(f.controller.maiaRemainingMillis, 62000);
       expect(f.controller.clockActivated, true);
       expect(find.text('Move to start'), findsNothing);
       await f.close(tester);
@@ -227,7 +293,7 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(f.controller.paused, false);
-      expect(find.text('Resume drill'), findsNothing);
+      expect(find.text('Resume'), findsNothing);
       expect(f.controller.pgn, contains('[%clk '));
       await f.close(tester);
     },
@@ -266,18 +332,15 @@ void main() {
     setImmediateMaiaPreferences({});
     final f = DrillBoardFixture(white: true, increment: 2);
     await f.mount(tester, const Size(390, 844));
+    final clocks = tester.widgetList<Clock>(find.byType(Clock)).toList();
+    expect(clocks, hasLength(2));
+    expect(clocks.every((clock) => !clock.active), isTrue);
     for (final watch in f.watches) {
       watch.millis = 300000;
     }
     await tester.pump(const Duration(seconds: 5));
-    expect(
-      tester.widget<Text>(find.byKey(const ValueKey('white-clock'))).data,
-      '0:30',
-    );
-    expect(
-      tester.widget<Text>(find.byKey(const ValueKey('black-clock'))).data,
-      '1:00',
-    );
+    expect(clockText(tester, 'white'), '0:30');
+    expect(clockText(tester, 'black'), '1:00');
     expect(f.controller.clockActivated, false);
     await f.move(tester, 'd3d4');
     expect(f.controller.clockActivated, true);
@@ -410,27 +473,41 @@ void main() {
     );
   }
   for (final multiple in [false, true]) {
-    testWidgets(
-      'Maia draw in a drill never executes the queued move, stacked=$multiple',
-      (tester) async {
-        setImmediateMaiaPreferences({'multiplePremoves': multiple});
-        final f = DrillBoardFixture(
-          white: true,
-          rootFen: '8/p7/7k/8/8/3Q4/8/4K3 w - - 98 50',
-        );
-        await f.mount(tester, const Size(390, 844));
-        await f.move(tester, 'd3d4');
-        await f.move(tester, 'd4d5');
-        await f.reply(tester, 'h6h5');
-        expect(f.controller.moves, ['d3d4', 'h6h5']);
-        expect(f.controller.result, '1/2-1/2');
-        expect(f.maia.requests.length, 1);
-        expect(find.byKey(const ValueKey('premove-queue')), findsNothing);
-        expect(f.store.archives, isEmpty);
-        await tester.pump(const Duration(milliseconds: 600));
-        await f.close(tester);
-      },
-    );
+    for (final mandatory in [false, true]) {
+      testWidgets(
+        'Maia draw in a drill never executes the queued move, stacked=$multiple mandatory=$mandatory',
+        (tester) async {
+          setImmediateMaiaPreferences({'multiplePremoves': multiple});
+          final f = DrillBoardFixture(
+            white: true,
+            rootFen: '8/p7/7k/8/8/3Q4/8/4K3 w - - ${mandatory ? 148 : 98} 80',
+          );
+          await f.mount(tester, const Size(390, 844));
+          if (mandatory) {
+            await tester.tap(find.text('Continue'));
+            await tester.pumpAndSettle();
+          }
+          await f.move(tester, 'd3d4');
+          await f.move(tester, 'd4d5');
+          await f.reply(tester, 'h6h5');
+          if (!mandatory) {
+            expect(
+              find.byKey(const ValueKey('draw-claim-dialog')),
+              findsOneWidget,
+            );
+            await tester.tap(find.widgetWithText(FilledButton, 'Claim a draw'));
+            await tester.pumpAndSettle();
+          }
+          expect(f.controller.moves, ['d3d4', 'h6h5']);
+          expect(f.controller.result, '1/2-1/2');
+          expect(f.maia.requests.length, 1);
+          expect(find.byKey(const ValueKey('premove-queue')), findsNothing);
+          expect(f.store.archives, isEmpty);
+          await tester.pump(const Duration(milliseconds: 600));
+          await f.close(tester);
+        },
+      );
+    }
   }
   testWidgets('timing off makes no timing draw or artificial delay', (
     tester,

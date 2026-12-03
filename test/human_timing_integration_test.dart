@@ -5,7 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fixtures/saved_game.dart';
 import 'fixtures/launch_game.dart';
+import 'fixtures/widget_actions.dart';
 
 // Longest rare-pause branch: 9s by default, 4.5s in the middle tier, 3s in the bullet range.
 class LongPauseRandom implements Random {
@@ -16,15 +18,6 @@ class LongPauseRandom implements Random {
   bool nextBool() => throw UnsupportedError('Unexpected RNG use');
   @override
   int nextInt(int max) => throw UnsupportedError('Unexpected RNG use');
-}
-
-class ElapsedClock extends Stopwatch {
-  ElapsedClock(this.milliseconds);
-  int milliseconds;
-  @override
-  int get elapsedMilliseconds => milliseconds;
-  @override
-  Duration get elapsed => Duration(milliseconds: milliseconds);
 }
 
 void main() {
@@ -44,19 +37,18 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       final maia = ControlledMaia();
       final random = LongPauseRandom();
-      await tester.pumpWidget(
+      await tester.pumpWidgetAndSettle(
         MaterialApp(
           home: GamePage(
             startingFen: AnalysisSession.start().positions.first,
             startingSide: PlayerSide.black,
             startingTimePreset: TimePreset.bullet,
             maiaEvaluator: maia.call,
-            clockFactory: () => ElapsedClock(0),
+            clockFactory: () => TestClock(0),
             humanTimingRandom: random,
           ),
         ),
       );
-      await tester.pumpAndSettle();
       maia.reply('e2e4');
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 2999));
@@ -69,26 +61,11 @@ void main() {
     },
   );
 
-  // All records deliberately have 60s left, even in a longer/unlimited game.
+  // Exercise saved named, custom and untimed control wiring once. Distribution
+  // boundaries belong to human_timing_test; remaining time must not pick a tier.
   for (final (preset, minutes, increment, waitMillis) in [
-    ('bullet', 1, 0, 1000),
-    ('custom', 1, 0, 1000),
-    ('bulletTwo', 2, 1, 1000),
-    ('custom', 2, 1, 1000),
-    ('blitzThree', 3, 0, 2500),
-    ('custom', 3, 0, 2500),
     ('blitz', 3, 2, 2500),
-    ('custom', 3, 2, 2500),
-    ('blitzFiveZero', 5, 0, 2500),
-    ('custom', 5, 0, 2500),
-    ('blitzFive', 5, 3, 2500),
-    ('custom', 1, 1, 1000),
-    ('custom', 2, 0, 1000),
-    ('custom', 2, 2, 2500),
-    ('custom', 7, 1, 2500),
     ('custom', 7, 2, 7000),
-    ('custom', 8, 0, 7000),
-    ('rapid', 10, 0, 7000),
     ('unlimited', 0, 0, 7000),
   ]) {
     testWidgets(
@@ -107,16 +84,15 @@ void main() {
           'customIncrement': increment,
           'elo': 2600,
         });
-        await tester.pumpWidget(
+        await tester.pumpWidgetAndSettle(
           MaterialApp(
             home: GamePage(
               maiaEvaluator: maia.call,
-              clockFactory: () => ElapsedClock(2000),
+              clockFactory: () => TestClock(2000),
               humanTimingRandom: random,
             ),
           ),
         );
-        await tester.pumpAndSettle();
         expect(maia.requests, hasLength(1));
         maia.reply('e2e4');
         await tester.pump();
@@ -126,7 +102,7 @@ void main() {
         await tester.pump();
         expect(find.text('e4'), findsOneWidget);
         final saved = (await ActiveSessionStore.load())!;
-        expect(saved['uciMoves'], ['e2e4']);
+        expect(savedGameMoves(saved), ['e2e4']);
         expect(saved['elo'], 2600);
         expect(maia.requests, hasLength(1));
         expect(random.calls, 4);
@@ -150,16 +126,15 @@ void main() {
           black: 60000,
         ),
       );
-      await tester.pumpWidget(
+      await tester.pumpWidgetAndSettle(
         MaterialApp(
           home: GamePage(
             maiaEvaluator: maia.call,
-            clockFactory: () => ElapsedClock(elapsed),
+            clockFactory: () => TestClock(elapsed),
             humanTimingRandom: random,
           ),
         ),
       );
-      await tester.pumpAndSettle();
       maia.reply('e2e4');
       await tester.pump();
       await tester.pump();
@@ -173,7 +148,7 @@ void main() {
   for (final preset in [TimePreset.bullet, TimePreset.custom]) {
     testWidgets('new $preset 1+0 game uses shortened timing', (tester) async {
       final maia = ControlledMaia();
-      await tester.pumpWidget(
+      await tester.pumpWidgetAndSettle(
         MaterialApp(
           home: GamePage(
             startingFen: AnalysisSession.start().positions.first,
@@ -182,12 +157,11 @@ void main() {
             startingCustomMinutes: 1,
             startingCustomIncrement: 0,
             maiaEvaluator: maia.call,
-            clockFactory: () => ElapsedClock(0),
+            clockFactory: () => TestClock(0),
             humanTimingRandom: LongPauseRandom(),
           ),
         ),
       );
-      await tester.pumpAndSettle();
       maia.reply('e2e4');
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 2999));
@@ -204,21 +178,22 @@ void main() {
     'a real timeout during the pause cannot be forgiven or apply a late move',
     (tester) async {
       final maia = ControlledMaia();
-      final clocks = <ElapsedClock>[];
+      final clocks = <TestClock>[];
       await ActiveSessionStore.save(
         gameRecord(
+          pgn: '1. Nf3 Nf6 *',
           preset: 'bullet',
           playerWhite: false,
           white: 1000,
           black: 60000,
         ),
       );
-      await tester.pumpWidget(
+      await tester.pumpWidgetAndSettle(
         MaterialApp(
           home: GamePage(
             maiaEvaluator: maia.call,
             clockFactory: () {
-              final clock = ElapsedClock(0);
+              final clock = TestClock(0);
               clocks.add(clock);
               return clock;
             },
@@ -226,7 +201,6 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
       maia.reply('e2e4');
       await tester.pump();
       for (final clock in clocks) {
@@ -237,9 +211,12 @@ void main() {
       final timeout = (await ActiveSessionStore.load())!;
       expect(timeout['forcedResult'], '0-1');
       expect(timeout['whiteMillis'], 0);
-      expect(timeout['uciMoves'], isEmpty);
+      expect(savedGameMoves(timeout), ['g1f3', 'g8f6']);
       await tester.pump(const Duration(seconds: 4));
-      expect((await ActiveSessionStore.load())!['uciMoves'], isEmpty);
+      expect(savedGameMoves((await ActiveSessionStore.load())!), [
+        'g1f3',
+        'g8f6',
+      ]);
       expect(maia.requests, hasLength(1));
       await disposeGame(tester);
     },
@@ -257,21 +234,20 @@ void main() {
           black: 60000,
         ),
       );
-      await tester.pumpWidget(
+      await tester.pumpWidgetAndSettle(
         MaterialApp(
           home: GamePage(
             maiaEvaluator: maia.call,
-            clockFactory: () => ElapsedClock(0),
+            clockFactory: () => TestClock(0),
             humanTimingRandom: LongPauseRandom(),
           ),
         ),
       );
-      await tester.pumpAndSettle();
       maia.reply('e2e4');
       await tester.pump();
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       await tester.pump(const Duration(seconds: 4));
-      expect((await ActiveSessionStore.load())!['uciMoves'], isEmpty);
+      expect(savedGameMoves((await ActiveSessionStore.load())!), isEmpty);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pump();
       expect(maia.requests, hasLength(2));

@@ -1,7 +1,10 @@
+import 'fixtures/view.dart';
+
+import 'package:dartchess/dartchess.dart' as dc;
+
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:chess/chess.dart' as chess;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,16 +14,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'board_connection_widget_test.dart' show DiscoveryBoard;
 import 'fixtures/home_board_setup.dart';
+import 'fixtures/widget_actions.dart';
 
 void main() {
   testWidgets('missing remembered board can be replaced through discovery', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestView(tester, const Size(390, 844));
     const methods = MethodChannel('maia_chess/chessnut');
     const events = MethodChannel('maia_chess/chessnut/events');
     const codec = StandardMethodCodec();
@@ -35,7 +36,7 @@ void main() {
       messenger.setMockMethodCallHandler(methods, null);
       messenger.setMockMethodCallHandler(events, null);
     });
-    await tester.pumpWidget(
+    await tester.pumpWidgetAndSettle(
       MaterialApp(
         home: GamePage(
           electronicBoardTransport: ChessnutPlatformTransport.instance,
@@ -43,13 +44,11 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
     await openHomeBoardSetup(tester);
     Future<void> tap(String key) async {
       final target = find.byKey(ValueKey(key));
       await tester.ensureVisible(target);
-      await tester.tap(target);
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(target);
     }
 
     Future<void> emit(Map<String, Object?> event) async {
@@ -95,8 +94,7 @@ void main() {
     });
     expect(tester.takeException(), isNull);
     await closeHomeBoardSetup(tester);
-    await tester.pumpWidget(const SizedBox());
-    await tester.pumpAndSettle();
+    await tester.pumpWidgetAndSettle(const SizedBox());
   });
   for (final size in [
     const Size(390, 844),
@@ -107,17 +105,14 @@ void main() {
       testWidgets('Home board connection flow: $size $locale at 200% text', (
         tester,
       ) async {
-        tester.view.physicalSize = size;
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
+        setTestView(tester, size);
         SharedPreferences.setMockInitialValues({
           maiaTimePresetPreferenceKey: TimePreset.blitzFive.name,
         });
         final board = DiscoveryBoard();
         addTearDown(board.controller.close);
         final strings = await AppLocalizations.delegate.load(locale);
-        await tester.pumpWidget(
+        await tester.pumpWidgetAndSettle(
           MaterialApp(
             locale: locale,
             localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -133,7 +128,6 @@ void main() {
             ),
           ),
         );
-        await tester.pumpAndSettle();
         Finder keyed(String key) => find.byKey(ValueKey(key));
         final start = keyed('home-start-game');
         final connect = keyed('chessnut-connect-button');
@@ -143,8 +137,7 @@ void main() {
           await tester.ensureVisible(target);
           await tester.pumpAndSettle();
           expect(target.hitTestable(), findsOneWidget);
-          await tester.tap(target);
-          await tester.pumpAndSettle();
+          await tester.tapAndSettle(target);
           expect(tester.takeException(), isNull);
         }
 
@@ -189,7 +182,7 @@ void main() {
         expect(board.discoveries, 1);
         expect(find.text(strings.chooseAnotherBoard), findsOneWidget);
         expect(tester.widget<OutlinedButton>(connect).onPressed, isNull);
-        // The connection can be cancelled even while discovery is pending.
+        // The connection can be canceled even while discovery is pending.
         await tap(keyed('home-board-play-in-app'));
         expect(canStart(), isTrue);
         expect(board.disconnects, 1);
@@ -224,9 +217,7 @@ void main() {
         expect(canStart(), isFalse);
         await closeHomeBoardSetup(tester);
         expect(noticeText(), strings.boardStartingPosition);
-        await position(
-          ChessnutProtocol.pieceMapFromFen(chess.Chess.DEFAULT_POSITION),
-        );
+        await position(ChessnutProtocol.pieceMapFromFen(dc.kInitialFEN));
         expect(canStart(), isTrue);
         expect(notice, findsNothing);
         status(ElectronicBoardConnectionState.disconnected);
@@ -261,8 +252,7 @@ void main() {
           findsOneWidget,
         );
         await closeHomeBoardSetup(tester);
-        await tester.pumpWidget(const SizedBox());
-        await tester.pumpAndSettle();
+        await tester.pumpWidgetAndSettle(const SizedBox());
       });
     }
   }

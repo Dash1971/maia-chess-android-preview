@@ -7,6 +7,7 @@ import 'package:maia_chess/main.dart';
 import 'drill_board_interaction_test.dart' show DrillBoardFixture, rotated;
 import 'endgame_drill_controller_test.dart' show policy;
 import 'fixtures/immediate_maia_preferences.dart';
+import 'fixtures/widget_actions.dart';
 
 const mateRoot = '7k/8/8/4K1Q1/8/8/8/8 w - - 0 1';
 
@@ -77,8 +78,7 @@ void main() {
           expect(find.byType(GamePage), findsOneWidget);
           expect(f.controller.finished, true);
           // A fresh, deliberate tap now works.
-          await tester.tap(menu);
-          await tester.pumpAndSettle();
+          await tester.tapAndSettle(menu);
           expect(find.byType(GamePage), findsNothing);
           expect(find.byKey(const ValueKey('start-drill')), findsOneWidget);
           expect(find.byType(AlertDialog), findsNothing);
@@ -148,8 +148,7 @@ void main() {
           _ => s.drillReturnToMenu,
         };
         await tester.ensureVisible(dialogAction(label));
-        await tester.tap(dialogAction(label));
-        await tester.pumpAndSettle();
+        await tester.tapAndSettle(dialogAction(label));
         if (choice == 'retry' || choice == 'new') {
           for (final request in f.maia.requests) {
             if (!request.$2.isCompleted) request.$2.complete(policy());
@@ -225,10 +224,8 @@ void main() {
             ),
           ),
         );
-        await tester.tap(find.text('Home root'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Open drills'));
-        await tester.pumpAndSettle();
+        await tester.tapAndSettle(find.text('Home root'));
+        await tester.tapAndSettle(find.text('Open drills'));
         expect(find.byType(BackButton), findsNothing);
         final button = find.byKey(const ValueKey('drill-setup-home'));
         expect(

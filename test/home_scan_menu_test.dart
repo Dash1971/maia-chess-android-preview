@@ -1,12 +1,30 @@
+import 'fixtures/view.dart';
+
 import 'dart:io';
 import 'dart:async';
 
+import 'package:chessground/chessground.dart' as cg;
+import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/l10n/app_localizations.dart';
 import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'fixtures/widget_actions.dart';
+
+class DelayedAnalysisRepository extends SessionRepository {
+  DelayedAnalysisRepository(super.directory);
+  final ready = Completer<void>();
+  bool requested = false;
+
+  @override
+  Future<void> startNew({DateTime? gameStartedAt}) {
+    requested = true;
+    return ready.future;
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -79,11 +97,8 @@ void main() {
     double scale = 1,
     Locale locale = const Locale('en'),
   }) async {
-    tester.view.physicalSize = size;
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(
+    setTestView(tester, size);
+    await tester.pumpWidgetAndSettle(
       MaterialApp(
         locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -96,14 +111,12 @@ void main() {
         home: const GamePage(),
       ),
     );
-    await tester.pumpAndSettle();
   }
 
   Future<void> openScanner(WidgetTester tester) async {
     final scan = find.byKey(const ValueKey('home-scan-board'));
     await tester.ensureVisible(scan);
-    await tester.tap(scan);
-    await tester.pumpAndSettle();
+    await tester.tapAndSettle(scan);
   }
 
   for (final size in [
@@ -167,14 +180,42 @@ void main() {
     final before = await ActiveSessionStore.load();
     cancelImage = true;
     await openScanner(tester);
-    await tester.tap(find.text('Choose a photo'));
-    await tester.pumpAndSettle();
+    await tester.tapAndSettle(find.text('Choose a photo'));
     expect(find.byType(BoardEditorPage), findsNothing);
     expect(await ActiveSessionStore.load(), before);
     expect(picks, [false]);
     expect(discarded, isEmpty);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'Back during analysis preparation cannot reopen a dismissed editor',
+    (tester) async {
+      await mount(tester);
+      final dir = (await tester.runAsync(
+        () => Directory.systemTemp.createTemp('maia-editor-start-'),
+      ))!;
+      final delayed = DelayedAnalysisRepository(dir);
+      ActiveSessionStore.setTestRepository(delayed);
+      addTearDown(() async {
+        ActiveSessionStore.setTestRepository(null);
+        if (!delayed.ready.isCompleted) delayed.ready.complete();
+        await dir.delete(recursive: true);
+      });
+      await openScanner(tester);
+      await tester.tapAndSettle(find.text('Choose a photo'));
+      await tester.tap(find.byKey(const ValueKey('editor-analyze')));
+      await tester.pump();
+      expect(delayed.requested, isTrue);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(BoardEditorPage), findsNothing);
+      delayed.ready.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(AnalysisBoardPage), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   for (final whiteView in [true, false]) {
     for (final camera in [true, false]) {
@@ -184,17 +225,14 @@ void main() {
           await mount(tester);
           whiteAtBottom = whiteView;
           await openScanner(tester);
-          await tester.tap(
+          await tester.tapAndSettle(
             find.text(camera ? 'Take a photo' : 'Choose a photo'),
           );
-          await tester.pumpAndSettle();
           expect(picks, [camera]);
           expect(discarded, ['home-image']);
           expect(find.byType(BoardEditorPage), findsOneWidget);
-          await tester.tap(find.byKey(const ValueKey('editor-share')));
-          await tester.pumpAndSettle();
-          await tester.tap(find.text('Copy FEN'));
-          await tester.pumpAndSettle();
+          await tester.tapAndSettle(find.byKey(const ValueKey('editor-share')));
+          await tester.tapAndSettle(find.text('Copy FEN'));
           expect(clipboard, '$placement w - - 0 1');
           ScaffoldMessenger.of(tester.element(find.byType(BoardEditorPage)))
               .removeCurrentSnackBar();
@@ -205,8 +243,9 @@ void main() {
                 .onContinue,
             isNotNull,
           );
-          await tester.tap(find.byKey(const ValueKey('editor-analyze')));
-          await tester.pumpAndSettle();
+          await tester.tapAndSettle(
+            find.byKey(const ValueKey('editor-analyze')),
+          );
           expect(
             find.byType(AnalysisBoardPage),
             findsOneWidget,
@@ -229,6 +268,18 @@ void main() {
                 .initialFlipped,
             !whiteView,
           );
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          expect(find.byType(BoardEditorPage), findsOneWidget);
+          final editor = tester.widget<cg.ChessboardEditor>(
+            find.byType(cg.ChessboardEditor),
+          );
+          expect(cg.writeFen(editor.pieces), placement);
+          expect(editor.orientation, whiteView ? dc.Side.white : dc.Side.black);
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          expect(find.byType(BoardEditorPage), findsNothing);
+          expect(await ActiveSessionStore.load(), isNull);
           expect(tester.takeException(), isNull);
         },
       );
@@ -252,8 +303,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(BoardEditorPage), findsNothing);
       await openScanner(tester);
-      await tester.tap(find.text('Choose a photo'));
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(find.text('Choose a photo'));
       expect(
         find.text('Finishing the previous scan. Try again shortly.'),
         findsOneWidget,
@@ -273,10 +323,8 @@ void main() {
       ScaffoldMessenger.of(tester.element(find.byType(BoardEditorPage)))
           .removeCurrentSnackBar();
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('editor-camera')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Take a photo'));
-      await tester.pumpAndSettle();
+      await tester.tapAndSettle(find.byKey(const ValueKey('editor-camera')));
+      await tester.tapAndSettle(find.text('Take a photo'));
       expect(picks, [false, true]);
       expect(find.byType(AlertDialog), findsNothing);
       expect(tester.takeException(), isNull);
@@ -289,20 +337,16 @@ void main() {
     await mount(tester);
     failReading = true;
     await openScanner(tester);
-    await tester.tap(find.text('Choose a photo'));
-    await tester.pumpAndSettle();
+    await tester.tapAndSettle(find.text('Choose a photo'));
     expect(find.byType(BoardEditorPage), findsOneWidget);
     expect(
       find.text('No complete board found. Try another photo.'),
       findsOneWidget,
     );
-    await tester.tap(find.byKey(const ValueKey('scan-error-close')));
-    await tester.pumpAndSettle();
+    await tester.tapAndSettle(find.byKey(const ValueKey('scan-error-close')));
     failReading = false;
-    await tester.tap(find.byKey(const ValueKey('editor-camera')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Take a photo'));
-    await tester.pumpAndSettle();
+    await tester.tapAndSettle(find.byKey(const ValueKey('editor-camera')));
+    await tester.tapAndSettle(find.text('Take a photo'));
     expect(picks, [false, true]);
     expect(discarded, ['home-image', 'home-image']);
     expect(tester.takeException(), isNull);

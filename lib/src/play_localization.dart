@@ -43,9 +43,15 @@ enum _PlayMessage {
   youResigned,
   moveTakenBack,
   maiaIsThinking,
-  maiaErrorPleaseRetry;
+  maiaErrorPleaseRetry,
+  drillSaved,
+  drillPositionUnavailable,
+  premoveLimit,
+  invalidPosition;
 
   String get legacy => switch (this) {
+    _PlayMessage.invalidPosition =>
+      'Invalid position. Check the board and FEN.',
     _PlayMessage.connectingChessnut => 'Connecting to Chessnut…',
     _PlayMessage.chessnutBluetoothDisabled =>
       'Turn on Bluetooth, then reconnect Chessnut.',
@@ -98,9 +104,14 @@ enum _PlayMessage {
     _PlayMessage.moveTakenBack => 'Move taken back. Your move.',
     _PlayMessage.maiaIsThinking => 'Maia is thinking…',
     _PlayMessage.maiaErrorPleaseRetry => 'Maia error. Please retry.',
+    _PlayMessage.drillSaved => 'Saved to Recent games',
+    _PlayMessage.premoveLimit => 'Up to 64 premoves can be queued.',
+    _PlayMessage.drillPositionUnavailable =>
+      'Position unavailable. Your current drill has been kept.',
   };
 
   String text(BuildContext context) => switch (this) {
+    _PlayMessage.invalidPosition => l10n(context).invalidPosition,
     _PlayMessage.connectingChessnut => l10n(context).connectingChessnut,
     _PlayMessage.chessnutBluetoothDisabled => l10n(
       context,
@@ -157,7 +168,7 @@ enum _PlayMessage {
     _PlayMessage.drawByAgreement => l10n(context).drawByAgreement,
     _PlayMessage.youWin => l10n(context).youWin,
     _PlayMessage.maiaWins => l10n(context).maiaWins,
-    _PlayMessage.gameEnded => l10n(context).gameEnded,
+    _PlayMessage.gameEnded => l10n(context).gameOver,
     _PlayMessage.consideringDraw => l10n(context).consideringDraw,
     _PlayMessage.maiaDeclinedDraw => l10n(context).maiaDeclinedDraw,
     _PlayMessage.couldNotEvaluateDraw => l10n(context).couldNotEvaluateDraw,
@@ -165,6 +176,11 @@ enum _PlayMessage {
     _PlayMessage.moveTakenBack => l10n(context).moveTakenBack,
     _PlayMessage.maiaIsThinking => l10n(context).maiaIsThinking,
     _PlayMessage.maiaErrorPleaseRetry => l10n(context).maiaErrorPleaseRetry,
+    _PlayMessage.drillSaved => l10n(context).drillSaved,
+    _PlayMessage.premoveLimit => l10n(context).premoveLimit,
+    _PlayMessage.drillPositionUnavailable => l10n(
+      context,
+    ).drillPositionUnavailable,
   };
 
   static _PlayMessage fromPlatformError(String code) => switch (code) {

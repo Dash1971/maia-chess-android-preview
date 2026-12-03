@@ -30,6 +30,7 @@ class BoardEditorDraft {
       // Match Lichess's full-FEN initialization before later placement-only
       // scans preserve selections. Missing-rook rights must not reappear.
       final castles = dc.Castles.fromSetup(setup);
+      validateStandardCastling(setup.board, castles);
       turn = setup.turn;
       castling = {
         if (castles.rookOf(dc.Side.white, dc.CastlingSide.king) != null) 'K',
@@ -105,8 +106,7 @@ class BoardEditorDraft {
     final value = fen;
     final position = dc.Chess.fromSetup(dc.Setup.parseFen(value));
     // Like Lichess's editor pgn handoff, use the legal position's EP field for
-    // analysis/play. Keep raw editor/Copy/Share metadata unchanged. chess.dart
-    // otherwise generates phantom captures from stale targets.
+    // analysis/play. Keep raw editor/Copy/Share metadata unchanged.
     final fields = value.split(' ');
     fields[3] = position.fen.split(' ')[3];
     final effective = fields.join(' ');
@@ -120,12 +120,16 @@ typedef BoardEditorResult = ({String fen, bool flipped});
 class BoardEditorPage extends StatefulWidget {
   const BoardEditorPage({
     required this.initialFen,
+    required this.onAnalyze,
+    this.initialFlipped = false,
     this.onContinue,
     this.scanner = const BoardScanner(),
     this.scanOnOpen = false,
     super.key,
   });
   final String initialFen;
+  final Future<void> Function(BoardEditorResult position) onAnalyze;
+  final bool initialFlipped;
   final Future<void> Function(String fen)? onContinue;
   final BoardScanner scanner;
   final bool scanOnOpen;
@@ -139,7 +143,8 @@ class _BoardEditorPageState extends State<BoardEditorPage> {
   cg.EditorPointerMode _mode = cg.EditorPointerMode.drag;
   dc.Piece? _placement;
   dc.Square? _selected;
-  bool _flipped = false, _continuing = false;
+  late bool _flipped = widget.initialFlipped;
+  bool _continuing = false, _analyzing = false;
   bool _scanning = false;
   Offset? _pointerDown;
   final _boardKey = GlobalKey();
@@ -208,10 +213,15 @@ class _BoardEditorPageState extends State<BoardEditorPage> {
     }
   }
 
-  void _finish() {
+  Future<void> _finish() async {
+    if (_analyzing) return;
     final fen = _validated();
-    if (fen != null) {
-      Navigator.pop<BoardEditorResult>(context, (fen: fen, flipped: _flipped));
+    if (fen == null) return;
+    setState(() => _analyzing = true);
+    try {
+      await widget.onAnalyze((fen: fen, flipped: _flipped));
+    } finally {
+      if (mounted) setState(() => _analyzing = false);
     }
   }
 
@@ -377,11 +387,7 @@ class _BoardEditorPageState extends State<BoardEditorPage> {
         unawaited(AppDiagnostics.record('share-fen', error, stack));
       }
     }
-    await Clipboard.setData(ClipboardData(text: _draft.fen));
-    if (mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l10n(context).fenCopied)));
-    }
+    await PgnFiles.copyToClipboard(this, _draft.fen, fen: true);
   }
 
   Future<void> _menu() async {
@@ -837,7 +843,7 @@ class _BoardEditorPageState extends State<BoardEditorPage> {
     children: [
       IconButton(
         key: const ValueKey('editor-menu'),
-        tooltip: l10n(context).analysisMenu,
+        tooltip: l10n(context).menu,
         onPressed: _menu,
         icon: const Icon(Icons.menu),
       ),

@@ -16,14 +16,14 @@ distinguish this Preview build from broad recognition readiness and Stable promo
 In Preview/Dev, **Scan board** beside **Analysis Board** on Home opens the installed
 camera directly. A detected grid is read automatically under **Reading position…**,
 then opens the normal Board Editor. No source chooser, crop confirmation, secondary
-editor or acknowledgement interrupts a successful Home scan. Cancel returns Home
+editor or acknowledgment interrupts a successful Home scan. Cancel returns Home
 without replacing the saved session.
 
 If no grid is found or recognition fails, **Adjust photo** shows four draggable
 corner handles, **Retake**, **Rotate image** and **Use photo**. Dragging inside moves
 the frame. **Adjust edges** expands accessible edge sliders, the Black-at-bottom
 switch and Find board. The gallery icon offers Choose image; unavailable-camera
-errors also offer this fallback. Cancelling a replacement retains the current crop.
+errors also offer this fallback. Canceling a replacement retains the current crop.
 The existing editor camera icon keeps an explicit source/framing path to override
 automatic framing or orientation. Turn, pieces, analysis and continuation use the
 normal editor controls.
@@ -82,7 +82,7 @@ when opening analysis or continuing from the position.
 
 The editor entry uses the same `Icons.photo_camera_outlined` as the
 [pinned Lichess board editor](https://github.com/lichess-org/mobile/blob/c73864de4c6373637a5442e2a0f7c3a37fbb930e/lib/src/view/board_editor/board_editor_screen.dart#L62).
-The import/camera screens have no warning/tutorial paragraphs. Cancelling the
+The import/camera screens have no warning/tutorial paragraphs. Canceling the
 picker, crop or inference leaves the original editor unchanged; late results
 from disposed widgets/activities are ignored. Recognized incomplete positions
 remain editable instead of being blocked by a separate review gate.
@@ -90,7 +90,7 @@ remain editable instead of being blocked by a separate review gate.
 ## Provenance and known quality limits
 
 [Model/code pins](https://github.com/Dash1971/maia-chess-android-preview/blob/v2.6.0-beta.2/third_party/board_image/provenance.json),
-[MIT licence](https://github.com/Dash1971/maia-chess-android-preview/blob/v2.6.0-beta.2/third_party/board_image/LICENSE),
+[MIT license](https://github.com/Dash1971/maia-chess-android-preview/blob/v2.6.0-beta.2/third_party/board_image/LICENSE),
 [weight-specific grant and training-source attribution](https://github.com/Dash1971/maia-chess-android-preview/blob/v2.6.0-beta.2/third_party/board_image/NOTICE.md).
 CrispChess revision `0d01798daf9661076675f8505b4cc6995a6529da`;
 model SHA-256 `2408717e2e0e2ed438e2f9f89f85c2e544326cef34a0c91b95168bd17336df47`.
@@ -133,7 +133,7 @@ Under the current [F-Droid anti-feature definitions](https://f-droid.org/docs/An
 this design adds no proprietary dependency/service, tracking or non-free asset;
 camera use alone is not an anti-feature. This is a design assessment, not an
 F-Droid acceptance decision. Stable promotion still requires its normal source,
-licence, build/scan and reproducibility gates.
+license, build/scan and reproducibility gates.
 
 ## Draft / release acceptance still required
 

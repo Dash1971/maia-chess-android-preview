@@ -272,7 +272,11 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
     final text = switch (c.problem!) {
       DrillProblem.engine => s.maiaErrorPleaseRetry,
       DrillProblem.storage =>
-        c.unsupportedCheckpoint
+        c.recoveredCheckpoint
+            ? s.savedPositionRecoveryLimited
+            : c._checkpointError is UnsupportedCastlingSetupException
+            ? s.invalidPosition
+            : c.unsupportedCheckpoint
             ? s.savedGameVersionUnsupported
             : s.drillStorageError,
       DrillProblem.position => s.drillPositionUnavailable,
@@ -510,7 +514,7 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
                             dimension: 24,
                             child: CircularProgressIndicator(),
                           )
-                        : Text(s.drillStart),
+                        : Text(s.play),
                   ),
                   if (c.busy)
                     TextButton(

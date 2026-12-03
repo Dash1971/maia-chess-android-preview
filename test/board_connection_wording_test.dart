@@ -1,3 +1,5 @@
+import 'fixtures/view.dart';
+
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -40,12 +42,10 @@ void main() {
     Locale locale, {
     bool compact = true,
   }) async {
-    tester.view.physicalSize = compact
-        ? const Size(320, 640)
-        : const Size(1000, 1600);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestView(
+      tester,
+      compact ? const Size(320, 640) : const Size(1000, 1600),
+    );
     await tester.pumpWidget(
       MaterialApp(
         locale: locale,
@@ -117,7 +117,6 @@ void main() {
         await tester.pumpAndSettle();
         final supported = await AppLocalizations.delegate.load(locale);
         expect(find.text(supported.electronicBoard), findsWidgets);
-        expect(supported.chessnutBoard, 'Chessnut');
         final qualifier = RegExp(switch (locale.languageCode) {
           'ja' => '試験',
           'zh' => '实验',
@@ -129,7 +128,6 @@ void main() {
         }, caseSensitive: false);
         for (final label in [
           supported.electronicBoard,
-          supported.chessnutBoard,
           supported.boardMotorRecovery,
         ]) {
           expect(qualifier.hasMatch(label), isFalse);
@@ -150,7 +148,7 @@ void main() {
         await tester.pumpAndSettle();
         final strings = await AppLocalizations.delegate.load(locale);
         await closeHomeBoardSetup(tester);
-        await tester.tap(find.widgetWithText(FilledButton, strings.startGame));
+        await tester.tap(find.widgetWithText(FilledButton, strings.play));
         await tester.pumpAndSettle();
         final button = tester.widget<IconButton>(
           find.byKey(const ValueKey('chessnut-status-button')),

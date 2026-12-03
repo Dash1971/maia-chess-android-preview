@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fixtures/saved_game.dart';
 import 'fixtures/launch_game.dart' show TestClock;
 
 String _dateTag(DateTime date) =>
@@ -39,7 +40,7 @@ void main() {
     final beforeStart = DateTime.now();
     await tester.pumpWidget(const MaterialApp(home: GamePage()));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Start game'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Play'));
     await tester.pumpAndSettle();
     final saved = (await ActiveSessionStore.load())!;
     expect(
@@ -77,7 +78,7 @@ void main() {
         dateOf(saved),
         isIn([_dateTag(beforeReset), _dateTag(DateTime.now())]),
       );
-      expect(saved['uciMoves'], isEmpty);
+      expect(savedGameMoves(saved), isEmpty);
       expect(saved['pgn'], isNot(contains('2001.02.03')));
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
@@ -124,7 +125,7 @@ void main() {
     'future inner schema shows persistent warning without changing preferences',
     (tester) async {
       final future = jsonEncode({
-        'schema': 2,
+        'schema': 3,
         'type': 'game',
         'pgn': '1. e4 *',
       });
@@ -135,9 +136,7 @@ void main() {
       expect(find.text(strings.savedGameVersionUnsupported), findsOneWidget);
       expect(
         tester
-            .widget<FilledButton>(
-              find.widgetWithText(FilledButton, 'Start game'),
-            )
+            .widget<FilledButton>(find.widgetWithText(FilledButton, 'Play'))
             .onPressed,
         isNull,
       );
@@ -171,30 +170,22 @@ void main() {
     },
   );
 
-  testWidgets('future legacy preference blocks empty repository mutation', (
-    tester,
-  ) async {
-    final directory = (await tester.runAsync(
-      () => Directory.systemTemp.createTemp('maia-future-legacy-'),
-    ))!;
-    final store = (await tester.runAsync(
-      () async => SessionRepository(directory),
-    ))!;
-    ActiveSessionStore.setTestRepository(store);
-    await tester.pump();
+  test('future legacy preference blocks empty repository mutation', () async {
+    final directory = await Directory.systemTemp.createTemp(
+      'maia-future-legacy-',
+    );
+    ActiveSessionStore.setTestRepository(SessionRepository(directory));
     addTearDown(() async {
       ActiveSessionStore.setTestRepository(null);
-      await tester.runAsync(() => directory.delete(recursive: true));
+      await directory.delete(recursive: true);
     });
-    final future = jsonEncode({'schema': 2, 'type': 'game', 'pgn': '1. e4 *'});
+    final future = jsonEncode({'schema': 3, 'type': 'game', 'pgn': '1. e4 *'});
     SharedPreferences.setMockInitialValues({'activeSessionV1': future});
-    await tester.runAsync(() async {
-      await expectLater(
-        ActiveSessionStore.startNew(gameStartedAt: DateTime.now()),
-        throwsA(isA<UnsupportedSessionFormatException>()),
-      );
-      expect(await Directory(directory.path).list().isEmpty, isTrue);
-    });
+    await expectLater(
+      ActiveSessionStore.startNew(gameStartedAt: DateTime.now()),
+      throwsA(isA<UnsupportedSessionFormatException>()),
+    );
+    expect(await Directory(directory.path).list().isEmpty, isTrue);
     expect(
       (await SharedPreferences.getInstance()).getString('activeSessionV1'),
       future,
@@ -276,7 +267,7 @@ void main() {
       await flushIo(until: () => store.saves > beforeReleaseSaves);
       final saved = (await tester.runAsync(store.load))!;
       expect(saved['pgn'], isNot(contains('2001.02.03')));
-      expect(saved['uciMoves'], isEmpty);
+      expect(savedGameMoves(saved), isEmpty);
       expect(saved['clockPaused'], isTrue);
       expect(saved['recentState'], 'active');
       navigator.currentState!.pop();
@@ -352,7 +343,7 @@ void main() {
     await until(
       () => find.text(strings.gameStorageFailed).evaluate().isNotEmpty,
     );
-    expect(clocks.length, initialClocks + 1);
+    expect(clocks.length, initialClocks);
     expect(clocks.last.isRunning, isTrue);
     expect(find.text('e4'), findsOneWidget);
     expect(find.text('e5'), findsOneWidget);

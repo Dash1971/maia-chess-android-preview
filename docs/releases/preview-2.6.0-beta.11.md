@@ -11,7 +11,7 @@ PGN transfers supported game content, not application settings or live clock/mot
 ## Qualification
 
 - [Exact-source CI](https://github.com/Dash1971/maia-chess-android-preview/actions/runs/45022337783): 1,547 host tests passed; 0 skipped. Android passed.
-- Canonical GitHub Linux and independent Linux APKs are byte-identical. Established Preview signer, identity/version, model/artwork/licences, native alignment, payload comparison and byte-identical signature reconstruction passed.
+- Canonical GitHub Linux and independent Linux APKs are byte-identical. Established Preview signer, identity/version, model/artwork/licenses, native alignment, payload comparison and byte-identical signature reconstruction passed.
 - Full ARM64 API36 real 79M native suite: 16 core tests plus score/continuation tests passed. Expanded checks cover 3,000 positions and 512 variation trees; 27 promotion regressions passed.
 - Actual production-signed beta.10 upgrade preserved UID, games, settings and captures, including an explicitly saved timing-off choice. Real 79M play and three saved-game/archive/restart fixtures passed.
 - Actual production APK checks exercise Android PGN collection sharing, document save/open and content-URI import, pasted collections, names/dates/annotations/setup, export/re-import duplicate avoidance, malformed/oversized rejection and retained export selection, interrupted staging/restart recovery and a 10,000-game near-5-MiB import with live progress and Recent games after restart. Emulator timings are observations, not phone performance promises.

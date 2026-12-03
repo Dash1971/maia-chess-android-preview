@@ -1,5 +1,15 @@
 part of '../main.dart';
 
+Object? _sessionPgn(Map? data) {
+  final session = data?['session'];
+  final tree = data?['tree'];
+  final pgn =
+      data?['pgn'] ??
+      (session is Map ? session['pgn'] : null) ??
+      (tree is Map ? tree['pgn'] : null);
+  return pgn;
+}
+
 class RecentSession {
   RecentSession(this.id, this.updatedAt, this.data, {GameHistory? history})
     : history = history ?? GameHistory.fromLegacy(data);
@@ -12,8 +22,7 @@ class RecentSession {
   /// Read only the header block, never Result-like text in comments/variations.
   /// Null means ambiguous/malformed; '*' means no completed result is known.
   String? get _pgnResult {
-    final session = data['session'];
-    final source = data['pgn'] ?? (session is Map ? session['pgn'] : null);
+    final source = _sessionPgn(data);
     if (source == null) return '*';
     if (source is! String) return null;
     final headers = source.substring(0, min(source.length, 8192));
@@ -184,11 +193,15 @@ String _recentGameDate(BuildContext context, DateTime? date) => date == null
 class SessionRepository {
   SessionRepository(this.directory) : _inWorker = false;
   SessionRepository._worker(this.directory) : _inWorker = true;
+
+  /// Exercise the same file transactions without spawning widget-test isolates.
+  @visibleForTesting
+  SessionRepository.forTesting(this.directory) : _inWorker = true;
   final bool _inWorker;
   bool _cleanedImports = false;
   static final _activeImports = <String>{};
   final Directory directory;
-  Future<void> _tail = Future.value();
+  Future<void>? _tail;
   String? _activeId;
   Map<String, dynamic>? _activeEnvelope;
   bool _activeLoaded = false;
@@ -227,7 +240,8 @@ class SessionRepository {
 
   Future<T> _serial<T>(Future<T> Function() action) {
     final result = Completer<T>();
-    _tail = _tail.then((_) async {
+    late final Future<void> pending;
+    pending = (_tail ?? Future<void>.value()).then((_) async {
       try {
         if (!_cleanedImports) {
           await _cleanupAbandonedImports();
@@ -236,8 +250,11 @@ class SessionRepository {
         result.complete(await action());
       } catch (error, stack) {
         result.completeError(error, stack);
+      } finally {
+        if (identical(_tail, pending)) _tail = null;
       }
     });
+    _tail = pending;
     return result.future;
   }
 
@@ -268,7 +285,9 @@ class SessionRepository {
         GameHistory.fromJson(decoded['gameHistory']);
       }
       final data = decoded['data'];
-      validateSessionSchema(data);
+      // Persistence can retain a known rejected setup; every format generation
+      // must still be understood before selected restore or any write.
+      validateSessionSchema(data, checkSetup: false);
       if (data is Map && data['pgn'] != null && data['pgn'] is! String) {
         return null;
       }
@@ -284,19 +303,83 @@ class SessionRepository {
     }
   }
 
-  Future<Map<String, dynamic>?> _read(File file) async {
+  Future<Map<String, dynamic>?> _read(File file, {bool convert = false}) async {
     final primary = await _readFile(file);
     final previous = await _readFile(File('${file.path}.previous'));
     await _readFile(File('${file.path}.pending'));
-    return primary ?? previous;
+    final envelope = primary ?? previous;
+    return convert ? _convertSelected(file, envelope) : envelope;
   }
 
-  Future<void> _write(File file, Map<String, Object?> envelope) async {
+  Future<Map<String, dynamic>?> _convertSelected(
+    File file,
+    Map<String, dynamic>? envelope,
+  ) async {
+    final original =
+        envelope != null && GameHistory.gameData(envelope['data']) != null
+        ? _withHistory(envelope)
+        : envelope;
+    if (envelope?['data'] case final Map data) {
+      Map<String, dynamic> converted;
+      try {
+        converted = safelyConvertLegacySessionTrees(
+          Map<String, dynamic>.from(data),
+        );
+      } catch (error, stack) {
+        unawaited(AppDiagnostics.record('saved-tree-conversion', error, stack));
+        rethrow;
+      }
+      if (!mapEquals(converted, data)) {
+        final upgraded = {...original!, 'data': converted};
+        await _write(file, upgraded);
+        return upgraded;
+      }
+    }
+    return original;
+  }
+
+  Future<Map<String, dynamic>?> _loadActive() async {
+    try {
+      return await _read(_active, convert: true);
+    } on UnsupportedCastlingSetupException {
+      final envelope = await _read(_active);
+      _validateRecoveryShape(envelope?['data']);
+      _rememberActive(envelope);
+      // Preserve the ordinary source through the existing Recent transition;
+      // only unusable standalone Analysis/drill checkpoint progress is lost.
+      await _archive(checkSetup: false);
+      await _write(_active, {
+        'version': 1,
+        'id': 'none',
+        'data': null,
+      }, checkSetup: false);
+      throw const UnsupportedCastlingSetupException(recovered: true);
+    } on SavedTreeConversionException catch (error) {
+      // Preflight every generation, then retain only the selected logical game.
+      final envelope = await _read(_active);
+      _validateRecoveryShape(envelope?['data']);
+      _rememberActive(envelope);
+      await _archive();
+      await _write(_active, {'version': 1, 'id': 'none', 'data': null});
+      throw SavedTreeConversionException(error.cause, recovered: true);
+    }
+  }
+
+  Future<void> _write(
+    File file,
+    Map<String, Object?> envelope, {
+    bool checkSetup = true,
+  }) async {
     // Preflight all generations before creating a pending file or rotating
     // backups. An older app must never overwrite a newer saved format.
     final primary = await _readFile(file);
-    await _readFile(File('${file.path}.previous'));
+    final previous = await _readFile(File('${file.path}.previous'));
     await _readFile(File('${file.path}.pending'));
+    validateSessionSchema(
+      (primary ?? previous)?['data'],
+      checkSetup: checkSetup,
+    );
+    validateSessionSchema(envelope['data'], checkSetup: checkSetup);
     await file.parent.create(recursive: true);
     final payload = envelope;
     final encoded = _inWorker
@@ -342,14 +425,9 @@ class SessionRepository {
     final data = envelope == null
         ? null
         : _recentGameData(envelope['data'], includeLive: true);
-    final session = data?['session'];
-    final pgn = data?['pgn'] ?? (session is Map ? session['pgn'] : null);
+    final pgn = _sessionPgn(data);
     return pgn is String ? pgn : null;
   }
-
-  static final _identityTag = RegExp(
-    r'\[([A-Za-z0-9][A-Za-z0-9_+#=:-]*)\s+"((?:[^"\\]|\\["\\])*)"\]',
-  );
 
   /// Use the exporter's formatting, without replaying every saved game. Raw
   /// fallback protects metadata or annotations the serializer would discard.
@@ -358,43 +436,8 @@ class SessionRepository {
     var identity = 'raw:$text';
     try {
       if (text.length <= AnalysisSession.maxPgnBytes) {
-        RecentGamesPgn._validateSingleGame(text);
-        AnalysisSession._validatePgnTokens(text);
-        final parsed = dc.PgnGame.parsePgn(
-          text,
-          initHeaders: dc.PgnGame.emptyHeaders,
-        );
-        final declared = <String, String>{};
-        var brace = false, lossless = true;
-        for (var i = 0; i < text.length; i++) {
-          final c = text[i];
-          if (brace) {
-            if (c == '}') brace = false;
-          } else if (c == '{') {
-            brace = true;
-          } else if (c == '[') {
-            final tag = _identityTag.matchAsPrefix(text, i);
-            if (tag == null || declared.containsKey(tag[1])) {
-              lossless = false;
-              break;
-            }
-            final key = tag[1]!;
-            final value = tag[2]!
-                .replaceAll(r'\"', '"')
-                .replaceAll(r'\\', r'\');
-            declared[key] = value;
-            if (parsed.headers[key] != value) {
-              lossless = false;
-              break;
-            }
-            i = tag.end - 1;
-          } else if (c == ';' || c == '%') {
-            // The serializer omits line comments and escape lines entirely.
-            lossless = false;
-            break;
-          }
-        }
-        if (lossless) identity = 'pgn:${parsed.makePgn().trim()}';
+        final parsed = pg.readPgnGame(text);
+        if (parsed.lossless) identity = 'pgn:${parsed.game.makePgn().trim()}';
       }
     } on FormatException {
       // Malformed legacy records must not become a valid-looking duplicate.
@@ -424,13 +467,9 @@ class SessionRepository {
     final sender = port.sendPort;
     _activeImports.add(staging);
     try {
-      final result = await _runImportWorker(
-        root,
-        collection,
-        batch,
-        now,
-        sender,
-      );
+      final result = _inWorker
+          ? await _importCollection(collection, batch, now, sender)
+          : await _runImportWorker(root, collection, batch, now, sender);
       onProgress?.call(const PgnImportProgress(1, 1));
       return result;
     } finally {
@@ -546,7 +585,7 @@ class SessionRepository {
       _serial(() async => await _read(_active) != null);
 
   Future<Map<String, dynamic>?> load() => _serial(() async {
-    final envelope = await _read(_active);
+    final envelope = await _loadActive();
     _rememberActive(envelope);
     return envelope?['data'] == null
         ? null
@@ -559,10 +598,45 @@ class SessionRepository {
     _ => value,
   };
 
-  Future<void> save(Map<String, Object?> data) {
+  Future<void> save(Map<String, Object?> data) => _save(data);
+
+  Future<Map<String, dynamic>> migrateLegacyCheckpoint(
+    Map<String, dynamic> original,
+  ) async {
+    final history = GameHistory.gameData(original) == null
+        ? null
+        : GameHistory.fromLegacy(original);
+    Map<String, dynamic> converted;
+    try {
+      converted = safelyConvertLegacySessionTrees(original);
+    } catch (error) {
+      if (error is! SavedTreeConversionException &&
+          error is! UnsupportedCastlingSetupException) {
+        rethrow;
+      }
+      _validateRecoveryShape(original);
+      // Reuse the ordinary archive/release path; the preference stays until it succeeds.
+      await _save(
+        original,
+        originalHistory: history,
+        checkSetup: error is! UnsupportedCastlingSetupException,
+      );
+      await load();
+      rethrow;
+    }
+    await _save(converted, originalHistory: history);
+    return converted;
+  }
+
+  Future<void> _save(
+    Map<String, Object?> data, {
+    GameHistory? originalHistory,
+    bool checkSetup = true,
+  }) {
     final snapshot = Map<String, Object?>.from(_detach(data) as Map);
     return _serial(() async {
-      final previous = await _current();
+      final previous = await _convertSelected(_active, await _current());
+      _rememberActive(previous);
       final now = DateTime.now();
       final id =
           _activeId ??
@@ -575,7 +649,27 @@ class SessionRepository {
           'id': id,
           'updatedAt': now.toUtc().toIso8601String(),
           'data': snapshot,
+          if (originalHistory != null) 'gameHistory': originalHistory.toJson(),
         }),
+        checkSetup: checkSetup,
+      );
+    });
+  }
+
+  /// Preserve the source identity/date as well as its data through child routes.
+  Future<Future<void> Function()> preserveCheckpoint() async {
+    final source = await _serial(() async {
+      final envelope = await _read(_active);
+      return envelope == null
+          ? null
+          : Map<String, dynamic>.unmodifiable(envelope);
+    });
+    return () => _serial(() async {
+      await _read(_active); // Preflight before archiving or replacing anything.
+      if ((await _current())?['id'] != source?['id']) await _archive();
+      await _write(
+        _active,
+        source ?? {'version': 1, 'id': 'none', 'data': null},
       );
     });
   }
@@ -648,13 +742,20 @@ class SessionRepository {
     return null;
   }
 
-  Future<void> _archive() async {
-    final envelope = await _current();
+  Future<void> _archive({bool checkSetup = true}) async {
+    final envelope = await _read(_active);
+    validateSessionSchema(envelope?['data'], checkSetup: checkSetup);
     final data = _recentGameData(envelope?['data']);
+    if (!checkSetup &&
+        GameHistory.gameData(envelope?['data']) != null &&
+        data == null) {
+      throw const FormatException('Saved game has an invalid archive state.');
+    }
     if (envelope != null && data != null) {
       await _write(
         _archiveFile(envelope['id'] as String),
         _withHistory({...envelope, 'data': data}),
+        checkSetup: false,
       );
     }
   }
@@ -716,8 +817,11 @@ class SessionRepository {
     return names;
   }
 
-  Future<List<RecentSession>> recent({bool restoreBlocked = false}) =>
-      _serial(() => _runRecentWorker(directory.path, restoreBlocked));
+  Future<List<RecentSession>> recent({bool restoreBlocked = false}) => _serial(
+    () => _inWorker
+        ? _recent(restoreBlocked: restoreBlocked)
+        : _runRecentWorker(directory.path, restoreBlocked),
+  );
 
   static Future<List<RecentSession>> _runRecentWorker(
     String root,
@@ -767,15 +871,17 @@ class SessionRepository {
   Future<Map<String, dynamic>?> open(String id) => _serial(() async {
     final archive = _archiveFile(id); // Validate the id before any writes.
     final active = await _read(_active);
-    final archived = await _read(archive);
-    final entry =
-        active?['id'] == id && _recentGameData(active?['data']) != null
-        ? active
-        : archived;
+    await _read(archive); // Preserve all-generation future-format preflight.
+    final selectedActive =
+        active?['id'] == id && _recentGameData(active?['data']) != null;
+    final entry = await _read(
+      selectedActive ? _active : archive,
+      convert: true,
+    );
     if (entry == null) return null;
     final data = _recentGameData(entry['data']);
     if (data == null) return null;
-    _rememberActive(active);
+    _rememberActive(selectedActive ? entry : active);
     await _archive();
     await _write(_active, _withHistory({...entry, 'data': data}));
     return Map<String, dynamic>.from(_detach(data) as Map);
@@ -790,9 +896,16 @@ class SessionRepository {
         ? active
         : await _read(archive);
     if (entry == null || entry['id'] != id) return null;
-    final data = _recentGameData(entry['data']);
-    final session = data?['session'];
-    final pgn = data?['pgn'] ?? (session is Map ? session['pgn'] : null);
+    final originalData = _recentGameData(entry['data']);
+    var data = originalData;
+    var failedConversion = false;
+    try {
+      if (data != null) data = safelyConvertLegacySessionTrees(data);
+    } on SavedTreeConversionException {
+      failedConversion = true; // JSON-only tails are not part of portable PGN.
+    }
+    final pgn = _sessionPgn(data);
+    if (failedConversion && pgn is String) AnalysisSession.fromPgn(pgn);
     return pgn is String ? pgn : null;
   });
 
@@ -1098,7 +1211,7 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
             : null,
         leading: _selecting
             ? IconButton(
-                tooltip: l10n(context).recentCancelSelection,
+                tooltip: l10n(context).cancel,
                 onPressed: _cancelSelection,
                 icon: const Icon(Icons.close),
               )
@@ -1150,7 +1263,7 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
             ),
             IconButton(
               key: const ValueKey('delete-selected-games'),
-              tooltip: l10n(context).recentDeleteSelected,
+              tooltip: l10n(context).deleteAction,
               onPressed: _selected.isEmpty
                   ? null
                   : () => _deleteGames(
@@ -1175,7 +1288,7 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
               itemBuilder: (_) => [
                 PopupMenuItem(
                   value: 'import',
-                  child: Text(l10n(context).recentImportGames),
+                  child: Text(l10n(context).importPgn),
                 ),
                 if (games != null && games.isNotEmpty) ...[
                   PopupMenuItem(

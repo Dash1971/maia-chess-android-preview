@@ -8,6 +8,10 @@ Beta.5 uses the direct Home shortcut described in [Home layout](HOME_LAYOUT_27.m
 
 The shared GamePage behavior below is published in beta.2 from [PR #290](https://github.com/Dash1971/maia-chess-android-preview/pull/290). Beta.1 retains the earlier drill screen; [Build channels](BUILD_CHANNELS.md) maintains current status.
 
+**Controller migration source (unpublished):** clock/undo/menu/background
+corrections are marked below. The release links describe published builds;
+[source ownership and decision evidence](ARCHITECTURE.md#clock-accounting-and-display) are separate.
+
 ## Setup, reset and result controls published in beta.4
 
 The separate [Home layout follow-up](HOME_LAYOUT_27.md) adds a direct
@@ -99,10 +103,15 @@ activates them. Each side then spends its own time and receives the selected
 increment. Retry and New position reset both clocks; pause, Resume and recovery
 retain their activation state and remaining times. Restoring an existing attempt
 never adds another bonus; older equal-time checkpoints keep their saved clocks.
-Retry and New position start fresh with the new allowance. Takeback restores
-recorded clock snapshots, as in regular play, without granting another untimed
-inspection or another bonus. Beta.1 checkpoints have no per-move clock history;
-the regular game's fallback applies to those older positions.
+Retry and New position start fresh with the new allowance. Published shared-
+GamePage betas restored recorded clock snapshots on takeback, with the regular
+fallback for beta.1 checkpoints lacking per-move history. This is implementation
+history; the original reviewed scope prohibits live refunds.
+
+The **controller migration source** keeps current remaining time on takeback,
+refunds neither elapsed time nor increments, and grants no new inspection or
+bonus. Exact/unknown historical pairs remain available for Review/PGN; they do
+not determine live undo time. Missing older pairs remain honestly unknown.
 
 Drills honor **Human move timing** in Settings and use the regular game's timing
 function with **Maia's initial allowance and the selected increment**. Both
@@ -144,9 +153,20 @@ allows leaving with unsaved moves. If writing now succeeds, no warning appears.
 Home from Analysis also respects Cancel. A successful later write clears a
 checkpoint failure; an outstanding Save game error remains until that archive
 write also succeeds. Resume restores the same attempt.
-Backgrounding pauses play and returning resumes it automatically, as in a normal
-game. Opening the game menu does not pause the clock. Analysis uses the configured
-Analysis rating, second Maia and analysis quality; returning resumes play.
+Published shared-GamePage betas resumed automatically after backgrounding and
+kept clocks running in the game menu. The **controller migration source** restores
+the reviewed drill scope: menus pause clocks; real background return remains
+paused until **Resume drill** in the existing play footer. Before the first move,
+Resume returns to free inspection. It preserves an activated attempt's remaining
+pair, rather than granting another inspection. Normal games retain their own
+upstream focus/clock behavior.
+
+Analysis uses the configured Analysis rating, second Maia and analysis quality.
+Returning resumes play when no background Resume requirement is pending; menu
+completion and Review return cannot clear that requirement. Foreground Retry/New
+position resets its attempt normally, while preparation completed after a later
+background transition stays paused. These source corrections are not a release
+claim; [the controller guide](ARCHITECTURE.md#clock-accounting-and-display) records exact flows.
 
 During New position or Retry preparation, the game menu is disabled;
 Back cancels preparation, and setup also provides Cancel. A storage error offers **Retry**:

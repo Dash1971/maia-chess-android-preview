@@ -10,6 +10,15 @@ that it was approved. Compare the complete user flow and downstream handoff
 before introducing a local workaround, and distinguish approved differences
 from unresolved parity gaps in documentation and PRs.
 
+Before porting upstream behavior or replacing local implementations, read and
+maintain [the owner decision register](docs/LICHESS_DIFFERENCES.md). Preserve its
+explicit differences, including hold-arrow escape from variations and endpoint
+navigation. Do not infer approval from existing code/tests. Prefer upstream
+implementations and document the complete compared flow in each PR. Alignment
+takes priority over legacy saves: raise concrete migration, dropped-compatibility
+or reset choices with the owner before choosing an approach; do not retain a
+divergent design or add behavior workarounds solely to keep old saves alive.
+
 
 Lichess is authoritative in **every supported language** where the chess concept
 or UI action has a direct equivalent. Read `docs/LICHESS_TERMINOLOGY.md` and use
@@ -54,6 +63,12 @@ to what its rules require, such as drill position generation, goals, timing and
 recovery. Preserve the established Lichess-based playing experience. Cover
 equivalent tap/drag and premove behavior in the normal game and the new mode
 with regression tests.
+
+For translation reviews, compare Lichess app and website wording in context.
+Favor natural Lichess equivalents. For Japanese chess terms that are absent or
+awkward, consult the Japan Shogi Association chess introduction
+(https://www.shogi.or.jp/history/world/chess.php). Document source and context
+reasons for adaptations; this fallback is Japanese-specific.
 
 ## Research publication
 
@@ -175,3 +190,14 @@ Use [the documentation index](docs/README.md) and the ownership rules in
 [SHARED_BUILD_PROCESS.md](docs/SHARED_BUILD_PROCESS.md). Preserve existing public
 anchors when moving guidance. Mandatory release and cleanup gates above remain
 in force; deduplication must not weaken them.
+
+## US English
+
+Use US English for app-owned English UI/help, documentation and GitHub prose,
+including issue/PR titles and descriptions. Keep other locales in their own
+languages. Lichess remains the behavior and terminology reference; adapt an
+English spelling to US English where needed and document that context adaptation
+in the terminology reference rather than changing the pinned upstream evidence.
+Preserve identifiers, URLs, public anchors, exact quotations, legal text and
+verbatim upstream copies. See [the English audit](docs/US_ENGLISH.md) for scope
+and retained exceptions.

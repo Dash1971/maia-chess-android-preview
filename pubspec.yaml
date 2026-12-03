@@ -36,11 +36,14 @@ dependencies:
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
-  chess: ^0.8.1
-  # Same pinned renderer, with a reviewed offline asset allowlist.
+  # Pinned upstream renderer, with a reviewed offline asset allowlist.
   chessground:
     path: third_party/chessground
-  dartchess: ^0.13.1
+  dartchess: 0.15.0
+  collection: ^1.19.1
+  fast_immutable_collections: 12.0.1
+  freezed_annotation: 3.1.0
+  logging: 1.3.0
   intl: 0.20.3
   multistockfish: ^0.7.1
   package_info_plus: ^10.2.1
@@ -50,6 +53,9 @@ dependencies:
   dynamic_color: 1.9.0
 
 dev_dependencies:
+  file: 7.0.1
+  build_runner: 2.17.1
+  freezed: 4.0.3
   flutter_test:
     sdk: flutter
   integration_test:
@@ -81,6 +87,7 @@ flutter:
   assets:
     - LICENSE
     - THIRD_PARTY_NOTICES.md
+    - lib/src/lichess/LICENSE
     - third_party/chessground/notices/
     - path: assets/models/maia3-5m.onnx
       flavors:

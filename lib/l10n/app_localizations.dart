@@ -144,18 +144,6 @@ abstract class AppLocalizations {
   /// **'Cancel premoves'**
   String get cancelPremoves;
 
-  /// Home / game setup: Chessnut supported-board label
-  ///
-  /// In en, this message translates to:
-  /// **'Chessnut'**
-  String get chessnutBoard;
-
-  /// Home / game setup: Connect Chessnut
-  ///
-  /// In en, this message translates to:
-  /// **'Connect Chessnut'**
-  String get connectChessnut;
-
   /// Home / game setup: Disconnect
   ///
   /// In en, this message translates to:
@@ -167,12 +155,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Engine settings'**
   String get engineSettings;
-
-  /// Home / game setup: Game menu
-  ///
-  /// In en, this message translates to:
-  /// **'Game menu'**
-  String get gameMenu;
 
   /// Home / game setup: Game ready
   ///
@@ -191,12 +173,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Home'**
   String get home;
-
-  /// Home / game setup: Play Maia
-  ///
-  /// In en, this message translates to:
-  /// **'Play Maia'**
-  String get playMaia;
 
   /// Home / game setup: Random
   ///
@@ -221,12 +197,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Settings'**
   String get settings;
-
-  /// Home / game setup: Start game
-  ///
-  /// In en, this message translates to:
-  /// **'Start game'**
-  String get startGame;
 
   /// Home / game setup: Time control
   ///
@@ -261,7 +231,7 @@ abstract class AppLocalizations {
   /// Home / game setup: Your side
   ///
   /// In en, this message translates to:
-  /// **'Your side'**
+  /// **'Side'**
   String get yourSide;
 
   /// Home / game setup: You
@@ -281,18 +251,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Language'**
   String get language;
-
-  /// Settings: Play Maia rating
-  ///
-  /// In en, this message translates to:
-  /// **'Play Maia rating'**
-  String get playMaiaRating;
-
-  /// Settings: Minutes
-  ///
-  /// In en, this message translates to:
-  /// **'Minutes'**
-  String get minutes;
 
   /// Time added to a player’s chess clock after each move, in seconds. Not a generic numeric increment.
   ///
@@ -402,12 +360,6 @@ abstract class AppLocalizations {
   /// **'On by default. Uses Temperature and Top-P 1.0 / 1.0 for the first five moves by each side, then your configured settings from move 6. This keeps broad opening choices while allowing you to trim low-probability moves later. It follows the position’s move number, including when resuming or continuing a game.\n\nNot needed at 1.0 / 1.0: the switch is off and unavailable because those settings already give full variety throughout.'**
   String get maxOpeningVarietyHelp;
 
-  /// Settings: Maia analysis rating
-  ///
-  /// In en, this message translates to:
-  /// **'Maia analysis rating'**
-  String get maiaAnalysisRating;
-
   /// Settings: Add second Maia engine
   ///
   /// In en, this message translates to:
@@ -420,19 +372,13 @@ abstract class AppLocalizations {
   /// **'Compare another Maia rating in analysis and review'**
   String get compareAnotherMaiaRatingInAnalysisAndReview;
 
-  /// Settings: Second Maia analysis rating
-  ///
-  /// In en, this message translates to:
-  /// **'Second Maia analysis rating'**
-  String get secondMaiaAnalysisRating;
-
   /// Settings: Game analysis quality
   ///
   /// In en, this message translates to:
   /// **'Game analysis quality'**
   String get gameAnalysisQuality;
 
-  /// Settings: Reset settings on this screen to their defaults
+  /// Settings: Reset settings on this screen and endgame drill setup to their defaults; preserve saved games, resumable drills and sampling data.
   ///
   /// In en, this message translates to:
   /// **'Reset settings to default'**
@@ -456,23 +402,11 @@ abstract class AppLocalizations {
   /// **'Copy diagnostics'**
   String get copyDiagnostics;
 
-  /// Settings: Diagnostics copied
-  ///
-  /// In en, this message translates to:
-  /// **'Diagnostics copied'**
-  String get diagnosticsCopied;
-
   /// Live game: New game
   ///
   /// In en, this message translates to:
   /// **'New game'**
   String get newGame;
-
-  /// Live game: Reset game
-  ///
-  /// In en, this message translates to:
-  /// **'Reset game'**
-  String get resetGame;
 
   /// Live game: Share and export
   ///
@@ -570,18 +504,6 @@ abstract class AppLocalizations {
   /// **'Continue'**
   String get continueAction;
 
-  /// Live game: Start a new game?
-  ///
-  /// In en, this message translates to:
-  /// **'Start a new game?'**
-  String get startANewGame;
-
-  /// Live game: Reset game?
-  ///
-  /// In en, this message translates to:
-  /// **'Reset game?'**
-  String get resetGameQuestion;
-
   /// Live game: Your completed game will remain in Recent Games.
   ///
   /// In en, this message translates to:
@@ -593,12 +515,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This game will be permanently erased.'**
   String get thisGameWillBePermanentlyErased;
-
-  /// Live game: Start new game
-  ///
-  /// In en, this message translates to:
-  /// **'Start new game'**
-  String get startNewGame;
 
   /// Live game: Reset
   ///
@@ -642,12 +558,6 @@ abstract class AppLocalizations {
   /// **'The game is a draw'**
   String get theGameIsADraw;
 
-  /// Live game: The game has ended
-  ///
-  /// In en, this message translates to:
-  /// **'The game has ended'**
-  String get theGameHasEnded;
-
   /// Live game: Rematch
   ///
   /// In en, this message translates to:
@@ -684,29 +594,11 @@ abstract class AppLocalizations {
   /// **'Load'**
   String get load;
 
-  /// Analysis Board / Review: Edit Board
-  ///
-  /// In en, this message translates to:
-  /// **'Edit Board'**
-  String get editBoard;
-
   /// Analysis Board / Review: Done
   ///
   /// In en, this message translates to:
   /// **'Done'**
   String get done;
-
-  /// Analysis Board / Review: White pieces
-  ///
-  /// In en, this message translates to:
-  /// **'White pieces'**
-  String get whitePieces;
-
-  /// Analysis Board / Review: Black pieces
-  ///
-  /// In en, this message translates to:
-  /// **'Black pieces'**
-  String get blackPieces;
 
   /// Analysis Board / Review: White to move
   ///
@@ -771,14 +663,8 @@ abstract class AppLocalizations {
   /// Analysis Board / Review: Load FEN
   ///
   /// In en, this message translates to:
-  /// **'Load FEN'**
+  /// **'Load a position from FEN'**
   String get loadFen;
-
-  /// Analysis Board / Review: Load PGN
-  ///
-  /// In en, this message translates to:
-  /// **'Load PGN'**
-  String get loadPgn;
 
   /// Analysis Board / Review: Open PGN file
   ///
@@ -804,12 +690,6 @@ abstract class AppLocalizations {
   /// **'end position'**
   String get endPosition;
 
-  /// Analysis Board / Review: Analysis menu
-  ///
-  /// In en, this message translates to:
-  /// **'Analysis menu'**
-  String get analysisMenu;
-
   /// Analysis Board / Review: Turn engine off
   ///
   /// In en, this message translates to:
@@ -822,10 +702,10 @@ abstract class AppLocalizations {
   /// **'Turn engine on'**
   String get turnEngineOn;
 
-  /// Analysis Board / Review: Moves
+  /// Tooltip for the Review notation pane containing the move list. Hold-arrow and variation navigation semantics stay separate.
   ///
   /// In en, this message translates to:
-  /// **'Moves'**
+  /// **'Move list'**
   String get moves;
 
   /// Analysis Board / Review: Computer analysis
@@ -921,14 +801,8 @@ abstract class AppLocalizations {
   /// Analysis and review UI: Stop analysis
   ///
   /// In en, this message translates to:
-  /// **'Stop analysis'**
+  /// **'Stop'**
   String get stopAnalysis;
-
-  /// Analysis and review UI: Run computer analysis again
-  ///
-  /// In en, this message translates to:
-  /// **'Run computer analysis again'**
-  String get runAnalysisAgain;
 
   /// Analysis and review UI: Run computer analysis
   ///
@@ -948,12 +822,6 @@ abstract class AppLocalizations {
   /// **'PGN copied'**
   String get pgnCopied;
 
-  /// Play screen: FEN copied
-  ///
-  /// In en, this message translates to:
-  /// **'FEN copied'**
-  String get fenCopied;
-
   /// Analysis and review UI: Raw model probabilities normalized across every legal move. Temperature and Top-P are not applied.
   ///
   /// In en, this message translates to:
@@ -966,16 +834,16 @@ abstract class AppLocalizations {
   /// **'Show full raw model probabilities'**
   String get showRawProbabilities;
 
-  /// Analysis and review UI: Paste a complete six-field FEN
+  /// Generic FEN input hint shared by Analysis (six fields) and Board Editor (piece placement or six fields); each validator keeps its existing contract.
   ///
   /// In en, this message translates to:
-  /// **'Paste a complete six-field FEN'**
+  /// **'Paste the FEN text here'**
   String get pasteFen;
 
   /// Analysis and review UI: Paste a PGN game
   ///
   /// In en, this message translates to:
-  /// **'Paste a PGN game'**
+  /// **'Paste the PGN text here'**
   String get pastePgn;
 
   /// Analysis and review UI: Invalid position. Check the board and FEN.
@@ -993,7 +861,7 @@ abstract class AppLocalizations {
   /// Analysis and review UI: Go to next
   ///
   /// In en, this message translates to:
-  /// **'Go to next'**
+  /// **'Next'**
   String get goToNext;
 
   /// Analysis and review UI: {label} · tap for next
@@ -1007,12 +875,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not enough moves'**
   String get notEnoughMoves;
-
-  /// Analysis and review UI: Game accuracy
-  ///
-  /// In en, this message translates to:
-  /// **'Game accuracy'**
-  String get gameAccuracy;
 
   /// Analysis and review UI: Accuracy
   ///
@@ -1155,7 +1017,7 @@ abstract class AppLocalizations {
   /// Spoken board label for this side's material difference relative to the opponent, not its entire remaining army. {side} is White/Black; {description} lists extra pieces and any material advantage score.
   ///
   /// In en, this message translates to:
-  /// **'{side} material: {description}'**
+  /// **'{side} material difference: {description}'**
   String materialDescription(String side, String description);
 
   /// Analysis and review UI: Previous move
@@ -1206,12 +1068,6 @@ abstract class AppLocalizations {
   /// **'Endgame'**
   String get phaseEndgame;
 
-  /// Chess review UI: King
-  ///
-  /// In en, this message translates to:
-  /// **'King'**
-  String get pieceKing;
-
   /// Chess review UI: Queen
   ///
   /// In en, this message translates to:
@@ -1236,12 +1092,6 @@ abstract class AppLocalizations {
   /// **'Knight'**
   String get pieceKnight;
 
-  /// Chess review UI: Pawn
-  ///
-  /// In en, this message translates to:
-  /// **'Pawn'**
-  String get piecePawn;
-
   /// Recent Games display only; preserve canonical game/PGN data.
   ///
   /// In en, this message translates to:
@@ -1260,7 +1110,7 @@ abstract class AppLocalizations {
   /// **'Incomplete'**
   String get recentIncomplete;
 
-  /// Recent Games display only; preserve canonical game/PGN data.
+  /// Fallback result label for an archived record without an unambiguous canonical final result. Preserve the established local wording; this label does not assert that chess play ended. Underlying status and saved game data stay unchanged.
   ///
   /// In en, this message translates to:
   /// **'Completed'**
@@ -1305,12 +1155,6 @@ abstract class AppLocalizations {
   /// Recent Games display only; preserve canonical game/PGN data.
   ///
   /// In en, this message translates to:
-  /// **'Cancel selection'**
-  String get recentCancelSelection;
-
-  /// Recent Games display only; preserve canonical game/PGN data.
-  ///
-  /// In en, this message translates to:
   /// **'Clear selection'**
   String get recentClearSelection;
 
@@ -1323,12 +1167,6 @@ abstract class AppLocalizations {
   /// Recent Games display only; preserve canonical game/PGN data.
   ///
   /// In en, this message translates to:
-  /// **'Delete selected games'**
-  String get recentDeleteSelected;
-
-  /// Recent Games display only; preserve canonical game/PGN data.
-  ///
-  /// In en, this message translates to:
   /// **'Select games'**
   String get recentSelectGames;
 
@@ -1337,12 +1175,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete all games'**
   String get recentDeleteAll;
-
-  /// Recent Games display only; preserve canonical game/PGN data.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete saved game'**
-  String get recentDeleteOne;
 
   /// Recent Games display only; preserve canonical game/PGN data.
   ///
@@ -1596,12 +1428,6 @@ abstract class AppLocalizations {
   /// **'Maia wins.'**
   String get maiaWins;
 
-  /// Play screen: Game ended.
-  ///
-  /// In en, this message translates to:
-  /// **'Game ended.'**
-  String get gameEnded;
-
   /// Play screen: Maia is considering the draw offer…
   ///
   /// In en, this message translates to:
@@ -1644,12 +1470,6 @@ abstract class AppLocalizations {
   /// **'Chessnut unavailable'**
   String get chessnutUnavailable;
 
-  /// Play screen: Chessnut disconnected
-  ///
-  /// In en, this message translates to:
-  /// **'Chessnut disconnected'**
-  String get chessnutDisconnected;
-
   /// Play screen: Reconnect
   ///
   /// In en, this message translates to:
@@ -1674,18 +1494,6 @@ abstract class AppLocalizations {
   /// **'Check, checkmate, and illegal moves'**
   String get checkCheckmateIllegalMoves;
 
-  /// Play screen: Offer draw?
-  ///
-  /// In en, this message translates to:
-  /// **'Offer draw?'**
-  String get offerDrawQuestion;
-
-  /// Play screen: Resign game?
-  ///
-  /// In en, this message translates to:
-  /// **'Resign game?'**
-  String get resignGameQuestion;
-
   /// Play screen: This will end the game immediately.
   ///
   /// In en, this message translates to:
@@ -1709,12 +1517,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Temperature and Top-P'**
   String get samplingTitle;
-
-  /// Maia-specific sampling help: Choose how much variety you want
-  ///
-  /// In en, this message translates to:
-  /// **'Choose how much variety you want'**
-  String get samplingDefaultsQuestion;
 
   /// Maia-specific offline sampling report; use Lichess vocabulary where the action matches.
   ///
@@ -1752,10 +1554,10 @@ abstract class AppLocalizations {
   /// **'En Croissant project and source code'**
   String get enCroissantProjectSource;
 
-  /// Play screen: Licence
+  /// Open the app and dependency licenses page.
   ///
   /// In en, this message translates to:
-  /// **'Licence'**
+  /// **'View licenses'**
   String get licence;
 
   /// Play screen: Mobile Maia source code
@@ -1788,10 +1590,10 @@ abstract class AppLocalizations {
   /// **'Move grades build on En Croissant. Brilliant moves use Open Brilly Finder.'**
   String get aboutReviewCredits;
 
-  /// Play help, about or error message: Mobile Maia is free software distributed under AGPL-3.0-only, without any warranty. You may redistribute and modify it under the terms of that licence. The complete source code is available from the project repository.
+  /// Play help, about or error message: Mobile Maia is free software distributed under AGPL-3.0-only, without any warranty. You may redistribute and modify it under the terms of that license. The complete source code is available from the project repository.
   ///
   /// In en, this message translates to:
-  /// **'Mobile Maia is free software distributed under AGPL-3.0-only, without any warranty. You may redistribute and modify it under the terms of that licence. The complete source code is available from the project repository.'**
+  /// **'Mobile Maia is free software distributed under AGPL-3.0-only, without any warranty. You may redistribute and modify it under the terms of that license. The complete source code is available from the project repository.'**
   String get aboutLicence;
 
   /// Play help, about or error message: This independent community app is not an official Maia-3 or University of Toronto, Lichess, or En Croissant application.
@@ -1966,12 +1768,6 @@ abstract class AppLocalizations {
   /// **'Connecting to board…'**
   String get boardConnecting;
 
-  /// Electronic board support: Board connection lost status.
-  ///
-  /// In en, this message translates to:
-  /// **'Board disconnected'**
-  String get boardDisconnected;
-
   /// Electronic board support: Connection failure recovery instruction; Bluetooth is a product/protocol name.
   ///
   /// In en, this message translates to:
@@ -1983,12 +1779,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Set up the standard starting position on your board.'**
   String get boardStartingPosition;
-
-  /// Electronic board support: Physical board synchronization complete status.
-  ///
-  /// In en, this message translates to:
-  /// **'Board ready'**
-  String get boardReady;
 
   /// Electronic board support: physical-board games have no clock.
   ///
@@ -2668,49 +2458,49 @@ abstract class AppLocalizations {
   /// **'It can be useful to contrast with Stockfish evaluation. Just because Stockfish thinks one side is better, does not mean that it is easy for a human to find the right moves to convert!'**
   String get maiaScoreStockfishHelp;
 
-  /// Standard-chess board editor: Move pieces. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning imports a new placement with fresh position metadata.
+  /// Standard-chess board editor: Move pieces. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning replaces piece placement and orientation while preserving editor position settings; castling rights are filtered by the king and rook squares.
   ///
   /// In en, this message translates to:
   /// **'Move pieces'**
   String get editorMoveTool;
 
-  /// Standard-chess board editor: Erase pieces. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning imports a new placement with fresh position metadata.
+  /// Standard-chess board editor: Erase pieces. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning replaces piece placement and orientation while preserving editor position settings; castling rights are filtered by the king and rook squares.
   ///
   /// In en, this message translates to:
   /// **'Erase pieces'**
   String get editorEraseTool;
 
-  /// Standard-chess board editor: Empty square. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning imports a new placement with fresh position metadata.
+  /// Standard-chess board editor: Empty square. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning replaces piece placement and orientation while preserving editor position settings; castling rights are filtered by the king and rook squares.
   ///
   /// In en, this message translates to:
-  /// **'Empty square'**
+  /// **'Empty'**
   String get editorEmptySquare;
 
-  /// Standard-chess board editor: Position settings. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning imports a new placement with fresh position metadata.
+  /// Standard-chess board editor: Position settings. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning replaces piece placement and orientation while preserving editor position settings; castling rights are filtered by the king and rook squares.
   ///
   /// In en, this message translates to:
   /// **'Position settings'**
   String get editorPositionSettings;
 
-  /// Standard-chess board editor: Share FEN. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning imports a new placement with fresh position metadata.
+  /// Standard-chess board editor: Share FEN. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning replaces piece placement and orientation while preserving editor position settings; castling rights are filtered by the king and rook squares.
   ///
   /// In en, this message translates to:
   /// **'Share FEN'**
   String get editorShareFen;
 
-  /// Standard-chess board editor: FEN metadata. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning imports a new placement with fresh position metadata.
+  /// Standard-chess board editor: FEN metadata. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning replaces piece placement and orientation while preserving editor position settings; castling rights are filtered by the king and rook squares.
   ///
   /// In en, this message translates to:
   /// **'FEN metadata'**
   String get editorFenMetadata;
 
-  /// Standard-chess board editor: Halfmove clock. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning imports a new placement with fresh position metadata.
+  /// Standard-chess board editor: Halfmove clock. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning replaces piece placement and orientation while preserving editor position settings; castling rights are filtered by the king and rook squares.
   ///
   /// In en, this message translates to:
   /// **'Halfmove clock'**
   String get editorHalfmoveClock;
 
-  /// Standard-chess board editor: Move number. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning imports a new placement with fresh position metadata.
+  /// Standard-chess board editor: Move number. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning replaces piece placement and orientation while preserving editor position settings; castling rights are filtered by the king and rook squares.
   ///
   /// In en, this message translates to:
   /// **'Move number'**
@@ -2938,18 +2728,6 @@ abstract class AppLocalizations {
   /// **'{imported, plural, one{{imported} game imported} other{{imported} games imported}} · {duplicates, plural, one{{duplicates} duplicate skipped} other{{duplicates} duplicates skipped}}'**
   String pgnCollectionImportSummary(int imported, int duplicates);
 
-  /// Recent games menu: import every game from a PGN file. Uses pinned Lichess importPgn wording.
-  ///
-  /// In en, this message translates to:
-  /// **'Import PGN'**
-  String get recentImportGames;
-
-  /// Analysis Board opened only the first game of a multi-game PGN. Direct the user to the localized Recent games screen and Import PGN menu entry to import the whole collection.
-  ///
-  /// In en, this message translates to:
-  /// **'Only the first game was opened. To import all games, use Recent games → Import PGN.'**
-  String get pgnFirstGameOnly;
-
   /// Checkbox inside existing PGN Save/Share/Copy menus. Include saved evaluation comments and the six !/? move-quality symbols. Ordinary comments, clocks and variations remain in either export.
   ///
   /// In en, this message translates to:
@@ -3130,28 +2908,16 @@ abstract class AppLocalizations {
   /// **'Hold the draw'**
   String get drillDrawGoal;
 
-  /// Endgame drills: With pawns. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
-  ///
-  /// In en, this message translates to:
-  /// **'With pawns'**
-  String get drillWithPawns;
-
   /// Single rating label above the Home or drill slider. The current screen uses its own Maia rating preference; the displayed number is formatted for the current locale.
   ///
   /// In en, this message translates to:
   /// **'Maia rating · {rating}'**
   String drillRatingValue(String rating);
 
-  /// Endgame drills: Start drill. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
-  ///
-  /// In en, this message translates to:
-  /// **'Start drill'**
-  String get drillStart;
-
   /// Endgame drills: Resume drill. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
   ///
   /// In en, this message translates to:
-  /// **'Resume drill'**
+  /// **'Resume'**
   String get drillResume;
 
   /// Endgame drills: New position. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
@@ -3159,12 +2925,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New position'**
   String get drillNewPosition;
-
-  /// Endgame drills: Paused. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
-  ///
-  /// In en, this message translates to:
-  /// **'Paused'**
-  String get drillPaused;
 
   /// Endgame drills: Checkmate. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
   ///
@@ -3199,7 +2959,7 @@ abstract class AppLocalizations {
   /// Endgame drills: Save game. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
   ///
   /// In en, this message translates to:
-  /// **'Save game'**
+  /// **'Save'**
   String get drillSaveGame;
 
   /// Endgame drills: Saved to Recent games. App-specific practice flow; all drills include both kings. New position keeps the drill type; Save game is explicit and never automatic.
@@ -3453,6 +3213,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Finishing the previous scan. Try again shortly.'**
   String get scanFinishingPrevious;
+
+  /// Claim the draw in the current position, including after your own move.
+  ///
+  /// In en, this message translates to:
+  /// **'Claim a draw'**
+  String get claimADraw;
+
+  /// Reason the current position permits a draw claim.
+  ///
+  /// In en, this message translates to:
+  /// **'Threefold repetition'**
+  String get threefoldRepetition;
+
+  /// Reason the current position permits a draw claim.
+  ///
+  /// In en, this message translates to:
+  /// **'Fifty moves without progress'**
+  String get fiftyMovesWithoutProgress;
+
+  /// Title of the multi-game PGN analysis chooser. Lichess nbGames at pinned terminology revision.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} game} other{{count} games}}'**
+  String pgnGameCount(int count);
+
+  /// Game Settings: clock fractional-seconds display preference, matching Lichess
+  ///
+  /// In en, this message translates to:
+  /// **'Tenths of seconds'**
+  String get tenthsOfSeconds;
+
+  /// Clock tenths option: show below ten seconds, matching Lichess
+  ///
+  /// In en, this message translates to:
+  /// **'When time remaining < 10 seconds'**
+  String get whenTimeRemainingLessThanTenSeconds;
+
+  /// Clock tenths option: always show when less than one hour, matching Lichess
+  ///
+  /// In en, this message translates to:
+  /// **'Always'**
+  String get always;
+
+  /// Clock tenths option: hide fractional seconds, matching Lichess
+  ///
+  /// In en, this message translates to:
+  /// **'Never'**
+  String get never;
+
+  /// Known saved-position recovery: any available ordinary source game is retained in Recent before releasing the active slot. Analysis/Review/drill checkpoint progress may be lost. Unsupported setups still reject reopening/export; no full-file/generation guarantee. Normal play can continue.
+  ///
+  /// In en, this message translates to:
+  /// **'A saved position could not be restored. Any available game is in Recent games. Analysis, editable variations or drill progress may be lost. You can continue playing.'**
+  String get savedPositionRecoveryLimited;
+
+  /// Import PGN from text or a file. Analysis explores the chosen game; Recent explicitly imports saved games. These destinations remain distinct.
+  ///
+  /// In en, this message translates to:
+  /// **'Import PGN'**
+  String get importPgn;
+
+  /// Tooltip for the current game, analysis, or board-editor menu. Does not change menu contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu'**
+  String get menu;
+
+  /// Confirmation after successful clipboard copy; the action immediately identifies FEN or diagnostics.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied.'**
+  String get copied;
+
+  /// Terminal game-ended status; winner-specific results keep their separate messages.
+  ///
+  /// In en, this message translates to:
+  /// **'Game Over'**
+  String get gameOver;
+
+  /// Play the configured game or continuation or start the selected drill. Preserve existing board setup prerequisites and separate Resume action.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get play;
 }
 
 class _AppLocalizationsDelegate

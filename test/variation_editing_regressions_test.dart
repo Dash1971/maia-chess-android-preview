@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fixtures/widget_actions.dart';
+
 const _pgn = '''
 [Result "*"]
 
@@ -47,35 +49,29 @@ void main() {
       '$action on nested line preserves notes through editing and reopen',
       (tester) async {
         final original = AnalysisSession.fromPgn(_pgn);
-        var session = original;
-        var tree = PgnVariationExporter.parseTree(_pgn);
-        var currentFen = original.positions.first;
+        var tree = NativeTree.fromPgn(_pgn);
+        var currentPath = tree.playedPath.truncate(0);
         var revision = 0;
 
         Future<void> open() async {
-          await tester.pumpWidget(
+          await tester.pumpWidgetAndSettle(
             MaterialApp(
               home: ReviewPage(
                 key: ValueKey(revision++),
-                positions: session.positions,
-                uciMoves: session.uciMoves,
-                sanMoves: session.sanMoves,
-                pgn: session.pgn,
+                source: tree,
                 playerIsWhite: true,
-                initialVariations: tree,
-                initialTreeIsAuthoritative: true,
-                initialCurrentFen: currentFen,
+
+                initialPath: currentPath,
                 onHome: () => true,
                 evaluator: (_) async => const StockfishReview(0, ''),
                 maiaEvaluator: (_, _) async => null,
-                onSessionChanged: (fen, flipped, variations, _) async {
-                  currentFen = fen;
-                  tree = variations;
+                onSessionChanged: (variations, path, _) async {
+                  currentPath = path;
+                  tree = variations.copy();
                 },
               ),
             ),
           );
-          await tester.pumpAndSettle();
         }
 
         Finder move(String san) => find.descendant(
@@ -87,25 +83,22 @@ void main() {
           await tester.ensureVisible(move(san));
           await tester.longPress(move(san));
           await tester.pumpAndSettle();
-          await tester.tap(find.text(choice));
-          await tester.pumpAndSettle();
+          await tester.tapAndSettle(find.text(choice));
           expect(tester.takeException(), isNull);
         }
 
-        String export() =>
-            PgnVariationExporter.export(session.pgn, const [], tree);
+        String export() => tree.export();
 
         await open();
-        await edit('Nc3', action);
+        await edit('Nc3!', action);
         expect(_nodes(export()), _nodes(_pgn));
-        expect(
-          AnalysisSession.fromPgn(export()).sanMoves,
-          action == 'Make main line'
-              ? ['e4', 'c5', 'Nc3', 'Nc6', 'f4']
-              : original.sanMoves,
-        );
+        final expectedMainline = action == 'Make main line'
+            ? ['e4', 'c5', 'Nc3', 'Nc6', 'f4']
+            : original.sanMoves;
+        expect(AnalysisSession.fromPgn(export()).sanMoves, expectedMainline);
+        expect(tree.mainline.sanMoves, expectedMainline);
         if (action == 'Promote variation') {
-          await edit('Nc3', action);
+          await edit('Nc3!', action);
           expect(AnalysisSession.fromPgn(export()).sanMoves, [
             'e4',
             'c5',
@@ -113,13 +106,17 @@ void main() {
             'Nc6',
             'f4',
           ]);
+          expect(
+            tree.mainline.sanMoves,
+            AnalysisSession.fromPgn(export()).sanMoves,
+          );
           expect(_nodes(export()), _nodes(_pgn));
         }
 
-        await edit('a6', 'Delete from here');
+        await edit('a6?!', 'Delete from here');
         final expected = _nodes(_pgn)..remove('e4 c5 Nc3 a6');
         expect(_nodes(export()), expected);
-        final selected = dc.Chess.fromSetup(dc.Setup.parseFen(currentFen)).fen;
+        final selected = tree.root.nodeAt(currentPath).position.fen;
         expect(
           tester
               .widget<cg.Chessboard>(find.byType(cg.Chessboard))
@@ -129,18 +126,19 @@ void main() {
         );
         final finalPgn = export();
         for (var reopen = 0; reopen < 4; reopen++) {
-          tree =
-              (jsonDecode(jsonEncode(tree.map((v) => v.toJson()).toList()))
-                      as List)
-                  .map(
-                    (v) => RecordedVariation.fromJson(
-                      Map<String, dynamic>.from(v as Map),
-                    ),
-                  )
-                  .toList();
-          session = AnalysisSession.fromPgn(finalPgn);
+          final selectedWire = tree.writePath(currentPath);
+          tree = NativeTree.fromJson(
+            Map<String, dynamic>.from(
+              jsonDecode(jsonEncode(tree.toJson())) as Map,
+            ),
+          );
+          currentPath = tree.readPath(selectedWire)!;
           await open();
           expect(export(), finalPgn);
+          expect(
+            tree.mainline.sanMoves,
+            AnalysisSession.fromPgn(finalPgn).sanMoves,
+          );
           expect(_nodes(export()), expected);
           expect(
             tester

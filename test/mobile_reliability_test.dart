@@ -1,10 +1,13 @@
+import 'fixtures/saved_game.dart';
+import 'fixtures/view.dart';
+import 'support/legacy_tree_fixture.dart';
+
 import 'dart:convert';
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:chess/chess.dart' as chess;
 import 'package:chessground/chessground.dart' as cg;
 import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
@@ -12,12 +15,20 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
+
 import 'fixtures/immediate_maia_preferences.dart';
+import 'fixtures/widget_actions.dart';
 
 class ManualStopwatch extends Stopwatch {
   int milliseconds = 0;
   @override
   int get elapsedMilliseconds => milliseconds;
+  @override
+  Duration get elapsed => Duration(milliseconds: milliseconds);
+  @override
+  void reset() {
+    milliseconds = 0;
+  }
 }
 
 void main() {
@@ -51,13 +62,13 @@ void main() {
     final restored = AnalysisSession.fromJson(
       jsonDecode(jsonEncode(session.toJson())),
     );
-    final tree = PgnVariationExporter.parseTree(restored.pgn)
+    final tree = TreeFixture.parseTree(restored.pgn)
         .map(
           (line) =>
-              RecordedVariation.fromJson(jsonDecode(jsonEncode(line.toJson()))),
+              LegacyVariation.fromJson(jsonDecode(jsonEncode(line.toJson()))),
         )
         .toList();
-    final output = PgnVariationExporter.export(restored.pgn, [], tree);
+    final output = TreeFixture.export(restored.pgn, [], tree);
     final parsed = dc.PgnGame.parsePgn(output);
     expect(parsed.moves.children.map((node) => node.data.san), ['e4', 'd4']);
     expect(parsed.moves.children.first.children.map((node) => node.data.san), [
@@ -75,22 +86,27 @@ void main() {
     expect(AnalysisSession.fromPgn(output).sanMoves, ['e4', 'e5', 'Nf3']);
   });
 
-  test('PGN headers cannot hide malformed or truncated movetext', () {
+  test('PGN headers retain native lenient movetext behavior', () {
     expect(
-      () => AnalysisSession.fromPgn(
+      AnalysisSession.fromPgn(
         '[Event "Broken"]\n[Result "*"]\n\n1. DefinitelyNotAMove *',
-      ),
-      throwsFormatException,
+      ).sanMoves,
+      isEmpty,
     );
     expect(
-      () => AnalysisSession.fromPgn(
+      AnalysisSession.fromPgn(
         '[Event "Broken"]\n[Result "*"]\n\n1. e4 e5 2. garbage *',
-      ),
-      throwsFormatException,
+      ).sanMoves,
+      ['e4', 'e5'],
     );
     expect(
       AnalysisSession.fromPgn('[Event "Empty"]\n[Result "*"]\n\n*').sanMoves,
       isEmpty,
+    );
+    // Actual illegal moves still fail the native all-branches integrity check.
+    expect(
+      () => AnalysisSession.fromPgn('[Event "Illegal"]\n\n1. e5 *'),
+      throwsFormatException,
     );
   });
 
@@ -98,29 +114,28 @@ void main() {
     tester,
   ) async {
     final clock = ManualStopwatch();
-    final session = AnalysisSession.start();
+    final session = AnalysisSession.fromPgn('1. e4 e5 *');
     await ActiveSessionStore.save({
       'type': 'game',
       'pgn': session.pgn,
       'positions': session.positions,
-      'uciMoves': [],
+      'uciMoves': session.uciMoves,
       'timePreset': 'blitz',
       'whiteMillis': 50,
       'blackMillis': 180000,
       'clockPaused': true,
       'playerIsWhite': true,
     });
-    await tester.pumpWidget(
+    await tester.pumpWidgetAndSettle(
       MaterialApp(home: GamePage(clockFactory: () => clock)),
     );
-    await tester.pumpAndSettle();
     clock.milliseconds = 51;
     tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).onMove!(
-      dc.NormalMove.fromUci('e2e4'),
+      dc.NormalMove.fromUci('g1f3'),
     );
     await tester.pumpAndSettle();
     final saved = await ActiveSessionStore.load();
-    expect(saved!['uciMoves'], isEmpty);
+    expect(savedGameMoves(saved!), ['e2e4', 'e7e5']);
     expect(saved['whiteMillis'], 0);
     expect(saved['forcedResult'], '0-1');
   });
@@ -130,10 +145,12 @@ void main() {
       '${whiteFlags ? 'White' : 'Black'} flagging against a bare king draws',
       (tester) async {
         final clock = ManualStopwatch();
-        final session = AnalysisSession.fromFen(
-          whiteFlags
-              ? '7k/8/8/8/8/8/P7/K7 w - - 0 1'
-              : '7k/7p/8/8/8/8/8/K7 b - - 0 1',
+        final root = whiteFlags
+            ? '7k/8/8/8/8/8/P7/K7 w - - 0 1'
+            : '7k/7p/8/8/8/8/8/K7 b - - 0 1';
+        final session = AnalysisSession.fromPgn(
+          '[SetUp "1"]\n[FEN "$root"]\n\n'
+          '${whiteFlags ? '1. Kb1 Kg8' : '1... Kg8 2. Kb1'} *',
         );
         await ActiveSessionStore.save({
           'type': 'game',
@@ -144,10 +161,9 @@ void main() {
           'clockPaused': true,
           'playerIsWhite': whiteFlags,
         });
-        await tester.pumpWidget(
+        await tester.pumpWidgetAndSettle(
           MaterialApp(home: GamePage(clockFactory: () => clock)),
         );
-        await tester.pumpAndSettle();
         clock.milliseconds = 51;
         await tester.pump(const Duration(milliseconds: 200));
         await tester.pumpAndSettle();
@@ -170,7 +186,7 @@ void main() {
       ('7k/8/8/8/8/8/8/KR6 b - - 0 1', '1-0'),
     ]) {
       expect(
-        timeoutGameResult(chess.Chess.fromFEN(fen)),
+        timeoutGameResult(dc.Chess.fromSetup(dc.Setup.parseFen(fen))),
         expected,
         reason: fen,
       );
@@ -180,15 +196,14 @@ void main() {
   testWidgets('game checkpoints use timezone-stable UTC timestamps', (
     tester,
   ) async {
-    await tester.pumpWidget(
+    await tester.pumpWidgetAndSettle(
       const MaterialApp(
         home: GamePage(
-          startingFen: chess.Chess.DEFAULT_POSITION,
+          startingFen: dc.kInitialFEN,
           startingSide: PlayerSide.white,
         ),
       ),
     );
-    await tester.pumpAndSettle();
 
     final saved = await ActiveSessionStore.load();
     expect(saved!['type'], 'game');
@@ -214,10 +229,9 @@ void main() {
       'playerIsWhite': true,
     });
 
-    await tester.pumpWidget(
+    await tester.pumpWidgetAndSettle(
       MaterialApp(home: GamePage(clockFactory: () => clock)),
     );
-    await tester.pumpAndSettle();
 
     expect(find.text('0:01.0'), findsOneWidget);
     expect(find.text('1:01'), findsNothing);
@@ -225,10 +239,10 @@ void main() {
 
   testWidgets('Retry completes the failed Maia turn once', (tester) async {
     var attempts = 0;
-    await tester.pumpWidget(
+    await tester.pumpWidgetAndSettle(
       MaterialApp(
         home: GamePage(
-          startingFen: chess.Chess.DEFAULT_POSITION,
+          startingFen: dc.kInitialFEN,
           startingSide: PlayerSide.black,
           maiaEvaluator: (_, _) async {
             if (++attempts == 1) throw StateError('unavailable');
@@ -239,12 +253,11 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
-    await tester.tap(find.textContaining('Retry'));
-    await tester.pumpAndSettle();
+    expect(find.textContaining('Maia error'), findsOneWidget);
+    await tester.tapAndSettle(find.textContaining('Retry'));
     expect(attempts, 2);
     expect(find.textContaining('Maia error'), findsNothing);
-    expect((await ActiveSessionStore.load())!['uciMoves'], ['e2e4']);
+    expect(savedGameMoves((await ActiveSessionStore.load())!), ['e2e4']);
   });
 
   testWidgets('restored review returns to its paused active game', (
@@ -255,7 +268,7 @@ void main() {
       'type': 'review',
       'session': session.toJson(),
       'treeIsAuthoritative': true,
-      'variations': PgnVariationExporter.parseTree(session.pgn)
+      'variations': TreeFixture.parseTree(session.pgn)
           .map((v) => v.toJson())
           .toList(),
       'currentFen': session.positions.last,
@@ -265,73 +278,72 @@ void main() {
         'clockPaused': true,
       },
     });
-    await tester.pumpWidget(const MaterialApp(home: GamePage()));
-    await tester.pumpAndSettle();
+    await tester.pumpWidgetAndSettle(const MaterialApp(home: GamePage()));
     expect(find.byTooltip('Back to game'), findsOneWidget);
-    await tester.tap(find.byTooltip('Back to game'));
-    await tester.pumpAndSettle();
+    await tester.tapAndSettle(find.byTooltip('Back to game'));
     expect(find.byKey(const ValueKey('game-board')), findsOneWidget);
     final restored = await ActiveSessionStore.load();
     expect(restored!['type'], 'game');
-    expect(restored['uciMoves'], ['e2e4', 'e7e5']);
+    expect(savedGameMoves(restored), ['e2e4', 'e7e5']);
   });
 
-  testWidgets('covered review resumes its analysis only when the app is visible', (
-    tester,
-  ) async {
-    final session = AnalysisSession.fromPgn('1. e4 e5 *');
-    final gate = Completer<StockfishReview>();
-    var calls = 0;
-    await tester.pumpWidget(
-      MaterialApp(
-        navigatorObservers: [maiaRouteObserver],
-        home: ReviewPage(
-          positions: session.positions,
-          uciMoves: session.uciMoves,
-          sanMoves: session.sanMoves,
-          pgn: session.pgn,
-          playerIsWhite: true,
-          onHome: () => true,
-          classifier: ({required scores, required positions, required uciMoves}) async => [],
-          evaluator: (_) {
-            if (++calls == 2) return gate.future;
-            return Future.value(StockfishReview(calls, 'e2e4'));
-          },
+  testWidgets(
+    'covered review resumes its analysis only when the app is visible',
+    (tester) async {
+      final session = AnalysisSession.fromPgn('1. e4 e5 *');
+      final gate = Completer<StockfishReview>();
+      var calls = 0;
+      await tester.pumpWidgetAndSettle(
+        MaterialApp(
+          navigatorObservers: [maiaRouteObserver],
+          home: ReviewPage(
+            source: NativeTree.fromPgn(session.pgn),
+            playerIsWhite: true,
+            onSessionChanged: (_, _, _) async {},
+            onHome: () => true,
+            classifier: ({
+              required scores,
+              required positions,
+              required uciMoves,
+            }) async => [],
+            evaluator: (_) {
+              if (++calls == 2) return gate.future;
+              return Future.value(StockfishReview(calls, 'e2e4'));
+            },
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('graph-tab')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('run-computer-analysis')));
-    await tester.pump();
-    expect(calls, 2);
-    final navigator = Navigator.of(tester.element(find.byType(ReviewPage)));
-    unawaited(
-      navigator.push(
-        MaterialPageRoute<void>(
-          builder: (_) => const Scaffold(body: Text('Editor')),
+      );
+      await tester.tapAndSettle(find.byKey(const ValueKey('graph-tab')));
+      await tester.tap(find.byKey(const ValueKey('run-computer-analysis')));
+      await tester.pump();
+      expect(calls, 2);
+      final navigator = Navigator.of(tester.element(find.byType(ReviewPage)));
+      unawaited(
+        navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) => const Scaffold(body: Text('Editor')),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    gate.complete(const StockfishReview(0, 'e7e5'));
-    await tester.pumpAndSettle();
-    expect(calls, 2);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-    navigator.pop();
-    await tester.pumpAndSettle();
-    expect(calls, 2);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    await tester.pump();
-    await tester.pumpAndSettle();
-    final graph = tester.widget<AnalysisGraph>(find.byType(AnalysisGraph));
-    expect(graph.scores.map((s) => s.evaluation), [1, 3, 4]);
-  });
+      );
+      await tester.pumpAndSettle();
+      gate.complete(const StockfishReview(0, 'e7e5'));
+      await tester.pumpAndSettle();
+      expect(calls, 2);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(calls, 2);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      await tester.pumpAndSettle();
+      final graph = tester.widget<AnalysisGraph>(find.byType(AnalysisGraph));
+      expect(graph.scores.map((s) => s.evaluation), [1, 3, 4]);
+    },
+  );
 
   for (final (name, size, scale) in [
     ('portrait', const Size(360, 720), 1.0),
@@ -341,15 +353,12 @@ void main() {
   ]) {
     for (final review in [false, true]) {
       testWidgets('${review ? 'review' : 'play'} fits $name', (tester) async {
-        tester.view.physicalSize = size;
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
+        setTestView(tester, size);
         final session = AnalysisSession.fromPgn(
           '1. e4 c5 2. Nf3 d6 3. d4 cxd4 *',
         );
         final capture = GlobalKey();
-        await tester.pumpWidget(
+        await tester.pumpWidgetAndSettle(
           RepaintBoundary(
             key: capture,
             child: MaterialApp(
@@ -366,11 +375,9 @@ void main() {
               ),
               home: review
                   ? ReviewPage(
-                      positions: session.positions,
-                      uciMoves: session.uciMoves,
-                      sanMoves: session.sanMoves,
-                      pgn: session.pgn,
+                      source: NativeTree.fromPgn(session.pgn),
                       playerIsWhite: true,
+                      onSessionChanged: (_, _, _) async {},
                       onHome: () => true,
                       evaluator: (_) async => const StockfishReview(
                         23,
@@ -389,13 +396,12 @@ void main() {
                       maiaEvaluator: (_, _) async => 'e2e4',
                     )
                   : const GamePage(
-                      startingFen: chess.Chess.DEFAULT_POSITION,
+                      startingFen: dc.kInitialFEN,
                       startingSide: PlayerSide.white,
                     ),
             ),
           ),
         );
-        await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         expect(
           tester.getSize(find.byType(cg.Chessboard)).shortestSide,

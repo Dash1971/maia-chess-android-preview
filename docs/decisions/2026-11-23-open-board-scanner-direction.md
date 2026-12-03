@@ -12,7 +12,7 @@ training included noncommercial piece artwork and photos of copyrighted diagrams
 This decision does not restore the former scanner or publish a new app version.
 
 See [the model report](https://github.com/Dash1971/open-board-scanner/blob/main/REPORT.md),
-[licence/provenance](https://github.com/Dash1971/open-board-scanner/blob/main/MODEL-LICENSE.md),
+[license/provenance](https://github.com/Dash1971/open-board-scanner/blob/main/MODEL-LICENSE.md),
 [Preview roadmap](../../README.md#roadmap) and [#179](https://github.com/Dash1971/maia-chess-android-preview/issues/179).
 
 ## November 26: implementation draft authorized

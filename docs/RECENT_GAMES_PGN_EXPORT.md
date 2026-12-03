@@ -2,6 +2,7 @@
 
 Released in Stable 2.6.0 and Preview 2.6. Recent games imports and exports
 collections; Analysis Board opens the first game. Both directions allow 5 MiB.
+The draft chooser described below changes Analysis Board's selection step.
 See [saved analysis](PGN_ANALYSIS.md) for optional evaluation/quality annotations
 and [Stable qualification](https://github.com/Dash1971/maia-chess-android/blob/main/docs/release-notes/v2.6.0-verification.md) for the released APK checks.
 
@@ -23,6 +24,39 @@ games, a notice explains: “Only the first game was opened. To import all games
 use Recent games → Import PGN.” Later games are not imported or validated by
 this analysis-only action; a malformed later game does not prevent the first
 valid game opening. The 5 MiB limit still applies to the entire document.
+
+### Draft analysis game chooser
+
+The current draft of **Open PGN file** and pasted **Load PGN** reads headers
+without replaying the games, then offers a list for multi-game files. Rows show
+player names, available titles/ratings and the result, above Event (Round), Site
+and Date. Collections with more than five games offer search. Selecting a game
+validates only that game's moves and variations, then opens a new Analysis
+screen above the list. Back returns to the same search and scroll position so
+another game can be selected; a bad game shows an error without blocking others.
+A single game opens directly above the original Analysis.
+
+Selection preserves that game's headers, comments, clock/evaluation annotations
+and variations. It does not import the collection into Recent games. Closing the
+list restores the original tree, position, orientation and checkpoint. Home
+clears the stack and checkpoint without reopening a dismissed screen. Recovery
+stores the active analysis; the route stack/search/editor drafts are memory-only.
+The 5 MiB document limit and strict selected-game validation remain in place.
+
+This follows Lichess's [lazy import][lazy-import] and [list → Analysis → Back][game-list]
+flow, using dartchess's header-only parser within the existing shared collection
+framing. That framing preserves headerless games and tag-like text inside
+comments/variations; it no longer replays unselected games. Consolidating the
+remaining strict parsing/scanning is tracked separately in [#320][parser-issue].
+Recent games deliberately retains complete validation before its atomic import.
+The chooser is draft source behavior in [#314][chooser-pr], not published beta.6
+or Stable 2.6. The [2.7 parity tracker][parity-tracker] records remaining work.
+
+[lazy-import]: https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/view/more/import_pgn_screen.dart
+[game-list]: https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/view/analysis/pgn_games_list_screen.dart
+[parser-issue]: https://github.com/Dash1971/maia-chess-android-preview/issues/320
+[chooser-pr]: https://github.com/Dash1971/maia-chess-android-preview/pull/314
+[parity-tracker]: https://github.com/Dash1971/maia-chess-android-preview/issues/324
 
 Android **Open with** and sharing a PGN attachment to Mobile Maia retain their
 existing routing: one game opens for analysis; a collection imports into Recent

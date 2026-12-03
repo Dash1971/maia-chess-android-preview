@@ -1,9 +1,10 @@
+import 'package:maia_chess/src/standard_chess.dart';
+import 'package:dartchess/dartchess.dart' as dc;
+
 // Host-only candidate authoring; no model or Android build involved.
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
-
-import 'package:chess/chess.dart' as chess;
 
 import 'package:maia_chess/src/endgame_positions.dart';
 
@@ -143,9 +144,13 @@ void main(List<String> args) {
         ].reduce((a, b) => a.compareTo(b) < 0 ? a : b);
         if (!seen.add(canonical) || !validEndgameStart(fen)) continue;
         if (id != 'philidor') {
-          final defender = chess.Chess.fromFEN(fen.replaceFirst(' w ', ' b '));
-          if (defender.generate_moves().any(
-            (m) => m.captured != null && m.captured != chess.PieceType.PAWN,
+          final defender = dc.Chess.fromSetup(
+            dc.Setup.parseFen(fen.replaceFirst(' w ', ' b ')),
+          );
+          if (standardLegalMoves(defender).any(
+            (m) =>
+                capturedRole(defender, m) != null &&
+                capturedRole(defender, m) != dc.Role.pawn,
           )) {
             continue;
           }
