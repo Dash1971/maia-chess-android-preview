@@ -75,6 +75,10 @@ place of unused client-eval attachments. Native annotations, played boundaries,
 D01 and actual save/restore/handoff tests cover the Maia boundary separately.
 See [the migration contract](../../../docs/ARCHITECTURE.md#native-tree-and-analysis-handoffs).
 
+| Adapted upstream test | Pinned source | Sync boundary |
+| --- | --- | --- |
+| [`test/lichess_node_upstream_test.dart`](../../../test/lichess_node_upstream_test.dart) | [`test/model/common/node_test.dart`](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/test/model/common/node_test.dart); Git blob `b9d5963b868ec64094d69d9c65957cf0978bc01c`, SHA-256 `74bd6c56938b23219757ed8386509fb24471e0a61279478fde50a72dc83cfa5a`; Lichess contributors, GPL-3.0. | Compare and sync with `model/common/node.dart`, retaining the mutable-slice omissions and metadata substitutions above. Maia-specific contracts remain separate. All adapted test lines remain in maintained test totals. |
+
 Use **verbatim** for unchanged source bytes, **adapted** for a copied file with
 small marked Maia changes, or **ported** only when the implementation follows
 the upstream file’s actual structure and helpers and its dependencies prevent a

@@ -99,47 +99,6 @@ void main() {
     });
   }
 
-  testWidgets('temporary inactivity keeps the live subsecond clock billing', (
-    tester,
-  ) async {
-    await ActiveSessionStore.save({
-      'type': 'game',
-      'recentState': 'incomplete',
-      'pgn': '1. e4 e5 *',
-      'timePreset': 'blitz',
-      'whiteMillis': 950,
-      'blackMillis': 180000,
-      'clockPaused': true,
-    });
-    await tester.pumpWidget(
-      MaterialApp(home: GamePage(clockFactory: () => TestClock(0))),
-    );
-    await tester.pumpAndSettle();
-    addTearDown(() {
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    });
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    await tester.pump();
-    final finder = find.descendant(
-      of: find.byKey(const ValueKey('white-clock')),
-      matching: find.byType(Clock),
-    );
-    expect(tester.widget<Clock>(finder).active, isTrue);
-    expect(
-      tester
-          .widget<Text>(
-            find.descendant(of: finder, matching: find.byType(Text)),
-          )
-          .textSpan!
-          .toPlainText(),
-      '0:00.9',
-    );
-    expect((await ActiveSessionStore.load())!['whiteMillis'], 950);
-    await tester.pumpWidget(const SizedBox.shrink());
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    await tester.pumpAndSettle();
-  });
-
   testWidgets('live clock displays each tenth without skipping readings', (
     tester,
   ) async {

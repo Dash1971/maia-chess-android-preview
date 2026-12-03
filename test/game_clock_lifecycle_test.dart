@@ -35,30 +35,52 @@ void main() {
         .setMockMethodCallHandler(maiaEngineChannel, null),
   );
 
-  for (final state in [AppLifecycleState.inactive, AppLifecycleState.hidden]) {
-    testWidgets('ordinary $state suppresses input without free clock time', (
-      tester,
-    ) async {
-      lifecycle(tester, AppLifecycleState.resumed);
-      final watch = TestClock(0);
-      await ActiveSessionStore.save(
-        gameRecord(pgn: '1. e4 e5 *', white: 5000, black: 7000),
-      );
-      await tester.pumpWidget(
-        MaterialApp(home: GamePage(clockFactory: () => watch)),
-      );
-      await tester.pumpAndSettle();
-      lifecycle(tester, state);
-      expect(boardOf(tester).controller.game.playerSide.name, 'none');
-      watch.milliseconds = 1200;
-      await tester.pump(const Duration(milliseconds: 100));
-      lifecycle(tester, AppLifecycleState.resumed);
-      await tester.pumpAndSettle();
-      expect(whiteTime(tester), const Duration(milliseconds: 3800));
-      expect(watch.isRunning, true);
-      expect(boardOf(tester).controller.game.playerSide.name, 'white');
-      await disposeGame(tester);
-    });
+  for (final (state, initial, elapsed) in [
+    (AppLifecycleState.inactive, 5000, 1200),
+    (AppLifecycleState.hidden, 5000, 1200),
+    (AppLifecycleState.inactive, 950, 0),
+  ]) {
+    testWidgets(
+      'ordinary $state suppresses input without free clock time ($initial ms)',
+      (tester) async {
+        lifecycle(tester, AppLifecycleState.resumed);
+        final watch = TestClock(0);
+        await ActiveSessionStore.save(
+          gameRecord(pgn: '1. e4 e5 *', white: initial, black: 7000),
+        );
+        await tester.pumpWidget(
+          MaterialApp(home: GamePage(clockFactory: () => watch)),
+        );
+        await tester.pumpAndSettle();
+        lifecycle(tester, state);
+        expect(boardOf(tester).controller.game.playerSide.name, 'none');
+        if (initial == 950) {
+          final clock = find.descendant(
+            of: find.byKey(const ValueKey('white-clock')),
+            matching: find.byType(Clock),
+          );
+          expect(tester.widget<Clock>(clock).active, isTrue);
+          expect(
+            tester
+                .widget<Text>(
+                  find.descendant(of: clock, matching: find.byType(Text)),
+                )
+                .textSpan!
+                .toPlainText(),
+            '0:00.9',
+          );
+          expect((await ActiveSessionStore.load())!['whiteMillis'], 950);
+        }
+        watch.milliseconds = elapsed;
+        await tester.pump(const Duration(milliseconds: 100));
+        lifecycle(tester, AppLifecycleState.resumed);
+        await tester.pumpAndSettle();
+        expect(whiteTime(tester), Duration(milliseconds: initial - elapsed));
+        expect(watch.isRunning, true);
+        expect(boardOf(tester).controller.game.playerSide.name, 'white');
+        await disposeGame(tester);
+      },
+    );
   }
 
   testWidgets(
