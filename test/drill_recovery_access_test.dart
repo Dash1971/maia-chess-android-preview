@@ -1,9 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:maia_chess/l10n/app_localizations.dart';
 import 'package:maia_chess/main.dart';
-
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _ReasonStore extends EndgameDrillStore {
   Object? error;
@@ -22,6 +24,58 @@ class _ReasonStore extends EndgameDrillStore {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  for (final setup in [false, true]) {
+    testWidgets(
+      '${setup ? 'unsupported setup' : 'known-tail'} drill recovery shows truthful feedback and keeps Retry/Start',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        final store = _ReasonStore()
+          ..error = setup
+              ? const UnsupportedCastlingSetupException(recovered: true)
+              : const SavedTreeConversionException(
+                  FormatException('Known fixture'),
+                  recovered: true,
+                );
+        final drill = EndgameDrillController(store: store);
+        addTearDown(drill.dispose);
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: EndgameDrillsPage(controller: drill),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final strings = AppLocalizations.of(
+          tester.element(find.byType(EndgameDrillsPage)),
+        )!;
+        expect(
+          find.text(
+            setup
+                ? strings.invalidPosition
+                : strings.savedPositionRecoveryLimited,
+          ),
+          findsOneWidget,
+        );
+        if (setup) {
+          expect(find.text(strings.savedPositionRecoveryLimited), findsNothing);
+        }
+        final retry = find.byKey(const ValueKey('drill-storage-retry'));
+        await tester.ensureVisible(retry);
+        expect(tester.widget<TextButton>(retry).onPressed, isNotNull);
+        store.error = null;
+        await tester.tap(retry);
+        await tester.pumpAndSettle();
+        expect(drill.problem, isNull);
+        final start = find.byKey(const ValueKey('start-drill'));
+        await tester.ensureVisible(start);
+        expect(tester.widget<FilledButton>(start).onPressed, isNotNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      },
+    );
+  }
   for (final next in [
     'null',
     'success',
