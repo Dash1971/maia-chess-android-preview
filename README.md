@@ -2,7 +2,7 @@
 
 > **Prerelease channel:** Preview is the testing channel for future Mobile Maia
 > changes. It has a separate Android package and can be installed beside Stable.
-> Preview 2.7.0-beta.6 adds one-tap Home recovery and scanner progress/private timings, with Lichess-aligned gallery, editor and analysis handoff. Earlier 2.7 features carry forward ahead of Stable 2.6.0.
+> Preview 2.7.0-beta.7 adds Lichess-aligned game clocks and native analysis variations, improved PGN import/annotations, first-move Stockfish line taps and refreshed terminology. Earlier Preview features carry forward ahead of Stable 2.6.0.
 > Future Preview features may change or be withdrawn before a Stable release.
 
 Mobile Maia is an offline-first Android chess app for playing against
@@ -29,7 +29,7 @@ Report reproducible bugs in the tracker for the channel you use; see
 
 ## Current Preview status
 
-[Preview 2.7.0-beta.6](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.6) is published with the **79M Maia-3 model**. Home can return to on-screen play in one tap after a board disconnects. Scanning shows processing stages and private local timings, preserves editor settings, carries viewing side into analysis and uses the reference Android gallery flow. Earlier features carry forward. See [qualification, public-download verification and cleanup](docs/releases/preview-2.7.0-beta.6.md).
+[Preview 2.7.0-beta.7](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.7) is published with the **79M Maia-3 model**, the updated chess renderer/rules packages, improved play clocks and editable analysis variations and improved PGN import, annotations and position handoffs. Tap an existing Stockfish line to play its first legal move. Supported legacy saves convert on load; documented recovery limitations remain. See [qualification, public-download verification and cleanup](docs/releases/preview-2.7.0-beta.7.md).
 
 These 2.7 additions are available for Preview testing ahead of [Stable 2.6.0](https://github.com/Dash1971/maia-chess-android/releases/tag/v2.6.0). Grand Kingdom remains supported with passed user acceptance; Pegasus and the former scanner prototype remain withdrawn.
 Use [Stable distribution status](https://github.com/Dash1971/maia-chess-android/blob/main/docs/BUILD_CHANNELS.md)
@@ -112,6 +112,10 @@ available. See [the original proposal (#179)](https://github.com/Dash1971/maia-c
 Mobile Maia currently supports **English, Japanese, Simplified Chinese, Korean, Spanish, German, French, Russian, Hindi, and Brazilian Portuguese**. We would like to expand language support with native speakers who can help validate translations in the app. See the [localization guide](docs/L10N_REVIEW.md) for coverage and contributor instructions.
 
 We would particularly like to hear from **Arabic, Hebrew, and Farsi (Persian) speakers**. These languages need careful testing of right-to-left layouts alongside chess notation, clocks, and evaluations. See the [right-to-left language issue](https://github.com/Dash1971/maia-chess-android-preview/issues/84).
+
+**Lichess alignment — published in Preview beta.7**
+
+Editable variations, improved play clocks, explicit draw claims, multi-game PGN selection, imported comments/symbols and improved editor/continuation handoffs are available to test. Approved Maia navigation, drill and board policies remain. [Architecture and boundaries](docs/ARCHITECTURE.md); [release evidence](docs/releases/preview-2.7.0-beta.7.md). Complete convergence remains tracked separately.
 
 **Under consideration: candidate moves and a rating explorer**
 

@@ -181,8 +181,10 @@ records 69 maintained + 46 generated incremental lines beyond the retained
 (173 reader + 11 current exception + 66 other) + 46 generated, versus the rejected
 historical 396 + 82: 146 maintained and 36 generated lines removed.
 
+Beta.7 qualification additionally retained a 71-line iterative helper for duplicate complete PGN subtrees in legacy saves, alongside unique-context JSON continuation reuse. New imports and native contexts bypass normalization. The counts above describe their dated snapshots; retirement remains tracked in [#77](https://github.com/Dash1971/maia-chess-android-preview/issues/77).
+
 That source CI does not qualify later coherent source or publication. D58's
-active-checkpoint follow-up is merged through #359; release qualification remains separate from source CI for
+active-checkpoint follow-up is merged through #359; the completed beta.7 qualification is recorded with the release, separately from historical source CI for
 [#334](https://github.com/Dash1971/maia-chess-android-preview/pull/334) and
 [#337](https://github.com/Dash1971/maia-chess-android-preview/pull/337).
 No new decoder/support-export service is selected. A single honest warning must
@@ -233,9 +235,11 @@ before release; host storage tests do not simulate Android process termination
 or physical flash failures.
 
 
-## Draft standard-only castling rejection
+<a id="draft-standard-only-castling-rejection"></a>
 
-The unpublished [rules migration](DARTCHESS_MIGRATION.md#standard-only-castling-boundary)
+## Preview beta.7 standard-only castling rejection
+
+The Preview beta.7 [rules migration](DARTCHESS_MIGRATION.md#standard-only-castling-boundary)
 rejects selected records with retained nonstandard king/rook castling homes,
 including Recent reopening/export. D58 separately permits the active-checkpoint
 handling above so normal use continues; it does not treat the setup as valid,

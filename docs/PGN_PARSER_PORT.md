@@ -1,5 +1,7 @@
 # Public native PGN API path
 
+Published for testing in [Preview 2.7.0-beta.7](releases/preview-2.7.0-beta.7.md). Stable promotion remains separate; the historical records below retain their original scope.
+
 <a id="complete-flow-and-api-dependency"></a>
 <a id="temporary-boundary-repair"></a>
 <a id="leniency-integrity-and-resource-bounds"></a>

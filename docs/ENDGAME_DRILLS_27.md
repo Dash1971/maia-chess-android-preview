@@ -8,7 +8,7 @@ Beta.5 uses the direct Home shortcut described in [Home layout](HOME_LAYOUT_27.m
 
 The shared GamePage behavior below is published in beta.2 from [PR #290](https://github.com/Dash1971/maia-chess-android-preview/pull/290). Beta.1 retains the earlier drill screen; [Build channels](BUILD_CHANNELS.md) maintains current status.
 
-**Controller migration source (unpublished):** clock/undo/menu/background
+**Controller migration published in Preview beta.7:** clock/undo/menu/background
 corrections are marked below. The release links describe published builds;
 [source ownership and decision evidence](ARCHITECTURE.md#clock-accounting-and-display) are separate.
 
@@ -165,8 +165,7 @@ Analysis uses the configured Analysis rating, second Maia and analysis quality.
 Returning resumes play when no background Resume requirement is pending; menu
 completion and Review return cannot clear that requirement. Foreground Retry/New
 position resets its attempt normally, while preparation completed after a later
-background transition stays paused. These source corrections are not a release
-claim; [the controller guide](ARCHITECTURE.md#clock-accounting-and-display) records exact flows.
+background transition stays paused. These corrections are published in Preview beta.7; [the controller guide](ARCHITECTURE.md#clock-accounting-and-display) records exact flows.
 
 During New position or Retry preparation, the game menu is disabled;
 Back cancels preparation, and setup also provides Cancel. A storage error offers **Retry**:
