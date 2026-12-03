@@ -68,7 +68,7 @@ copy of their tests.
 | 22 | **Maia probabilities and optional second Maia.** Raw top-three/Other distributions, independent ratings/history and failure/stale-result isolation. | [maia_probability_sheet_test.dart](../test/maia_probability_sheet_test.dart) | [maia_history_review_test.dart](../test/maia_history_review_test.dart)<br>[review_page_test.dart](../test/review_page_test.dart) | D03, D06, D11, D22, D28 |
 | 23 | **Expected score and assistance off.** Correct rating/history-conditioned expected scores; stable labels; assistance hides cached and late outputs. | [maia_score_test.dart](../test/maia_score_test.dart) | [review_page_test.dart](../test/review_page_test.dart) | D03, D06, D13, D22, D28, D48 |
 | 24 | **Tap existing Stockfish lines.** First legal PV move only, with source/path/disabled/stale guards and normal castling/promotion. | [stockfish_line_tap_test.dart](../test/stockfish_line_tap_test.dart) | Within the canonical suite | D03, D06, D48, D55 |
-| 25 | **Engine agreement arrows.** Distinct source colors and split agreement heads; colors identify engines rather than move quality. | [review_page_test.dart](../test/review_page_test.dart) | Within the canonical suite | D03, D06, D12, D48 |
+| 25 | **Engine agreement arrows.** Distinct source colors, split agreement heads and separate promotion kinds; colors identify engines rather than move quality. | [review_arrows_test.dart](../test/review_arrows_test.dart) | Within the canonical suite | D03, D06, D12, D48 |
 | 26 | **Opening name and details.** Opening follows the complete selected path; details resize/dismiss without changing selection. | [review_opening_details_test.dart](../test/review_opening_details_test.dart) | [review_native_analysis_test.dart](../test/review_native_analysis_test.dart) | D01, D48 |
 
 ### Saved games and PGN
@@ -153,3 +153,10 @@ versus that D59-containing baseline (1,788 versus `fb2e5b3` including D59).
 Analysis and all 3,071 Mac host cases pass on a source-hash-checked freeze.
 The requested 5,000-line reduction remains open. Subsequent removals must record
 their canonical surviving coverage.
+
+The focused-feature pass brings the current total to **2,042 fewer test lines**
+against the D59-containing baseline (**1,860 fewer than `fb2e5b3` including D59**).
+Analysis and **3,072 Mac host cases** pass on a source-hash-checked freeze.
+The dedicated arrow suite covers its five source combinations and different
+promotion kinds. The saved-annotation case checks semantic data and overflow
+atomicity instead of internal object identity. The 5,000-line target remains open.

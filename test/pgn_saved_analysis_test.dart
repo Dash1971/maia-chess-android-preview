@@ -218,98 +218,29 @@ void main() {
  2. Nc3 $5 $17 {Unplayed tail [%clk 0:00:05] [%eval 1.11]})
  e5 {Main reply} 2. Nf3 {Main tail} *
 """);
-    final root = tree.root;
-    final headers = tree.headers;
-    final duplicate = root.children.first;
-    final mainReply = duplicate.children.single;
-    final mainTail = mainReply.children.single;
-    final selected = root.children[1];
-    final reply = selected.children.single;
-    final tail = reply.children.single;
     tree.playedPath = tree.readPath([1, 0])!;
-    const lead = [
+    tree.root.children[1].startingComments = const [
       dc.PgnComment(text: 'Selected lead', clock: Duration(seconds: 8)),
     ];
-    selected.startingComments = lead;
-    root.localClockCheckpoint = (
-      reading: (whiteMillis: 60001, blackMillis: 60002),
-    );
-    selected.localClockCheckpoint = (
-      reading: (whiteMillis: 45001, blackMillis: 38002),
-    );
-    reply.localClockCheckpoint = (reading: null);
-    tail.localClockCheckpoint = (
-      reading: (whiteMillis: 44001, blackMillis: 37002),
-    );
-    final duplicateNotes = duplicate.comments;
-    final tailNotes = tail.comments;
-    final contexts = [
-      (<int>[], root),
-      ([0], duplicate),
-      ([0, 0], mainReply),
-      ([0, 0, 0], mainTail),
-      ([1], selected),
-      ([1, 0], reply),
-      ([1, 0, 0], tail),
+    final clockPaths = <List<int>>[
+      [],
+      [0],
+      [1],
+      [1, 0],
+      [1, 0, 0],
     ];
-    void expectUntouchedContext() {
-      expect(tree.root, same(root));
-      expect(tree.headers, same(headers));
-      expect(tree.headers, {
-        'Event': 'Atomic copy-back',
-        'Site': 'Local',
-        'Date': '2020.01.02',
-        'Round': '1',
-        'White': 'Original',
-        'Black': 'Opponent',
-        'Result': '*',
-      });
-      for (final (path, node) in contexts) {
-        expect(tree.root.nodeAt(tree.readPath(path)!), same(node));
-      }
-      expect(tree.writePath(tree.playedPath), [1, 0]);
-      expect(tree.playedPath, isNot(root.mainlinePath));
-      expect(root.children.map((b) => b.sanMove.san), ['e4', 'e4']);
-      expect(mainReply.sanMove.san, 'e5');
-      expect(mainTail.sanMove.san, 'Nf3');
-      expect(reply.sanMove.san, 'c5');
-      expect(tail.sanMove.san, 'Nc3');
-      expect(root.localClockCheckpoint, (
-        reading: (whiteMillis: 60001, blackMillis: 60002),
-      ));
-      expect(duplicate.localClockCheckpoint, isNull);
-      expect(selected.localClockCheckpoint, (
-        reading: (whiteMillis: 45001, blackMillis: 38002),
-      ));
-      expect(reply.localClockCheckpoint, (reading: null));
-      expect(tail.localClockCheckpoint, (
-        reading: (whiteMillis: 44001, blackMillis: 37002),
-      ));
-      expect(selected.startingComments, same(lead));
-      expect(selected.startingComments, lead);
-      expect(duplicate.comments, same(duplicateNotes));
-      expect(duplicate.comments, const [
-        dc.PgnComment(
-          text: 'Duplicate note',
-          clock: Duration(seconds: 10),
-          eval: dc.PgnEvaluation.pawns(pawns: -0.10),
-        ),
-      ]);
-      expect(duplicate.nags, [6, 14]);
-      expect(mainReply.comments, const [dc.PgnComment(text: 'Main reply')]);
-      expect(mainTail.comments, const [dc.PgnComment(text: 'Main tail')]);
-      expect(tail.comments, same(tailNotes));
-      expect(tail.comments, const [
-        dc.PgnComment(
-          text: 'Unplayed tail',
-          clock: Duration(seconds: 5),
-          eval: dc.PgnEvaluation.pawns(pawns: 1.11),
-        ),
-      ]);
-      expect(tail.nags, [5, 17]);
+    const checkpoints = [
+      (reading: (whiteMillis: 60001, blackMillis: 60002)),
+      null,
+      (reading: (whiteMillis: 45001, blackMillis: 38002)),
+      (reading: null),
+      (reading: (whiteMillis: 44001, blackMillis: 37002)),
+    ];
+    for (var i = 0; i < clockPaths.length; i++) {
+      tree.root.nodeAt(tree.readPath(clockPaths[i])!).localClockCheckpoint =
+          checkpoints[i];
     }
-
-    expectUntouchedContext();
+    final headers = Map<String, String>.from(tree.headers);
     final session = AnalysisSession.fromTree(tree);
     expect(session.uciMoves, ['e2e4', 'c7c5']);
     PgnAnalysisAnnotations.write(
@@ -326,24 +257,26 @@ void main() {
         ClassifiedMove(ply: 2, classification: MoveClassification.blunder),
       ],
     );
-    expectUntouchedContext();
-    expect(tree.comments, const [
-      dc.PgnComment(text: 'Root note'),
-      dc.PgnComment(eval: dc.PgnEvaluation.pawns(pawns: 0.10)),
-    ]);
-    expect(selected.comments, const [
-      dc.PgnComment(text: 'Selected note', clock: Duration(seconds: 7)),
-      dc.PgnComment(eval: dc.PgnEvaluation.pawns(pawns: 0.25)),
-    ]);
-    expect(reply.comments, const [
-      dc.PgnComment(text: 'Selected reply', clock: Duration(seconds: 6)),
-      dc.PgnComment(eval: dc.PgnEvaluation.pawns(pawns: -0.75)),
-    ]);
-    expect(selected.nags, [15, 1]);
-    expect(reply.nags, [16, 4]);
+    final expected = NativeTree.fromPgn(r"""
+{Root note} {[%eval 0.10]}
+1. e4 $6 $14 {Duplicate note [%clk 0:00:10] [%eval -0.10]}
+({Selected lead [%clk 0:00:08]} 1. e4 $15 $1
+ {Selected note [%clk 0:00:07]} {[%eval 0.25]}
+ c5 $16 $4 {Selected reply [%clk 0:00:06]} {[%eval -0.75]}
+ 2. Nc3 $5 $17 {Unplayed tail [%clk 0:00:05] [%eval 1.11]})
+ e5 {Main reply} 2. Nf3 {Main tail} *
+""");
+    expected.headers
+      ..clear()
+      ..addAll(headers);
+    expected.playedPath = expected.readPath([1, 0])!;
+    expect(tree.toJson(), expected.toJson());
+    expect([
+      for (final path in clockPaths)
+        tree.root.nodeAt(tree.readPath(path)!).localClockCheckpoint,
+    ], checkpoints);
 
-    // Admit the existing tree below the public limit, then make longer scores
-    // overflow only after the detached candidate has been annotated.
+    // The source is admissible; only the newly annotated candidate overflows.
     final padding =
         AnalysisSession.maxPgnBytes - utf8.encode(tree.export()).length - 1;
     tree.comments = [
@@ -351,11 +284,7 @@ void main() {
       tree.comments.last,
     ];
     expect(utf8.encode(tree.export()).length, AnalysisSession.maxPgnBytes - 1);
-    final committedRootNotes = tree.comments;
-    final committedSelectedNotes = selected.comments;
-    final committedReplyNotes = reply.comments;
-    final committedSelectedNags = selected.nags;
-    final committedReplyNags = reply.nags;
+    final committed = tree.toJson();
     expect(
       () => PgnAnalysisAnnotations.write(
         tree,
@@ -376,12 +305,11 @@ void main() {
         ),
       ),
     );
-    expectUntouchedContext();
-    expect(tree.comments, same(committedRootNotes));
-    expect(selected.comments, same(committedSelectedNotes));
-    expect(reply.comments, same(committedReplyNotes));
-    expect(selected.nags, same(committedSelectedNags));
-    expect(reply.nags, same(committedReplyNags));
+    expect(tree.toJson(), committed);
+    expect([
+      for (final path in clockPaths)
+        tree.root.nodeAt(tree.readPath(path)!).localClockCheckpoint,
+    ], checkpoints);
   });
   test('collection export strips each game before applying the combined size limit', () async {
     final annotated = annotate(game);
