@@ -8,6 +8,8 @@ import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fixtures/launch_game.dart';
+import 'endgame_drill_controller_test.dart'
+    show FixedPositions, queenRoot, policy;
 import 'saved_game_recovery_flow_test.dart' show waitFor;
 import 'standard_castling_boundary_test.dart' show pgn, unsupported;
 
@@ -652,5 +654,342 @@ void main() {
         expect(await Directory('${root.path}/games').exists(), false);
       },
     );
+  }
+  Map<String, dynamic> unknownRecord(String kind) {
+    final source = {...game()}..remove('type');
+    if (!kind.endsWith('missing')) source['type'] = 'unrecognized-source';
+    if (kind.startsWith('review')) {
+      return {
+        'schema': 1,
+        'type': 'review',
+        'activeGame': source,
+        'session': {'pgn': '1. d4 *'},
+      };
+    }
+    if (kind.startsWith('drill')) {
+      return {
+        'schema': 1,
+        'type': 'endgame-drill',
+        'version': 2,
+        'root': unsupported.first,
+        'game': source,
+      };
+    }
+    return source;
+  }
+
+  for (final kind in [
+    'root-missing',
+    'root-unknown',
+    'review-missing',
+    'review-unknown',
+    'drill-missing',
+    'drill-unknown',
+  ]) {
+    test('unknown $kind recovery preserves original active bytes', () async {
+      final active = File('${root.path}/active.json');
+      final original = jsonEncode(envelope(unknownRecord(kind)));
+      await active.writeAsString(original);
+      Object? failure;
+      try {
+        await SessionRepository(root).load();
+      } catch (error) {
+        failure = error;
+      }
+      expect(await active.readAsString(), original);
+      expect(failure, isA<UnsupportedSessionFormatException>());
+      expect(await Directory('${root.path}/games').exists(), false);
+    });
+    test(
+      'unknown $kind legacy recovery preserves preference without staging files',
+      () async {
+        final prefs = await SharedPreferences.getInstance();
+        final original = jsonEncode(unknownRecord(kind));
+        await prefs.setString('activeSessionV1', original);
+        Object? failure;
+        try {
+          await ActiveSessionStore.restoreOrMigrate(
+            SessionRepository(root),
+            prefs,
+          );
+        } catch (error) {
+          failure = error;
+        }
+        expect(prefs.getString('activeSessionV1'), original);
+        expect(await root.list().toList(), isEmpty);
+        expect(failure, isA<UnsupportedSessionFormatException>());
+      },
+    );
+    test(
+      'unknown $kind drill preference blocks actual Start without overwrite',
+      () async {
+        final prefs = await SharedPreferences.getInstance();
+        final original = jsonEncode(unknownRecord(kind));
+        await prefs.setString('endgameDrillSessionV1', original);
+        final controller = EndgameDrillController(
+          store: EndgameDrillStore(),
+          positions: FixedPositions(),
+          evaluator: (_, _) async => policy(),
+        );
+        addTearDown(controller.dispose);
+        await controller.restore();
+        final started = await controller.newPosition(
+          const DrillConfig(kind: EndgameKind.queen),
+        );
+        expect(prefs.getString('endgameDrillSessionV1'), original);
+        expect(controller.unsupportedCheckpoint, true);
+        expect(started, false);
+      },
+    );
+  }
+
+  for (final operation in ['startNew', 'open', 'childReturn']) {
+    test(
+      'default $operation cannot skip an unsupported unknown active record',
+      () async {
+        final store = SessionRepository(root);
+        await store.save(game(valid: true));
+        final restore = await store.preserveCheckpoint();
+        final active = File('${root.path}/active.json');
+        final original = jsonEncode(envelope(unknownRecord('root-unknown')));
+        await active.writeAsString(original);
+        final safe = File('${root.path}/games/safe.json');
+        await safe.parent.create();
+        await safe.writeAsString(
+          jsonEncode({...envelope(game(valid: true)), 'id': 'safe'}),
+        );
+        Object? failure;
+        try {
+          if (operation == 'startNew') {
+            await store.startNew();
+          } else if (operation == 'open') {
+            await store.open('safe');
+          } else {
+            await restore();
+          }
+        } catch (error) {
+          failure = error;
+        }
+        expect(await active.readAsString(), original);
+        expect(failure, isA<UnsupportedCastlingSetupException>());
+      },
+    );
+  }
+
+  test(
+    'cached ordinary source cannot overwrite unsupported current disk data',
+    () async {
+      final store = SessionRepository(root);
+      await store.save(game(valid: true));
+      final active = File('${root.path}/active.json');
+      final original = jsonEncode(envelope(unknownRecord('root-unknown')));
+      await active.writeAsString(original);
+      Object? failure;
+      try {
+        await store.save(game(valid: true));
+      } catch (error) {
+        failure = error;
+      }
+      expect(await active.readAsString(), original);
+      expect(failure, isA<UnsupportedCastlingSetupException>());
+    },
+  );
+
+  for (final preference in [false, true]) {
+    test(
+      'unknown parent with a known failed descriptor child stays preserved (${preference ? 'preference' : 'file'})',
+      () async {
+        final failed = {
+          ...game(valid: true),
+          'variations': [
+            {
+              'basePly': 0,
+              'baseFen': AnalysisSession.start().positions.first,
+              'sanMoves': ['Qh8'],
+            },
+          ],
+        };
+        final data = {
+          'schema': 1,
+          'type': 'unrecognized-parent',
+          'game': failed,
+        };
+        final prefs = await SharedPreferences.getInstance();
+        final active = File('${root.path}/active.json');
+        final original = jsonEncode(preference ? data : envelope(data));
+        if (preference) {
+          await prefs.setString('activeSessionV1', original);
+        } else {
+          await active.writeAsString(original);
+        }
+        Object? failure;
+        try {
+          if (preference) {
+            await ActiveSessionStore.restoreOrMigrate(
+              SessionRepository(root),
+              prefs,
+            );
+          } else {
+            await SessionRepository(root).load();
+          }
+        } catch (error) {
+          failure = error;
+        }
+        expect(
+          preference
+              ? prefs.getString('activeSessionV1')
+              : await active.readAsString(),
+          original,
+        );
+        expect(failure, isA<UnsupportedSessionFormatException>());
+        if (preference) expect(await active.exists(), false);
+      },
+    );
+  }
+
+  test(
+    'benign opaque repository records remain valid without strict global kinds',
+    () async {
+      const opaque = {
+        'schema': 1,
+        'type': 'opaque',
+        'note': 'Valid generic payload',
+      };
+      final store = SessionRepository(root);
+      await store.save(opaque);
+      expect(await store.load(), opaque);
+      await store.startNew();
+      expect(await store.load(), isNull);
+    },
+  );
+
+  for (final version in [1, 3]) {
+    test(
+      'known unsupported drill v$version releases its own slot without requiring a v1 game',
+      () async {
+        final data = {
+          'schema': 1,
+          'type': 'endgame-drill',
+          'version': version,
+          'root': unsupported.first,
+          if (version == 3) 'game': game(),
+        };
+        await File('${root.path}/active.json')
+            .writeAsString(jsonEncode(envelope(data)));
+        final store = SessionRepository(root);
+        await expectLater(
+          store.load(),
+          throwsA(
+            isA<UnsupportedCastlingSetupException>().having(
+              (e) => e.recovered,
+              'released',
+              true,
+            ),
+          ),
+        );
+        expect(await store.load(), isNull);
+        expect(await store.recent(), isEmpty);
+      },
+    );
+  }
+  for (final recovered in [false, true]) {
+    test(
+      'known drill v1 preference ${recovered ? 'recovers then allows Start' : 'restores without an embedded game'}',
+      () async {
+        final prefs = await SharedPreferences.getInstance();
+        final ordinary = jsonEncode(game(valid: true));
+        await prefs.setString('activeSessionV1', ordinary);
+        await prefs.setInt(maiaPlayEloPreferenceKey, 1900);
+        await prefs.setString(
+          'endgameDrillSessionV1',
+          jsonEncode({
+            'schema': 1,
+            'version': 1,
+            'type': 'endgame-drill',
+            'config': const DrillConfig(kind: EndgameKind.queen).toJson(),
+            'root': recovered ? unsupported.first : queenRoot,
+            'seedId': 'fixture',
+            'playerWhite': true,
+            'attemptId': 'drill-1-1',
+            'startedAt': '2020-01-02T03:04:05.000Z',
+            'remainingMillis': 30000,
+            'timedOut': false,
+            'moves': [],
+            'recent': [],
+          }),
+        );
+        final controller = EndgameDrillController(
+          store: EndgameDrillStore(),
+          positions: FixedPositions(),
+          evaluator: (_, _) async => policy(),
+        );
+        addTearDown(controller.dispose);
+        await controller.restore();
+        expect(controller.unsupportedCheckpoint, false);
+        expect(controller.recoveredCheckpoint, recovered);
+        if (recovered) {
+          expect(prefs.getString('endgameDrillSessionV1'), isNull);
+        } else {
+          expect(controller.hasAttempt, true);
+          expect(controller.start!.fen, queenRoot);
+        }
+        expect(
+          await controller.newPosition(
+            const DrillConfig(kind: EndgameKind.queen),
+          ),
+          true,
+        );
+        expect(prefs.getString('endgameDrillSessionV1'), isNotNull);
+        expect(prefs.getString('activeSessionV1'), ordinary);
+        expect(prefs.getInt(maiaPlayEloPreferenceKey), 1900);
+      },
+    );
+  }
+  for (final version in [2, 3]) {
+    for (final explicitNull in [false, true]) {
+      for (final preference in [false, true]) {
+        test(
+          'drill v$version ${explicitNull ? 'null' : 'missing'} source stays held (${preference ? 'preference Start' : 'file'})',
+          () async {
+            final data = {
+              'schema': 1,
+              'type': 'endgame-drill',
+              'version': version,
+              'root': unsupported.first,
+              if (explicitNull) 'game': null,
+            };
+            final original = jsonEncode(preference ? data : envelope(data));
+            if (preference) {
+              final prefs = await SharedPreferences.getInstance();
+              await prefs.setString('endgameDrillSessionV1', original);
+              final controller = EndgameDrillController(
+                store: EndgameDrillStore(),
+                positions: FixedPositions(),
+                evaluator: (_, _) async => policy(),
+              );
+              addTearDown(controller.dispose);
+              await controller.restore();
+              final started = await controller.newPosition(
+                const DrillConfig(kind: EndgameKind.queen),
+              );
+              expect(prefs.getString('endgameDrillSessionV1'), original);
+              expect(controller.unsupportedCheckpoint, true);
+              expect(started, false);
+            } else {
+              final active = File('${root.path}/active.json');
+              await active.writeAsString(original);
+              Object? failure;
+              try {
+                await SessionRepository(root).load();
+              } catch (error) {
+                failure = error;
+              }
+              expect(await active.readAsString(), original);
+              expect(failure, isA<UnsupportedSessionFormatException>());
+            }
+          },
+        );
+      }
+    }
   }
 }

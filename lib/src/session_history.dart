@@ -133,6 +133,30 @@ void validateSessionSchema(Object? data, {bool checkSetup = true}) {
   if (checkSetup) _validateStoredCastling(data);
 }
 
+/// Only these known checkpoints may release a slot after a recognized failure.
+/// Generic repository payloads are not required to have these app-specific kinds.
+void _validateRecoveryShape(Object? data) {
+  final kind = data is Map ? data['type'] : null;
+  if (!const ['game', 'review', 'analysis', 'endgame-drill'].contains(kind)) {
+    throw UnsupportedSessionFormatException('checkpoint kind', kind);
+  }
+  final sourceKey = kind == 'review'
+      ? 'activeGame'
+      : kind == 'endgame-drill'
+      ? 'game'
+      : null;
+  final source = sourceKey == null ? null : (data as Map)[sourceKey];
+  final requiresSource =
+      kind == 'endgame-drill' && (data as Map)['version'] != 1;
+  if ((source != null || requiresSource) &&
+      (source is! Map || source['type'] != 'game')) {
+    throw UnsupportedSessionFormatException(
+      'checkpoint source kind',
+      source is Map ? source['type'] : null,
+    );
+  }
+}
+
 /// Castling-only preflight before migration/rotation can change original bytes.
 /// Other malformed data keeps its existing recovery behavior. Future formats
 /// are rejected by the schema/envelope guard before this known-record check.

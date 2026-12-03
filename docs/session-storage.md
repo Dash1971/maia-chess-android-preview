@@ -199,6 +199,14 @@ and malformed source PGN remain outside these narrow recovery paths: no automati
 release/reset or saved-data writes. An archive failure must not free the ordinary
 active slot or falsely report preservation.
 
+Automatic recovery requires a recognized root checkpoint kind; unknown/missing
+root kinds retain blocking/no-write behavior. Present nested ordinary-game
+sources must use existing recognized shapes, without new missing-kind
+normalization. A Review's ordinary source must be extractable through existing
+`GameHistory.gameData`/`_recentGameData` before it can be released. Opaque
+repository payloads without a recovery error remain valid; default destructive
+writes/archives still validate the actual selected setup.
+
 ## Required regression coverage
 
 | Contract | Checked-in tests |

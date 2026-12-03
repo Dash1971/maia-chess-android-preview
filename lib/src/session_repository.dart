@@ -325,15 +325,23 @@ class SessionRepository {
     try {
       return await _read(_active, convert: true);
     } on UnsupportedCastlingSetupException {
-      _rememberActive(await _read(_active));
+      final envelope = await _read(_active);
+      _validateRecoveryShape(envelope?['data']);
+      _rememberActive(envelope);
       // Preserve the ordinary source through the existing Recent transition;
       // only unusable standalone Analysis/drill checkpoint progress is lost.
       await _archive(checkSetup: false);
-      await _write(_active, {'version': 1, 'id': 'none', 'data': null});
+      await _write(_active, {
+        'version': 1,
+        'id': 'none',
+        'data': null,
+      }, checkSetup: false);
       throw const UnsupportedCastlingSetupException(recovered: true);
     } on SavedTreeConversionException catch (error) {
       // Preflight every generation, then retain only the selected logical game.
-      _rememberActive(await _read(_active));
+      final envelope = await _read(_active);
+      _validateRecoveryShape(envelope?['data']);
+      _rememberActive(envelope);
       await _archive();
       await _write(_active, {'version': 1, 'id': 'none', 'data': null});
       throw SavedTreeConversionException(error.cause, recovered: true);
@@ -348,8 +356,12 @@ class SessionRepository {
     // Preflight all generations before creating a pending file or rotating
     // backups. An older app must never overwrite a newer saved format.
     final primary = await _readFile(file);
-    await _readFile(File('${file.path}.previous'));
+    final previous = await _readFile(File('${file.path}.previous'));
     await _readFile(File('${file.path}.pending'));
+    validateSessionSchema(
+      (primary ?? previous)?['data'],
+      checkSetup: checkSetup,
+    );
     validateSessionSchema(envelope['data'], checkSetup: checkSetup);
     await file.parent.create(recursive: true);
     final payload = envelope;
@@ -590,6 +602,7 @@ class SessionRepository {
           error is! UnsupportedCastlingSetupException) {
         rethrow;
       }
+      _validateRecoveryShape(original);
       // Reuse the ordinary archive/release path; the preference stays until it succeeds.
       await _save(
         original,
@@ -718,7 +731,8 @@ class SessionRepository {
   }
 
   Future<void> _archive({bool checkSetup = true}) async {
-    final envelope = await _current();
+    final envelope = await _read(_active);
+    validateSessionSchema(envelope?['data'], checkSetup: checkSetup);
     final data = _recentGameData(envelope?['data']);
     if (!checkSetup &&
         GameHistory.gameData(envelope?['data']) != null &&
@@ -729,7 +743,7 @@ class SessionRepository {
       await _write(
         _archiveFile(envelope['id'] as String),
         _withHistory({...envelope, 'data': data}),
-        checkSetup: checkSetup,
+        checkSetup: false,
       );
     }
   }
