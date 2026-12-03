@@ -60,26 +60,11 @@ void main() {
     },
   );
 
-  // All records deliberately have 60s left, even in a longer/unlimited game.
+  // Exercise saved named, custom and untimed control wiring once. Distribution
+  // boundaries belong to human_timing_test; remaining time must not pick a tier.
   for (final (preset, minutes, increment, waitMillis) in [
-    ('bullet', 1, 0, 1000),
-    ('custom', 1, 0, 1000),
-    ('bulletTwo', 2, 1, 1000),
-    ('custom', 2, 1, 1000),
-    ('blitzThree', 3, 0, 2500),
-    ('custom', 3, 0, 2500),
     ('blitz', 3, 2, 2500),
-    ('custom', 3, 2, 2500),
-    ('blitzFiveZero', 5, 0, 2500),
-    ('custom', 5, 0, 2500),
-    ('blitzFive', 5, 3, 2500),
-    ('custom', 1, 1, 1000),
-    ('custom', 2, 0, 1000),
-    ('custom', 2, 2, 2500),
-    ('custom', 7, 1, 2500),
     ('custom', 7, 2, 7000),
-    ('custom', 8, 0, 7000),
-    ('rapid', 10, 0, 7000),
     ('unlimited', 0, 0, 7000),
   ]) {
     testWidgets(

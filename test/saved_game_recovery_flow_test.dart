@@ -34,9 +34,10 @@ void main() {
       buildSignature: '',
     ),
   );
-  testWidgets(
-    'a recovered conversion failure reports once and permits start/save/reopen',
-    (tester) async {
+  for (final cause in ['tail', 'setup']) {
+    testWidgets('recovered $cause reports once and permits start/save/reopen', (
+      tester,
+    ) async {
       SharedPreferences.setMockInitialValues({});
       final directory = (await tester.runAsync(
         () => Directory.systemTemp.createTemp('maia-recovery-flow-'),
@@ -54,21 +55,14 @@ void main() {
         await directory.delete(recursive: true);
       });
       const prose = 'ORIGINAL HUMAN PROSE NOT FOR DIAGNOSTICS';
+      final source = recovery.game(cause);
+      source['pgn'] = (source['pgn'] as String).replaceFirst(
+        '\n\n',
+        '\n\n{$prose} ',
+      );
       final original = jsonEncode({
-        'version': 1,
+        ...recovery.envelope(source),
         'id': 'original-42',
-        'updatedAt': '2020-01-02T03:04:05Z',
-        'data': {
-          'schema': 1,
-          'type': 'game',
-          'pgn': '{ $prose } 1. e4 *',
-          'variations': [
-            recovery.illegalTail(
-              1,
-              AnalysisSession.fromPgn('1. e4 *').positions.last,
-            ),
-          ],
-        },
       });
       await tester.runAsync(
         () => File('${directory.path}/active.json').writeAsString(original),
@@ -107,10 +101,6 @@ void main() {
       unawaited(AppDiagnostics.report().then((value) => diagnostics = value));
       await waitFor(tester, () => diagnostics != null);
       expect(diagnostics, isNot(contains(prose)));
-      expect(
-        await tester.runAsync(() => repository.readPgnForExport('original-42')),
-        (archived['data'] as Map)['pgn'],
-      );
       await tester.tap(find.byKey(const ValueKey('home-start-game')));
       await waitFor(
         tester,
@@ -158,64 +148,58 @@ void main() {
       var drained = false;
       unawaited(repository.hasCheckpoint().then((_) => drained = true));
       await waitFor(tester, () => drained);
-    },
-  );
-  testWidgets('recovery still delivers a queued Android Open-with PGN', (
-    tester,
-  ) async {
-    SharedPreferences.setMockInitialValues({});
-    final directory = (await tester.runAsync(
-      () => Directory.systemTemp.createTemp('maia-recovery-incoming-'),
-    ))!;
-    final repository = SessionRepository(directory);
-    ActiveSessionStore.setTestRepository(repository);
-    var pendingReads = 0;
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(maiaEngineChannel, (call) async {
-          if (call.method == 'getPendingPgn') {
-            return pendingReads++ == 0 ? '1. d4 d5 *' : null;
-          }
-          return null;
+    });
+    testWidgets(
+      '$cause recovery still delivers a queued Android Open-with PGN',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        final directory = (await tester.runAsync(
+          () => Directory.systemTemp.createTemp('maia-recovery-incoming-'),
+        ))!;
+        final repository = SessionRepository(directory);
+        ActiveSessionStore.setTestRepository(repository);
+        var pendingReads = 0;
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(maiaEngineChannel, (call) async {
+              if (call.method == 'getPendingPgn') {
+                return pendingReads++ == 0 ? '1. d4 d5 *' : null;
+              }
+              return null;
+            });
+        addTearDown(() async {
+          ActiveSessionStore.setTestRepository(null);
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .setMockMethodCallHandler(maiaEngineChannel, null);
+          await directory.delete(recursive: true);
         });
-    addTearDown(() async {
-      ActiveSessionStore.setTestRepository(null);
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(maiaEngineChannel, null);
-      await directory.delete(recursive: true);
-    });
-    final original = jsonEncode({
-      'version': 1,
-      'id': 'incoming-original',
-      'data': {
-        'schema': 1,
-        'type': 'game',
-        'pgn': '1. e4 *',
-        'variations': [
-          recovery.illegalTail(0, AnalysisSession.start().positions.first),
-        ],
+        final original = jsonEncode({
+          ...recovery.envelope(recovery.game(cause)),
+          'id': 'incoming-original',
+        });
+        await tester.runAsync(
+          () => File('${directory.path}/active.json').writeAsString(original),
+        );
+        await tester.pumpWidget(const MaterialApp(home: GamePage()));
+        await waitFor(
+          tester,
+          () => find.byType(AnalysisBoardPage).evaluate().isNotEmpty,
+        );
+        expect(pendingReads, greaterThanOrEqualTo(1));
+        final analysis = tester.widget<AnalysisBoardPage>(
+          find.byType(AnalysisBoardPage),
+        );
+        expect(analysis.initialSession.sanMoves, ['d4', 'd5']);
+        final archived = jsonDecode(
+          File('${directory.path}/games/incoming-original.json')
+              .readAsStringSync(),
+        ) as Map;
+        expect(archived['data'], (jsonDecode(original) as Map)['data']);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+        var drained = false;
+        unawaited(repository.hasCheckpoint().then((_) => drained = true));
+        await waitFor(tester, () => drained);
       },
-    });
-    await tester.runAsync(
-      () => File('${directory.path}/active.json').writeAsString(original),
     );
-    await tester.pumpWidget(const MaterialApp(home: GamePage()));
-    await waitFor(
-      tester,
-      () => find.byType(AnalysisBoardPage).evaluate().isNotEmpty,
-    );
-    expect(pendingReads, greaterThanOrEqualTo(1));
-    final analysis = tester.widget<AnalysisBoardPage>(
-      find.byType(AnalysisBoardPage),
-    );
-    expect(analysis.initialSession.sanMoves, ['d4', 'd5']);
-    final archived = jsonDecode(
-      File('${directory.path}/games/incoming-original.json').readAsStringSync(),
-    ) as Map;
-    expect(archived['data'], (jsonDecode(original) as Map)['data']);
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpAndSettle();
-    var drained = false;
-    unawaited(repository.hasCheckpoint().then((_) => drained = true));
-    await waitFor(tester, () => drained);
-  });
+  }
 }

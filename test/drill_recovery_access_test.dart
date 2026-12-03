@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'fixtures/recovery_scenarios.dart' as recovery;
@@ -103,55 +102,5 @@ void main() {
       );
       if (next == 'success') expect(drill.hasAttempt, true);
     });
-  }
-  for (final name in ['sessions', 'endgame-drills']) {
-    for (final suffix in ['', '.previous', '.pending']) {
-      test('$name future$suffix is untouched and never recovered', () async {
-        final root = await Directory.systemTemp.createTemp(
-          'maia-two-root-future-',
-        );
-        addTearDown(() => root.delete(recursive: true));
-        final directory = Directory('${root.path}/$name');
-        await directory.create();
-        final game = {
-          'schema': 1,
-          'type': 'game',
-          'pgn': '1. e4 *',
-          'variations': [
-            recovery.illegalTail(
-              1,
-              AnalysisSession.fromPgn('1. e4 *').positions.last,
-            ),
-          ],
-        };
-        final data = name == 'sessions'
-            ? game
-            : {
-                'schema': 1,
-                'version': 2,
-                'type': 'endgame-drill',
-                'game': game,
-              };
-        final envelope = {'version': 1, 'id': 'original-42', 'data': data};
-        await File('${directory.path}/active.json')
-            .writeAsString(jsonEncode(envelope));
-        await File('${directory.path}/active.json$suffix').writeAsString(
-          jsonEncode({
-            ...envelope,
-            'data': {...data, 'schema': 99},
-          }),
-        );
-        final before = recovery.snapshot(directory);
-        await expectLater(
-          SessionRepository(directory).load(),
-          recovery.unsupportedFormat,
-        );
-        expect(
-          directory.listSync().map((e) => e.path).toSet(),
-          before.keys.toSet(),
-        );
-        await recovery.expectUnchanged(before);
-      });
-    }
   }
 }

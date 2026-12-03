@@ -219,65 +219,6 @@ void main() {
     },
   );
 
-  test('invalid active tails retain the selected logical game in Recent and release only the slot', () async {
-    for (final invalid in [
-      {
-        ...cases[1]['legacyVariation'] as Map,
-        'baseFen': AnalysisSession.start().positions.single,
-      },
-      {
-        ...cases[1]['legacyVariation'] as Map,
-        'sanMoves': ['Qh8'],
-      },
-    ]) {
-      final data = {
-        ...oldGame(cases[1]),
-        'recentState': 'active',
-        'variations': [invalid],
-      };
-      final original = envelope(data);
-      final file = await write(original);
-      await File('${file.path}.previous')
-          .writeAsString('malformed previous original');
-      await File('${file.path}.pending').writeAsBytes([0xe2, 0x82]);
-      final before = await file.readAsBytes();
-      final store = SessionRepository(directory);
-      expect(
-        (await store.recent(restoreBlocked: true)).single.id,
-        'original-42',
-      );
-      expect(
-        await file.readAsBytes(),
-        before,
-      ); // Listing never releases a slot.
-      await expectLater(store.load(), recovery.releasedConversion);
-      expect(await SessionRepository(directory).load(), isNull);
-      final archive = File('${directory.path}/games/original-42.json');
-      final archived = await recovery.readJson(archive);
-      for (final key in ['id', 'updatedAt', 'gameHistory']) {
-        expect(archived[key], original[key]);
-      }
-      expect(archived['data'], {
-        ...data,
-        'recentState': 'incomplete',
-        'clockPaused': true,
-      });
-      expect(await Directory('${directory.path}/recovery').exists(), false);
-      final archiveBefore = await archive.readAsBytes();
-      await expectLater(store.open('original-42'), recovery.failedConversion);
-      expect(await archive.readAsBytes(), archiveBefore);
-      expect(await store.readPgnForExport('original-42'), data['pgn']);
-      expect(await archive.readAsBytes(), archiveBefore);
-      await store.save({'type': 'game', 'pgn': '1. d4 *'});
-      expect((await store.load())!['pgn'], '1. d4 *');
-      expect(
-        (await store.recent()).where((game) => game.id == 'original-42'),
-        hasLength(1),
-      );
-      expect(await archive.readAsBytes(), archiveBefore);
-    }
-  });
-
   test(
     'failed logical archival leaves the active original available for retry',
     () async {
@@ -296,27 +237,6 @@ void main() {
     },
   );
 
-  test('failed old preference keeps its logical game in Recent before removing the preference', () async {
-    final data = failedGame();
-    SharedPreferences.setMockInitialValues({
-      'activeSessionV1': '  ${jsonEncode(data)}\n',
-    });
-    final preferences = await SharedPreferences.getInstance();
-    final store = SessionRepository(directory);
-    await expectLater(
-      ActiveSessionStore.restoreOrMigrate(store, preferences),
-      recovery.releasedConversion,
-    );
-    expect(preferences.getString('activeSessionV1'), isNull);
-    final game = (await store.recent()).single;
-    expect(game.data, data);
-    expect(await store.readPgnForExport(game.id), data['pgn']);
-    expect(
-      await ActiveSessionStore.restoreOrMigrate(store, preferences),
-      isNull,
-    );
-  });
-
   test('malformed source PGN is not a recoverable JSON-tail failure', () async {
     final file = await write(
       envelope({...oldGame(cases[1]), 'pgn': '1. Qh8 *'}),
@@ -329,41 +249,6 @@ void main() {
     expect(await file.readAsBytes(), before);
     expect(await Directory('${directory.path}/games').exists(), false);
   });
-
-  for (final suffix in ['', '.previous', '.pending']) {
-    test(
-      'a future tree in active$suffix prevents recovery or any rotation',
-      () async {
-        final file = await write(envelope(failedGame()));
-        final future = File('${file.path}$suffix');
-        await future.writeAsString(
-          jsonEncode(
-            envelope({
-              'type': 'game',
-              'pgn': '*',
-              'tree': {'version': 3},
-            }),
-          ),
-        );
-        final originals = <String, List<int>>{
-          for (final generation in ['', '.previous', '.pending'])
-            if (await File('${file.path}$generation').exists())
-              generation: await File('${file.path}$generation').readAsBytes(),
-        };
-        await expectLater(
-          SessionRepository(directory).load(),
-          recovery.unsupportedFormat,
-        );
-        for (final original in originals.entries) {
-          expect(
-            await File('${file.path}${original.key}').readAsBytes(),
-            original.value,
-          );
-        }
-        expect(await Directory('${directory.path}/recovery').exists(), false);
-      },
-    );
-  }
 
   test('a conversion write failure keeps the source and can retry without data loss', () async {
     final file = await write(envelope(oldGame(cases[1])));
@@ -378,18 +263,6 @@ void main() {
     expect(converted.containsKey('variations'), isFalse);
     expect(NativeTree.fromJson(converted['tree'] as Map).playedPath.size, 1);
   });
-  test('invalid archived legacy tail remains listed and byte-identical until selected load reports failure', () async {
-    final bad = failedGame();
-    final file = await write(envelope(bad), archive: true);
-    final before = await file.readAsString();
-    final store = SessionRepository(directory);
-    expect((await store.recent()).single.id, 'original-42');
-    expect(await file.readAsString(), before);
-    await expectLater(store.open('original-42'), recovery.failedConversion);
-    expect(await file.readAsString(), before);
-    expect((await store.recent()).single.id, 'original-42');
-  });
-
   for (final preferences in [false, true]) {
     test(
       'history is frozen before successful PGN reserialization (preferences=$preferences)',

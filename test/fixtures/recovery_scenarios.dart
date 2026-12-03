@@ -75,3 +75,53 @@ Map<String, dynamic> illegalTail(int ply, String fen) => {
   'baseFen': fen,
   'sanMoves': ['Qh8'],
 };
+
+// The two admitted recovery causes share one logical game, not separate models.
+const unsupportedFen = '4k3/8/8/8/8/8/8/RK5R w KQ - 0 1';
+String get unsupportedPgn => '[SetUp "1"]\n[FEN "$unsupportedFen"]\n\n*';
+Map<String, dynamic> game(String cause, {bool live = false}) => {
+  'schema': 1,
+  'type': 'game',
+  'pgn': cause == 'setup'
+      ? unsupportedPgn.replaceFirst('\n\n', '\n\n{Original root prose} ')
+      : '[Date "2020.01.02"]\n\n{Original root prose} 1. e4 {Original move prose} *',
+  'whiteMillis': 1234,
+  'blackMillis': 5678,
+  'clockHistory': [
+    [1234, 5678],
+    null,
+  ],
+  if (live) ...{'recentState': 'active', 'clockPaused': false},
+  if (cause == 'tail' || cause == 'parent')
+    'variations': [
+      cause == 'parent'
+          ? {
+              'basePly': 1,
+              'baseFen': AnalysisSession.start().positions.first,
+              'sanMoves': ['e5'],
+            }
+          : {
+              ...illegalTail(
+                1,
+                AnalysisSession.fromPgn('1. e4 *').positions.last,
+              ),
+              'annotations': [
+                {
+                  'comments': ['JSON-only tail note'],
+                  'nags': [1],
+                },
+              ],
+            },
+    ],
+};
+Map<String, dynamic> envelope(Map data) => {
+  'version': 1,
+  'id': 'selected-42',
+  'updatedAt': '2020-01-02T03:04:05Z',
+  'gameHistory': {
+    'version': 1,
+    'playedOn': '2020-01-02',
+    'startedAt': '2020-01-02T03:04:05.000Z',
+  },
+  'data': data,
+};

@@ -148,5 +148,8 @@ The first test-only checkpoint removes 940 maintained Dart test lines, including
 all helpers, compared with the baseline containing the e-board change. It passes
 analysis and 3,145 Mac host tests. Compared with the earlier `fb2e5b3` integration,
 including the 182 e-board test lines added afterward, the net reduction is 758 lines.
-The requested 5,000-line reduction remains open. This document inventories
-ownership; subsequent removals must record their canonical surviving coverage.
+The next canonical-outcome pass brings the total reduction to 1,970 test lines
+versus that D59-containing baseline (1,788 versus `fb2e5b3` including D59).
+Analysis and all 3,071 Mac host cases pass on a source-hash-checked freeze.
+The requested 5,000-line reduction remains open. Subsequent removals must record
+their canonical surviving coverage.

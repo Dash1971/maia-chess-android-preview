@@ -51,73 +51,42 @@ void main() {
     await f.close(tester);
   });
 
-  for (final (seconds, increment, targetMillis) in [
-    (0, 0, 1649),
-    (15, 0, 824),
-    (30, 0, 824),
-    (60, 0, 824),
-    (90, 1, 824),
-    (109, 1, 824),
-    (110, 1, 1237),
-    (120, 0, 824),
-    (120, 1, 1237),
-    (149, 0, 824),
-    (150, 0, 1237),
-    (150, 2, 1237),
-    (300, 0, 1237),
-    (300, 3, 1237),
-    (449, 0, 1237),
-    (450, 0, 1649),
-    (410, 1, 1649),
-  ]) {
-    testWidgets(
-      'Maia timing uses actual starting allowance: player $seconds+$increment',
-      (tester) async {
-        setImmediateMaiaPreferences({'humanTiming': true});
-        final random = SequenceRandom([1, 0, .5]);
-        Duration? requested;
-        final gate = Completer<void>();
-        final f = DrillBoardFixture(
-          white: true,
-          seconds: seconds,
-          increment: increment,
-          timingRandom: random,
-          delay: (value) {
-            requested = value;
-            return gate.future;
-          },
-        );
-        await f.mount(tester, const Size(390, 844));
-        if (seconds > 0) {
-          Clock clock(String side) => tester.widget<Clock>(
-            find.descendant(
-              of: find.byKey(ValueKey('$side-clock')),
-              matching: find.byType(Clock),
-            ),
-          );
-          expect(
-            clock('white').emergencyThreshold,
-            Duration(seconds: (seconds * .125).clamp(10, 60).toInt()),
-          );
-          expect(
-            clock('black').emergencyThreshold,
-            Duration(seconds: ((seconds + 30) * .125).clamp(10, 60).toInt()),
-          );
-        }
-        await f.move(tester, 'd3d4');
-        f.maia.reply('a7a6');
-        await tester.pumpAndSettle();
-        // These fixed targets test the selected range independently of the
-        // helper: Maia's +30 seconds moves 2+1 across the bullet boundary.
-        expect(requested, Duration(milliseconds: targetMillis));
-        expect(f.controller.moves, ['d3d4']);
-        gate.complete();
-        await tester.pumpAndSettle();
-        expect(f.controller.moves, ['d3d4', 'a7a6']);
-        await f.close(tester);
+  testWidgets('drill pacing uses Maia allowance across the 2+1 boundary', (
+    tester,
+  ) async {
+    setImmediateMaiaPreferences({'humanTiming': true});
+    Duration? requested;
+    final gate = Completer<void>();
+    final f = DrillBoardFixture(
+      white: true,
+      seconds: 120,
+      increment: 1,
+      timingRandom: SequenceRandom([1, 0, .5]),
+      delay: (value) {
+        requested = value;
+        return gate.future;
       },
     );
-  }
+    await f.mount(tester, const Size(390, 844));
+    Clock clock(String side) => tester.widget<Clock>(
+      find.descendant(
+        of: find.byKey(ValueKey('$side-clock')),
+        matching: find.byType(Clock),
+      ),
+    );
+    expect(clock('white').emergencyThreshold, const Duration(seconds: 15));
+    expect(clock('black').emergencyThreshold, const Duration(seconds: 18));
+    await f.move(tester, 'd3d4');
+    f.maia.reply('a7a6');
+    await tester.pumpAndSettle();
+    // Maia's extra 30 seconds selects the middle range, not human's bullet range.
+    expect(requested, const Duration(milliseconds: 1237));
+    expect(f.controller.moves, ['d3d4']);
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(f.controller.moves, ['d3d4', 'a7a6']);
+    await f.close(tester);
+  });
 
   testWidgets('drill uses regular history navigation and board flip', (
     tester,

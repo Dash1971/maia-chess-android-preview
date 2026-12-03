@@ -39,64 +39,6 @@ void main() {
     expect(() => NativeTree.fromPgn('1. e4 e4 *'), throwsFormatException);
   });
 
-  test('root analysis line exports as playable PGN mainline', () {
-    final exported = TreeFixture.export(
-      '[Event "Analysis"]\n[Result "*"]\n\n*',
-      const [],
-      const [
-        LegacyVariation(
-          basePly: 0,
-          baseFen: dc.kInitialFEN,
-          sanMoves: ['e4', 'e5'],
-        ),
-      ],
-    );
-    expect(exported, contains('1. e4 e5 *'));
-  });
-
-  test('root alternatives persist as sibling PGN variations', () {
-    final exported = TreeFixture.export(
-      '[Event "Analysis"]\n[Result "*"]\n\n*',
-      const [],
-      const [
-        LegacyVariation(
-          basePly: 0,
-          baseFen: dc.kInitialFEN,
-          sanMoves: ['e4', 'e5'],
-        ),
-        LegacyVariation(
-          basePly: 0,
-          baseFen: dc.kInitialFEN,
-          sanMoves: ['d4', 'd5'],
-        ),
-      ],
-    );
-
-    expect(exported, contains('1. e4 ( 1. d4 d5 ) 1... e5 *'));
-  });
-
-  test('recovered top-level branches are not dropped from analysis PGN', () {
-    final afterE4 = playSan(dc.Chess.initial, 'e4');
-    final exported = TreeFixture.export(
-      '[Event "Analysis"]\n[Result "*"]\n\n*',
-      const [],
-      [
-        const LegacyVariation(
-          basePly: 0,
-          baseFen: dc.kInitialFEN,
-          sanMoves: ['e4', 'c5', 'Nf3'],
-        ),
-        LegacyVariation(
-          basePly: 1,
-          baseFen: afterE4.fen,
-          sanMoves: const ['e5', 'Nf3'],
-        ),
-      ],
-    );
-
-    expect(exported, contains('1. e4 c5 ( 1... e5 2. Nf3 ) 2. Nf3 *'));
-  });
-
   test('opening names prefer the longest known sequence', () {
     expect(
       OpeningNames.identify(['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1b5']),
@@ -372,81 +314,6 @@ void main() {
     expect(board.orientation, dc.Side.white);
     expect(board.pieces[dc.Square.e2], isNull);
     expect(find.byTooltip('Flip board'), findsOneWidget);
-  });
-
-  test('PGN export preserves takebacks as recursive annotation variations', () {
-    const source =
-        '[Event "Mobile Maia Game"]\n[Result "*"]\n\n1. e4 e5 2. Nf3 *';
-    const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-    const afterE4 =
-        'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
-    final exported = TreeFixture.export(
-      source,
-      const ['e4', 'c5', 'Nf3'],
-      const [
-        LegacyVariation(basePly: 1, baseFen: afterE4, sanMoves: ['e5', 'Nf3']),
-      ],
-      mainPositions: const [start, afterE4],
-    );
-
-    expect(exported, contains('1. e4 c5 ( 1... e5 2. Nf3 ) 2. Nf3 *'));
-    expect(exported, contains('[Event "Mobile Maia Game"]'));
-  });
-
-  test('PGN export keeps a nested abandoned branch attached to its parent', () {
-    const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-    const afterE4 =
-        'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
-    const afterE4E5 =
-        'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';
-    final exported = TreeFixture.export(
-      '[Result "*"]\n\n*',
-      const ['e4', 'd5'],
-      const [
-        LegacyVariation(
-          basePly: 1,
-          baseFen: afterE4,
-          sanMoves: ['e5', 'Nf3'],
-          children: [
-            LegacyVariation(basePly: 2, baseFen: afterE4E5, sanMoves: ['Nc3']),
-          ],
-        ),
-      ],
-      mainPositions: const [start, afterE4],
-    );
-
-    expect(exported, contains('1. e4 d5 ( 1... e5 2. Nf3 ( 2. Nc3 ) ) *'));
-  });
-
-  test('post-game review annotations return to the game PGN exporter', () {
-    const start = dc.kInitialFEN;
-    final afterE4 = playSan(dc.Chess.initial, 'e4');
-    final annotations = TreeFixture.annotationsForMainline(
-      const ['e4', 'e5'],
-      [
-        LegacyVariation(
-          basePly: 0,
-          baseFen: start,
-          sanMoves: const ['e4', 'e5'],
-          children: [
-            LegacyVariation(
-              basePly: 1,
-              baseFen: afterE4.fen,
-              sanMoves: const ['c5'],
-            ),
-          ],
-        ),
-      ],
-    );
-    final exported = TreeFixture.export(
-      '[Result "*"]\n\n1. e4 e5 *',
-      const ['e4', 'e5'],
-      annotations,
-      mainPositions: [start, afterE4.fen],
-    );
-
-    expect(annotations, hasLength(1));
-    expect(exported, contains('1. e4 e5 ( 1... c5 ) *'));
   });
 
   test('diagnostics persist exception evidence and version metadata', () async {
@@ -1252,47 +1119,6 @@ void main() {
     expect(find.text('White is victorious'), findsOneWidget);
   });
 
-  test('move classification uses En Croissant win-chance thresholds', () {
-    const position = dc.kInitialFEN;
-    MoveClassification classify(int evaluation) => MoveClassifier.classify(
-      scores: [
-        const StockfishReview(0, 'e2e4'),
-        StockfishReview(evaluation, ''),
-      ],
-      positions: const [position, position],
-      uciMoves: const ['e2e4'],
-    ).single.classification;
-
-    expect(classify(-60), MoveClassification.dubious);
-    expect(classify(-130), MoveClassification.mistake);
-    expect(classify(-250), MoveClassification.blunder);
-  });
-
-  test('move classification is symmetric and mate-aware', () {
-    const position = dc.kInitialFEN;
-    final blackBlunder = MoveClassifier.classify(
-      scores: const [
-        StockfishReview(0, ''),
-        StockfishReview(0, ''),
-        StockfishReview(250, ''),
-      ],
-      positions: [
-        position,
-        (playSan(dc.Chess.initial, 'e4')).fen,
-        (playSan(playSan(dc.Chess.initial, 'e4'), 'e5')).fen,
-      ],
-      uciMoves: const ['e2e4', 'e7e5'],
-    );
-    final whiteMated = MoveClassifier.classify(
-      scores: const [StockfishReview(0, ''), StockfishReview(0, '', mate: -1)],
-      positions: const [position, position],
-      uciMoves: const ['f2f3'],
-    );
-
-    expect(blackBlunder.single.classification, MoveClassification.blunder);
-    expect(whiteMated.single.classification, MoveClassification.blunder);
-  });
-
   test('a unique best material sacrifice is classified as brilliant', () {
     const before = '6k1/7p/8/7Q/8/8/8/6K1 w - - 0 1';
     dc.Position game = dc.Chess.fromSetup(dc.Setup.parseFen(before));
@@ -1315,36 +1141,6 @@ void main() {
       ],
       positions: [before, game.fen],
       uciMoves: const ['h5h7'],
-    );
-
-    expect(classifications.single.classification, MoveClassification.brilliant);
-  });
-
-  test('Fischer 17...Be6 queen offer is brilliant, as in En Croissant', () {
-    // Byrne–Fischer, 1956. The former 64-node capture limit stopped before
-    // examining most legal replies and misclassified this move as Good.
-    const before =
-        'r3r1k1/pp3pbp/1qp3p1/2B5/2BP2b1/Q1n2N2/P4PPP/3R1K1R b - - 3 17';
-    dc.Position game = dc.Chess.fromSetup(dc.Setup.parseFen(before));
-    final move = standardLegalMoves(game)
-        .firstWhere((candidate) => standardUci(game, candidate) == 'g4e6');
-    expect(game.isLegal(move), isTrue);
-    game = game.play(move);
-
-    final classifications = MoveClassifier.classify(
-      scores: const [
-        StockfishReview(
-          -305,
-          'g4e6',
-          lines: [
-            StockfishLine(evaluation: -305, moves: ['g4e6']),
-            StockfishLine(evaluation: 97, moves: ['c3b5']),
-          ],
-        ),
-        StockfishReview(-305, ''),
-      ],
-      positions: [before, game.fen],
-      uciMoves: const ['g4e6'],
     );
 
     expect(classifications.single.classification, MoveClassification.brilliant);
@@ -1844,59 +1640,6 @@ void main() {
       savedTree,
     );
     expect(copied, contains('1. e4 e5 ( 1... c5 ) *'));
-  });
-
-  testWidgets('holding analysis arrows jumps to the game endpoints', (
-    tester,
-  ) async {
-    final source = NativeTree.fromPgn('1. e4 e5 2. Nf3 *');
-    final positions = AnalysisSession.fromTree(source).positions;
-    await tester.pumpWidget(
-      reviewContract(
-        source: source,
-        initialCurrentFen: positions[1],
-        evaluator: (_) async => const StockfishReview(0, 'e2e4'),
-        maiaEvaluator: (_, _) async => null,
-      ),
-    );
-    await tester.pump();
-    await tester.pump();
-
-    String positionCore(String fen) => fen.split(' ').take(3).join(' ');
-    var board = reviewBoard(tester);
-    expect(positionCore(board.controller.fen), positionCore(positions[1]));
-
-    await tester.longPress(find.byKey(const ValueKey('next-move-button')));
-    await tester.pump();
-    board = reviewBoard(tester);
-    expect(positionCore(board.controller.fen), positionCore(positions.last));
-
-    await tester.longPress(find.byKey(const ValueKey('previous-move-button')));
-    await tester.pump();
-    board = reviewBoard(tester);
-    expect(positionCore(board.controller.fen), positionCore(positions.first));
-
-    // Exercise a separate Game Review, as a new route does in the app.
-    // Reusing the previous ReviewPage state would retain its authored tree.
-    await reviewPump(tester, const SizedBox.shrink());
-    await tester.pumpWidget(
-      reviewContract(
-        source: NativeTree.fromPgn('[Result "*"]\n\n1. e4 e5 2. Nf3 *'),
-        initialCurrentFen: positions[1],
-        evaluator: (_) async => const StockfishReview(0, 'e2e4'),
-        maiaEvaluator: (_, _) async => null,
-      ),
-    );
-    await tester.pump();
-    await tester.longPress(find.byKey(const ValueKey('next-move-button')));
-    await tester.pump();
-    board = reviewBoard(tester);
-    expect(positionCore(board.controller.fen), positionCore(positions.last));
-
-    await tester.longPress(find.byKey(const ValueKey('previous-move-button')));
-    await tester.pump();
-    board = reviewBoard(tester);
-    expect(positionCore(board.controller.fen), positionCore(positions.first));
   });
 
   testWidgets('graph appears before background classifications finish', (
