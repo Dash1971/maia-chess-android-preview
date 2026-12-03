@@ -85,6 +85,14 @@ class EndgameDrillStore {
     );
     if (text == null) return null;
     final data = Map<String, dynamic>.from(jsonDecode(text) as Map);
+    validateSessionSchema(data, checkSetup: false);
+    if (data['type'] != 'endgame-drill') {
+      throw UnsupportedSessionFormatException(
+        'drill checkpoint kind',
+        data['type'],
+      );
+    }
+    _validateRecoveryShape(data);
     try {
       validateSessionSchema(data);
     } on UnsupportedCastlingSetupException {

@@ -174,6 +174,7 @@ class ActiveSessionStore {
       }
       return converted;
     } on UnsupportedCastlingSetupException {
+      _validateRecoveryShape(decoded);
       if (decoded?['type'] == 'analysis' ||
           decoded?['type'] == 'endgame-drill') {
         await (await SharedPreferences.getInstance()).remove(_key);
