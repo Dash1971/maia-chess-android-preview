@@ -184,7 +184,6 @@ class _ReviewPageState extends State<ReviewPage>
   bool _showGraph = false;
   bool _includePgnAnalysis = true;
   bool _engineEnabled = true;
-  final Map<int, StockfishReview> _reviews = {};
   _ReviewAnalysisStatus? _analysisError;
   bool _flipped = false;
   final _adaptiveReviewBoardKey = GlobalKey();
@@ -204,7 +203,6 @@ class _ReviewPageState extends State<ReviewPage>
   int _boardNavigationRevision = 0;
   dc.Position get _boardPosition => _tree.root.nodeAt(_selectedPath).position;
   late NativeTree _tree;
-  late AnalysisSession _sourceSession;
   List<ReviewLine> get _variations => _tree.lines;
   late ReviewLine _openedVariation;
   int _variationIndex = 0;
@@ -400,7 +398,6 @@ class _ReviewPageState extends State<ReviewPage>
     WidgetsBinding.instance.addObserver(this);
     _flipped = widget.initialFlipped;
     final source = widget.source;
-    _sourceSession = AnalysisSession.fromTree(source);
     final initialPath = widget.initialPath == null
         ? null
         : source.readPath(widget.initialPath!);
@@ -464,13 +461,11 @@ class _ReviewPageState extends State<ReviewPage>
         previous.cancel(_batchScope);
       }
       _cancelSelectedWork();
-      _reviews.clear();
       _variationReviewCache.clear();
       _pendingVariationReviews.clear();
       _variationReview = null;
       _analysisError = null;
       if (sourceChanged) {
-        _sourceSession = AnalysisSession.fromTree(widget.source);
         _tree = widget.source.copy();
         _collapsedVariationKeys.clear();
         _sessionNotificationScheduled = false;
@@ -1014,11 +1009,6 @@ class _ReviewPageState extends State<ReviewPage>
     }
 
     if (_variations.any(visit)) return;
-    final mainIndex = _sourceSession.positions.indexWhere(matches);
-    if (mainIndex >= 0) {
-      setState(() => _showMainPly(mainIndex));
-      return;
-    }
     final root = _rootMainline;
     _openVariation(root, 0);
   }
@@ -1099,17 +1089,18 @@ class _ReviewPageState extends State<ReviewPage>
       // Let init/resume start its normal selected-position request first.
       await Future<void>.value();
       if (!current()) return;
-      final sameStart = line.positions.first == _sourceSession.positions.first;
-      try {
-        if (sameStart) await _pendingVariationReviews[line.positions.first];
-      } catch (_) {
-        // Batch evaluation below owns its independent retry/error handling.
+      StockfishReview? cached;
+      if (widget.evaluator != null) {
+        try {
+          await _pendingVariationReviews[line.positions.first];
+        } catch (_) {
+          // Batch evaluation below owns its independent retry/error handling.
+        }
+        cached = _variationReviewCache[line.positions.first];
       }
       if (!current()) return;
       final initial =
-          (sameStart
-              ? _reviews[0] ?? _variationReviewCache[line.positions.first]
-              : null) ??
+          cached ??
           await (widget.evaluator?.call(line.positions.first) ??
               _stockfish.evaluate(
                 line.positions.first,
@@ -1202,28 +1193,20 @@ class _ReviewPageState extends State<ReviewPage>
     for (var i = scores.length; i < positions.length; i++) {
       if (!mounted || generation != _fullAnalysisGeneration) return;
       try {
-        final matchesFixedMainline =
-            i < _sourceSession.positions.length &&
-            positions[i] == _sourceSession.positions[i];
-        try {
-          if (matchesFixedMainline) {
+        if (widget.evaluator != null) {
+          try {
             await _pendingVariationReviews[positions[i]];
+          } catch (_) {
+            // A selected request's failure must not become the batch's result.
           }
-        } catch (_) {
-          // A selected request's failure must not become the batch's result.
         }
         if (!mounted || generation != _fullAnalysisGeneration) return;
-        final review = matchesFixedMainline && widget.evaluator != null
-            ? (_reviews[i] ??
-                  _variationReviewCache[positions[i]] ??
+        final review = widget.evaluator != null
+            ? (_variationReviewCache[positions[i]] ??
                   await evaluate(positions[i]))
             : await evaluate(positions[i]);
         if (!mounted || generation != _fullAnalysisGeneration) return;
         setState(() => scores.add(review));
-        if (i < _sourceSession.positions.length &&
-            positions[i] == _sourceSession.positions[i]) {
-          _reviews[i] = review;
-        }
       } catch (error, stackTrace) {
         if (!mounted || generation != _fullAnalysisGeneration) return;
         unawaited(
@@ -1298,15 +1281,6 @@ class _ReviewPageState extends State<ReviewPage>
         scores
           ..clear()
           ..addAll(confirmed);
-        for (
-          var i = 0;
-          i < scores.length && i < _sourceSession.positions.length;
-          i++
-        ) {
-          if (positions[i] == _sourceSession.positions[i]) {
-            _reviews[i] = scores[i];
-          }
-        }
         setState(() => _graphScores = List.unmodifiable(scores));
       }
       final customClassifier = widget.classifier;
@@ -2276,9 +2250,9 @@ class _ReviewPageState extends State<ReviewPage>
   }
 
   int _absolutePly(int relative) {
-    final fields = _sourceSession.positions.first.split(' ');
-    return (int.parse(fields[5]) - 1) * 2 +
-        (fields[1] == 'b' ? 1 : 0) +
+    final root = _tree.root.position;
+    return (root.fullmoves - 1) * 2 +
+        (root.turn == dc.Side.black ? 1 : 0) +
         relative;
   }
 
@@ -2824,8 +2798,7 @@ class _ReviewPageState extends State<ReviewPage>
   }
 
   Widget _analysisControls({bool withTabs = false}) {
-    final canRevealMainline =
-        _sourceSession.uciMoves.isNotEmpty || _rootMainline.sanMoves.isNotEmpty;
+    final canRevealMainline = !_tree.playedPath.isEmpty;
     return MoveHistoryNavigator(
       key: const ValueKey('analysis-controls'),
       previousKey: const ValueKey('previous-move-button'),
@@ -3113,13 +3086,9 @@ class _ReviewPageState extends State<ReviewPage>
   Widget build(BuildContext context) {
     final evaluation = _review?.evaluation;
     final mate = _review?.mate;
-    final openingName = OpeningNames.identifyPositions([
-      ..._sourceSession.positions.take(_openedVariation.basePly + 1),
-      ..._tree.root
-          .nodesOn(_selectedPath)
-          .skip(_openedVariation.basePly + 1)
-          .map((node) => node.position.fen),
-    ]);
+    final openingName = OpeningNames.identifyPositions(
+      _tree.root.nodesOn(_selectedPath).map((node) => node.position.fen),
+    );
     final boardOrientation = _flipped
         ? (widget.playerIsWhite ? dc.Side.black : dc.Side.white)
         : (widget.playerIsWhite ? dc.Side.white : dc.Side.black);

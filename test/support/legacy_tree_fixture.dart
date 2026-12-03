@@ -40,7 +40,7 @@ class LegacyVariation {
       );
   factory LegacyVariation.fromLine(ReviewLine line) => LegacyVariation(
     basePly: line.basePly,
-    baseFen: line.baseFen,
+    baseFen: line.tree.root.nodeAt(line.base).position.fen,
     sanMoves: line.sanMoves,
     annotations: [
       for (final node in line.branches)

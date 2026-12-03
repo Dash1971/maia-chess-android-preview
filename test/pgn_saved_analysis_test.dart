@@ -4,6 +4,7 @@ import 'fixtures/pgn_annotations.dart' as pgn_fixture;
 import 'fixtures/pump_io.dart';
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:dartchess/dartchess.dart' as dc;
@@ -199,22 +200,187 @@ void main() {
     );
     expect(pgn_fixture.read(output).scores, isNull);
   });
-  test('annotation growth beyond the existing PGN limit fails without changing the source', () {
-    const start = '1. e4 {';
-    const end = '} *';
-    final source =
-        '$start${'x' * (AnalysisSession.maxPgnBytes - start.length - end.length)}$end';
-    final session = AnalysisSession.fromPgn(source);
+  test('native annotation copy-back keeps exact contexts and is atomic on overflow', () {
+    final tree = NativeTree.fromPgn(r"""
+[Event "Atomic copy-back"]
+[Site "Local"]
+[Date "2020.01.02"]
+[Round "1"]
+[White "Original"]
+[Black "Opponent"]
+[Result "*"]
+
+{Root note [%eval -0.99]}
+1. e4 $6 $14 {Duplicate note [%clk 0:00:10] [%eval -0.10]}
+(1. e4 $2 $15 {Selected note [%clk 0:00:07] [%eval -0.50]}
+ c5 $6 $16 {Selected reply [%clk 0:00:06] [%eval -0.60]}
+ 2. Nc3 $5 $17 {Unplayed tail [%clk 0:00:05] [%eval 1.11]})
+ e5 {Main reply} 2. Nf3 {Main tail} *
+""");
+    final root = tree.root;
+    final headers = tree.headers;
+    final duplicate = root.children.first;
+    final mainReply = duplicate.children.single;
+    final mainTail = mainReply.children.single;
+    final selected = root.children[1];
+    final reply = selected.children.single;
+    final tail = reply.children.single;
+    tree.playedPath = tree.readPath([1, 0])!;
+    const lead = [
+      dc.PgnComment(text: 'Selected lead', clock: Duration(seconds: 8)),
+    ];
+    selected.startingComments = lead;
+    root.localClockCheckpoint = (
+      reading: (whiteMillis: 60001, blackMillis: 60002),
+    );
+    selected.localClockCheckpoint = (
+      reading: (whiteMillis: 45001, blackMillis: 38002),
+    );
+    reply.localClockCheckpoint = (reading: null);
+    tail.localClockCheckpoint = (
+      reading: (whiteMillis: 44001, blackMillis: 37002),
+    );
+    final duplicateNotes = duplicate.comments;
+    final tailNotes = tail.comments;
+    final contexts = [
+      (<int>[], root),
+      ([0], duplicate),
+      ([0, 0], mainReply),
+      ([0, 0, 0], mainTail),
+      ([1], selected),
+      ([1, 0], reply),
+      ([1, 0, 0], tail),
+    ];
+    void expectUntouchedContext() {
+      expect(tree.root, same(root));
+      expect(tree.headers, same(headers));
+      expect(tree.headers, {
+        'Event': 'Atomic copy-back',
+        'Site': 'Local',
+        'Date': '2020.01.02',
+        'Round': '1',
+        'White': 'Original',
+        'Black': 'Opponent',
+        'Result': '*',
+      });
+      for (final (path, node) in contexts) {
+        expect(tree.root.nodeAt(tree.readPath(path)!), same(node));
+      }
+      expect(tree.writePath(tree.playedPath), [1, 0]);
+      expect(tree.playedPath, isNot(root.mainlinePath));
+      expect(root.children.map((b) => b.sanMove.san), ['e4', 'e4']);
+      expect(mainReply.sanMove.san, 'e5');
+      expect(mainTail.sanMove.san, 'Nf3');
+      expect(reply.sanMove.san, 'c5');
+      expect(tail.sanMove.san, 'Nc3');
+      expect(root.localClockCheckpoint, (
+        reading: (whiteMillis: 60001, blackMillis: 60002),
+      ));
+      expect(duplicate.localClockCheckpoint, isNull);
+      expect(selected.localClockCheckpoint, (
+        reading: (whiteMillis: 45001, blackMillis: 38002),
+      ));
+      expect(reply.localClockCheckpoint, (reading: null));
+      expect(tail.localClockCheckpoint, (
+        reading: (whiteMillis: 44001, blackMillis: 37002),
+      ));
+      expect(selected.startingComments, same(lead));
+      expect(selected.startingComments, lead);
+      expect(duplicate.comments, same(duplicateNotes));
+      expect(duplicate.comments, const [
+        dc.PgnComment(
+          text: 'Duplicate note',
+          clock: Duration(seconds: 10),
+          eval: dc.PgnEvaluation.pawns(pawns: -0.10),
+        ),
+      ]);
+      expect(duplicate.nags, [6, 14]);
+      expect(mainReply.comments, const [dc.PgnComment(text: 'Main reply')]);
+      expect(mainTail.comments, const [dc.PgnComment(text: 'Main tail')]);
+      expect(tail.comments, same(tailNotes));
+      expect(tail.comments, const [
+        dc.PgnComment(
+          text: 'Unplayed tail',
+          clock: Duration(seconds: 5),
+          eval: dc.PgnEvaluation.pawns(pawns: 1.11),
+        ),
+      ]);
+      expect(tail.nags, [5, 17]);
+    }
+
+    expectUntouchedContext();
+    final session = AnalysisSession.fromTree(tree);
+    expect(session.uciMoves, ['e2e4', 'c7c5']);
+    PgnAnalysisAnnotations.write(
+      tree,
+      scores: const [
+        StockfishReview(10, ''),
+        StockfishReview(25, ''),
+        StockfishReview(-75, ''),
+      ],
+      positions: session.positions,
+      uciMoves: session.uciMoves,
+      classifications: const [
+        ClassifiedMove(ply: 1, classification: MoveClassification.good),
+        ClassifiedMove(ply: 2, classification: MoveClassification.blunder),
+      ],
+    );
+    expectUntouchedContext();
+    expect(tree.comments, const [
+      dc.PgnComment(text: 'Root note'),
+      dc.PgnComment(eval: dc.PgnEvaluation.pawns(pawns: 0.10)),
+    ]);
+    expect(selected.comments, const [
+      dc.PgnComment(text: 'Selected note', clock: Duration(seconds: 7)),
+      dc.PgnComment(eval: dc.PgnEvaluation.pawns(pawns: 0.25)),
+    ]);
+    expect(reply.comments, const [
+      dc.PgnComment(text: 'Selected reply', clock: Duration(seconds: 6)),
+      dc.PgnComment(eval: dc.PgnEvaluation.pawns(pawns: -0.75)),
+    ]);
+    expect(selected.nags, [15, 1]);
+    expect(reply.nags, [16, 4]);
+
+    // Admit the existing tree below the public limit, then make longer scores
+    // overflow only after the detached candidate has been annotated.
+    final padding =
+        AnalysisSession.maxPgnBytes - utf8.encode(tree.export()).length - 1;
+    tree.comments = [
+      dc.PgnComment(text: 'Root note${'x' * padding}'),
+      tree.comments.last,
+    ];
+    expect(utf8.encode(tree.export()).length, AnalysisSession.maxPgnBytes - 1);
+    final committedRootNotes = tree.comments;
+    final committedSelectedNotes = selected.comments;
+    final committedReplyNotes = reply.comments;
+    final committedSelectedNags = selected.nags;
+    final committedReplyNags = reply.nags;
     expect(
-      () => pgn_fixture.write(
-        source,
-        scores: scores(session),
+      () => PgnAnalysisAnnotations.write(
+        tree,
+        scores: const [
+          StockfishReview(1000000, ''),
+          StockfishReview(1000000, ''),
+          StockfishReview(1000000, ''),
+        ],
         positions: session.positions,
         uciMoves: session.uciMoves,
+        classifications: const [],
       ),
-      throwsFormatException,
+      throwsA(
+        isA<FormatException>().having(
+          (error) => error.message,
+          'failure after detached candidate annotation',
+          'Annotated PGN exceeds 5 MB.',
+        ),
+      ),
     );
-    expect(source.length, AnalysisSession.maxPgnBytes);
+    expectUntouchedContext();
+    expect(tree.comments, same(committedRootNotes));
+    expect(selected.comments, same(committedSelectedNotes));
+    expect(reply.comments, same(committedReplyNotes));
+    expect(selected.nags, same(committedSelectedNags));
+    expect(reply.nags, same(committedReplyNags));
   });
   test('collection export strips each game before applying the combined size limit', () async {
     final annotated = annotate(game);

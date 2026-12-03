@@ -305,7 +305,6 @@ class ReviewLine {
   final NativeTree tree;
   final UciPath base, end;
   int get basePly => base.size;
-  String get baseFen => tree.root.nodeAt(base).position.fen;
   late final List<nt.Branch> branches = tree.root
       .branchesOn(end)
       .skip(base.size)
