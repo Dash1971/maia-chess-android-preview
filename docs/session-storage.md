@@ -107,7 +107,7 @@ readers adding support for those retained active formats must also inspect the
 `active.json*.unreadable-*` siblings; a preserved in-progress checkpoint is not
 automatically an ordinary Recent game. If preservation fails, report the error
 rather than overwrite the data. No manifest, ZIP export, second parser or saved
-data decoding service is added. This is draft source, not a published release.
+data decoding service is added. This policy is published in Preview beta.8.
 Corrupt JSON can still recover from a valid previous generation. A directory
 obstructing the pending path must fail writes without hiding the readable last
 checkpoint; other unreadable-file errors must not be treated as missing saves.

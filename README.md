@@ -2,7 +2,7 @@
 
 > **Prerelease channel:** Preview is the testing channel for future Mobile Maia
 > changes. It has a separate Android package and can be installed beside Stable.
-> Preview 2.7.0-beta.7 adds Lichess-aligned game clocks and native analysis variations, improved PGN import/annotations, first-move Stockfish line taps and refreshed terminology. Earlier Preview features carry forward ahead of Stable 2.6.0.
+> Preview 2.7.0-beta.8 fixes save recovery and legacy takebacks, PGN import, Analysis navigation, electronic-board error recovery and gameplay/UI regressions. Earlier Preview features carry forward ahead of Stable 2.6.0.
 > Future Preview features may change or be withdrawn before a Stable release.
 
 Mobile Maia is an offline-first Android chess app for playing against
@@ -29,7 +29,7 @@ Report reproducible bugs in the tracker for the channel you use; see
 
 ## Current Preview status
 
-[Preview 2.7.0-beta.7](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.7) is published with the **79M Maia-3 model**, the updated chess renderer/rules packages, improved play clocks and editable analysis variations and improved PGN import, annotations and position handoffs. Tap an existing Stockfish line to play its first legal move. Supported legacy saves convert on load; documented recovery limitations remain. See [qualification, public-download verification and cleanup](docs/releases/preview-2.7.0-beta.7.md).
+[Preview 2.7.0-beta.8](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.8) is published with the **79M Maia-3 model**. This bug-fix release improves legacy saves and recovery, PGN collections and annotations, Analysis editing and Back navigation, board connection errors and gameplay/UI behavior. See [qualification, public-download verification and cleanup](docs/releases/preview-2.7.0-beta.8.md). Earlier Preview features remain available; Stable 2.7 promotion is separate.
 
 These 2.7 additions are available for Preview testing ahead of [Stable 2.6.0](https://github.com/Dash1971/maia-chess-android/releases/tag/v2.6.0). Grand Kingdom remains supported with passed user acceptance; Pegasus and the former scanner prototype remain withdrawn.
 Use [Stable distribution status](https://github.com/Dash1971/maia-chess-android/blob/main/docs/BUILD_CHANNELS.md)
