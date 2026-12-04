@@ -26,6 +26,9 @@ def check_native_pgn_routing(manifest: ET.Element) -> None:
     if len(activities) != 1:
         raise ValueError('Expected one MainActivity for the native PGN importer')
     activity = activities[0]
+    if (activity.get(ANDROID + 'launchMode') != 'singleTask'
+            or activity.get(ANDROID + 'taskAffinity') != ''):
+        raise ValueError('External PGNs must reuse MainActivity without task affinity')
     flags = [
         item for item in activity.findall('meta-data')
         if item.get(ANDROID + 'name') == FLAG
@@ -50,7 +53,7 @@ def fixture() -> ET.Element:
     return ET.fromstring('''
         <manifest xmlns:android="http://schemas.android.com/apk/res/android">
           <application android:label="Mobile Maia">
-            <activity android:name=".MainActivity">
+            <activity android:name=".MainActivity" android:launchMode="singleTask" android:taskAffinity="">
               <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />
               <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -68,6 +71,14 @@ class PgnAndroidManifestTest(unittest.TestCase):
     def test_repository_manifest_keeps_pgns_in_native_importer(self):
         path = REPO / 'android/app/src/main/AndroidManifest.xml'
         check_native_pgn_routing(ET.parse(path).getroot())
+
+    def test_multiple_activity_instances_are_rejected(self):
+        for mode in ['standard', 'singleTop', 'singleInstancePerTask']:
+            with self.subTest(mode=mode):
+                root = fixture()
+                root.find('./application/activity').set(ANDROID + 'launchMode', mode)
+                with self.assertRaisesRegex(ValueError, 'reuse MainActivity'):
+                    check_native_pgn_routing(root)
 
     def test_missing_opt_out_is_rejected_even_with_matching_comment(self):
         root = fixture()
