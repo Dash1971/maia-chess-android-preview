@@ -217,6 +217,17 @@ they do not exempt the underlying implementation from convergence.
 
 ## Maintenance, coverage and limits
 
+The Preview [board error repairs in #372](https://github.com/Dash1971/maia-chess-android-preview/issues/372)
+carry stable native error codes into localized guidance and offer Android app
+settings after a permanent permission denial. This is recovery for the existing
+Maia-specific board capability under D07/D34; it introduces no board family or
+connection policy. The existing ten-second command limit remains, and Connect
+handles its timeout if the permission prompt stays open. BLE write limits,
+stale-session and ownership guards remain intact. As the owner expressly requires
+in #372, an error still leaves Home Play disabled until the user chooses Play
+in app; these repairs do not automatically switch modes. This source change is
+not a new hardware acceptance result or Stable publication.
+
 For a new difference, locate its exact decision source, scope, date and later
 supersession. Without one, record it unresolved. Add a retained choice after the
 owner chooses it; link its implementation/tests without mistaking them for the

@@ -1945,4 +1945,14 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get play => 'खेलें';
+
+  @override
+  String get boardPermissionSettings =>
+      'Android ऐप्लिकेशन की सेटिंग में मांगी गई अनुमतियां दें, फिर अपने बोर्ड को दोबारा कनेक्ट करें।';
+
+  @override
+  String get openSettings => 'सेटिंग खोलें';
+
+  @override
+  String get openSettingsFailed => 'Android ऐप्लिकेशन की सेटिंग नहीं खुल सकीं।';
 }

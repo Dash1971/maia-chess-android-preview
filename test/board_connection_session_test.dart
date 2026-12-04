@@ -223,6 +223,24 @@ void main() {
         await _flush();
         expect(homeEvents, isEmpty);
         expect(lateObserver.last.position, {'d1': 'K', 'e8': 'k'});
+        board.emit(
+          const ElectronicBoardEvent(
+            type: 'status',
+            connectionState: ElectronicBoardConnectionState.error,
+            connectionSession: 'current',
+            errorCode: 'permission_denied_permanently',
+          ),
+        );
+        home.activate();
+        await _flush();
+        final restoredStatus = homeEvents.lastWhere(
+          (event) => event.type == 'status',
+        );
+        expect(restoredStatus.errorCode, 'permission_denied_permanently');
+        expect(
+          restoredStatus.connectionState,
+          ElectronicBoardConnectionState.error,
+        );
       },
     );
 

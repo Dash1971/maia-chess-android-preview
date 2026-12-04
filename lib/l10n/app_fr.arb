@@ -529,5 +529,8 @@
   "menu": "Menu",
   "copied": "Copié.",
   "gameOver": "Partie terminée",
-  "play": "Jouer"
+  "play": "Jouer",
+  "boardPermissionSettings": "Accordez les autorisations demandées dans les paramètres de l’application Android, puis reconnectez votre échiquier.",
+  "openSettings": "Ouvrir les paramètres",
+  "openSettingsFailed": "Impossible d’ouvrir les paramètres de l’application Android."
 }

@@ -2462,5 +2462,17 @@
   "play": "Play",
   "@play": {
     "description": "Play the configured game or continuation or start the selected drill. Preserve existing board setup prerequisites and separate Resume action."
+  },
+  "boardPermissionSettings": "Allow the requested permissions in Android app settings, then reconnect your board.",
+  "@boardPermissionSettings": {
+    "description": "Android app-permission recovery for supported electronic boards; platform-specific wording, not a chess term."
+  },
+  "openSettings": "Open settings",
+  "@openSettings": {
+    "description": "Android app-permission recovery for supported electronic boards; platform-specific wording, not a chess term."
+  },
+  "openSettingsFailed": "Could not open Android app settings.",
+  "@openSettingsFailed": {
+    "description": "Android app-permission recovery for supported electronic boards; platform-specific wording, not a chess term."
   }
 }

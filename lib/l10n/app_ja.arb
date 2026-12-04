@@ -529,5 +529,8 @@
   "menu": "メニュー",
   "copied": "コピーしました。",
   "gameOver": "終局",
-  "play": "対局"
+  "play": "対局",
+  "boardPermissionSettings": "Androidのアプリ設定で要求された権限を許可してから、ボードに再接続してください。",
+  "openSettings": "設定を開く",
+  "openSettingsFailed": "Androidのアプリ設定を開けませんでした。"
 }

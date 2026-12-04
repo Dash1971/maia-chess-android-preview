@@ -4,6 +4,8 @@ part of '../main.dart';
 enum _PlayMessage {
   chessnutBluetoothUnavailable,
   chessnutPermissionPending,
+  boardPermissionSettings,
+  boardNoResults,
   chessnutBluetoothDisabled,
   chooseSettings,
   gameRestored,
@@ -57,6 +59,9 @@ enum _PlayMessage {
       'Turn on Bluetooth, then reconnect Chessnut.',
     _PlayMessage.chessnutPermissionPending =>
       'Allow Bluetooth permissions, then reconnect Chessnut.',
+    _PlayMessage.boardPermissionSettings => 'Allow the requested permissions in Android app settings, then reconnect your board.',
+    _PlayMessage.boardNoResults =>
+      'No supported board found. Wake your board and try again.',
     _PlayMessage.chessnutBluetoothUnavailable =>
       'Bluetooth is unavailable on this device.',
     _PlayMessage.chooseSettings => 'Choose your settings and start a game.',
@@ -119,6 +124,10 @@ enum _PlayMessage {
     _PlayMessage.chessnutPermissionPending => l10n(
       context,
     ).chessnutPermissionPending,
+    _PlayMessage.boardPermissionSettings => l10n(
+      context,
+    ).boardPermissionSettings,
+    _PlayMessage.boardNoResults => l10n(context).boardNoResults,
     _PlayMessage.chessnutBluetoothUnavailable => l10n(
       context,
     ).chessnutBluetoothUnavailable,
@@ -185,7 +194,11 @@ enum _PlayMessage {
 
   static _PlayMessage fromPlatformError(String code) => switch (code) {
     'bluetooth_unavailable' => _PlayMessage.chessnutBluetoothUnavailable,
-    'permission_pending' => _PlayMessage.chessnutPermissionPending,
+    'permission_pending' ||
+    'permission_denied' ||
+    'permission_revoked' => _PlayMessage.chessnutPermissionPending,
+    'permission_denied_permanently' => _PlayMessage.boardPermissionSettings,
+    'no_results' => _PlayMessage.boardNoResults,
     'bluetooth_disabled' => _PlayMessage.chessnutBluetoothDisabled,
     _ => _PlayMessage.couldNotConnectChessnut,
   };

@@ -529,5 +529,8 @@
   "menu": "Menú",
   "copied": "Copiado.",
   "gameOver": "Fin de la partida",
-  "play": "Jugar"
+  "play": "Jugar",
+  "boardPermissionSettings": "Concede los permisos solicitados en los ajustes de la aplicación de Android y vuelve a conectar el tablero.",
+  "openSettings": "Abrir ajustes",
+  "openSettingsFailed": "No se pudieron abrir los ajustes de la aplicación de Android."
 }

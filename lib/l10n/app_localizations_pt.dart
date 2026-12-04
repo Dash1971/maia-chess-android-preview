@@ -1957,4 +1957,15 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get play => 'Jogar';
+
+  @override
+  String get boardPermissionSettings =>
+      'Conceda as permissões solicitadas nas configurações do app Android e reconecte o tabuleiro.';
+
+  @override
+  String get openSettings => 'Abrir configurações';
+
+  @override
+  String get openSettingsFailed =>
+      'Não foi possível abrir as configurações do app Android.';
 }

@@ -529,5 +529,8 @@
   "menu": "मेनू",
   "copied": "कॉपी हो गया",
   "gameOver": "खेल समाप्त",
-  "play": "खेलें"
+  "play": "खेलें",
+  "boardPermissionSettings": "Android ऐप्लिकेशन की सेटिंग में मांगी गई अनुमतियां दें, फिर अपने बोर्ड को दोबारा कनेक्ट करें।",
+  "openSettings": "सेटिंग खोलें",
+  "openSettingsFailed": "Android ऐप्लिकेशन की सेटिंग नहीं खुल सकीं।"
 }

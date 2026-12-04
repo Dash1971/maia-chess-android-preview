@@ -1947,4 +1947,15 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get play => 'Jouer';
+
+  @override
+  String get boardPermissionSettings =>
+      'Accordez les autorisations demandées dans les paramètres de l’application Android, puis reconnectez votre échiquier.';
+
+  @override
+  String get openSettings => 'Ouvrir les paramètres';
+
+  @override
+  String get openSettingsFailed =>
+      'Impossible d’ouvrir les paramètres de l’application Android.';
 }

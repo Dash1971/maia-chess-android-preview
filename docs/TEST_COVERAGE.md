@@ -8,6 +8,15 @@ approved behavior; an existing test does not establish a design decision.
 
 ## Ownership rules
 
+The #372 board recovery repairs extend `board_connection_wording_test.dart`
+with denied/permanent permissions, late status messages, settings actions and
+errors in all ten locales, plus a permission prompt left open beyond the command
+timeout. The existing native-event diagnostic and lease-handoff suites cover the
+error code crossing their boundaries; the existing timeout suite retains its
+stalled-write and stale-connection checks. Home mode/Play gating stays in
+`home_board_connection_flow_test.dart`. Actual Android permission dialogs and
+physical BLE connections remain platform/hardware checks.
+
 - Give each observable rule one canonical suite. Update that suite when the
   implementation changes. A refactor alone does not need another regression suite.
 - A suite may contain focused unit tests and a small integration/UI section.

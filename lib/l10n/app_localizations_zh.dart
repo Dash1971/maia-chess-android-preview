@@ -1760,4 +1760,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get play => '对弈';
+
+  @override
+  String get boardPermissionSettings => '请在 Android 应用设置中授予所需权限，然后重新连接棋盘。';
+
+  @override
+  String get openSettings => '打开设置';
+
+  @override
+  String get openSettingsFailed => '无法打开 Android 应用设置。';
 }

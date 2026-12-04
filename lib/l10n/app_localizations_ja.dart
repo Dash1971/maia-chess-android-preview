@@ -1792,4 +1792,14 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get play => '対局';
+
+  @override
+  String get boardPermissionSettings =>
+      'Androidのアプリ設定で要求された権限を許可してから、ボードに再接続してください。';
+
+  @override
+  String get openSettings => '設定を開く';
+
+  @override
+  String get openSettingsFailed => 'Androidのアプリ設定を開けませんでした。';
 }

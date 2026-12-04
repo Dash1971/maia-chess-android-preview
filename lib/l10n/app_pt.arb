@@ -529,5 +529,8 @@
   "menu": "Menu",
   "copied": "Copiado.",
   "gameOver": "Fim da partida",
-  "play": "Jogar"
+  "play": "Jogar",
+  "boardPermissionSettings": "Conceda as permissões solicitadas nas configurações do app Android e reconecte o tabuleiro.",
+  "openSettings": "Abrir configurações",
+  "openSettingsFailed": "Não foi possível abrir as configurações do app Android."
 }

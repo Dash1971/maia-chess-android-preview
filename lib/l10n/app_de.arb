@@ -529,5 +529,8 @@
   "menu": "Menü",
   "copied": "Kopiert.",
   "gameOver": "Partie beendet",
-  "play": "Spielen"
+  "play": "Spielen",
+  "boardPermissionSettings": "Erlaube die angeforderten Berechtigungen in den Android-App-Einstellungen und verbinde dein Brett erneut.",
+  "openSettings": "Einstellungen öffnen",
+  "openSettingsFailed": "Die Android-App-Einstellungen konnten nicht geöffnet werden."
 }

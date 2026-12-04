@@ -3297,6 +3297,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Play'**
   String get play;
+
+  /// Android app-permission recovery for supported electronic boards; platform-specific wording, not a chess term.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow the requested permissions in Android app settings, then reconnect your board.'**
+  String get boardPermissionSettings;
+
+  /// Android app-permission recovery for supported electronic boards; platform-specific wording, not a chess term.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get openSettings;
+
+  /// Android app-permission recovery for supported electronic boards; platform-specific wording, not a chess term.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open Android app settings.'**
+  String get openSettingsFailed;
 }
 
 class _AppLocalizationsDelegate

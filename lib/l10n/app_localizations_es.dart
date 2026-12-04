@@ -1947,4 +1947,15 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get play => 'Jugar';
+
+  @override
+  String get boardPermissionSettings =>
+      'Concede los permisos solicitados en los ajustes de la aplicación de Android y vuelve a conectar el tablero.';
+
+  @override
+  String get openSettings => 'Abrir ajustes';
+
+  @override
+  String get openSettingsFailed =>
+      'No se pudieron abrir los ajustes de la aplicación de Android.';
 }

@@ -1951,4 +1951,15 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get play => 'Spielen';
+
+  @override
+  String get boardPermissionSettings =>
+      'Erlaube die angeforderten Berechtigungen in den Android-App-Einstellungen und verbinde dein Brett erneut.';
+
+  @override
+  String get openSettings => 'Einstellungen öffnen';
+
+  @override
+  String get openSettingsFailed =>
+      'Die Android-App-Einstellungen konnten nicht geöffnet werden.';
 }

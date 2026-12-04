@@ -1799,4 +1799,14 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get play => '플레이';
+
+  @override
+  String get boardPermissionSettings =>
+      'Android 앱 설정에서 요청된 권한을 허용한 후 보드에 다시 연결하세요.';
+
+  @override
+  String get openSettings => '설정 열기';
+
+  @override
+  String get openSettingsFailed => 'Android 앱 설정을 열 수 없습니다.';
 }

@@ -1921,4 +1921,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get play => 'Play';
+
+  @override
+  String get boardPermissionSettings =>
+      'Allow the requested permissions in Android app settings, then reconnect your board.';
+
+  @override
+  String get openSettings => 'Open settings';
+
+  @override
+  String get openSettingsFailed => 'Could not open Android app settings.';
 }

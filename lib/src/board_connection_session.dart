@@ -103,6 +103,7 @@ class BoardConnectionSession {
         boardId: event.boardId ?? previous?.boardId,
         connectionSession: session ?? previous?.connectionSession,
         message: event.message,
+        errorCode: event.errorCode,
         diagnostic: event.diagnostic,
       );
     } else if (event.type == 'position') {

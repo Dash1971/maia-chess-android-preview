@@ -529,5 +529,8 @@
   "menu": "菜单",
   "copied": "复制成功！",
   "gameOver": "对局结束",
-  "play": "对弈"
+  "play": "对弈",
+  "boardPermissionSettings": "请在 Android 应用设置中授予所需权限，然后重新连接棋盘。",
+  "openSettings": "打开设置",
+  "openSettingsFailed": "无法打开 Android 应用设置。"
 }

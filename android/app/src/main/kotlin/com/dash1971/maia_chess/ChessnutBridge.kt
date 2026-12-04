@@ -14,11 +14,14 @@ import android.bluetooth.BluetoothProfile
 import android.bluetooth.le.ScanCallback
 import android.bluetooth.le.ScanResult
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.provider.Settings
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import io.flutter.plugin.common.BinaryMessenger
@@ -86,6 +89,7 @@ class ChessnutBridge(
     private var ready = false
     private var state = "disconnected"
     private var stateMessage = "Chessnut is disconnected."
+    private var stateErrorCode: String? = null
     private var deviceName: String? = null
     private var lastGattStatus: Int? = null
     private var scanAttempts = 0
@@ -108,6 +112,15 @@ class ChessnutBridge(
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
+            "openAppSettings" -> {
+                try {
+                    activity.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.fromParts("package", activity.packageName, null)))
+                    result.success(null)
+                } catch (error: Exception) {
+                    result.error("settings_unavailable", error.javaClass.simpleName, null)
+                }
+            }
             "connect" -> {
                 if (pendingPermissionResult != null) {
                     result.error("permission_pending", "A Bluetooth permission request is already open.", null); return
@@ -150,7 +163,7 @@ class ChessnutBridge(
 
     override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
         eventSink = events
-        emitStatus(state, stateMessage, deviceName)
+        emitStatus(state, stateMessage, deviceName, errorCode = stateErrorCode)
         if (ready && boardKind == "chessnut") {
             enqueueWrite(INIT_COMMAND)
             enqueueWrite(BATTERY_COMMAND)
@@ -175,7 +188,7 @@ class ChessnutBridge(
                 if (adapter?.isEnabled != true) {
                     val message = "Turn on Bluetooth, then try again."
                     result?.error("bluetooth_disabled", message, null)
-                    emitError(message)
+                    emitError(message, "bluetooth_disabled")
                     return true
                 }
                 startConnection()
@@ -186,8 +199,13 @@ class ChessnutBridge(
             }
         } else {
             val message = "Bluetooth permission is required to connect Chessnut."
-            result?.error("permission_denied", message, null)
-            emitError(message)
+            val fixed = grantResults.isNotEmpty() && permissions.indices.any { index ->
+                grantResults.getOrNull(index) == PackageManager.PERMISSION_DENIED &&
+                    !ActivityCompat.shouldShowRequestPermissionRationale(activity, permissions[index])
+            }
+            val code = if (fixed) "permission_denied_permanently" else "permission_denied"
+            result.error(code, message, null)
+            emitError(message, code)
         }
         return true
     }
@@ -212,7 +230,7 @@ class ChessnutBridge(
         val bluetoothAdapter = adapter
         if (bluetoothAdapter == null) {
             result.error("bluetooth_unavailable", "Bluetooth is not available on this device.", null)
-            emitError("Bluetooth is not available on this device.")
+            emitError("Bluetooth is not available on this device.", "bluetooth_unavailable")
             return
         }
         val missing = requiredPermissions().filter {
@@ -229,7 +247,7 @@ class ChessnutBridge(
         }
         if (!bluetoothAdapter.isEnabled) {
             result.error("bluetooth_disabled", "Turn on Bluetooth, then try again.", null)
-            emitError("Turn on Bluetooth, then try again.")
+            emitError("Turn on Bluetooth, then try again.", "bluetooth_disabled")
             return
         }
         try {
@@ -316,7 +334,7 @@ class ChessnutBridge(
                 stopScan()
                 val candidates = discovery.snapshot()
                 when (candidates.size) {
-                    0 -> emitError("No board found. Check that the board is on and nearby.")
+                    0 -> emitError("No board found. Check that the board is on and nearby.", "no_results")
                     1 -> {
                         val candidate = candidates.values.first()
                         discovery.clear()
@@ -871,16 +889,18 @@ class ChessnutBridge(
         message: String,
         name: String? = null,
         diagnostic: String? = null,
+        errorCode: String? = null,
     ) {
         devDiagnostics?.board("status", boardKind, connectionSession, mapOf(
             "state" to newState, "ready" to ready, "motorPending" to motorPending,
             "gattStatus" to (lastGattStatus ?: -1)))
         state = newState
         stateMessage = message
+        stateErrorCode = errorCode
         val errorDiagnostic = if (newState == "error") {
             // Only fixed categories enter exported diagnostics; exception text
             // and Bluetooth device names remain in the UI event only.
-            val reason = when {
+            val reason = errorCode ?: when {
                 message.startsWith("Chessnut scan failed") -> "scan-failed"
                 message.startsWith("Chessnut connection failed") -> "connection-failed"
                 message.startsWith("Chessnut service discovery failed") -> "service-discovery-failed"
@@ -905,6 +925,7 @@ class ChessnutBridge(
                     "physicalButtons" to (boardKind == "chessnut"), "motors" to (boardKind == "squareOff")))
                 put("state", newState)
                 put("message", message)
+                errorCode?.let { put("errorCode", it) }
                 if (name != null) put("deviceName", name)
                 val details = listOfNotNull(errorDiagnostic, diagnostic).joinToString(" ")
                 if (details.isNotEmpty()) put("diagnostic", details)
@@ -913,7 +934,8 @@ class ChessnutBridge(
         )
     }
 
-    private fun emitError(message: String) = emitStatus("error", message, deviceName)
+    private fun emitError(message: String, errorCode: String? = null) =
+        emitStatus("error", message, deviceName, errorCode = errorCode)
 
     private fun failConnection(message: String) {
         disconnectGatt()

@@ -1975,4 +1975,15 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get play => 'Игра';
+
+  @override
+  String get boardPermissionSettings =>
+      'Разрешите запрошенный доступ в настройках приложения Android, затем снова подключите доску.';
+
+  @override
+  String get openSettings => 'Открыть настройки';
+
+  @override
+  String get openSettingsFailed =>
+      'Не удалось открыть настройки приложения Android.';
 }
