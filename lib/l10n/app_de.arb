@@ -528,7 +528,7 @@
   "copied": "Kopiert.",
   "gameOver": "Partie beendet",
   "play": "Spielen",
-  "gameSaveFailed": "Die Partie konnte nicht gespeichert werden. Die letzten Züge können verloren gehen, wenn die App geschlossen wird.",
+  "gameSaveFailed": "Die letzten Züge konnten nicht gespeichert werden.",
   "boardPermissionSettings": "Erlaube in den Android-App-Einstellungen „Geräte in der Nähe“ oder „Standort“ und verbinde dein Brett erneut.",
   "openSettings": "Einstellungen öffnen",
   "openSettingsFailed": "Die Android-App-Einstellungen konnten nicht geöffnet werden.",

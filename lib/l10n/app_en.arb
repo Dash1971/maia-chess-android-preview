@@ -2457,9 +2457,9 @@
   "@play": {
     "description": "Play the configured game or continuation or start the selected drill. Preserve existing board setup prerequisites and separate Resume action."
   },
-  "gameSaveFailed": "Could not save the game. Your latest moves may be lost if the app closes.",
+  "gameSaveFailed": "Could not save the latest moves.",
   "@gameSaveFailed": {
-    "description": "Live game or route-handoff save failed. Warn that unsaved moves may be lost; the game remains playable and a later successful save clears the error episode."
+    "description": "Save failed during play or after leaving for Home/Back under #402. One-sentence storage message; the last good save remains and exit is allowed. Maia-specific UI: pinned Lichess offline storage logs failures without an equivalent message."
   },
   "boardPermissionSettings": "In Android app settings, allow Nearby devices or Location, then reconnect your board.",
   "@boardPermissionSettings": {

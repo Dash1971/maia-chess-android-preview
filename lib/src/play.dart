@@ -2507,7 +2507,7 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
                       onPressed: _controller.retryMaia,
                       child: Text(l10n(context).maiaErrorRetry),
                     )
-                  else if (_controller._thinking)
+                  else if (_controller._thinking && !_controller.isPlayerTurn)
                     Text(l10n(context).maiaIsThinking)
                   else if (_drill != null)
                     _drillPrompt(),
@@ -2692,7 +2692,7 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
                       ),
                     ],
                   )
-                else if (_controller._thinking)
+                else if (_controller._thinking && !_controller.isPlayerTurn)
                   Text(
                     l10n(context).maiaIsThinking,
                     maxLines: 1,

@@ -528,7 +528,7 @@
   "copied": "コピーしました。",
   "gameOver": "終局",
   "play": "対局",
-  "gameSaveFailed": "対局を保存できませんでした。アプリを閉じると、最後の保存以降の指し手が失われる可能性があります。",
+  "gameSaveFailed": "直近の指し手を保存できませんでした。",
   "boardPermissionSettings": "Android のアプリ設定で「付近のデバイス」または「位置情報」を許可してから、ボードに再接続してください。",
   "openSettings": "設定を開く",
   "openSettingsFailed": "Androidのアプリ設定を開けませんでした。",

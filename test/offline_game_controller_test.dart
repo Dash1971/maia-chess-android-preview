@@ -43,7 +43,7 @@ void main() {
     'custom setup',
   ]) {
     testWidgets(
-      'Home archives $kind only when it contains a game or source context',
+      'Home retains $kind only when it contains a game or source context',
       (tester) async {
         final controller = start(
           continuation: kind == 'continuation',
@@ -68,9 +68,15 @@ void main() {
         }
         expect(await loadActiveSession(), isNotNull);
         expect(await controller.goHome(), isTrue);
-        expect(await loadActiveSession(), isNull);
+        final saved = await loadActiveSession();
         final recent = await ActiveSessionStore.recent();
         expect(recent, kind == 'fresh' ? isEmpty : hasLength(1));
+        expect(
+          saved,
+          const ['fresh', 'reopened empty'].contains(kind)
+              ? isNull
+              : recent.single.data,
+        );
         if (archived != null) {
           expect(recent.single.id, archived.id);
           expect(recent.single.data, archived.data);

@@ -528,7 +528,7 @@
   "copied": "복사 완료.",
   "gameOver": "대국 종료",
   "play": "플레이",
-  "gameSaveFailed": "대국을 저장하지 못했습니다. 앱이 닫히면 최근 수가 사라질 수 있습니다.",
+  "gameSaveFailed": "최근 수를 저장하지 못했습니다.",
   "boardPermissionSettings": "Android 앱 설정에서 근처 기기 또는 위치 권한을 허용한 후 보드를 다시 연결하세요.",
   "openSettings": "설정 열기",
   "openSettingsFailed": "Android 앱 설정을 열 수 없습니다.",

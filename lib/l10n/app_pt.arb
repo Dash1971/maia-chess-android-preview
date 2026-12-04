@@ -528,7 +528,7 @@
   "copied": "Copiado.",
   "gameOver": "Fim da partida",
   "play": "Jogar",
-  "gameSaveFailed": "Não foi possível salvar a partida. Os últimos lances podem ser perdidos se o aplicativo for fechado.",
+  "gameSaveFailed": "Não foi possível salvar os últimos lances.",
   "boardPermissionSettings": "Nas configurações do app Android, permita Dispositivos por perto ou Localização e conecte o tabuleiro novamente.",
   "openSettings": "Abrir configurações",
   "openSettingsFailed": "Não foi possível abrir as configurações do app Android.",

@@ -80,7 +80,11 @@ void main() {
       await tester.tapAndSettle(find.byTooltip('Home'));
       expect(find.text('Play'), findsOneWidget);
       expect(find.byKey(const ValueKey('game-home-button')), findsNothing);
-      expect(await loadActiveSession(), isNull);
+      expect((await loadActiveSession())!['pgn'], checkpoint['pgn']);
+      expect(
+        (await ActiveSessionStore.recent()).single.data['pgn'],
+        checkpoint['pgn'],
+      );
       await tester.pumpWidgetAndSettle(const SizedBox.shrink());
     });
   }

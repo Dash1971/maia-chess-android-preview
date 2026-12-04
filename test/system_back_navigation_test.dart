@@ -161,11 +161,10 @@ void main() {
         }
         expect(find.text('Play'), findsOneWidget);
         expect(find.text('Leave current game?'), findsNothing);
-        expect(await loadActiveSession(), isNull);
-        expect(
-          await ActiveSessionStore.recent(),
-          state == 'fresh' ? isEmpty : hasLength(1),
-        );
+        final saved = await loadActiveSession();
+        final recent = await ActiveSessionStore.recent();
+        expect(recent, state == 'fresh' ? isEmpty : hasLength(1));
+        expect(saved, state == 'fresh' ? isNull : recent.single.data);
         expectNoExit();
       });
     }

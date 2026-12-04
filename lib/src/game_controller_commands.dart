@@ -513,28 +513,30 @@ extension GameControllerCommands on GameController {
 
   Future<bool> goHome() async {
     if (drill != null) return exitDrill(home: true);
-    if (_startingGame || _clearingGameSession) {
-      return false;
-    }
-    // A lifecycle autosave after clear() would create a new ID for this same
-    // game. Keep autosaves suspended until Home has stopped owning the game.
-    final wasIncomplete = savedAsIncomplete;
-    int? generation;
+    if (_startingGame || _clearingGameSession) return false;
+    // Stop late autosaves before returning control to Home.
     _clearingGameSession = true;
     try {
       _cancelBoardInteractions();
       _boardSetupConfirmed = false;
       pause();
-      generation = _generation;
       savedAsIncomplete = !finished;
       updateSamplingGame();
-      // A fresh ordinary game has nothing to archive before its first move.
-      // Keep continuation/import/setup checkpoints and any retained branches or notes.
-      if (canDiscardEmptyGame) {
-        await ActiveSessionStore.discardActive(keepArchive: true);
-      } else {
-        await ActiveSessionStore.save(snapshot());
-        await ActiveSessionStore.clear();
+      try {
+        final store = await ActiveSessionStore.repository;
+        // Enqueue before a child restores its source or Home starts another game.
+        // Recent already includes saved incomplete/completed active records;
+        // startNew/prepareHome archive them without a delayed clear here.
+        final saving = canDiscardEmptyGame
+            ? store.discardActive(keepArchive: true)
+            : store.save({'schema': 1, ...snapshot()});
+        unawaited(
+          saving.catchError((Object error, StackTrace stack) {
+            reportSaveFailure(error, stack, userAction: true);
+          }),
+        );
+      } catch (error, stack) {
+        reportSaveFailure(error, stack, userAction: true);
       }
       if (_disposed) return false;
       _generation++;
@@ -552,12 +554,6 @@ extension GameControllerCommands on GameController {
       presentation?.resetGameView(home: true);
       presentation?.syncBoard(animate: false, resetPremove: true);
       return true;
-    } catch (error) {
-      if (!_disposed && generation == _generation) {
-        savedAsIncomplete = wasIncomplete;
-        resume();
-      }
-      rethrow;
     } finally {
       _clearingGameSession = false;
     }

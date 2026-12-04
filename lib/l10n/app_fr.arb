@@ -528,7 +528,7 @@
   "copied": "Copié.",
   "gameOver": "Partie terminée",
   "play": "Jouer",
-  "gameSaveFailed": "Impossible d’enregistrer la partie. Les derniers coups risquent d’être perdus si l’application se ferme.",
+  "gameSaveFailed": "Impossible d’enregistrer les derniers coups.",
   "boardPermissionSettings": "Dans les paramètres de l’application Android, autorisez « Appareils à proximité » ou « Position », puis reconnectez votre échiquier.",
   "openSettings": "Ouvrir les paramètres",
   "openSettingsFailed": "Impossible d’ouvrir les paramètres de l’application Android.",

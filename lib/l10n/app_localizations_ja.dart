@@ -1792,8 +1792,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get play => '対局';
 
   @override
-  String get gameSaveFailed =>
-      '対局を保存できませんでした。アプリを閉じると、最後の保存以降の指し手が失われる可能性があります。';
+  String get gameSaveFailed => '直近の指し手を保存できませんでした。';
 
   @override
   String get boardPermissionSettings =>

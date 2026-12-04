@@ -3282,10 +3282,10 @@ abstract class AppLocalizations {
   /// **'Play'**
   String get play;
 
-  /// Live game or route-handoff save failed. Warn that unsaved moves may be lost; the game remains playable and a later successful save clears the error episode.
+  /// Save failed during play or after leaving for Home/Back under #402. One-sentence storage message; the last good save remains and exit is allowed. Maia-specific UI: pinned Lichess offline storage logs failures without an equivalent message.
   ///
   /// In en, this message translates to:
-  /// **'Could not save the game. Your latest moves may be lost if the app closes.'**
+  /// **'Could not save the latest moves.'**
   String get gameSaveFailed;
 
   /// Android app-permission recovery for supported electronic boards; platform-specific wording, not a chess term.

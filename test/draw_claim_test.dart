@@ -111,6 +111,10 @@ void main() {
         testWidgets(
           'Maia claim precedes premove; accept=$accept stacked=$multiple penalty=$penalty',
           (tester) async {
+            setTestView(
+              tester,
+              multiple ? const Size(840, 480) : const Size(390, 844),
+            );
             setImmediateMaiaPreferences({
               'multiplePremoves': multiple,
               'premovePenalty': penalty,
@@ -132,10 +136,19 @@ void main() {
               ),
             );
             await tester.openRecentGame();
+            expect(
+              find.byKey(const ValueKey('adaptive-game')),
+              multiple ? findsOneWidget : findsNothing,
+            );
+            final thinking = find.text(
+              l10n(tester.element(find.byType(GamePage))).maiaIsThinking,
+            );
+            expect(thinking, findsOneWidget);
             await queueMove(tester, 'a2a3');
             maia.reply('h8g8');
             await tester.pumpAndSettle();
             expect(dialog, findsOneWidget);
+            expect(thinking, findsNothing);
             expect(savedGameMoves((await loadActiveSession())!), ['h8g8']);
             await choose(tester, accept ? 'Claim a draw' : 'Continue');
             final saved = await loadActiveSession();

@@ -99,8 +99,8 @@ Future<void> _continueFromPosition(
         builder: (_) => GamePage(
           returnToPrevious: true,
           onHome: () async {
-            // The child game has already archived itself. Restore the source
-            // identity before its owner's Home action saves or clears it.
+            // The exit save is queued. Restore archives the child before the
+            // source owner's Home action can save under its original identity.
             await restore();
             leftForHome = await onHome?.call() ?? true;
             return leftForHome;

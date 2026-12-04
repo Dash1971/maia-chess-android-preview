@@ -211,10 +211,12 @@ readings without closed-time deduction. D63 records child Analysis return
 behavior; D50/D57/D58 record the accepted legacy conversion/recovery limits.
 D15 resolves Stop during Classifying:
 retain prior move markings until replacement classification completes.
-D61 resolves save-error exit: allow Back after original checkpoint restoration,
-accepting loss of latest unsaved Analysis edits while preserving the saved game.
-Failed restoration remains blocking; Home keeps save/archive safeguards. Its
-implementation is included in beta.7's qualified source.
+D61's beta.7 behavior allowed Back after original checkpoint restoration,
+accepting loss of unsaved Analysis edits while preserving the saved game. #402
+supersedes the ordinary-game Home/Back save gate: enqueue a best-effort save,
+leave without waiting, and retain the last successful checkpoint on failure.
+Source-identity restoration remains a separate guarded boundary. The existing
+storage-failure suite covers last-save recovery and delayed-write ordering.
 D58 already requires selected reopening to reject unsupported setups; it is not
 an unresolved policy. Compare the complete
 upstream flow and the existing owner decisions before adding tests that would
