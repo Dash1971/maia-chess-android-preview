@@ -217,18 +217,19 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), variationNavigationPgn);
     await tester.tap(find.widgetWithText(FilledButton, 'Load'));
+    final currentReview = find.byElementPredicate(
+      (element) =>
+          element.widget is ReviewPage &&
+          ModalRoute.of(element)?.isCurrent == true,
+    );
     for (var attempt = 0; attempt < 100; attempt++) {
       await tester.pump(const Duration(milliseconds: 100));
-      final review = tester.widget<ReviewPage>(find.byType(ReviewPage));
+      if (currentReview.evaluate().length != 1) continue;
+      final review = tester.widget<ReviewPage>(currentReview);
       if (review.source.mainline.sanMoves.lastOrNull == 'Ra4#') break;
     }
     expect(
-      tester
-          .widget<ReviewPage>(find.byType(ReviewPage))
-          .source
-          .mainline
-          .sanMoves
-          .last,
+      tester.widget<ReviewPage>(currentReview).source.mainline.sanMoves.last,
       'Ra4#',
     );
     expect(find.text('Qc3'), findsOneWidget);
@@ -978,9 +979,7 @@ void main() {
       final pgn = dc.PgnGame.parsePgn(saved['pgn'] as String);
       expect(pgn.headers['TimeControl'], '180+2');
       expect(
-        dc.PgnComment.fromPgn(
-          pgn.moves.mainline().last.comments!.single,
-        ).clock,
+        dc.PgnComment.fromPgn(pgn.moves.mainline().last.comments!.single).clock,
         const Duration(milliseconds: 6900),
       );
       await tester.tap(find.byKey(const ValueKey('cancel-premoves')));
