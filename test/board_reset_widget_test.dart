@@ -1,3 +1,5 @@
+import 'fixtures/widget_actions.dart';
+
 import 'package:dartchess/dartchess.dart' as dc;
 
 import 'dart:io';
@@ -235,6 +237,7 @@ void main() {
         ),
       ),
     );
+    await tester.openRecentGame();
     await flush(tester);
     await tester.pumpAndSettle();
     board.status(ElectronicBoardConnectionState.ready);
@@ -411,6 +414,7 @@ void main() {
         ),
       ),
     );
+    await tester.openRecentGame();
     await flush(tester);
     await tester.pumpAndSettle();
     await tester.tapAt(const Offset(5, 5));
@@ -488,6 +492,7 @@ void main() {
               ),
             ),
           );
+          await tester.openRecentGame();
           await flush(tester);
           await tester.pumpAndSettle();
           board.status(ElectronicBoardConnectionState.ready);
@@ -632,6 +637,7 @@ void main() {
           ),
         ),
       );
+      await tester.openRecentGame();
       await flush(tester);
       await tester.pumpAndSettle();
       board.status(ElectronicBoardConnectionState.ready);
@@ -944,22 +950,24 @@ void main() {
     },
   );
 
-  testWidgets('saved reset resumes waiting after app restart', (tester) async {
+  testWidgets('an empty saved reset returns Home after app restart', (
+    tester,
+  ) async {
     await initialize(tester);
     await tester.runAsync(
       () => ActiveSessionStore.save({
-        'type': 'game', 'pgn': '*', 'playerIsWhite': false,
-        'electronicBoard': 'chessnut-go', 'chessnutResetPending': true,
-        'clockPaused':
-            false, // Pending setup overrides even stale pause metadata.
+        'type': 'game',
+        'pgn': '*',
+        'playerIsWhite': false,
+        'electronicBoard': 'chessnut-go',
+        'chessnutResetPending': true,
+        'clockPaused': false,
       }),
     );
     var requests = 0;
     await tester.pumpWidget(
       MaterialApp(
         home: GamePage(
-          boardResetElapsed: () =>
-              tester.binding.clock.now().difference(resetEpoch),
           electronicBoardTransport: board,
           maiaEvaluator: (_, _) async {
             requests++;
@@ -968,21 +976,21 @@ void main() {
         ),
       ),
     );
-    await flush(tester);
-    await tester.pumpAndSettle();
-    board.status(ElectronicBoardConnectionState.ready);
-    board.position((playSan(dc.Chess.initial, 'e4')).fen);
-    await flush(tester);
+    await waitFor(
+      tester,
+      () =>
+          find.byKey(const ValueKey('home-start-game')).evaluate().isNotEmpty &&
+          tester
+                  .widget<FilledButton>(
+                    find.byKey(const ValueKey('home-start-game')),
+                  )
+                  .onPressed !=
+              null,
+      'Home initialization completed',
+    );
     expect(requests, 0);
-    expect(board.leds.last.toSet(), {'e2', 'e4'});
-    board.position(dc.kInitialFEN);
-    await flush(tester);
-    await tester.pumpAndSettle();
-    expect(requests, 1);
-    final saved = (await tester.runAsync<Map<String, dynamic>?>(
-      () => SessionRepository(directory).load(),
-    ))!;
-    expect(saved['chessnutResetPending'], isNull);
+    expect(await tester.runAsync(ActiveSessionStore.load), isNull);
+    expect(await tester.runAsync(ActiveSessionStore.recent), isEmpty);
     await tester.pumpWidget(const SizedBox.shrink());
     await flush(tester);
   });

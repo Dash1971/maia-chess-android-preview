@@ -1,3 +1,6 @@
+import 'fixtures/widget_actions.dart';
+import 'fixtures/pump_io.dart';
+
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -42,7 +45,7 @@ void main() {
         fillNativeTree(tree);
         record['tree'] = tree.toJson();
       }
-      await ActiveSessionStore.save(record);
+      if (failure != 'inference') await ActiveSessionStore.save(record);
       var requests = 0;
       final pending = Completer<Float32List>();
       await tester.pumpWidget(
@@ -66,6 +69,20 @@ void main() {
       );
       await tester.pumpAndSettle();
       if (failure == 'inference') {
+        final start = find.byKey(const ValueKey('home-start-game'));
+        await pumpUntil(
+          tester,
+          () =>
+              start.evaluate().isNotEmpty &&
+              tester.widget<FilledButton>(start).onPressed != null,
+        );
+        await tester.tapAndSettle(start);
+      } else {
+        await tester.openRecentGame();
+      }
+      final initial = (await ActiveSessionStore.load())!;
+      final initialClocks = [initial['whiteMillis'], initial['blackMillis']];
+      if (failure == 'inference') {
         await queueMove(tester, 'e2e4');
         await tester.pumpAndSettle();
       }
@@ -75,10 +92,10 @@ void main() {
       expect(savedGameMoves((await ActiveSessionStore.load())!), isEmpty);
       expect((await ActiveSessionStore.load())!['maiaFailed'], false);
       final afterUndo = (await ActiveSessionStore.load())!;
-      expect(
-        [afterUndo['whiteMillis'], afterUndo['blackMillis']],
-        [5000, 5000],
-      );
+      expect([
+        afterUndo['whiteMillis'],
+        afterUndo['blackMillis'],
+      ], initialClocks);
       expect(boardOf(tester).controller.game.playerSide.name, 'white');
       await queueMove(tester, 'e2e4');
       await tester.pumpAndSettle();
@@ -86,7 +103,7 @@ void main() {
       final repeatedFirstMove = (await ActiveSessionStore.load())!;
       expect(
         [repeatedFirstMove['whiteMillis'], repeatedFirstMove['blackMillis']],
-        [5000, 5000],
+        initialClocks,
         reason: 'Root return resumes native free-first/no-first-increment',
       );
       expect(requests, failure == 'restored' ? 1 : 2);

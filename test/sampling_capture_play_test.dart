@@ -143,6 +143,7 @@ void main() {
       expectSync(DateTime.parse(startedAt as String).isUtc, true);
       await tester.pumpWidgetAndSettle(const SizedBox());
       await tester.pumpWidgetAndSettle(const MaterialApp(home: GamePage()));
+      await tester.openRecentGame();
       final resumed = (await ActiveSessionStore.load())!;
       expectSync(resumed['samplingGameId'], id);
       expectSync(resumed['samplingStartedAt'], startedAt);
@@ -214,6 +215,7 @@ void main() {
           await prefs.setDouble('topPV2', 0.95);
           await prefs.setBool('maxOpeningVarietyV1', false);
           await tester.pumpWidgetAndSettle(const MaterialApp(home: GamePage()));
+          await tester.openRecentGame();
           expect(
             (await ActiveSessionStore.load())!['maiaSampling'],
             saved['maiaSampling'],
@@ -249,6 +251,7 @@ void main() {
               ).toJson(),
           });
           await tester.pumpWidgetAndSettle(const MaterialApp(home: GamePage()));
+          await tester.openRecentGame();
           for (var i = 0; i < 50 && calls == 0; i++) {
             await tester.runAsync(
               () => Future<void>.delayed(const Duration(milliseconds: 20)),

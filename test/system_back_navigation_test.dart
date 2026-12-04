@@ -1,3 +1,4 @@
+import 'fixtures/widget_actions.dart';
 import 'fixtures/view.dart';
 
 import 'package:flutter/material.dart';
@@ -110,16 +111,26 @@ void main() {
               ? '*'
               : '1. e4 e5 *',
         );
-        await ActiveSessionStore.save({
-          'type': 'game',
-          'pgn': session.pgn,
-          'positions': session.positions,
-          'uciMoves': session.uciMoves,
-          'playerIsWhite': true,
-          'timePreset': 'unlimited',
-          'clockPaused': true,
-        });
+        if (state != 'fresh') {
+          await ActiveSessionStore.save({
+            'type': 'game',
+            'pgn': session.pgn,
+            'positions': session.positions,
+            'uciMoves': session.uciMoves,
+            'playerIsWhite': true,
+            'timePreset': 'unlimited',
+            'clockPaused': true,
+          });
+        }
         await mount(tester);
+        if (state == 'fresh') {
+          await tester.tapAndSettle(
+            find.byKey(const ValueKey('home-start-game')),
+          );
+        } else {
+          await tester.openRecentGame();
+          await tester.pumpAndSettle();
+        }
         if (finished) {
           expect(
             find.byKey(const ValueKey('game-conclusion-dialog')),
@@ -142,6 +153,10 @@ void main() {
           await back(tester);
           await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
           await tester.pumpAndSettle();
+        }
+        if (state != 'fresh') {
+          expect(find.byType(RecentGamesPage), findsOneWidget);
+          await back(tester);
         }
         expect(find.text('Play'), findsOneWidget);
         expect(find.text('Leave current game?'), findsNothing);

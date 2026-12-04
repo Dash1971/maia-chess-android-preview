@@ -20,6 +20,7 @@ Future<void> _mountBoard(
       home: GamePage(electronicBoardTransport: board, maiaEvaluator: maia.call),
     ),
   );
+  await tester.openRecentGame();
   await pumpUntil(
     tester,
     () => find.byKey(const ValueKey('game-board')).evaluate().isNotEmpty,

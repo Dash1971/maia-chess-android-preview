@@ -1,3 +1,5 @@
+import 'fixtures/widget_actions.dart';
+
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -66,6 +68,7 @@ Future<TestClock> _ordinaryGame(
     ),
   );
   await tester.pumpAndSettle();
+  await tester.openRecentGame();
   return watch;
 }
 

@@ -170,10 +170,10 @@ void main() {
           );
           expect(controller.unsupportedCheckpoint, true);
         } else {
-          await expectLater(
-            ActiveSessionStore.restoreOrMigrate(store, prefs),
-            recovery.unsupportedFormat,
-          );
+          ActiveSessionStore.setTestRepository(store);
+          await ActiveSessionStore.prepareHome();
+          expect(await ActiveSessionStore.takeUnreadableNotice(), true);
+          expect(await ActiveSessionStore.takeUnreadableNotice(), false);
         }
         if (drill) {
           await expectLater(
@@ -184,6 +184,20 @@ void main() {
           expect(prefs.getString(key), original);
         }
         expect(await root.list().toList(), isEmpty);
+        if (!drill) {
+          await store.save(game(valid: true));
+          await ActiveSessionStore.prepareHome();
+          expect(prefs.getString(key), original);
+          expect(await store.load(), isNull);
+          expect((await store.recent()).single.data, game(valid: true));
+          expect(await ActiveSessionStore.takeUnreadableNotice(), false);
+          // A later process still preserves and notices the unknown preference.
+          ActiveSessionStore.setTestRepository(store);
+          await ActiveSessionStore.prepareHome();
+          expect(prefs.getString(key), original);
+          expect(await ActiveSessionStore.takeUnreadableNotice(), true);
+          expect(await ActiveSessionStore.takeUnreadableNotice(), false);
+        }
       },
     );
   }

@@ -1,3 +1,5 @@
+import 'fixtures/widget_actions.dart';
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -44,6 +46,7 @@ void main() {
             home: GamePage(maiaEvaluator: maia.call, clockFactory: () => clock),
           ),
         );
+        await tester.openRecentGame();
         await waitForGameBoard(tester);
         final obstruction = Directory('${directory.path}/active.json.pending');
         const storageWarning =

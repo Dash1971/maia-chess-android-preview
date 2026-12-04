@@ -119,11 +119,11 @@ Report release availability/cleanup separately from documentation CI completion.
 The same tested helpers/fixtures are mirrored in Stable and Preview. Use them
 rather than copying a prior release's scripts and assumptions:
 
-- `android_release_ui.normal_background_stop` accepts a fresh installation only
-  when preferences, checkpoint and app PID are all absent. Otherwise it waits
-  for normal lifecycle completion, fails on malformed preferences/blocked restore
-  or timeout, and never clears recovery guards. The adapter returns `None` only
-  after an explicit file-existence check; a missing-file error is not XML.
+- Preview opens Home after a process restart. Background the app normally and
+  observe the expected saved checkpoint before stopping it; do not read or alter
+  obsolete automatic-restore marker preferences. Interrupted ordinary games
+  appear in Recent as Incomplete on the next launch. Current Stable still uses
+  its documented restore guards until the reviewed app changes are promoted.
 - `persisted_snapshot(..., phase='current'|'archive')` makes the persistence phase
   explicit. A `current` request fails if its matching live checkpoint is absent,
   tombstoned or unusable; it never falls back to an archive. After Home/clear,

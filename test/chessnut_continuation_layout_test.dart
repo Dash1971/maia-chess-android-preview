@@ -1,3 +1,4 @@
+import 'fixtures/widget_actions.dart';
 import 'fixtures/view.dart';
 
 import 'dart:io';
@@ -85,6 +86,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await tester.openRecentGame();
       expect(tester.takeException(), isNull);
       expect(
         tester.getSize(find.byType(cg.Chessboard)).shortestSide,

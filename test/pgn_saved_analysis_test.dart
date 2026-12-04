@@ -1,3 +1,4 @@
+import 'fixtures/widget_actions.dart';
 import 'fixtures/review_contract.dart';
 import 'fixtures/view.dart';
 import 'fixtures/pgn_annotations.dart' as pgn_fixture;
@@ -767,6 +768,7 @@ void main() {
             }),
           );
           await tester.pumpWidget(const MaiaChessApp());
+          await tester.openRecentGame();
           await pumpUntil(
             tester,
             () => find

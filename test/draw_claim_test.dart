@@ -41,6 +41,7 @@ void main() {
           ),
         ),
       );
+      await tester.openRecentGame();
       await queueMove(tester, 'd3e3');
       await tester.pumpAndSettle();
       expect(dialog, findsOneWidget);
@@ -89,6 +90,7 @@ void main() {
                 ),
               ),
             );
+            await tester.openRecentGame();
             await queueMove(tester, 'a2a3');
             maia.reply('h8g8');
             await tester.pumpAndSettle();
@@ -135,6 +137,7 @@ void main() {
         home: GamePage(maiaEvaluator: maia.call),
       ),
     );
+    await tester.openRecentGame();
     await queueMove(tester, 'a2a3');
     await tester.tapAndSettle(find.byKey(const ValueKey('game-actions-menu')));
     maia.reply('h8g8');
@@ -215,6 +218,7 @@ void main() {
         await tester.pumpWidgetAndSettle(
           MaterialApp(home: GamePage(maiaEvaluator: maia.call)),
         );
+        await tester.openRecentGame();
         await pumpUntil(
           tester,
           () => find
@@ -261,6 +265,7 @@ void main() {
       await tester.pumpWidgetAndSettle(
         MaterialApp(home: GamePage(maiaEvaluator: maia.call)),
       );
+      await tester.openRecentGame();
       await pumpUntil(
         tester,
         () => dialog.evaluate().isNotEmpty,

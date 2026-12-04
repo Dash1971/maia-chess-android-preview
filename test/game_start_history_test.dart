@@ -1,15 +1,18 @@
+import 'fixtures/widget_actions.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:dartchess/dartchess.dart' as dc;
 import 'package:maia_chess/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fixtures/saved_game.dart';
-import 'fixtures/launch_game.dart' show TestClock;
+import 'fixtures/launch_game.dart' show TestClock, ControlledMaia, boardOf;
 
 String _dateTag(DateTime date) =>
     '${date.year.toString().padLeft(4, '0')}.'
@@ -38,7 +41,9 @@ void main() {
     tester,
   ) async {
     final beforeStart = DateTime.now();
-    await tester.pumpWidget(const MaterialApp(home: GamePage()));
+    await tester.pumpWidget(
+      MaterialApp(home: GamePage(maiaEvaluator: ControlledMaia().call)),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Play'));
     await tester.pumpAndSettle();
@@ -47,10 +52,13 @@ void main() {
       dateOf(saved),
       isIn([_dateTag(beforeStart), _dateTag(DateTime.now())]),
     );
+    boardOf(tester).onMove!(dc.NormalMove.fromUci('e2e4'));
+    await tester.pumpAndSettle();
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
     await tester.pumpWidget(const MaterialApp(home: GamePage()));
     await tester.pumpAndSettle();
+    await tester.openRecentGame();
     expect(dateOf((await ActiveSessionStore.load())!), dateOf(saved));
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
@@ -67,6 +75,7 @@ void main() {
       });
       await tester.pumpWidget(const MaterialApp(home: GamePage()));
       await tester.pumpAndSettle();
+      await tester.openRecentGame();
       expect(dateOf((await ActiveSessionStore.load())!), '2001.02.03');
       await tester.tap(find.byKey(const ValueKey('new-game-button')));
       await tester.pumpAndSettle();
@@ -232,6 +241,7 @@ void main() {
           home: const GamePage(),
         ),
       );
+      await tester.openRecentGame();
       await flushIo(
         until: () =>
             find.byKey(const ValueKey('new-game-button')).evaluate().isNotEmpty,
@@ -322,6 +332,7 @@ void main() {
       );
     }
 
+    await tester.openRecentGame();
     await until(
       () => find.byKey(const ValueKey('new-game-button')).evaluate().isNotEmpty,
     );

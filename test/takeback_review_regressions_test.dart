@@ -80,6 +80,7 @@ void main() {
           ),
         ),
       );
+      await tester.openRecentGame();
     }
 
     await open();
@@ -113,10 +114,10 @@ void main() {
       if (visit.isOdd) {
         tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
         await tester.pumpAndSettle();
-        await disposeGame(tester);
         tester.binding.handleAppLifecycleStateChanged(
           AppLifecycleState.resumed,
         );
+        await disposeGame(tester);
         await open();
       }
     }
@@ -165,6 +166,8 @@ void main() {
       );
       for (var reopen = 0; reopen < 3; reopen++) {
         await tester.pumpWidgetAndSettle(const MaterialApp(home: GamePage()));
+        await tester.openRecentGame();
+        await tester.pumpAndSettle();
         final before = (await ActiveSessionStore.load())!;
         expectImported(before['pgn'] as String);
         await tester.tapAndSettle(

@@ -163,6 +163,7 @@ void main() {
             ),
           ),
         );
+        await tester.openRecentGame();
         await pumpUntil(
           tester,
           () => find.byKey(const ValueKey('game-board')).evaluate().isNotEmpty,
