@@ -532,9 +532,10 @@ NativeTree _recoverLegacyTree(Map data, NativeTree tree) {
             noteNode.startingComments,
             node.startingComments,
           );
-          noteNode.nags = noteNode.nags
+          final nags = noteNode.nags
               ?.where((nag) => nag < 1 || nag > 6)
               .toList();
+          noteNode.nags = nags?.isNotEmpty == true ? nags : null;
         }
         if (node.nags != null || noteNode.nags != null) {
           noteNode.nags = {...?node.nags, ...?noteNode.nags}.toList();

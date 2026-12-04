@@ -184,10 +184,11 @@ historical 396 + 82: 146 maintained and 36 generated lines removed.
 Beta.7 qualification additionally retained a 71-line iterative helper for duplicate complete PGN subtrees in legacy saves, alongside unique-context JSON continuation reuse. New imports and native contexts bypass normalization. The counts above describe their dated snapshots; retirement remains tracked in [#77](https://github.com/Dash1971/maia-chess-android-preview/issues/77).
 
 The Preview follow-up for [#368](https://github.com/Dash1971/maia-chess-android-preview/issues/368)
-also recognizes a released takeback descriptor matching both the played prefix
-and one unclocked side-line copy. It reuses that copy without changing the
-recorded path, clocks or branch layout. Whole-line root copies, clocked copies
-and multiple alternatives remain ambiguous and reject. Empty legacy annotations
+also recognizes a released takeback descriptor matching both the recorded or
+parent line and one unclocked side-line copy. It reuses that copy without changing the
+recorded path, clocks or branch layout. Whole-line root copies, clocked copies,
+more than two matches, or two matches both outside the recorded/parent line
+remain ambiguous and reject. Empty or discarded quality-only JSON annotations
 do not introduce empty glyph lists or change portable PGN formatting. This is a
 bounded reader correction; the saved schema and D57/D58 recovery policy remain.
 

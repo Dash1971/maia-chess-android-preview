@@ -240,6 +240,89 @@ void main() {
     }
   }
 
+  for (final kind in ['review', 'analysis']) {
+    test(
+      '$kind nested descriptors reuse the parent copy without empty grades',
+      () async {
+        const pgn =
+            '1. e4 e5 2. Bc4 {[%clk 0:00:05]} '
+            '(2. Nf3 Nc6 3. Bc4 {Parent copy}) (2. Nf3 Nc6 {Child copy}) Nc6 *';
+        final session = AnalysisSession.fromPgn(pgn);
+        final base = session.positions[2];
+        final original = envelope({
+          'schema': 1,
+          'type': kind,
+          'session': session.toJson(),
+          'currentFen': session.positions.last,
+          'flipped': true,
+          if (kind == 'review')
+            'activeGame': {
+              'schema': 1,
+              'type': 'game',
+              'pgn': '1. d4 *',
+              'whiteMillis': 59001,
+              'blackMillis': 48002,
+            },
+          'variations': [
+            {
+              'basePly': 2,
+              'baseFen': base,
+              'sanMoves': ['Nf3', 'Nc6', 'Bc4'],
+              'annotations': [
+                {
+                  'nags': [1],
+                },
+                {},
+                {},
+              ],
+              'children': [
+                {
+                  'basePly': 2,
+                  'baseFen': base,
+                  'sanMoves': ['Nf3', 'Nc6'],
+                  'annotations': [
+                    {
+                      'comments': ['Nested JSON note'],
+                    },
+                    {},
+                  ],
+                },
+              ],
+            },
+          ],
+        });
+        final file = await write(original);
+        final converted = (await SessionRepository(directory).load())!;
+        final expected = NativeTree.fromPgn(
+          pgn.replaceFirst(
+            '(2. Nf3 Nc6 {Child copy})',
+            '(2. Nf3 {Nested JSON note} Nc6 {Child copy})',
+          ),
+        );
+        // Inspect the stored PGN too: reparsing alone could hide empty-NAG formatting.
+        expect((converted['tree'] as Map)['pgn'], expected.export());
+        final tree = NativeTree.fromJson(converted['tree'] as Map);
+        expect(tree.export(), expected.export());
+        expect(tree.uciMoves, session.uciMoves);
+        final copies = tree.root.mainline.elementAt(1).children;
+        expect(copies, hasLength(3));
+        expect(
+          copies[1].nags,
+          isNull,
+        ); // Stale JSON grade cannot create nags = [].
+        expect(copies[1].comments, isNull);
+        expect(copies[2].comments!.single.text, 'Nested JSON note');
+        expect(copies.first.clock, const Duration(seconds: 5));
+        for (final key in ['session', 'currentFen', 'flipped', 'activeGame']) {
+          expect(converted[key], (original['data'] as Map)[key], reason: key);
+        }
+        final once = await file.readAsBytes();
+        expect(await SessionRepository(directory).load(), converted);
+        expect(await file.readAsBytes(), once);
+      },
+    );
+  }
+
   test(
     'a repeated takeback at the played endpoint reuses the unclocked copy',
     () {
