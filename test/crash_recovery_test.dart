@@ -108,16 +108,15 @@ void main() {
       await tester.pumpWidgetAndSettle(const SizedBox.shrink());
     },
   );
-  for (final (name, pgn, tree, variations, keep) in [
-    ('bare', '*', null, null, false),
-    ('note', '{Keep this note} *', null, null, true),
-    ('semicolon note', ';Keep this explanation\n*', null, null, true),
+  for (final (name, pgn, tree, variations) in [
+    ('bare', '*', null, null),
+    ('note', '{Keep this note} *', null, null),
+    ('semicolon note', ';Keep this explanation\n*', null, null),
     (
       'unplayed branch',
       '*',
       {'version': 2, 'pgn': '1. e4 *', 'playedPath': <int>[]},
       null,
-      true,
     ),
     (
       'legacy branch',
@@ -130,17 +129,15 @@ void main() {
           'sanMoves': ['e4'],
         },
       ],
-      true,
     ),
     (
       'custom position',
       '[SetUp "1"]\n[FEN "7k/8/8/8/8/3Q4/8/4K3 w - - 0 1"]\n\n*',
       null,
       null,
-      true,
     ),
   ]) {
-    testWidgets('startup discards only an empty ordinary game: $name', (
+    testWidgets('startup archives an unplayed ordinary game: $name', (
       tester,
     ) async {
       await ActiveSessionStore.save({
@@ -150,7 +147,11 @@ void main() {
       });
       await tester.pumpWidgetAndSettle(const MaiaChessApp());
       expect(await ActiveSessionStore.load(), isNull);
-      expect(await ActiveSessionStore.recent(), hasLength(keep ? 1 : 0));
+      final saved = (await ActiveSessionStore.recent()).single;
+      expect(saved.isIncomplete, isTrue);
+      expect(saved.data['pgn'], pgn);
+      if (tree != null) expect(saved.data['tree'], tree);
+      if (variations != null) expect(saved.data['variations'], variations);
       expect(find.byKey(const ValueKey('home-start-game')), findsOneWidget);
       await tester.pumpWidgetAndSettle(const SizedBox.shrink());
     });

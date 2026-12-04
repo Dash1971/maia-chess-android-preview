@@ -574,11 +574,9 @@ extension GameControllerCommands on GameController {
       startingFen == null &&
       !returnToPrevious &&
       ply == 0 &&
-      _isEmptyStartingGame(
-        _tree.headers,
-        hasMoves: _tree.root.children.isNotEmpty,
-        hasComments: _tree.comments.isNotEmpty,
-      );
+      _tree.root.children.isEmpty &&
+      _tree.comments.isEmpty &&
+      !_tree.headers.containsKey('FEN');
 
   Future<bool> goHome() async {
     if (drill != null) return exitDrill(home: true);

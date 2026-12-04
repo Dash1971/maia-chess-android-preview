@@ -10,12 +10,6 @@ Object? _sessionPgn(Map? data) {
   return pgn;
 }
 
-bool _isEmptyStartingGame(
-  Map<String, String> headers, {
-  required bool hasMoves,
-  required bool hasComments,
-}) => !hasMoves && !hasComments && !headers.containsKey('FEN');
-
 class RecentSession {
   RecentSession(this.id, this.updatedAt, this.data, {GameHistory? history})
     : history = history ?? GameHistory.fromLegacy(data);
@@ -676,59 +670,9 @@ class SessionRepository {
   Future<void> prepareHome() => _serial(() async {
     final envelope = await _read(_active);
     if (envelope?['data'] case {'type': 'game' || 'review' || 'analysis'}) {
-      final game = GameHistory.gameData(envelope?['data']);
-      await _startNew(
-        checkSetup: false,
-        archive: game == null || !_canDiscardEmptyGame(game),
-      );
+      await _startNew(checkSetup: false);
     }
   });
-
-  static bool _canDiscardEmptyGame(Map data) {
-    if (data['startingFen'] != null ||
-        data['returnToPrevious'] == true ||
-        data['importedPgn'] == true ||
-        data['forcedResult'] != null ||
-        data['recentState'] == 'completed') {
-      return false;
-    }
-    final tree = data['tree'];
-    if (tree is Map) {
-      if (tree['playedPath'] case final List path when path.isNotEmpty) {
-        return false;
-      }
-    }
-    if (data['variations'] case final List lines when lines.isNotEmpty) {
-      return false;
-    }
-    if (data['uciMoves'] case final List moves when moves.isNotEmpty) {
-      return false;
-    }
-    if (data['positions'] case final List positions when positions.isNotEmpty) {
-      if (positions.length != 1 || positions.first != dc.kInitialFEN) {
-        return false;
-      }
-    }
-    final source = tree is Map ? tree['pgn'] : _sessionPgn(data);
-    if (source is! String) return false;
-    try {
-      // Read notation only: never replay a saved position or build a legal tree
-      // just to recognize an unplayed standard game at startup.
-      final parsed = pg.readPgnGame(source);
-      final game = parsed.game;
-      return parsed.lossless &&
-          (game.headers['Result'] ?? '*') == '*' &&
-          _isEmptyStartingGame(
-            game.headers,
-            hasMoves: game.moves.children.isNotEmpty,
-            hasComments: game.comments.isNotEmpty,
-          );
-    } on FormatException {
-      return false;
-    } on ArgumentError {
-      return false;
-    }
-  }
 
   Future<Map<String, dynamic>?> load() => _serial(() async {
     final envelope = await _loadActive();
@@ -917,10 +861,9 @@ class SessionRepository {
   Future<void> _startNew({
     DateTime? gameStartedAt,
     bool checkSetup = true,
-    bool archive = true,
   }) async {
     await _read(_active); // Preflight before archiving another generation.
-    if (archive) await _archive(checkSetup: checkSetup);
+    await _archive(checkSetup: checkSetup);
     await _write(_active, {
       'version': 1,
       'id': gameStartedAt == null

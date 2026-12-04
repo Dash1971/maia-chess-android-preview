@@ -950,7 +950,7 @@ void main() {
     },
   );
 
-  testWidgets('an empty saved reset returns Home after app restart', (
+  testWidgets('an empty saved reset returns Home and stays in Recent', (
     tester,
   ) async {
     await initialize(tester);
@@ -990,7 +990,10 @@ void main() {
     );
     expect(requests, 0);
     expect(await tester.runAsync(ActiveSessionStore.load), isNull);
-    expect(await tester.runAsync(ActiveSessionStore.recent), isEmpty);
+    final saved = (await tester.runAsync(ActiveSessionStore.recent))!.single;
+    expect(saved.isIncomplete, isTrue);
+    expect(saved.data['pgn'], '*');
+    expect(saved.data['chessnutResetPending'], isTrue);
     await tester.pumpWidget(const SizedBox.shrink());
     await flush(tester);
   });
