@@ -53,6 +53,7 @@ void main() {
             await tester.tap(find.text(strings(tester).drillResume));
             await tester.pumpAndSettle();
           }
+          await f.move(tester, 'd3d4');
           final value = f.controller.gameRecord['maiaSampling'] as Map;
           final settings = MaiaPlaySettings.restore(
             value,

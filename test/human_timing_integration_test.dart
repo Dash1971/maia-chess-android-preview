@@ -183,7 +183,7 @@ void main() {
       final clocks = <TestClock>[];
       await ActiveSessionStore.save(
         gameRecord(
-          pgn: '1. Nf3 Nf6 *',
+          pgn: '1. Nf3 *',
           preset: 'bullet',
           playerWhite: false,
           white: 1000,
@@ -204,6 +204,8 @@ void main() {
         ),
       );
       await tester.openRecentGame();
+      await queueMove(tester, 'g8f6');
+      await tester.pumpAndSettle();
       maia.reply('e2e4');
       await tester.pump();
       for (final clock in clocks) {
@@ -216,10 +218,7 @@ void main() {
       expect(timeout['whiteMillis'], 0);
       expect(savedGameMoves(timeout), ['g1f3', 'g8f6']);
       await tester.pump(const Duration(seconds: 4));
-      expect(savedGameMoves((await loadActiveSession())!), [
-        'g1f3',
-        'g8f6',
-      ]);
+      expect(savedGameMoves((await loadActiveSession())!), ['g1f3', 'g8f6']);
       expect(maia.requests, hasLength(1));
       await disposeGame(tester);
     },

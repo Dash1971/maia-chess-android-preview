@@ -825,6 +825,7 @@ void main() {
       'final clocks freeze at ${draw ? 'draw agreement' : 'resignation'}',
       (tester) async {
         final clock = TestClock(0);
+        final maia = ControlledMaia();
         const fen = '4k3/pp6/8/8/8/8/PP6/4K3 w - - 0 1';
         await ActiveSessionStore.save(
           gameRecord(
@@ -840,12 +841,17 @@ void main() {
           MaterialApp(
             home: GamePage(
               clockFactory: () => clock,
+              maiaEvaluator: maia.call,
               drawEvaluator: (_) async => const StockfishReview(0, 'a2a3'),
             ),
           ),
         );
         await tester.pumpAndSettle();
         await tester.openRecentGame();
+        await queueMove(tester, 'a3a4');
+        await tester.pumpAndSettle();
+        maia.reply('a6a5');
+        await tester.pumpAndSettle();
         clock.milliseconds = 1234;
         if (draw) {
           await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
@@ -861,11 +867,13 @@ void main() {
         await tester.pumpAndSettle();
         final saved = (await loadActiveSession())!;
         expect(saved['whiteMillis'], 3766);
-        expect(saved['blackMillis'], 5000);
+        expect(saved['blackMillis'], 7000);
         expect(saved['clockHistory'], [
           [5000, 5000],
           [5000, 5000],
           [5000, 5000],
+          [5000, 5000],
+          [5000, 7000],
         ]);
         clock.milliseconds = 4999;
         await tester.pump(const Duration(seconds: 1));
@@ -916,7 +924,7 @@ void main() {
       final parsed = dc.PgnGame.parsePgn(saved['pgn'] as String);
       final moves = parsed.moves.mainline().toList();
       expect(moves.map((move) => move.san), ['e4', 'e5', 'Bc4']);
-      expect(moves.last.comments, ['[%clk 0:00:06.966]']);
+      expect(moves.last.comments, ['[%clk 0:00:05]']);
       expect(saved['pgn'], contains('Keep knight note'));
       final branches = TreeFixture.parseTree(saved['pgn'] as String)
           .single
@@ -1041,10 +1049,7 @@ void main() {
       maia.reply('a2a3');
       await tester.pumpAndSettle();
       expect(find.text('Black is victorious'), findsOneWidget);
-      expect(savedGameMoves((await loadActiveSession())!), [
-        'a2a3',
-        'e2e1',
-      ]);
+      expect(savedGameMoves((await loadActiveSession())!), ['a2a3', 'e2e1']);
       expect(find.byKey(const ValueKey('premove-queue')), findsNothing);
       expect(maia.requests.length, 1);
       await disposeGame(tester);
@@ -1099,10 +1104,7 @@ void main() {
     await queueMove(tester, 'e1h1');
     maia.reply('a7a6');
     await tester.pumpAndSettle();
-    expect(savedGameMoves((await loadActiveSession())!), [
-      'a7a6',
-      'e1g1',
-    ]);
+    expect(savedGameMoves((await loadActiveSession())!), ['a7a6', 'e1g1']);
     await disposeGame(tester);
   });
   testWidgets(
@@ -1189,10 +1191,7 @@ void main() {
       expect(find.textContaining('1. g8–f6  2. f6–g4'), findsOneWidget);
       maia.reply('e2e4');
       await tester.pumpAndSettle();
-      expect(savedGameMoves((await loadActiveSession())!), [
-        'e2e4',
-        'g8f6',
-      ]);
+      expect(savedGameMoves((await loadActiveSession())!), ['e2e4', 'g8f6']);
       expect(find.textContaining('1. f6–g4'), findsOneWidget);
       await disposeGame(tester);
     },
@@ -1213,9 +1212,9 @@ void main() {
       await controller.takeBack();
       await controller.saveGame();
       final saved = (await loadActiveSession())!;
-      // White has started a new turn; Black retains the time used before undo.
-      expect(saved['whiteMillis'], 6983);
-      expect(saved['blackMillis'], 8983);
+      // Undo preserves the saved readings without activating either clock.
+      expect(saved['whiteMillis'], 7000);
+      expect(saved['blackMillis'], 9000);
       expect(saved['clockHistory'], [null]);
       expect(saved['pgn'], isNot(contains('[%clk')));
       controller.dispose();

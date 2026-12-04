@@ -35,7 +35,7 @@ void main() {
             await queueMove(tester, 'g1f3');
             if (stacked) await queueMove(tester, 'f3g5');
             tester.binding.handleAppLifecycleStateChanged(state);
-            expect(boardOf(tester).controller.game.playerSide.name, 'none');
+            expect(boardOf(tester).controller.game.playerSide.name, 'white');
             maia.reply('e7e5');
             await tester.pump();
             await tester.pump();
@@ -43,7 +43,7 @@ void main() {
             expect(savedGameMoves(saved), ['e2e4', 'e7e5', 'g1f3']);
             expect((saved['clockHistory'] as List).last, [
               penalty ? 6900 : 7000,
-              7000,
+              5000,
             ]);
             tester.binding.handleAppLifecycleStateChanged(
               AppLifecycleState.resumed,
@@ -62,7 +62,7 @@ void main() {
               ]);
               expect((next['clockHistory'] as List).last, [
                 penalty ? 8800 : 9000,
-                9000,
+                7000,
               ]);
             }
             await disposeGame(tester);

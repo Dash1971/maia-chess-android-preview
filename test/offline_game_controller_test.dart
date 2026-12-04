@@ -1,4 +1,5 @@
 import 'fixtures/saved_game.dart';
+
 import 'dart:io';
 
 import 'package:dartchess/dartchess.dart' as dc;
@@ -63,9 +64,7 @@ void main() {
           await ActiveSessionStore.clear();
           archived = (await ActiveSessionStore.recent()).single;
           await ActiveSessionStore.open(archived.id);
-          await controller.restoreGameRecord(
-            (await loadActiveSession())!,
-          );
+          await controller.restoreGameRecord((await loadActiveSession())!);
         }
         expect(await loadActiveSession(), isNotNull);
         expect(await controller.goHome(), isTrue);
@@ -471,9 +470,9 @@ void main() {
       controller.pause();
       controller.resume();
       expect(pair(controller.clock.value), [4400, 7000]);
-      expect(controller.clock.value.activeClock, isNull);
+      expect(controller.clock.value.activeClock, dc.Side.white);
       expect(controller.makeMove(dc.Move.parse('e2e4')!), isTrue);
-      expect(pair(controller.clockAt(1)), [4400, 7000]);
+      expect(pair(controller.clockAt(1)), [6400, 7000]);
       controller.dispose();
     },
   );
