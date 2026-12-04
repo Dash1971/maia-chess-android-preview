@@ -17,7 +17,7 @@ class ClockSnapshot {
 }
 
 /// Lichess's local elapsed-flush clock with a concrete Flutter listener bridge.
-/// Maia adds paired historical readings, drill inspection/first increment, and the
+/// Maia adds paired historical readings, drill inspection, and the
 /// optional fixed premove charge. Clock ticks never notify the game/board.
 class LocalGameClock extends ValueNotifier<ClockSnapshot> {
   LocalGameClock({Stopwatch Function()? clockFactory, required this.onFlag})
@@ -103,7 +103,7 @@ class LocalGameClock extends ValueNotifier<ClockSnapshot> {
     }
   }
 
-  /// The ordinary first move has no increment; drills explicitly add it.
+  /// The first move starts the clock without adding increment.
   bool switchSide({required Side newSideToMove, bool? addIncrement, int? premoveChargeMillis}) {
     if (_flagSide != null) return false;
     final increment = (addIncrement ?? _activated) ? _increment : Duration.zero;

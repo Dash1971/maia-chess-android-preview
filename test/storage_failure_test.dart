@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:dartchess/dartchess.dart' as dc;
 
 import 'fixtures/launch_game.dart';
+import 'fixtures/widget_actions.dart';
 import 'fixtures/view.dart';
 import 'fixtures/pump_io.dart';
 import 'fixtures/immediate_maia_preferences.dart';
@@ -44,6 +45,8 @@ void main() {
             home: GamePage(maiaEvaluator: maia.call, clockFactory: () => clock),
           ),
         );
+        await tester.pumpAndSettle();
+        await tester.openRecentGame();
         await waitForGameBoard(tester);
         final obstruction = Directory('${directory.path}/active.json.pending');
         const storageWarning =
@@ -66,13 +69,13 @@ void main() {
 
         await tester.runAsync(() => obstruction.create());
         await handoff();
-        await pumpUntil(
-          tester,
-          () => handoffWarning().evaluate().isNotEmpty && clock.isRunning,
-        );
+        await pumpUntil(tester, () => handoffWarning().evaluate().isNotEmpty);
         await tester.pumpAndSettle();
         expect(find.byType(ReviewPage), findsNothing);
-        expect(clock.isRunning, true);
+        expect(
+          clock.isRunning,
+          false,
+        ); // Restored clock waits for the next move.
         expect(tester.takeException(), isNull);
         if (find.byTooltip('Close').evaluate().isNotEmpty) {
           await tester.tap(find.byTooltip('Close'));
@@ -240,7 +243,8 @@ void main() {
         controller.goHome(),
         throwsA(isA<FileSystemException>()),
       );
-      expect(controller.clock.paused, isTrue);
+      expect(controller.clock.paused, isFalse);
+      expect(controller.clock.activeClock, isNull);
       expect(controller.sanMoves, ['e4']);
       expect((await SessionRepository(directory).load())!['pgn'], '1. e4 *');
       await obstruction.delete();

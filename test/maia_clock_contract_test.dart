@@ -10,6 +10,7 @@ import 'drill_gamepage_parity_test.dart' show action, menu;
 import 'endgame_drill_controller_test.dart' show policy;
 import 'fixtures/immediate_maia_preferences.dart';
 import 'fixtures/launch_game.dart';
+import 'fixtures/widget_actions.dart';
 
 class ManualWatch extends Stopwatch {
   Duration time = Duration.zero;
@@ -53,6 +54,7 @@ Future<TestClock> _ordinaryGame(
   WidgetTester tester, {
   int whiteMillis = 5000,
   bool routes = false,
+  bool activate = true,
 }) async {
   lifecycle(tester, AppLifecycleState.resumed);
   final watch = TestClock(0);
@@ -62,10 +64,19 @@ Future<TestClock> _ordinaryGame(
   await tester.pumpWidget(
     MaterialApp(
       navigatorObservers: routes ? [maiaRouteObserver] : [],
-      home: GamePage(clockFactory: () => watch),
+      home: GamePage(
+        clockFactory: () => watch,
+        maiaEvaluator: (positions, _) async =>
+            policy(uci: 'b8c6', fen: positions.last),
+      ),
     ),
   );
   await tester.pumpAndSettle();
+  await tester.openRecentGame();
+  if (activate) {
+    await queueMove(tester, 'g1f3');
+    await tester.pumpAndSettle();
+  }
   return watch;
 }
 
@@ -202,17 +213,34 @@ void _lifecycleCases() {
         .setMockMethodCallHandler(maiaEngineChannel, null),
   );
 
+  testWidgets('a restored game waits for the next move to activate its clock', (
+    tester,
+  ) async {
+    final watch = await _ordinaryGame(tester, activate: false);
+    watch.milliseconds = 900000;
+    await tester.pump(const Duration(seconds: 1));
+    expect(noActiveClock(tester), true);
+    expect(whiteTime(tester), const Duration(seconds: 5));
+    await _backgroundAndReturn(tester);
+    expect(noActiveClock(tester), true);
+    await queueMove(tester, 'g1f3');
+    await tester.pumpAndSettle();
+    expect(watch.isRunning, true);
+    expect(whiteTime(tester), const Duration(seconds: 5));
+    await disposeGame(tester);
+  });
+
   for (final (state, initial, elapsed) in [
     (AppLifecycleState.inactive, 5000, 1200),
     (AppLifecycleState.hidden, 5000, 1200),
     (AppLifecycleState.inactive, 950, 0),
   ]) {
     testWidgets(
-      'ordinary $state suppresses input without free clock time ($initial ms)',
+      'ordinary $state keeps Lichess focus and clock billing ($initial ms)',
       (tester) async {
         final watch = await _ordinaryGame(tester, whiteMillis: initial);
         lifecycle(tester, state);
-        expect(boardOf(tester).controller.game.playerSide.name, 'none');
+        expect(boardOf(tester).controller.game.playerSide.name, 'white');
         if (initial == 950) {
           final clock = find.descendant(
             of: find.byKey(const ValueKey('white-clock')),
@@ -275,7 +303,6 @@ void _lifecycleCases() {
       await tester.pumpAndSettle();
       expect(whiteTime(tester), const Duration(milliseconds: 3766));
       expect(watch.isRunning, true);
-      expect(resumeDrill, findsNothing);
       await disposeGame(tester);
     },
   );
@@ -301,7 +328,7 @@ void _lifecycleCases() {
 
   for (final played in [false, true]) {
     testWidgets(
-      'drill background requires Resume and preserves activation played=$played',
+      'drill background resumes automatically and preserves activation played=$played',
       (tester) async {
         lifecycle(tester, AppLifecycleState.resumed);
         final f = DrillBoardFixture(white: true, increment: 2);
@@ -312,34 +339,19 @@ void _lifecycleCases() {
         }
         f.watches.first.millis = 1200;
         await _backgroundAndReturn(tester);
-        expect(resumeDrill, findsOneWidget);
-        expect(noActiveClock(tester), true);
-        expect(f.controller.clockActivated, played);
-        expect(f.controller.remainingMillis, played ? 30800 : 30000);
-        expect(f.controller.maiaRemainingMillis, played ? 62000 : 60000);
-        expect(boardOf(tester).controller.game.playerSide.name, 'none');
-        f.watches.first.millis = 900000;
-        await tester.pump(const Duration(seconds: 2));
-        await tester.tap(resumeDrill);
-        await tester.pumpAndSettle();
         expect(resumeDrill, findsNothing);
+        expect(noActiveClock(tester), !played);
         expect(f.controller.clockActivated, played);
-        expect(f.controller.remainingMillis, played ? 30800 : 30000);
-        if (!played) {
-          expect(noActiveClock(tester), true);
-          expect(find.text('Move to start'), findsOneWidget);
-          await f.move(tester, 'd3d4');
-          expect(f.controller.remainingMillis, 32000);
-        } else {
-          expect(noActiveClock(tester), false);
-        }
+        expect(f.controller.remainingMillis, played ? 28800 : 30000);
+        expect(f.controller.maiaRemainingMillis, played ? 62000 : 60000);
+        expect(boardOf(tester).controller.game.playerSide.name, 'white');
         await f.close(tester);
       },
     );
   }
 
   testWidgets(
-    'drill menu completion cannot clear a background Resume requirement',
+    'drill menu allows background resume and rejects stale Maia work',
     (tester) async {
       lifecycle(tester, AppLifecycleState.resumed);
       final f = DrillBoardFixture(white: true);
@@ -353,12 +365,8 @@ void _lifecycleCases() {
       await tester.pumpAndSettle();
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(resumeDrill, findsOneWidget);
-      expect(noActiveClock(tester), true);
+      expect(noActiveClock(tester), false);
       expect(f.controller.moves, ['d3d4']);
-      expect(f.maia.requests, hasLength(1));
-      await tester.tap(resumeDrill);
-      await tester.pumpAndSettle();
       expect(f.maia.requests, hasLength(2));
       await f.reply(tester, 'a7a6');
       expect(f.controller.moves, ['d3d4', 'a7a6']);
@@ -367,59 +375,30 @@ void _lifecycleCases() {
   );
 
   testWidgets(
-    'Review return cannot clear a drill background Resume requirement',
+    'drill preparation completed in background returns to inspection',
     (tester) async {
       lifecycle(tester, AppLifecycleState.resumed);
       final f = DrillBoardFixture(white: true);
       await f.mount(tester, const Size(390, 844));
       await f.move(tester, 'd3d4');
       await f.reply(tester, 'a7a6');
-      await action(
-        tester,
-        AppLocalizations.of(tester.element(find.byType(GamePage)))!
-            .analysisBoard,
-      );
-      expect(find.byType(ReviewPage), findsOneWidget);
-      await _backgroundAndReturn(tester);
-      await tester.binding.handlePopRoute();
+      final old = f.controller.attemptId;
+      await action(tester, 'New position');
+      expect(f.controller.busy, true);
+      lifecycle(tester, AppLifecycleState.paused);
+      f.maia.requests.last.$2.complete(policy());
+      await tester.pump();
+      await tester.pump();
+      lifecycle(tester, AppLifecycleState.resumed);
       await tester.pumpAndSettle();
-      expect(resumeDrill, findsOneWidget);
+      expect(f.controller.attemptId, isNot(old));
+      expect(f.controller.moves, isEmpty);
+      expect(f.controller.clockActivated, false);
       expect(noActiveClock(tester), true);
-      await tester.tap(resumeDrill);
-      await tester.pumpAndSettle();
-      expect(noActiveClock(tester), false);
+      expect(find.text('Move to start'), findsOneWidget);
       await f.close(tester);
     },
   );
-
-  testWidgets('drill preparation completed in background keeps the new latch', (
-    tester,
-  ) async {
-    lifecycle(tester, AppLifecycleState.resumed);
-    final f = DrillBoardFixture(white: true);
-    await f.mount(tester, const Size(390, 844));
-    await f.move(tester, 'd3d4');
-    await f.reply(tester, 'a7a6');
-    final old = f.controller.attemptId;
-    await action(tester, 'New position');
-    expect(f.controller.busy, true);
-    lifecycle(tester, AppLifecycleState.paused);
-    f.maia.requests.last.$2.complete(policy());
-    await tester.pump();
-    await tester.pump();
-    lifecycle(tester, AppLifecycleState.resumed);
-    await tester.pumpAndSettle();
-    expect(f.controller.attemptId, isNot(old));
-    expect(f.controller.moves, isEmpty);
-    expect(f.controller.clockActivated, false);
-    expect(resumeDrill, findsOneWidget);
-    expect(noActiveClock(tester), true);
-    await tester.tap(resumeDrill);
-    await tester.pumpAndSettle();
-    expect(find.text('Move to start'), findsOneWidget);
-    expect(noActiveClock(tester), true);
-    await f.close(tester);
-  });
 
   testWidgets(
     'backgrounded failed drill retains Retry as its explicit resume',
@@ -431,7 +410,6 @@ void _lifecycleCases() {
       f.maia.requests.last.$2.completeError(StateError('inference failure'));
       await tester.pumpAndSettle();
       await _backgroundAndReturn(tester);
-      expect(resumeDrill, findsNothing);
       expect(noActiveClock(tester), true);
       expect(f.maia.requests, hasLength(1));
       await tester.tap(find.widgetWithText(TextButton, 'Retry'));
@@ -443,7 +421,7 @@ void _lifecycleCases() {
     },
   );
 
-  testWidgets('finished drill never shows Resume after backgrounding', (
+  testWidgets('finished drill stays stopped after backgrounding', (
     tester,
   ) async {
     lifecycle(tester, AppLifecycleState.resumed);
@@ -456,63 +434,8 @@ void _lifecycleCases() {
     final result = f.controller.result;
     expect(result, '0-1');
     await _backgroundAndReturn(tester);
-    expect(resumeDrill, findsNothing);
     expect(noActiveClock(tester), true);
     expect(f.controller.result, result);
-    await tester.pump(const Duration(milliseconds: 1600));
-    final strings = AppLocalizations.of(tester.element(find.byType(GamePage)))!;
-    await tester.tap(
-      find.widgetWithText(FilledButton, strings.drillNewPosition),
-    );
-    await tester.pumpAndSettle();
-    expect(f.controller.busy, true);
-    lifecycle(tester, AppLifecycleState.paused);
-    f.maia.requests.last.$2.complete(policy());
-    await tester.pump();
-    await tester.pump();
-    lifecycle(tester, AppLifecycleState.resumed);
-    await tester.pumpAndSettle();
-    expect(f.controller.result, isNull);
-    expect(f.controller.clockActivated, false);
-    expect(resumeDrill, findsOneWidget);
-    expect(noActiveClock(tester), true);
-    await tester.tap(resumeDrill);
-    await tester.pumpAndSettle();
-    expect(find.text('Move to start'), findsOneWidget);
     await f.close(tester);
   });
-  for (final locale in AppLocalizations.supportedLocales) {
-    for (final size in [const Size(320, 568), const Size(844, 390)]) {
-      testWidgets('drill Resume is reachable $locale $size at 200%', (
-        tester,
-      ) async {
-        lifecycle(tester, AppLifecycleState.resumed);
-        tester.platformDispatcher.textScaleFactorTestValue = 2;
-        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-        final f = DrillBoardFixture(white: true);
-        await f.mount(tester, size, locale: locale);
-        await _backgroundAndReturn(tester);
-        expect(resumeDrill, findsOneWidget);
-        final strings = AppLocalizations.of(
-          tester.element(find.byType(GamePage)),
-        )!;
-        expect(
-          find.descendant(
-            of: resumeDrill,
-            matching: find.text(strings.drillResume),
-          ),
-          findsOneWidget,
-        );
-        await tester.ensureVisible(resumeDrill);
-        await tester.pumpAndSettle();
-        expect(resumeDrill.hitTestable(), findsOneWidget);
-        expect(tester.takeException(), isNull);
-        await tester.tap(resumeDrill);
-        await tester.pumpAndSettle();
-        expect(resumeDrill, findsNothing);
-        expect(f.controller.clockActivated, false);
-        await f.close(tester);
-      });
-    }
-  }
 }

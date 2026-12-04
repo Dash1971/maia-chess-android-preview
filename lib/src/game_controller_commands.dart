@@ -34,10 +34,10 @@ extension GameControllerCommands on GameController {
         finished ||
         _thinking ||
         drawOfferEvaluating ||
-        _claimDialogOpen ||
+        (_claimRequest != null) ||
         !isPlayerTurn ||
         !(presentation?.viewingLive() ?? true) ||
-        (presentation != null && !_feedbackForeground) ||
+        (presentation != null && !_focused) ||
         (!fromChessnut && _chessnutGameActive) ||
         (fromChessnut && (!_chessnutGameActive || !_chessnutReady))) {
       return;
@@ -111,7 +111,8 @@ extension GameControllerCommands on GameController {
         _chessnutTakebackRestoreActive ||
         isPlayerTurn ||
         clock.paused ||
-        _reviewOpen ||
+        !_focused ||
+        _claimRequest != null ||
         _thinking) {
       return;
     }
@@ -228,7 +229,6 @@ extension GameControllerCommands on GameController {
     if (_disposed || !_started || !_chessnutGameActive || _startingGame) {
       return;
     }
-    final wasResetPending = _chessnutResetPending;
     // The app position already includes Maia's pending physical move. Switching
     // input must neither replay it nor wait for the board to acknowledge it.
     _generation++;
@@ -259,69 +259,35 @@ extension GameControllerCommands on GameController {
     // Board shutdown is best effort; a missing Bluetooth callback must not
     // block on-screen play or saving the user's input-mode choice.
     unawaited(_disconnectChessnut());
-    if (wasResetPending) {
-      _resumeStartedGameWhenVisible = true;
-      resume();
-    }
+    resume();
     unawaited(saveGame());
     if (finished) {
       presentation?.conclusion(playFeedback: false);
     } else if (drawClaimAvailable && !_claimPromptSuppressed) {
-      await promptDrawClaim(requestEngineOnResume: true);
+      await promptDrawClaim();
     } else if (!clock.paused && !_maiaFailed && !isPlayerTurn) {
       unawaited(playMaiaMove());
     }
   }
 
-  void routeVisibilityChanged(bool visible) {
-    if (!visible) {
-      _cancelBoardInteractions();
-      pause();
-      if (!_reviewOpen) unawaited(saveGame());
-      return;
-    }
-    if (_gameCanRun) resume();
-    _resumeBoardInput();
-    final position = _chessnutPosition;
-    if (_chessnutResetPending && position != null) {
-      _queueChessnutPosition(position);
-    }
-  }
-
-  void appLifecycleChanged(AppLifecycleState state) {
-    _traceGrandKingdom('lifecycle-${state.name}');
-    if (state == AppLifecycleState.resumed) {
+  void focusChanged(bool focused) {
+    _focused = focused;
+    if (focused) {
       resume();
       _resumeBoardInput();
-      final position = _chessnutPosition;
-      if (_chessnutGameActive && position != null) {
-        _queueChessnutPosition(position);
+      final observed = _chessnutPosition;
+      if (_chessnutGameActive && observed != null) {
+        _queueChessnutPosition(observed);
       }
     } else {
       _cancelBoardInteractions();
-      presentation?.cancelFeedback();
-      if (state == AppLifecycleState.paused || _chessnutGameActive) {
-        if (drill != null && ((_started && !finished) || _startingGame)) {
-          _drillNeedsResume = true;
-        }
-        pause();
-        if (!_reviewOpen) unawaited(saveGame());
-      }
+      pause();
     }
-    presentation?.updateBoard();
-    _changed();
   }
 
-  void resumeDrill() {
-    if (drill == null || (presentation != null && !_gameCanRun)) return;
-    _drillNeedsResume = false;
-    resume();
-    unawaited(saveGame());
-  }
-
-  void pause({bool preservePremoves = false}) {
+  void pause() {
     presentation?.cancelFeedback();
-    if (!preservePremoves) clearPremoves();
+    clearPremoves();
     if (!_started || clock.paused || finished) {
       return;
     }
@@ -331,44 +297,24 @@ extension GameControllerCommands on GameController {
     presentation?.updateBoard();
   }
 
-  void resume({bool requestEngineMove = true}) {
+  void resume() {
     if (_disposed ||
         !_started ||
         _startingGame ||
         _chessnutResetPending ||
         _storageBlocked ||
-        (drill != null && _storageFailed) ||
-        (presentation != null &&
-            (!_feedbackForeground ||
-                ((drill != null || _resumeStartedGameWhenVisible) &&
-                    !_gameCanRun))) ||
-        _reviewOpen ||
-        _settingsOpen ||
-        _drillNeedsResume ||
-        _claimDialogOpen ||
+        !_focused ||
         finished ||
         _maiaFailed ||
         !clock.paused) {
       return;
     }
-    if (presentation != null &&
-        drawClaimAvailable &&
-        !_claimPromptSuppressed &&
-        _pendingPhysicalMaiaMove == null) {
-      unawaited(promptDrawClaim(requestEngineOnResume: requestEngineMove));
-      return;
+    clock.resume(position.turn);
+    if (drawClaimAvailable && !_chessnutGameActive) {
+      unawaited(promptDrawClaim());
     }
-    final resumedNewGame = _resumeStartedGameWhenVisible;
-    _resumeStartedGameWhenVisible = false;
-    clock.resume(
-      position.turn,
-      activated: drill != null ? clocksActivated : ply > 0,
-    );
     _changed();
-    if (resumedNewGame) {
-      unawaited(saveGame());
-    }
-    if (requestEngineMove && !isPlayerTurn && !finished) {
+    if (!isPlayerTurn) {
       unawaited(playMaiaMove());
     }
     if (_chessnutGameActive &&
@@ -430,7 +376,6 @@ extension GameControllerCommands on GameController {
     }
     _updateBoardUi(() => _startingGame = true);
     final gameStartedAt = DateTime.now();
-    final wasRunning = _started && !clock.paused && !finished;
     pause();
     final generation = _generation;
     try {
@@ -540,10 +485,7 @@ extension GameControllerCommands on GameController {
       if (!await _startSquareOffGame()) return;
     } catch (error, stackTrace) {
       handleStorageFailure(error, stackTrace);
-      if (wasRunning &&
-          !_disposed &&
-          generation == _generation &&
-          _gameCanRun) {
+      if (!_disposed && generation == _generation) {
         _updateBoardUi(() => _startingGame = false);
         resume();
       }
@@ -551,7 +493,7 @@ extension GameControllerCommands on GameController {
     } finally {
       if (!_disposed) _updateBoardUi(() => _startingGame = false);
     }
-    if (!_disposed && !_storageFailed) {
+    if (!_disposed) {
       if (finished) {
         presentation?.conclusion(playFeedback: false);
         return;
@@ -561,8 +503,7 @@ extension GameControllerCommands on GameController {
         final observed = _chessnutPosition;
         if (observed != null) _queueChessnutPosition(observed);
       }
-      _resumeStartedGameWhenVisible = true;
-      if (_gameCanRun) resume();
+      resume();
     }
   }
 
@@ -585,8 +526,6 @@ extension GameControllerCommands on GameController {
     }
     // A lifecycle autosave after clear() would create a new ID for this same
     // game. Keep autosaves suspended until Home has stopped owning the game.
-    final wasRunning =
-        _started && !clock.paused && !finished && !_chessnutGameActive;
     final wasIncomplete = savedAsIncomplete;
     int? generation;
     _clearingGameSession = true;
@@ -624,10 +563,7 @@ extension GameControllerCommands on GameController {
     } catch (error) {
       if (!_disposed && generation == _generation) {
         savedAsIncomplete = wasIncomplete;
-        final blocked =
-            error is UnsupportedSessionFormatException ||
-            (error is SavedTreeConversionException && !error.recovered);
-        if (wasRunning && !blocked && _gameCanRun) resume();
+        resume();
       }
       rethrow;
     } finally {
@@ -771,70 +707,55 @@ extension GameControllerCommands on GameController {
     }
   }
 
-  Future<bool?> promptDrawClaim({
-    bool force = false,
-    bool requestEngineOnResume = false,
-  }) async {
+  Future<bool?> promptDrawClaim({bool force = false}) async {
     if (!drawClaimAvailable ||
-        _claimDialogOpen ||
+        (_claimRequest != null) ||
         _physicalMoveInProgress ||
         _pendingPhysicalMaiaMove != null ||
         (!force && _claimPromptSuppressed) ||
-        !_feedbackForeground ||
-        !_feedbackRouteVisible ||
+        !_focused ||
         _reviewOpen ||
         _settingsOpen) {
       return null;
     }
-    pause(preservePremoves: true);
-    if (!drawClaimAvailable) return true;
-    final generation = _generation;
     final fen = position.fen;
-    _claimDialogOpen = true;
     _claimPromptSuppressed = true;
+    final request = _claimRequest = Object();
     _changed();
     presentation?.updateBoard();
-    final request = _claimRequest = Object();
     unawaited(saveGame());
     final claim = await presentation?.chooseDrawClaim(
       fiftyMove: position.halfmoves >= 100,
     );
     if (!identical(_claimRequest, request)) return true;
     _claimRequest = null;
-    _claimDialogOpen = false;
-    if (_disposed ||
-        generation != _generation ||
-        fen != position.fen ||
-        !drawClaimAvailable) {
+    _changed();
+    presentation?.updateBoard();
+    if (_disposed || fen != position.fen || !drawClaimAvailable) {
       return true;
     }
     if (claim == true) {
       await claimDraw();
       return true;
     }
-    resume(requestEngineMove: requestEngineOnResume);
-    presentation?.updateBoard();
+    if (!isPlayerTurn) unawaited(playMaiaMove());
     if (_chessnutGameActive && _chessnutPosition != null) {
       _queueChessnutPosition(_chessnutPosition!);
     }
     // A popup menu can remain below this choice. It must not bypass the
     // claim or strand a queued premove after a valid decline.
-    return !_feedbackForeground ||
-        !_feedbackRouteVisible ||
-        _reviewOpen ||
-        _settingsOpen;
+    return !_focused || _reviewOpen || _settingsOpen;
   }
 
   void cancelDrawClaim() {
     _claimRequest = null;
-    _claimDialogOpen = false;
     _claimPromptSuppressed = false;
     presentation?.cancelClaim();
   }
 
   void addPremove(dc.NormalMove move) {
     if (!_premovesEnabled ||
-        (presentation != null && !_feedbackForeground) ||
+        (presentation != null && !_focused) ||
         _chessnutGameActive ||
         finished ||
         isPlayerTurn ||
@@ -850,20 +771,17 @@ extension GameControllerCommands on GameController {
 
   NativeTree? beginReview() {
     if (_startingGame || _storageBlocked) return null;
-    pause();
     _reviewOpen = true;
     updateSamplingGame();
     return annotatedTree().copy();
   }
 
-  void endReview({bool resumeClock = true}) {
+  void endReview() {
     _reviewOpen = false;
-    if (resumeClock) resume();
     unawaited(saveGame());
   }
 
   void retryMaia() {
-    if (drill != null && _gameCanRun) _drillNeedsResume = false;
     _maiaFailed = false;
     resume();
   }

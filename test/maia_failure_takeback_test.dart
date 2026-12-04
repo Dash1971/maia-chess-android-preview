@@ -11,6 +11,7 @@ import 'fixtures/saved_game.dart';
 import 'fixtures/full_native_tree.dart';
 import 'fixtures/immediate_maia_preferences.dart';
 import 'fixtures/launch_game.dart';
+import 'fixtures/widget_actions.dart';
 
 Future<void> undo(WidgetTester tester) async {
   await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
@@ -65,6 +66,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await tester.openRecentGame();
       if (failure == 'inference') {
         await queueMove(tester, 'e2e4');
         await tester.pumpAndSettle();
@@ -86,8 +88,8 @@ void main() {
       final repeatedFirstMove = (await ActiveSessionStore.load())!;
       expect(
         [repeatedFirstMove['whiteMillis'], repeatedFirstMove['blackMillis']],
-        [5000, 5000],
-        reason: 'Root return resumes native free-first/no-first-increment',
+        [failure == 'inference' ? 7000 : 5000, 5000],
+        reason: 'Takeback preserves existing clock activation without refunding increment',
       );
       expect(requests, failure == 'restored' ? 1 : 2);
       await disposeGame(tester);
@@ -97,7 +99,7 @@ void main() {
   }
 
   testWidgets(
-    'failure takeback does not clear the drill background Resume latch',
+    'failure takeback restores drill input after a background return',
     (tester) async {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       final fixture = DrillBoardFixture(white: true);
@@ -113,14 +115,9 @@ void main() {
       await tester.pumpAndSettle();
       await undo(tester);
       expect(fixture.controller.moves, isEmpty);
-      expect(fixture.controller.paused, true);
       expect(fixture.controller.clockActivated, true);
-      final resume = find.byKey(const ValueKey('drill-resume-clock'));
-      expect(resume, findsOneWidget);
-      expect(boardOf(tester).controller.game.playerSide.name, 'none');
-      await tester.tap(resume);
-      await tester.pumpAndSettle();
-      expect(fixture.controller.paused, false);
+      expect(find.byKey(const ValueKey('drill-resume-clock')), findsNothing);
+      expect(boardOf(tester).controller.game.playerSide.name, 'white');
       await fixture.move(tester, 'd3d4');
       expect(fixture.controller.moves, ['d3d4']);
       expect(fixture.maia.requests, hasLength(2));
@@ -145,7 +142,7 @@ void main() {
         timed: true,
       );
       controller.humanTiming = false;
-      controller.resume(requestEngineMove: false);
+      controller.clock.resume(controller.position.turn);
       await controller.playMaiaMove();
       expect(controller.maiaFailed, true);
       expect(controller.clock.paused, true);

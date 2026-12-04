@@ -67,7 +67,6 @@ extension GameControllerReset on GameController {
       }
       return;
     }
-    final wasRunning = !clock.paused && !finished;
     pause();
     // Supersede old inference before storage yields; a completion must never
     // race the discard and mutate the snapshot being reset.
@@ -95,7 +94,7 @@ extension GameControllerReset on GameController {
       }
     } catch (error, stackTrace) {
       handleStorageFailure(error, stackTrace);
-      if (wasRunning && !_disposed && _gameCanRun) {
+      if (!_disposed) {
         _updateBoardUi(() => _startingGame = false);
         resume();
       }
