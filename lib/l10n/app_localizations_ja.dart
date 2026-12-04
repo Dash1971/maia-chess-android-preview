@@ -1806,4 +1806,8 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get continuePlaying => '対局を続ける';
+
+  @override
+  String get gameSaveFailed =>
+      '対局を保存できませんでした。アプリを閉じると、最後の保存以降の指し手が失われる可能性があります。';
 }

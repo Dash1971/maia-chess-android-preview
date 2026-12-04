@@ -65,6 +65,13 @@ void main() {
         )!;
         expect(find.text(strings.savedPositionRecoveryLimited), findsOneWidget);
         expect(find.text(strings.invalidPosition), findsNothing);
+        await tester.tapAndSettle(
+          find.byTooltip(
+            MaterialLocalizations.of(tester.element(find.byType(GamePage)))
+                .closeButtonTooltip,
+          ),
+        );
+        expect(find.text(strings.savedPositionRecoveryLimited), findsNothing);
         for (final key in ['home-start-game', 'home-analysis-board']) {
           final action = find.byKey(ValueKey(key));
           await tester.ensureVisible(action);

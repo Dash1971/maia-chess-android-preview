@@ -1966,4 +1966,8 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get continuePlaying => 'Weiterspielen';
+
+  @override
+  String get gameSaveFailed =>
+      'Die Partie konnte nicht gespeichert werden. Die letzten Züge können verloren gehen, wenn die App geschlossen wird.';
 }

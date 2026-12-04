@@ -12,6 +12,7 @@ List<PgnReadGame> readPgnGames(
     source,
     onGame: games.add,
     parseMoves: parseMoves,
+    importing: true,
     onProgress: onProgress,
   );
   return games;
@@ -171,7 +172,10 @@ void main() {
       throwsFormatException,
     );
     expect(
-      () => readPgnGame('${List.filled(2001, 'e4').join(' ')} *'),
+      () => readPgnGame(
+        '${List.filled(2001, 'e4').join(' ')} *',
+        importing: true,
+      ),
       throwsA(isA<PgnPlyLimitException>()),
     );
     expect(
@@ -196,7 +200,10 @@ void main() {
       ).single;
       expect(lazy.game.moves.children, isEmpty);
       expect(lazy.hasContent, isTrue);
-      expect(() => readPgnGame(lazy.raw), throwsA(isA<PgnPlyLimitException>()));
+      expect(
+        () => readPgnGame(lazy.raw, importing: true),
+        throwsA(isA<PgnPlyLimitException>()),
+      );
     }
     final deep = readPgnGames(
       '[Event "Good"]\n\n1. e4 *\n\n[Event "Deep"]\n\n1. e4 ${'(' * 65}1. d4${')' * 65} *',
@@ -230,24 +237,27 @@ void main() {
   test('annotation floods fail before native comment parsing', () {
     for (final token in ['{}', '{}!', '{}?', '{}!?', '{}x']) {
       expect(
-        () => readPgnGame('1. e4 ${token * 350000} *'),
+        () => readPgnGame('1. e4 ${token * 350000} *', importing: true),
         throwsA(isA<PgnAnnotationLimitException>()),
         reason: token,
       );
     }
     final annotated = '${List.filled(2000, 'e4 ${'{note}' * 10}\n').join()}*';
-    final parsed = readPgnGame(annotated).game;
+    final parsed = readPgnGame(annotated, importing: true).game;
     expect(parsed.moves.mainline(), hasLength(2000));
     expect(parsed.moves.mainline().last.comments, hasLength(10));
     expect(
-      () => readPgnGame('${annotated.substring(0, annotated.length - 1)}{} *'),
+      () => readPgnGame(
+        '${annotated.substring(0, annotated.length - 1)}{} *',
+        importing: true,
+      ),
       throwsA(isA<PgnAnnotationLimitException>()),
     );
     final prefix = '1. e4 ${'{}x' * 20000}{';
     final expensive = '$prefix${'x' * (maxPgnBytes - prefix.length - 3)}} *';
     expect(expensive.length, maxPgnBytes);
     expect(
-      () => readPgnGame(expensive),
+      () => readPgnGame(expensive, importing: true),
       throwsA(isA<PgnAnnotationLimitException>()),
     );
     final genuine = readPgnGame(

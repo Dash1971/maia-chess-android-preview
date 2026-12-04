@@ -42,10 +42,11 @@ void visitPgnGames(
   String source, {
   required void Function(PgnReadGame) onGame,
   bool parseMoves = true,
+  bool importing = false,
   void Function(int offset)? onProgress,
 }) {
-  for (final raw in _rawGames(source)) {
-    onGame(_read(raw, parseMoves: parseMoves));
+  for (final raw in _rawGames(source, importing: importing)) {
+    onGame(_read(raw, parseMoves: parseMoves, importing: importing));
     onProgress?.call(raw.end);
   }
   onProgress?.call(source.length);
@@ -54,19 +55,23 @@ void visitPgnGames(
 /// Check the same framing work budget on canonical exports without replaying
 /// moves or allocating another AST. Serialization can flatten source lines.
 void validatePgnWork(String source) {
-  _rawGames(source);
+  _rawGames(source, importing: true);
 }
 
-PgnReadGame readPgnGame(String source) {
-  final records = _rawGames(source);
+PgnReadGame readPgnGame(String source, {bool importing = false}) {
+  final records = _rawGames(source, importing: importing);
   if (records.isEmpty) throw const FormatException('The PGN contains no game.');
   if (records.length != 1) {
     throw const FormatException('More than one game in a saved game record.');
   }
-  return _read(records.single, parseMoves: true);
+  return _read(records.single, parseMoves: true, importing: importing);
 }
 
-PgnReadGame _read(_RawGame record, {required bool parseMoves}) {
+PgnReadGame _read(
+  _RawGame record, {
+  required bool parseMoves,
+  required bool importing,
+}) {
   if (parseMoves && record.depth > maxPgnDepth) {
     throw const FormatException('PGN variations are too deeply nested.');
   }
@@ -106,7 +111,7 @@ PgnReadGame _read(_RawGame record, {required bool parseMoves}) {
       }
       count += node.children.length;
       if (parseMoves && (record.lazy.headers.isNotEmpty || hasRealMove)) {
-        if (longestLine > maxPgnPlies) {
+        if (importing && longestLine > maxPgnPlies) {
           throw const PgnPlyLimitException();
         }
         if (count > maxPgnNodes) {
@@ -145,7 +150,7 @@ final _newline = RegExp(r'[\r\n]');
 /// Temporary record-boundary repair for dartchess 0.15.0's lazy splitter and
 /// draw-result token. SAN, NAGs, comments and all move nodes remain native.
 /// Remove when the public API passes the recorded framing/result regressions.
-List<_RawGame> _rawGames(String source) {
+List<_RawGame> _rawGames(String source, {bool importing = false}) {
   if (source.length > maxPgnBytes || utf8.encode(source).length > maxPgnBytes) {
     throw const FormatException('PGN is too large.');
   }
@@ -174,7 +179,7 @@ List<_RawGame> _rawGames(String source) {
   String? result;
   final tags = <String>{};
   void annotation() {
-    if (++annotationCount > maxPgnAnnotations) {
+    if (importing && ++annotationCount > maxPgnAnnotations) {
       throw const PgnAnnotationLimitException();
     }
   }
@@ -222,7 +227,9 @@ List<_RawGame> _rawGames(String source) {
   for (var i = 0; i < source.length;) {
     final c = source.codeUnitAt(i);
     if (brace) {
-      if (c == 125) brace = false;
+      i = source.indexOf('}', i);
+      if (i < 0) break;
+      brace = false;
       i++;
       continue;
     }
@@ -243,8 +250,9 @@ List<_RawGame> _rawGames(String source) {
           commentLineEnd = source.length;
         }
       }
-      if ((commentCopyWork += 2 * (commentLineEnd - i)) >
-          maxPgnCommentCopyWork) {
+      if (importing &&
+          (commentCopyWork += 2 * (commentLineEnd - i)) >
+              maxPgnCommentCopyWork) {
         throw const PgnAnnotationLimitException();
       }
       if (result != null &&

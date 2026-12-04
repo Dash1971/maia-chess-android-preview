@@ -533,5 +533,6 @@
   "pgnTooManyMoves": "Le PGN contient trop de coups (2 000 demi-coups maximum par ligne).",
   "confirmPgnImport": "Importer {count} parties dans les parties récentes ?",
   "importAction": "Importer",
-  "continuePlaying": "Continuer à jouer"
+  "continuePlaying": "Continuer à jouer",
+  "gameSaveFailed": "Impossible d’enregistrer la partie. Les derniers coups risquent d’être perdus si l’application se ferme."
 }

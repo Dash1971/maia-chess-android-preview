@@ -81,11 +81,11 @@ class EndgameDrillStore {
 
   Future<Map<String, dynamic>?> load() async => (await _repository).load();
 
+  Future<bool> takeUnreadableNotice() async =>
+      (await _repository).takeUnreadableNotice();
+
   Future<void> save(Map<String, Object?> value) async =>
       (await _repository).save({'schema': 1, ...value});
-
-  Future<void> preserveUnreadableCheckpoint() async =>
-      (await _repository).preserveUnreadableCheckpoint();
 
   Future<void> clear() async => (await _repository).discardActive();
 
@@ -179,11 +179,7 @@ class EndgameDrillController extends ChangeNotifier {
     unawaited(AppDiagnostics.record('endgame-${value.name}', error, stack));
   }
 
-  Future<void> _failedRestore(Object error, StackTrace stack) async {
-    if (error is pg.PgnPlyLimitException ||
-        error is pg.PgnAnnotationLimitException) {
-      await store.preserveUnreadableCheckpoint();
-    }
+  Future<void> _failedRestore(Object error, StackTrace stack) {
     _restoreFailed = true;
     return _failure(DrillProblem.storage, error, stack);
   }

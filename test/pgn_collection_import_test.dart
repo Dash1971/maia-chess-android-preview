@@ -137,34 +137,53 @@ void main() {
       expect((await PgnCollection.parse(empty)).games, [empty]);
     },
   );
-  test('an overlong Recent selection never copies into active or multiplies unreadable files', () async {
-    await store.save({
-      'type': 'game',
-      'recentState': 'active',
-      'pgn': '1. d4 d5 *',
-    });
-    final pgn = '${List.filled(500, 'Nf3 Nf6 Ng1 Ng8').join(' ')} Nf3 *';
-    final archive = File('${dir.path}/games/overlong-original.json');
-    await archive.parent.create(recursive: true);
-    await archive.writeAsString(
-      jsonEncode({
-        'version': 1,
-        'id': 'overlong-original',
-        'data': {
-          'schema': 1,
-          'type': 'game',
-          'recentState': 'incomplete',
-          'pgn': pgn,
-        },
-      }),
-    );
-    final before = await files();
-    for (var attempt = 0; attempt < 2; attempt++) {
-      await expectLater(store.open('overlong-original'), throwsFormatException);
-      expect(await files(), before);
-    }
-    expect((await store.load())!['pgn'], '1. d4 d5 *');
-  });
+  test(
+    'old long Recent games remain readable without creating unreadable files',
+    () async {
+      await store.save({
+        'type': 'game',
+        'recentState': 'active',
+        'pgn': '1. d4 d5 *',
+      });
+      final pgn = '${List.filled(500, 'Nf3 Nf6 Ng1 Ng8').join(' ')} Nf3 *';
+      final archive = File('${dir.path}/games/overlong-original.json');
+      await archive.parent.create(recursive: true);
+      await archive.writeAsString(
+        jsonEncode({
+          'version': 1,
+          'id': 'overlong-original',
+          'data': {
+            'schema': 1,
+            'type': 'game',
+            'recentState': 'incomplete',
+            'pgn': pgn,
+          },
+        }),
+      );
+      for (var attempt = 0; attempt < 2; attempt++) {
+        final opened = await store.open('overlong-original');
+        expect(
+          AnalysisSession.fromPgn(opened!['pgn'] as String).sanMoves,
+          hasLength(2001),
+        );
+        final tree = NativeTree.fromPgn(pgn).copy();
+        expect(tree.playedPath.size, 2001);
+        expect(
+          tree.canAddMoveAt(tree.playedPath, dc.Move.parse('g8f6')!),
+          isTrue,
+        );
+        expect(
+          (jsonDecode(await archive.readAsString()) as Map)['data']['pgn'],
+          pgn,
+        );
+        expect(
+          (await files()).keys.where((name) => name.contains('.unreadable-')),
+          isEmpty,
+        );
+      }
+      expect((await store.load())!['pgn'], pgn);
+    },
+  );
   test('1,000 genuine comments survive import, normalization and native copy', () async {
     final notes = List.generate(1000, (i) => '{Genuine comment $i}').join(' ');
     final collection = await PgnCollection.parse('1. e4 $notes *');
@@ -179,7 +198,10 @@ void main() {
         '${List.generate(2000, (i) => '${moves[i % 4]} ${'{note}' * 10}\n').join()}*';
     // Raw short lines fit; the native one-line serialization must be refused
     // before it can be handed to initState or atomically published in Recent.
-    expect(() => AnalysisSession.fromPgn(crowded), throwsFormatException);
+    expect(
+      () => AnalysisSession.fromPgn(crowded, importing: true),
+      throwsFormatException,
+    );
     await expectLater(PgnCollection.parse(crowded), throwsFormatException);
     await store.importCollection(collection);
     expect((await store.recent()).single.data['pgn'], collection.games.single);

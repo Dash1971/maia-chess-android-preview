@@ -205,8 +205,27 @@ class SessionRepository {
   String? _activeId;
   Map<String, dynamic>? _activeEnvelope;
   bool _activeLoaded = false;
-
   bool _unreadableNotice = false;
+  final _unsupportedFiles = <String, UnsupportedSessionFormatException>{};
+  final _noticedUnreadable = <String>{};
+
+  void _noteUnreadable(Iterable<String> paths) {
+    for (final path in paths) {
+      if (_noticedUnreadable.add(path)) _unreadableNotice = true;
+    }
+  }
+
+  List<File> _generations(File file) => [
+    file,
+    File('${file.path}.previous'),
+    File('${file.path}.pending'),
+  ];
+
+  void _protectArchive(File file) {
+    for (final generation in _generations(file)) {
+      if (_unsupportedFiles[generation.path] case final error?) throw error;
+    }
+  }
 
   bool takeUnreadableNotice() {
     final pending = _unreadableNotice;
@@ -214,30 +233,16 @@ class SessionRepository {
     return pending;
   }
 
-  Future<void> _preserveUnreadable(File file, {bool notify = true}) async {
+  Future<void> _preserveUnreadable(File file) async {
     if (!await file.exists()) return;
     // Keep the exact bytes outside the recognized generations so normal saves
     // can continue. No decoder, backup manifest or recovery export is needed.
     await file.rename(
       '${file.path}.unreadable-${DateTime.now().microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 30)}',
     );
-    if (notify) {
-      _unreadableNotice = true;
-    }
+    _unsupportedFiles.remove(file.path);
+    _noteUnreadable([file.path]);
   }
-
-  /// A selected checkpoint exceeded a reader safety limit. Preserve all its
-  /// generations before releasing this slot; unrelated games remain available.
-  Future<void> preserveUnreadableCheckpoint() => _serial(() async {
-    for (final file in [
-      _active,
-      File('${_active.path}.previous'),
-      File('${_active.path}.pending'),
-    ]) {
-      await _preserveUnreadable(file, notify: false);
-    }
-    _rememberActive(null);
-  });
 
   void _rememberActive(Map<String, dynamic>? envelope) {
     // Freeze legacy history from the original payload before exposing any data
@@ -292,6 +297,7 @@ class SessionRepository {
   }
 
   Future<Map<String, dynamic>?> _readFile(File file) async {
+    _unsupportedFiles.remove(file.path);
     try {
       // A pending write can end halfway through a UTF-8 character. Decode
       // its bytes explicitly so it follows the malformed-JSON recovery path.
@@ -325,6 +331,11 @@ class SessionRepository {
         return null;
       }
       return Map<String, dynamic>.from(decoded);
+    } on UnsupportedSessionFormatException catch (error) {
+      // Reading/listing must leave a newer app's exact paths and bytes intact.
+      _unsupportedFiles[file.path] = error;
+      _noteUnreadable([file.path]);
+      return null;
     } on FileSystemException catch (error) {
       if (error.osError?.errorCode == 2) return null; // Not found.
       // A directory cannot contain a newer-format checkpoint. It may obstruct
@@ -340,7 +351,9 @@ class SessionRepository {
     final primary = await _readFile(file);
     final previous = await _readFile(File('${file.path}.previous'));
     await _readFile(File('${file.path}.pending'));
-    final envelope = primary ?? previous;
+    final envelope = _unsupportedFiles.containsKey(file.path)
+        ? null
+        : primary ?? previous;
     return convert ? _convertSelected(file, envelope) : envelope;
   }
 
@@ -403,13 +416,16 @@ class SessionRepository {
     Map<String, Object?> envelope, {
     bool checkSetup = true,
   }) async {
-    // Preflight all generations before creating a pending file or rotating
-    // backups. An older app must never overwrite a newer saved format.
+    // Reads never move unknown data. Only a requested active-slot write needs
+    // to make room; unknown archive generations remain at their original paths.
     final primary = await _readFile(file);
     final previous = await _readFile(File('${file.path}.previous'));
     await _readFile(File('${file.path}.pending'));
+    if (file.path != _active.path) _protectArchive(file);
     validateSessionSchema(
-      (primary ?? previous)?['data'],
+      _unsupportedFiles.containsKey(file.path)
+          ? null
+          : (primary ?? previous)?['data'],
       checkSetup: checkSetup,
     );
     validateSessionSchema(envelope['data'], checkSetup: checkSetup);
@@ -419,7 +435,17 @@ class SessionRepository {
         ? jsonEncode(payload)
         : await Isolate.run(() => jsonEncode(payload));
     final temporary = File('${file.path}.pending');
+    if (_unsupportedFiles.containsKey(temporary.path)) {
+      await _preserveUnreadable(temporary);
+    }
     await temporary.writeAsString(encoded, flush: true);
+    // Keep an unreadable primary/backup at its original name until the
+    // replacement is safely flushed. A full disk must not relocate it.
+    for (final generation in _generations(file).take(2)) {
+      if (_unsupportedFiles.containsKey(generation.path)) {
+        await _preserveUnreadable(generation);
+      }
+    }
     if (primary != null) {
       await file.rename('${file.path}.previous');
     }
@@ -502,7 +528,12 @@ class SessionRepository {
     try {
       final result = _inWorker
           ? await _importCollection(collection, batch, now, sender)
-          : await _runImportWorker(root, collection, batch, now, sender);
+          : await _runImportWorker(root, collection, batch, now, sender).then((
+              result,
+            ) {
+              _noteUnreadable(result.$2);
+              return result.$1;
+            });
       onProgress?.call(const PgnImportProgress(1, 1));
       return result;
     } finally {
@@ -512,17 +543,22 @@ class SessionRepository {
     }
   });
 
-  static Future<PgnImportResult> _runImportWorker(
+  static Future<(PgnImportResult, Set<String>)> _runImportWorker(
     String root,
     PgnCollection collection,
     String batch,
     DateTime now,
     SendPort sender,
-  ) => Isolate.run(
-    () =>
-        SessionRepository._worker(Directory(root))
-            ._importCollection(collection, batch, now, sender),
-  );
+  ) => Isolate.run(() async {
+    final worker = SessionRepository._worker(Directory(root));
+    final result = await worker._importCollection(
+      collection,
+      batch,
+      now,
+      sender,
+    );
+    return (result, worker._unsupportedFiles.keys.toSet());
+  });
 
   Future<PgnImportResult> _importCollection(
     PgnCollection collection,
@@ -860,17 +896,20 @@ class SessionRepository {
   Future<List<RecentSession>> recent({bool restoreBlocked = false}) => _serial(
     () => _inWorker
         ? _recent(restoreBlocked: restoreBlocked)
-        : _runRecentWorker(directory.path, restoreBlocked),
+        : _runRecentWorker(directory.path, restoreBlocked).then((result) {
+            _noteUnreadable(result.$2);
+            return result.$1;
+          }),
   );
 
-  static Future<List<RecentSession>> _runRecentWorker(
+  static Future<(List<RecentSession>, Set<String>)> _runRecentWorker(
     String root,
     bool restoreBlocked,
-  ) => Isolate.run(
-    () =>
-        SessionRepository._worker(Directory(root))
-            ._recent(restoreBlocked: restoreBlocked),
-  );
+  ) => Isolate.run(() async {
+    final worker = SessionRepository._worker(Directory(root));
+    final result = await worker._recent(restoreBlocked: restoreBlocked);
+    return (result, worker._unsupportedFiles.keys.toSet());
+  });
 
   Future<List<RecentSession>> _recent({required bool restoreBlocked}) async {
     final entries = <String, RecentSession>{};
@@ -993,7 +1032,9 @@ class SessionRepository {
   });
 
   Future<void> delete(String id) => _serial(() async {
-    await _read(_archiveFile(id));
+    final archive = _archiveFile(id);
+    await _read(archive);
+    _protectArchive(archive);
     // Tombstone the active checkpoint before touching its archive. A process
     // death can then leave an incomplete deletion visible in Recent games, but
     // it cannot restore the deleted session as the active game on next launch.
@@ -1016,7 +1057,9 @@ class SessionRepository {
     return _serial(() async {
       final activeId = (await _read(_active))?['id'] as String?;
       for (final id in targets) {
-        await _read(_archiveFile(id));
+        final archive = _archiveFile(id);
+        await _read(archive);
+        _protectArchive(archive);
       }
       if (activeId != null && targets.contains(activeId)) {
         await _write(_active, {'version': 1, 'id': activeId, 'data': null});
@@ -1080,6 +1123,10 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
     try {
       final games =
           await (widget.loadGames?.call() ?? ActiveSessionStore.recent());
+      if (!mounted) return;
+      if (widget.loadGames == null) {
+        await ActiveSessionStore.showUnreadableNotice(context);
+      }
       if (!mounted) return;
       setState(() {
         _games = games;
@@ -1233,11 +1280,7 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
     } catch (error, stackTrace) {
       unawaited(AppDiagnostics.record('recent-games-open', error, stackTrace));
       if (mounted) {
-        _showOperationError(
-          error is pg.PgnPlyLimitException
-              ? l10n(context).pgnTooManyMoves
-              : l10n(context).recentOpenFailed,
-        );
+        _showOperationError(l10n(context).recentOpenFailed);
       }
     } finally {
       // Keep rejecting callbacks while a successfully opened page exits.

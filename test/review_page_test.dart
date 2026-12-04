@@ -106,10 +106,7 @@ void main() {
       const future = '{"schema":99,"type":"game"}';
       setImmediateMaiaPreferences({'activeSessionV1': future});
 
-      await expectLater(
-        ActiveSessionStore.load(),
-        throwsA(isA<UnsupportedSessionFormatException>()),
-      );
+      expect(await ActiveSessionStore.load(), isNull);
       final preferences = await SharedPreferences.getInstance();
       expect(preferences.getString('activeSessionV1'), future);
     },

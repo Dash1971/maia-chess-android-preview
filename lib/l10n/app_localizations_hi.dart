@@ -1960,4 +1960,8 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get continuePlaying => 'खेलना जारी रखें';
+
+  @override
+  String get gameSaveFailed =>
+      'खेल सहेजा नहीं जा सका। ऐप बंद होने पर आपकी हाल की चालें खो सकती हैं।';
 }

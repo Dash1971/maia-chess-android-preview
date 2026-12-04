@@ -480,10 +480,14 @@ class PgnCollection {
     pg.visitPgnGames(
       source,
       parseMoves: validateMoves,
+      importing: true,
       onGame: (parsed) {
         // Ignore non-game footers, but retain real headered empty/FEN games.
         if (!parsed.hasContent) return;
-        if (validateMoves) NativeTree._fromParsedPgn(parsed.game);
+        if (validateMoves) {
+          NativeTree._fromParsedPgn(parsed.game);
+          pg.validatePgnWork(parsed.game.makePgn().trim());
+        }
         games.add(parsed.raw);
         headers.add(Map.unmodifiable(parsed.game.headers));
         report(parsed.endOffset, force: games.length == 1);

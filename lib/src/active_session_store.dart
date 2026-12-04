@@ -15,11 +15,24 @@ class ActiveSessionStore {
     final pending = preferences.get(_restorePending);
     var interrupted = pending != null && pending != _restoreProcessToken;
     try {
-      interrupted |=
+      final failed =
           await maiaEngineChannel
               .invokeMethod<bool>('previousProcessFailed')
               .timeout(const Duration(seconds: 2)) ==
           true;
+      if (failed) {
+        interrupted = true;
+      } else if (interrupted) {
+        final started = pending is String
+            ? int.tryParse(pending.split(':').first)
+            : null;
+        final updated = await maiaEngineChannel
+            .invokeMethod<bool>('previousProcessUpdated', {
+              'restoreStartedAtMs': started == null ? null : started ~/ 1000,
+            })
+            .timeout(const Duration(seconds: 2));
+        if (updated == true) interrupted = false;
+      }
     } on MissingPluginException {
       // Older/non-Android hosts still have the persistent restore marker.
     } catch (error, stack) {
@@ -34,6 +47,9 @@ class ActiveSessionStore {
     }
     return true;
   }
+
+  static Future<bool> get automaticRestoreBlocked async =>
+      (await SharedPreferences.getInstance()).getBool(_restoreBlocked) == true;
 
   static Future<void> blockAutomaticRestore() async {
     final preferences = await SharedPreferences.getInstance();
@@ -56,6 +72,33 @@ class ActiveSessionStore {
   static Future<SessionRepository>? _repository;
   static SessionRepository? _testRepository;
   static SessionRepository? _testDrillRepository;
+  static bool _legacyUnreadableSeen = false;
+  static bool _legacyUnreadableNotice = false;
+
+  static Future<bool> takeUnreadableNotice() async {
+    final fileNotice = (await repository).takeUnreadableNotice();
+    final legacyNotice = _legacyUnreadableNotice;
+    _legacyUnreadableNotice = false;
+    return fileNotice || legacyNotice;
+  }
+
+  static Future<void> showUnreadableNotice(BuildContext context) async {
+    if (!await takeUnreadableNotice() || !context.mounted) return;
+    showPreservedDataNotice(context);
+  }
+
+  static void showPreservedDataNotice(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(l10n(context).savedGameVersionUnsupported),
+            showCloseIcon: true,
+          ),
+        );
+      }
+    });
+  }
 
   /// Debug-only override for exercising real file storage in host tests.
   @visibleForTesting
@@ -66,24 +109,31 @@ class ActiveSessionStore {
     assert(() {
       _testRepository = store;
       _testDrillRepository = drillRepository;
+      _legacyUnreadableSeen = false;
+      _legacyUnreadableNotice = false;
       return true;
     }());
   }
 
-  static Future<void> _validateLegacyCheckpoint({
+  static Future<bool> _validateLegacyCheckpoint({
     SharedPreferences? preferences,
     bool checkSetup = true,
   }) async {
     final source = (preferences ?? await SharedPreferences.getInstance())
         .getString(_key);
-    if (source == null) return;
+    if (source == null) return true;
     try {
       validateSessionSchema(jsonDecode(source), checkSetup: checkSetup);
+    } on UnsupportedSessionFormatException {
+      if (!_legacyUnreadableSeen) _legacyUnreadableNotice = true;
+      _legacyUnreadableSeen = true;
+      return false;
     } on UnsupportedCastlingSetupException {
       rethrow;
     } on FormatException {
       // Malformed legacy JSON is handled by the normal recovery path.
     }
+    return true;
   }
 
   static Future<SessionRepository> get repository => _testRepository != null
@@ -104,11 +154,6 @@ class ActiveSessionStore {
     await _allowAutomaticRestore();
   }
 
-  static Future<void> preserveUnreadableCheckpoint() async {
-    await (await repository).preserveUnreadableCheckpoint();
-    await _allowAutomaticRestore();
-  }
-
   static Future<void> discardActive() async {
     await _validateLegacyCheckpoint();
     await (await repository).discardActive();
@@ -124,7 +169,7 @@ class ActiveSessionStore {
 
   static Future<Map<String, dynamic>?> open(String id) async {
     final saved = await (await repository).open(id);
-    if (saved?['importedSessionId'] == null) await _allowAutomaticRestore();
+    await _allowAutomaticRestore();
     return saved;
   }
 
@@ -155,7 +200,7 @@ class ActiveSessionStore {
     SessionRepository store,
     SharedPreferences preferences,
   ) async {
-    await _validateLegacyCheckpoint(
+    final legacyReadable = await _validateLegacyCheckpoint(
       preferences: preferences,
       checkSetup: false,
     );
@@ -163,14 +208,15 @@ class ActiveSessionStore {
     try {
       saved = await store.load();
     } on UnsupportedCastlingSetupException catch (error) {
-      if (error.recovered) await preferences.remove(_key);
+      if (error.recovered && legacyReadable) await preferences.remove(_key);
       rethrow;
     }
     validateSessionSchema(saved);
     if (await store.hasCheckpoint()) {
-      await preferences.remove(_key);
+      if (legacyReadable) await preferences.remove(_key);
       return saved;
     }
+    if (!legacyReadable) return null;
     final legacy = preferences.getString(_key);
     if (legacy == null) return null;
     Map<String, dynamic> decoded;

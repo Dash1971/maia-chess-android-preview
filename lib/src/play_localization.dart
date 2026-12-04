@@ -47,9 +47,14 @@ enum _PlayMessage {
   drillSaved,
   drillPositionUnavailable,
   premoveLimit,
-  invalidPosition;
+  invalidPosition,
+  gameSaveFailed,
+  savedPositionRecoveryLimited;
 
   String get legacy => switch (this) {
+    _PlayMessage.gameSaveFailed => 'Could not save the game. Your latest moves may be lost if the app closes.',
+    _PlayMessage.savedPositionRecoveryLimited =>
+      'A saved position could not be restored. You can continue playing.',
     _PlayMessage.invalidPosition =>
       'Invalid position. Check the board and FEN.',
     _PlayMessage.connectingChessnut => 'Connecting to Chessnut…',
@@ -111,6 +116,10 @@ enum _PlayMessage {
   };
 
   String text(BuildContext context) => switch (this) {
+    _PlayMessage.gameSaveFailed => l10n(context).gameSaveFailed,
+    _PlayMessage.savedPositionRecoveryLimited => l10n(
+      context,
+    ).savedPositionRecoveryLimited,
     _PlayMessage.invalidPosition => l10n(context).invalidPosition,
     _PlayMessage.connectingChessnut => l10n(context).connectingChessnut,
     _PlayMessage.chessnutBluetoothDisabled => l10n(

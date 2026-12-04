@@ -53,14 +53,12 @@ class NativeTree {
     }
     final root = nt.Root.fromPgnGame(game, onVisitNode: (_, _, _) => visited++);
     if (count != visited) throw const FormatException('Illegal PGN move.');
-    final tree = NativeTree(
+    return NativeTree(
       root,
       {...game.headers, 'Result': game.headers['Result'] ?? '*'},
       game.comments.map(dc.PgnComment.fromPgn).toList(),
       root.mainlinePath,
     );
-    pg.validatePgnWork(tree.export());
-    return tree;
   }
 
   factory NativeTree.fromJson(Map value) {
@@ -239,7 +237,7 @@ class NativeTree {
     final normalized = root.normalizeMove(parent.position, move);
     final id = UciCharPair.fromMove(normalized);
     if (parent.children.any((child) => child.id.basePair == id)) return true;
-    return path.size < pg.maxPgnPlies && nodeCount < maxNodes;
+    return nodeCount < maxNodes;
   }
 
   int get nodeCount {

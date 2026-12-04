@@ -533,5 +533,6 @@
   "pgnTooManyMoves": "O PGN tem lances demais (máximo de 2.000 meios-lances por linha).",
   "confirmPgnImport": "Importar {count} partidas para Partidas recentes?",
   "importAction": "Importar",
-  "continuePlaying": "Continuar jogando"
+  "continuePlaying": "Continuar jogando",
+  "gameSaveFailed": "Não foi possível salvar a partida. Os últimos lances podem ser perdidos se o aplicativo for fechado."
 }

@@ -733,20 +733,19 @@ void main() {
   }
 
   test(
-    'checkpoint restore rejects future formats without touching either game',
+    'checkpoint restore preserves an unreadable child and restores its source',
     () async {
       await repository.save({'type': 'game', 'pgn': _pgn});
       final restore = await repository.preserveCheckpoint();
       final future = jsonEncode({'version': 2, 'id': 'future', 'data': null});
       await File('${directory.path}/active.json').writeAsString(future);
-      await expectLater(
-        restore(),
-        throwsA(isA<UnsupportedSessionFormatException>()),
+      await restore();
+      expect((await repository.load())!['pgn'], _pgn);
+      final preserved = directory.listSync().whereType<File>().singleWhere(
+        (file) => file.path.contains('.unreadable-'),
       );
-      expect(
-        await File('${directory.path}/active.json').readAsString(),
-        future,
-      );
+      expect(await preserved.readAsString(), future);
+      expect(repository.takeUnreadableNotice(), true);
     },
   );
 

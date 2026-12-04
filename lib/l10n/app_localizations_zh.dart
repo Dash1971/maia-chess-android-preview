@@ -1774,4 +1774,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get continuePlaying => '继续对局';
+
+  @override
+  String get gameSaveFailed => '无法保存对局。如果应用关闭，最近的着法可能会丢失。';
 }

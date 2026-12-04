@@ -204,21 +204,23 @@ fake headers inside comments, and assigns a newline-separated introduction to
 its following game. All decisive and draw tokens supply missing Result metadata.
 Raw source/ordered offsets remain unchanged; parsing alone normalizes newlines.
 
-The shared limits are 5 MiB UTF-8, 2,000 plies on **each root-to-leaf line**,
-20,000 aggregate move nodes and variation nesting depth 64. The owner selected
-the same 2,000-ply limit for old saves in [#371](https://github.com/Dash1971/maia-chess-android-preview/issues/371).
-An overlong active checkpoint is preserved byte-for-byte under the existing
-unreadable-file policy and its slot released; ordinary and drill slots stay
-separate. No legacy limit allowance or new decoder is added.
-Records are limited to 20,000 comment/NAG tokens before native movetext
+New PGN imports are limited to 5 MiB UTF-8, 2,000 plies on **each
+root-to-leaf line**, 20,000 aggregate move nodes and variation nesting depth 64.
+These apply to Recent/Analysis imports, pasted PGN and Android VIEW/SEND. After
+review, the owner selected imports-only admission in [#371](https://github.com/Dash1971/maia-chess-android-preview/issues/371):
+existing saves retain their prior 5 MiB/20,000-node/depth-64 reader limits and
+long-game navigation behavior. No old-save cap, recovery marker or compatibility
+reader is added. Live play and editing keep the existing depth/node bounds; the
+2,000-ply limit is not imposed on continued games or old trees.
+Imported records are limited to 20,000 comment/NAG tokens before native movetext
 parsing; 1,000 genuine comments on one move remain supported. A conservative
-budget of 128 Mi code units of estimated string-copy work also bounds the native parser's repeated remaining-line slices around brace comments,
-including ignored-junk-separated floods. These technical work bounds reject
-floods without truncating annotations; they are not PGN grammar restrictions. Input and canonical handoff forms pass
-the same work admission before a session/tree is returned. Old active inputs
-exceeding these bounds retain their original files through the same unreadable-checkpoint path. Native code
-still owns SAN, comments, NAGs and ASTs; full AST allocation precedes node/line
-checks, so this is not a phone-memory guarantee.
+budget of 128 Mi code units of estimated string-copy work bounds the native
+parser's repeated remaining-line slices around brace comments, including
+ignored-junk-separated floods. These are technical work budgets, not PGN grammar
+restrictions or owner-selected numbers. Both raw import and canonical handoff
+forms pass the same work admission before publication or a session is returned.
+Native code owns SAN, comments, NAGs and ASTs; full AST allocation precedes
+node/line checks, so this is not a phone-memory guarantee.
 
 An imported unfinished game opens as a detached Review document, without live
 Maia restore, result adjudication, side assignment or opening-time writes.

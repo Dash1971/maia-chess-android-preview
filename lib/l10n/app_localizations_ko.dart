@@ -1813,4 +1813,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get continuePlaying => '계속 플레이';
+
+  @override
+  String get gameSaveFailed => '대국을 저장하지 못했습니다. 앱이 닫히면 최근 수가 사라질 수 있습니다.';
 }
