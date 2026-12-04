@@ -199,6 +199,10 @@ void main() {
           expect(color, isNull);
           continue;
         }
+        if (outcome == RecentGameOutcome.draw) {
+          expect(color!.r, color.g);
+          expect(color.g, color.b);
+        }
         // Include the selected-row fill as well as the normal background.
         for (final background in [
           t.scaffoldBackgroundColor,
