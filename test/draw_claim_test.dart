@@ -313,14 +313,17 @@ void main() {
           reason: 'Restored threefold position did not offer its draw claim',
         );
         expect(dialog, findsOneWidget);
+        expect(maia.requests, hasLength(playerWhite ? 0 : 1));
         tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
         await tester.pump();
         tester.binding.handleAppLifecycleStateChanged(
           AppLifecycleState.resumed,
         );
         await tester.pumpAndSettle();
+        // Returning restarts the canceled request while the claim stays open.
+        expect(maia.requests, hasLength(playerWhite ? 0 : 2));
         await choose(tester, 'Continue');
-        expect(maia.requests, hasLength(playerWhite ? 0 : 1));
+        expect(maia.requests, hasLength(playerWhite ? 0 : 2));
         expect(
           boardOf(tester).controller.game.playerSide.name,
           playerWhite ? 'white' : 'black',
