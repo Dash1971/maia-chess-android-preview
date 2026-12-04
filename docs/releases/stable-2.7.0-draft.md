@@ -32,4 +32,6 @@ This is a regular-game bug fix as well as a drill improvement. Keep that scope
 explicit when preparing Stable 2.7 notes. Preview beta.1 and Stable 2.6.0 do not
 contain this fix. See the [drill timing reference](../ENDGAME_DRILLS_27.md).
 
-Published for testing in [Preview 2.7.0-beta.7](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.7); still awaiting separate Stable promotion.
+Published for testing in [Preview 2.7.0-beta.8](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.8); still awaiting separate Stable promotion.
+
+Preview beta.8 also qualifies legacy JSON takeback repairs, save/recovery handling, PGN collections, Analysis editing/navigation, board error recovery and gameplay/UI fixes from #363, #365 and #374–#379. Carry these reviewed Preview fixes through the planned promotion; this document does not publish Stable.
