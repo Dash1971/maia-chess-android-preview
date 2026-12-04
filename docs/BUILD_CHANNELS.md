@@ -26,6 +26,17 @@ from GPL-licensed protocol references. Older APKs retain their original payloads
 
 The former camera/image prototype remains withdrawn. [Preview 2.7 beta.1](BOARD_SCANNER_27.md) publishes Open Board Scanner with Home and Board Editor entry points after exact-source Android qualification. The scanner is [planned for Stable 2.7 on its disclosed licensing basis](decisions/2026-11-30-board-scanner-stable.md). See the [roadmap](../README.md#roadmap).
 
+## Development and promotion
+
+Develop app features, bug fixes, localization, refactoring and their canonical
+tests in Preview, then bring the reviewed work to Stable through promotion.
+Do not routinely open duplicate Stable app PRs. A separate Stable hotfix needs
+an explicit reason and owner approval. Reconcile older Stable app drafts when
+preparing promotion rather than landing overlapping fixes independently.
+Applicable shared build, CI, verification and cleanup improvements still need
+linked counterpart work under [the shared process](SHARED_BUILD_PROCESS.md).
+This policy changes neither channel's release gates nor its published version.
+
 ## Release instructions
 
 Follow [Preview/Dev releasing](RELEASING.md). Official Preview requires its full

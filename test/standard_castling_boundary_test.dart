@@ -112,7 +112,7 @@ void main() {
       }
     },
   );
-  test('legacy mutation paths preserve unsupported original and future guard precedence', () async {
+  test('legacy mutation paths preserve unsupported original and skip future preferences', () async {
     final prefs = await SharedPreferences.getInstance();
     final original = jsonEncode({
       'schema': 1,
@@ -155,10 +155,7 @@ void main() {
       'pgn': pgn(unsupported.last),
     });
     await prefs.setString('activeSessionV1', future);
-    await expectLater(
-      ActiveSessionStore.load(),
-      throwsA(isA<UnsupportedSessionFormatException>()),
-    );
+    expect(await ActiveSessionStore.load(), isNull);
     expect(prefs.getString('activeSessionV1'), future);
   });
   for (final history in [false, true]) {

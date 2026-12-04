@@ -90,13 +90,17 @@ pending writes, previous-generation recovery, and authoritative tombstones.
 Returned game maps must not alias the cached checkpoint. New history metadata
 must not weaken delete/reset or interrupted-write recovery.
 
-An unsupported envelope, session schema, or history version is not corruption.
-Check the primary, previous, and pending generations before overwriting or
-deleting them. Refuse the operation instead of silently falling back and
-destroying newer-format data. Missing schema in legacy file payloads remains
-allowed. Preview native readers accept supported preference schemas 1/2 and
-preflight them even beside a current file/Home checkpoint before preference
-removal, conversion or writes.
+The December 4 owner policy in [#369](https://github.com/Dash1971/maia-chess-android-preview/issues/369)
+supersedes the earlier global future-format rejection. An unsupported envelope,
+session, tree or history generation is preserved byte-for-byte beside its
+original path with an `.unreadable-<unique>` suffix, then skipped. Readable
+previous generations and unrelated Recent games remain available, and ordinary
+new saves can continue. Show one dismissible notice when an item is skipped.
+If preservation fails, report the storage error rather than overwrite the file.
+Unknown legacy preference data stays unchanged in its original preference; it
+is ignored while new file checkpoints work normally. No manifest, ZIP export,
+second parser or saved-data decoding service is added. Missing legacy schema
+remains supported. This is implemented draft source, not a published release.
 Corrupt JSON can still recover from a valid previous generation. A directory
 obstructing the pending path must fail writes without hiding the readable last
 checkpoint; other unreadable-file errors must not be treated as missing saves.
@@ -204,10 +208,10 @@ using existing Invalid position feedback rather than promising a readable recove
 PGN. No rights are sanitized and no Chess960 reader is added. All checkpoint operations use the same session repository; the old preference
 remains a supported migration input rather than an alternate storage backend.
 
-Future-format preflight still checks every generation before writes. Future formats
-and malformed source PGN remain outside these narrow recovery paths: no automatic
-release/reset or saved-data writes. An archive failure must not free the ordinary
-active slot or falsely report preservation.
+Future-format preflight still checks every generation before writes, preserving
+and skipping only unreadable generations under D65. Malformed source PGN remains
+outside D57/D58's narrow recovery paths. An archive failure must not free the
+ordinary active slot or falsely report preservation.
 
 Automatic recovery requires a recognized root checkpoint kind; unknown/missing
 root kinds retain blocking/no-write behavior. Present nested ordinary-game
@@ -243,4 +247,23 @@ The Preview beta.7 [rules migration](DARTCHESS_MIGRATION.md#standard-only-castli
 rejects selected records with retained nonstandard king/rook castling homes,
 including Recent reopening/export. D58 separately permits the active-checkpoint
 handling above so normal use continues; it does not treat the setup as valid,
-clear effective rights or add Chess960. Future-format guards still run first.
+clear effective rights or add Chess960. Future-format preservation still runs first.
+
+## Save failures and Android process exits — draft fixes
+
+Routine live-game autosaves report the first failed write in an episode without
+freezing play or erasing the last good save. A successful save resets that notice,
+so a later failure warns again. Destructive New game/reset transitions still
+require their checkpoint write to succeed; motor commands are not sent after a
+failed prerequisite save. A failed Game → Analysis save unwinds its temporary
+Review pause and preserves the prior clock pause state. D61 remains the exit rule.
+
+A normal Android background SIGKILL restores saved clock readings under D60;
+only a SIGNALED exit whose recorded importance is foreground/visible counts as a
+possible failed restore. Real crash/ANR/native/init failures still block. Package
+updates ignore stale restore markers, with the package's last-update timestamp
+supporting devices without the newer exit-reason value. A genuine existing block
+remains until the user chooses. Show the crash notice only on the launch creating
+the block and the D57/D58 recovery notice only when the recovery happens.
+The native boundary uses Android's documented [exit importance](https://developer.android.com/reference/android/app/ApplicationExitInfo#getImportance())
+and [package update timestamp](https://developer.android.com/reference/android/content/pm/PackageInfo#lastUpdateTime).

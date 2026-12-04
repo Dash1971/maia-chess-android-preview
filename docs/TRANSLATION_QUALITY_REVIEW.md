@@ -176,3 +176,14 @@ starts only when those pieces match; the supported-hardware notice explicitly
 limits position continuation to Chessnut. Restriction copy now describes the
 absence of a clock without incorrectly requiring the standard starting position.
 These are editorial translations, subject to native-speaker review.
+
+## December 4 live-save failure feedback
+
+`gameSaveFailed` is a Maia-specific warning requested in Preview #369: a failed
+live-game save can lose the latest moves if Android closes the app. The pinned
+Lichess offline-computer storage catches/logs save errors; its flow has no complete
+user-facing equivalent for this warning. The ten catalogs preserve that limited
+meaning without promising a successful save or directing users to delete data.
+Existing `savedGameVersionUnsupported` now describes a dismissible notice after
+preserving and skipping one item, rather than an app-wide blocked creation mode.
+Catalog/layout checks are separate from native-speaker approval.

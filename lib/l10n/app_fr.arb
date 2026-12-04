@@ -529,5 +529,6 @@
   "menu": "Menu",
   "copied": "Copié.",
   "gameOver": "Partie terminée",
-  "play": "Jouer"
+  "play": "Jouer",
+  "gameSaveFailed": "Impossible d’enregistrer la partie. Les derniers coups risquent d’être perdus si l’application se ferme."
 }

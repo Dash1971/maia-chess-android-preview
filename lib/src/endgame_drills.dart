@@ -81,6 +81,9 @@ class EndgameDrillStore {
 
   Future<Map<String, dynamic>?> load() async => (await _repository).load();
 
+  Future<bool> takeUnreadableNotice() async =>
+      (await _repository).takeUnreadableNotice();
+
   Future<void> save(Map<String, Object?> value) async =>
       (await _repository).save({'schema': 1, ...value});
 

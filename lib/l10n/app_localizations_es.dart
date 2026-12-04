@@ -1947,4 +1947,8 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get play => 'Jugar';
+
+  @override
+  String get gameSaveFailed =>
+      'No se pudo guardar la partida. Las últimas jugadas podrían perderse si se cierra la aplicación.';
 }

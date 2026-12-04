@@ -1975,4 +1975,8 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get play => 'Игра';
+
+  @override
+  String get gameSaveFailed =>
+      'Не удалось сохранить партию. Последние ходы могут быть потеряны при закрытии приложения.';
 }

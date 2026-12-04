@@ -252,8 +252,14 @@ class _GamePageState extends State<GamePage>
           if (message == _PlayMessage.premoveLimit) {
             ScaffoldMessenger.of(context).hideCurrentSnackBar();
           }
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(message.text(context))));
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(message.text(context)),
+              showCloseIcon:
+                  message == _PlayMessage.savedPositionRecoveryLimited ||
+                  message == _PlayMessage.gameSaveFailed,
+            ),
+          );
         }
       },
       cancelClaim: _cancelDrawClaimRoute,
@@ -380,6 +386,7 @@ class _GamePageState extends State<GamePage>
     Map<String, dynamic>? loaded;
     try {
       loaded = selected ?? await ActiveSessionStore.load();
+      if (mounted) await ActiveSessionStore.showUnreadableNotice(context);
     } catch (error, stackTrace) {
       _controller.handleStorageFailure(error, stackTrace);
       return;
@@ -388,8 +395,9 @@ class _GamePageState extends State<GamePage>
     if (!mounted || saved == null) return;
     if (selected == null) {
       try {
+        final alreadyBlocked = await ActiveSessionStore.automaticRestoreBlocked;
         if (!await ActiveSessionStore.beginAutomaticRestore()) {
-          _showSessionRecovery();
+          if (!alreadyBlocked) _showSessionRecovery();
           return;
         }
       } catch (error, stack) {
@@ -1406,7 +1414,7 @@ class _GamePageState extends State<GamePage>
 
   Future<void> _openHomeDrills() async {
     try {
-      await _controller.saveGame();
+      if (!await _controller.saveGame()) return;
       await ActiveSessionStore.startNew();
       if (!mounted) return;
       await Navigator.of(context).push(
@@ -2487,51 +2495,57 @@ class _GamePageState extends State<GamePage>
   }
 
   Future<void> _analyzeGame() async {
+    final wasPaused = _controller.clock.paused;
     final initialTree = _controller.beginReview();
     if (initialTree == null) return;
-    final currentFen = initialTree.root
-        .nodeAt(initialTree.playedPath)
-        .position
-        .fen;
-    _reviewUseMoveHistory = _controller.useMoveHistory;
-    _reviewHistoryPrefix = _controller.historyPrefix;
-    await _saveReviewState(
-      _controller.playerIsWhite,
-      initialTree,
-      null,
-      false,
-      currentFen: currentFen,
-    );
-    if (!mounted) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (context) => ReviewPage(
-          evaluator: widget.reviewEvaluator,
-          electronicBoardTransport: _controller._boardLease.rawTransport,
-          source: initialTree,
-          useMoveHistory: _reviewUseMoveHistory,
-          historyPrefix: _reviewHistoryPrefix,
-          playerIsWhite: _controller.playerIsWhite,
-          editableMainline: false,
-          maiaElo: _analysisElo,
-          secondMaiaElo: _secondMaiaEnabled ? _secondMaiaElo : null,
-          gameAnalysisQuality: _gameAnalysisQuality,
-          initialCurrentFen: currentFen,
-          initialPath: initialTree.playedPath,
-          title: l10n(context).analysisBoard,
-          returnToGame: !_controller.finished,
-          onSessionChanged: (tree, path, flipped) =>
-              _handleReviewSessionChanged(
-                _controller.playerIsWhite,
-                tree,
-                path,
-                flipped,
-              ),
-          onHome: _goHomeWithSource,
+    try {
+      final currentFen = initialTree.root
+          .nodeAt(initialTree.playedPath)
+          .position
+          .fen;
+      _reviewUseMoveHistory = _controller.useMoveHistory;
+      _reviewHistoryPrefix = _controller.historyPrefix;
+      await _saveReviewState(
+        _controller.playerIsWhite,
+        initialTree,
+        null,
+        false,
+        currentFen: currentFen,
+      );
+      if (!mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (context) => ReviewPage(
+            evaluator: widget.reviewEvaluator,
+            electronicBoardTransport: _controller._boardLease.rawTransport,
+            source: initialTree,
+            useMoveHistory: _reviewUseMoveHistory,
+            historyPrefix: _reviewHistoryPrefix,
+            playerIsWhite: _controller.playerIsWhite,
+            editableMainline: false,
+            maiaElo: _analysisElo,
+            secondMaiaElo: _secondMaiaEnabled ? _secondMaiaElo : null,
+            gameAnalysisQuality: _gameAnalysisQuality,
+            initialCurrentFen: currentFen,
+            initialPath: initialTree.playedPath,
+            title: l10n(context).analysisBoard,
+            returnToGame: !_controller.finished,
+            onSessionChanged: (tree, path, flipped) =>
+                _handleReviewSessionChanged(
+                  _controller.playerIsWhite,
+                  tree,
+                  path,
+                  flipped,
+                ),
+            onHome: _goHomeWithSource,
+          ),
         ),
-      ),
-    );
-    _controller.endReview();
+      );
+    } catch (error, stack) {
+      _controller.reportSaveFailure(error, stack);
+    } finally {
+      if (mounted) _controller.endReview(resumeClock: !wasPaused);
+    }
   }
 
   @override

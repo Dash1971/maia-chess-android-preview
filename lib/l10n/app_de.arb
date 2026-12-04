@@ -529,5 +529,6 @@
   "menu": "Menü",
   "copied": "Kopiert.",
   "gameOver": "Partie beendet",
-  "play": "Spielen"
+  "play": "Spielen",
+  "gameSaveFailed": "Die Partie konnte nicht gespeichert werden. Die letzten Züge können verloren gehen, wenn die App geschlossen wird."
 }

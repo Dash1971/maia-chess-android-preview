@@ -1702,7 +1702,7 @@ abstract class AppLocalizations {
   /// **'Date unknown'**
   String get dateUnknown;
 
-  /// Persistent warning when a saved session or its backup uses an unsupported format. Creation is blocked to protect the files; update the app, never delete or overwrite automatically.
+  /// One-time notice after an unsupported saved-data item is preserved and skipped. Other games and new saves remain usable. Do not imply the unreadable item was converted or deleted.
   ///
   /// In en, this message translates to:
   /// **'This saved data uses an unsupported format. Update Mobile Maia to open it. This data has been preserved.'**
@@ -3297,6 +3297,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Play'**
   String get play;
+
+  /// Live game or route-handoff save failed. Warn that unsaved moves may be lost; the game remains playable and a later successful save clears the error episode.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the game. Your latest moves may be lost if the app closes.'**
+  String get gameSaveFailed;
 }
 
 class _AppLocalizationsDelegate

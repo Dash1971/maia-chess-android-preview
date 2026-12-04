@@ -1921,4 +1921,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get play => 'Play';
+
+  @override
+  String get gameSaveFailed =>
+      'Could not save the game. Your latest moves may be lost if the app closes.';
 }

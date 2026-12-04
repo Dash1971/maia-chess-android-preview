@@ -529,5 +529,6 @@
   "menu": "Menú",
   "copied": "Copiado.",
   "gameOver": "Fin de la partida",
-  "play": "Jugar"
+  "play": "Jugar",
+  "gameSaveFailed": "No se pudo guardar la partida. Las últimas jugadas podrían perderse si se cierra la aplicación."
 }

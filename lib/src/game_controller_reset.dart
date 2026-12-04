@@ -84,7 +84,7 @@ extension GameControllerReset on GameController {
     try {
       // A game can finish while the confirmation is open. Never erase a result.
       if (finished) {
-        await saveGame(allowDuringStart: true);
+        await saveGame(allowDuringStart: true, throwOnFailure: true);
         // The in-place Chessnut start below archives this completed checkpoint
         // while creating the new identity. Avoid archiving/clearing it twice.
         if (!_chessnutGameActive || _boardKind != BoardKind.chessnut) {

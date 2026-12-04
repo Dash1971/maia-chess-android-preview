@@ -1286,7 +1286,7 @@
   "savedGameVersionUnsupported": "This saved data uses an unsupported format. Update Mobile Maia to open it. This data has been preserved.",
   "gameStorageFailed": "Could not access saved-game storage. Please try again.",
   "@savedGameVersionUnsupported": {
-    "description": "Persistent warning when a saved session or its backup uses an unsupported format. Creation is blocked to protect the files; update the app, never delete or overwrite automatically."
+    "description": "One-time notice after an unsupported saved-data item is preserved and skipped. Other games and new saves remain usable. Do not imply the unreadable item was converted or deleted."
   },
   "@gameStorageFailed": {
     "description": "Recoverable saved-game storage access/write failure. Do not promise the current game was written successfully; starting a new game is aborted."
@@ -2462,5 +2462,7 @@
   "play": "Play",
   "@play": {
     "description": "Play the configured game or continuation or start the selected drill. Preserve existing board setup prerequisites and separate Resume action."
-  }
+  },
+  "gameSaveFailed": "Could not save the game. Your latest moves may be lost if the app closes.",
+  "@gameSaveFailed": {"description": "Live game or route-handoff save failed. Warn that unsaved moves may be lost; the game remains playable and a later successful save clears the error episode."}
 }

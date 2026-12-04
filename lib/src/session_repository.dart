@@ -205,6 +205,23 @@ class SessionRepository {
   String? _activeId;
   Map<String, dynamic>? _activeEnvelope;
   bool _activeLoaded = false;
+  bool _unreadableNotice = false;
+
+  bool takeUnreadableNotice() {
+    final pending = _unreadableNotice;
+    _unreadableNotice = false;
+    return pending;
+  }
+
+  Future<void> _preserveUnreadable(File file) async {
+    if (!await file.exists()) return;
+    // Keep the exact bytes outside the recognized generations so normal saves
+    // can continue. No decoder, backup manifest or recovery export is needed.
+    await file.rename(
+      '${file.path}.unreadable-${DateTime.now().microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 30)}',
+    );
+    _unreadableNotice = true;
+  }
 
   void _rememberActive(Map<String, dynamic>? envelope) {
     // Freeze legacy history from the original payload before exposing any data
@@ -292,6 +309,9 @@ class SessionRepository {
         return null;
       }
       return Map<String, dynamic>.from(decoded);
+    } on UnsupportedSessionFormatException {
+      await _preserveUnreadable(file);
+      return null;
     } on FileSystemException catch (error) {
       if (error.osError?.errorCode == 2) return null; // Not found.
       // A directory cannot contain a newer-format checkpoint. It may obstruct
@@ -469,7 +489,12 @@ class SessionRepository {
     try {
       final result = _inWorker
           ? await _importCollection(collection, batch, now, sender)
-          : await _runImportWorker(root, collection, batch, now, sender);
+          : await _runImportWorker(root, collection, batch, now, sender).then((
+              result,
+            ) {
+              _unreadableNotice |= result.$2;
+              return result.$1;
+            });
       onProgress?.call(const PgnImportProgress(1, 1));
       return result;
     } finally {
@@ -479,17 +504,22 @@ class SessionRepository {
     }
   });
 
-  static Future<PgnImportResult> _runImportWorker(
+  static Future<(PgnImportResult, bool)> _runImportWorker(
     String root,
     PgnCollection collection,
     String batch,
     DateTime now,
     SendPort sender,
-  ) => Isolate.run(
-    () =>
-        SessionRepository._worker(Directory(root))
-            ._importCollection(collection, batch, now, sender),
-  );
+  ) => Isolate.run(() async {
+    final worker = SessionRepository._worker(Directory(root));
+    final result = await worker._importCollection(
+      collection,
+      batch,
+      now,
+      sender,
+    );
+    return (result, worker.takeUnreadableNotice());
+  });
 
   Future<PgnImportResult> _importCollection(
     PgnCollection collection,
@@ -820,17 +850,20 @@ class SessionRepository {
   Future<List<RecentSession>> recent({bool restoreBlocked = false}) => _serial(
     () => _inWorker
         ? _recent(restoreBlocked: restoreBlocked)
-        : _runRecentWorker(directory.path, restoreBlocked),
+        : _runRecentWorker(directory.path, restoreBlocked).then((result) {
+            _unreadableNotice |= result.$2;
+            return result.$1;
+          }),
   );
 
-  static Future<List<RecentSession>> _runRecentWorker(
+  static Future<(List<RecentSession>, bool)> _runRecentWorker(
     String root,
     bool restoreBlocked,
-  ) => Isolate.run(
-    () =>
-        SessionRepository._worker(Directory(root))
-            ._recent(restoreBlocked: restoreBlocked),
-  );
+  ) => Isolate.run(() async {
+    final worker = SessionRepository._worker(Directory(root));
+    final result = await worker._recent(restoreBlocked: restoreBlocked);
+    return (result, worker.takeUnreadableNotice());
+  });
 
   Future<List<RecentSession>> _recent({required bool restoreBlocked}) async {
     final entries = <String, RecentSession>{};
@@ -997,6 +1030,10 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
     try {
       final games =
           await (widget.loadGames?.call() ?? ActiveSessionStore.recent());
+      if (!mounted) return;
+      if (widget.loadGames == null) {
+        await ActiveSessionStore.showUnreadableNotice(context);
+      }
       if (!mounted) return;
       setState(() {
         _games = games;

@@ -198,11 +198,17 @@ void main() {
       jsonEncode(recovery.envelope({...recovery.game('tail'), 'schema': 99})),
     );
     final before = recovery.snapshot(root, recursive: true);
-    await expectLater(
-      store.readPgnForExport('selected-42'),
-      recovery.unsupportedFormat,
-    );
-    expect(recovery.snapshot(root, recursive: true), before);
+    expect(await store.readPgnForExport('selected-42'), isNotNull);
+    final after = recovery.snapshot(root, recursive: true);
+    for (final entry in before.entries) {
+      final preserved = after.entries.singleWhere(
+        (item) =>
+            item.key == entry.key ||
+            item.key.startsWith('${entry.key}.unreadable-'),
+      );
+      expect(preserved.value, entry.value);
+    }
+    expect(store.takeUnreadableNotice(), true);
   });
 
   for (final future in [false, true]) {
@@ -220,9 +226,9 @@ void main() {
         await prefs.setString('activeSessionV1', original);
         final before = recovery.snapshot(root, recursive: true);
         if (future) {
-          await expectLater(
-            ActiveSessionStore.restoreOrMigrate(store, prefs),
-            recovery.unsupportedFormat,
+          expect(
+            await ActiveSessionStore.restoreOrMigrate(store, prefs),
+            isNull,
           );
           expect(prefs.getString('activeSessionV1'), original);
         } else {
