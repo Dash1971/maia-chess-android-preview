@@ -406,14 +406,7 @@ void main() {
           ),
         ),
       );
-      for (var i = 0; i < 50; i++) {
-        if ((await ActiveSessionStore.load())?['clockPaused'] == false) break;
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
-        await tester.pump();
-      }
-      expectSync((await ActiveSessionStore.load())?['clockPaused'], false);
+      await waitForGameBoard(tester);
       boardOf(tester).onMove!(dc.NormalMove.fromUci('e2e4'));
       await tester.pumpAndSettle();
       for (var i = 0; i < 50 && calls < 1; i++) {

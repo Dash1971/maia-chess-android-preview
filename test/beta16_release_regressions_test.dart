@@ -190,7 +190,7 @@ void main() {
             ),
           );
           await tester.openRecentGame();
-          clockActive = uci.isNotEmpty;
+          clockActive = false;
         }
 
         String chooseMove() {
@@ -205,7 +205,7 @@ void main() {
           expectedHistory.add(expected);
           uci.add(move);
           // Live undo keeps elapsed/increments; historical snapshots stay
-          // separate. An ordinary first move after root resume is free.
+          // separate. The first move after reopening Recent is free.
           if (clockActive) liveClocks[color] += 2000;
           clockActive = true;
           clocks.add(List<int>.of(liveClocks));
@@ -300,7 +300,6 @@ void main() {
             await tester.tapAndSettle(find.text('Analysis Board'));
             Navigator.of(tester.element(find.byType(ReviewPage))).pop();
             await tester.pumpAndSettle();
-            clockActive = uci.isNotEmpty;
             expect(
               (await ActiveSessionStore.load())!['pgn'],
               before,

@@ -1,4 +1,5 @@
 import 'fixtures/widget_actions.dart';
+import 'fixtures/pump_io.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -307,9 +308,11 @@ void main() {
       }),
     );
     final clocks = <TestClock>[];
+    final maia = ControlledMaia();
     await tester.pumpWidget(
       MaterialApp(
         home: GamePage(
+          maiaEvaluator: maia.call,
           clockFactory: () {
             final clock = TestClock(0);
             clocks.add(clock);
@@ -336,8 +339,12 @@ void main() {
     await until(
       () => find.byKey(const ValueKey('new-game-button')).evaluate().isNotEmpty,
     );
-    expect(clocks.last.isRunning, isTrue);
-    final initialClocks = clocks.length;
+    boardOf(tester).onMove!(dc.NormalMove.fromUci('g1f3'));
+    await until(() => maia.requests.isNotEmpty);
+    final beforeReset = (await pumpIo(tester, store.load))!;
+    expect(savedGameMoves(beforeReset), ['e2e4', 'e7e5', 'g1f3']);
+    final gameClock = clocks.first;
+    expect(gameClock.isRunning, isTrue);
     await tester.tap(find.byKey(const ValueKey('new-game-button')));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Reset'));
@@ -345,8 +352,7 @@ void main() {
     await until(
       () => find.text(strings.gameStorageFailed).evaluate().isNotEmpty,
     );
-    expect(clocks.length, initialClocks);
-    expect(clocks.last.isRunning, isTrue);
+    expect(gameClock.isRunning, isTrue);
     expect(find.text('e4'), findsOneWidget);
     expect(find.text('e5'), findsOneWidget);
     final retained = (await tester.runAsync(
@@ -354,6 +360,8 @@ void main() {
     ))!;
     expect(dateOf(retained), '2001.02.03');
     expect(retained['pgn'], contains('1. e4 e5'));
+    expect(savedGameMoves(retained), ['e2e4', 'e7e5', 'g1f3']);
+    expect([retained['whiteMillis'], retained['blackMillis']], [5000, 5000]);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
