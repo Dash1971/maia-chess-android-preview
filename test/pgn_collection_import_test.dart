@@ -356,25 +356,34 @@ void main() {
     );
   });
 
-  for (final result in ['1-0', '0-1', '1/2-1/2', '*']) {
+  for (final result in ['1-0', '0-1', '1/2-1/2', '*', null]) {
     testWidgets(
-      'imported $result opens read-only Review without writes or re-import duplicates',
+      'imported ${result ?? 'headerless'} opens read-only Review without writes or re-import duplicates',
       (tester) async {
         ActiveSessionStore.setTestRepository(store);
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(maiaEngineChannel, (_) async => null);
-        final imported = annotated
-            .replaceAll('"1-0"', '"$result"')
-            .replaceFirst('Nc6 1-0', 'Nc6 $result');
+        final imported = result == null
+            ? '1. e4 e5'
+            : annotated
+                  .replaceAll('"1-0"', '"$result"')
+                  .replaceFirst('Nc6 1-0', 'Nc6 $result');
         final collection = (await tester.runAsync(
-          () => PgnCollection.parse('$imported\n$incomplete'),
+          () => PgnCollection.parse(
+            result == null ? imported : '$imported\n$incomplete',
+          ),
         ))!;
+        final expectedGames = result == null ? 1 : 2;
         expect(
           (await tester.runAsync(() => store.importCollection(collection)))!
               .imported,
-          2,
+          expectedGames,
         );
         final before = (await tester.runAsync(store.recent))!;
+        final importedId = before
+            .singleWhere((g) => g.data['pgn'] == collection.games.first)
+            .id;
+        final recentRow = find.byKey(ValueKey('recent-game-$importedId'));
         final originalFiles = (await tester.runAsync(files))!;
         await tester.pumpWidget(
           MaterialApp(
@@ -395,16 +404,16 @@ void main() {
               null,
         );
         await tester.tap(find.byKey(const ValueKey('home-recent-games')));
-        await waitForMessage(tester, 'Player — Maia');
-        await tester.tap(find.text('Player — Maia'));
+        await waitForCondition(tester, () => recentRow.evaluate().isNotEmpty);
+        await tester.tap(recentRow);
         await waitForCondition(
           tester,
           () => find.byType(ReviewPage).evaluate().isNotEmpty,
         );
         final review = tester.widget<ReviewPage>(find.byType(ReviewPage));
         expect(review.editableMainline, isFalse);
-        expect(review.source.headers['Result'], result);
-        expect(review.continuePlaying, result == '*');
+        expect(review.source.headers['Result'], result ?? '*');
+        expect(review.continuePlaying, result == null || result == '*');
         expect(
           find.byKey(const ValueKey('game-conclusion-dialog')),
           findsNothing,
@@ -412,7 +421,7 @@ void main() {
         expect((await tester.runAsync(files))!, originalFiles);
         await tester.binding
             .handlePopRoute(); // Return without analysis or edits.
-        await waitForMessage(tester, 'Player — Maia');
+        await waitForCondition(tester, () => recentRow.evaluate().isNotEmpty);
         expect((await tester.runAsync(files))!, originalFiles);
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpAndSettle();
@@ -420,21 +429,24 @@ void main() {
           () => store.importCollection(collection),
         ))!;
         expect(reimport.imported, 0);
-        expect(reimport.duplicates, 2);
+        expect(reimport.duplicates, expectedGames);
         final after = (await tester.runAsync(store.recent))!;
         expect(after.map((game) => game.id), before.map((game) => game.id));
-        final exported = (await tester.runAsync(
-          () => RecentGamesPgn.export(
-            after.map((game) => game.id).toList(),
-            store.readPgnForExport,
-          ),
-        ))!;
-        final roundTrip = (await tester.runAsync(
-          () async =>
-              store.importCollection(await PgnCollection.parse(exported)),
-        ))!;
-        expect(roundTrip.imported, 0);
-        expect(roundTrip.duplicates, 2);
+        // Headerless export adds Result metadata; test original-file identity above.
+        if (result != null) {
+          final exported = (await tester.runAsync(
+            () => RecentGamesPgn.export(
+              after.map((game) => game.id).toList(),
+              store.readPgnForExport,
+            ),
+          ))!;
+          final roundTrip = (await tester.runAsync(
+            () async =>
+                store.importCollection(await PgnCollection.parse(exported)),
+          ))!;
+          expect(roundTrip.imported, 0);
+          expect(roundTrip.duplicates, expectedGames);
+        }
       },
     );
   }
