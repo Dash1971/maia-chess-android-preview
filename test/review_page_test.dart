@@ -18,6 +18,22 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fixtures/immediate_maia_preferences.dart';
 
+// Capture metrics while TextPainter's paragraph is alive; the painter owns
+// and disposes it immediately after drawing.
+class _GraphLabelCanvas extends TestRecordingCanvas {
+  final labels = <(double, double, int)>[];
+
+  @override
+  void drawParagraph(ui.Paragraph paragraph, Offset offset) {
+    labels.add((
+      paragraph.longestLine,
+      paragraph.height,
+      paragraph.computeLineMetrics().length,
+    ));
+    super.noSuchMethod(Invocation.method(#drawParagraph, [paragraph, offset]));
+  }
+}
+
 void main() {
   setUpAll(OpeningNames.load);
 
@@ -2488,28 +2504,22 @@ void main() {
     ]) {
       expect(GamePhaseDetector.detect(positions).middlegamePly, boundary);
       for (final width in [200.0, 560.0]) {
-        final canvas = TestRecordingCanvas();
+        final canvas = _GraphLabelCanvas();
         AnalysisGraphPainter(
           scores: List.filled(positions.length, const StockfishReview(0, '')),
           positions: positions,
           middlegameLabel: label,
           selectedPly: 27,
         ).paint(canvas, Size(width, 130));
-        final paragraphs = canvas.invocations
-            .where((call) => call.invocation.memberName == #drawParagraph)
-            .map(
-              (call) =>
-                  call.invocation.positionalArguments.first as ui.Paragraph,
-            )
-            .toList();
-        expect(paragraphs, hasLength(2));
-        for (final paragraph in paragraphs) {
-          expect(paragraph.computeLineMetrics(), hasLength(1));
+        expect(canvas.labels, hasLength(2));
+        for (final (width, _, lines) in canvas.labels) {
+          expect(lines, 1);
+          expect(4 + width, lessThanOrEqualTo(130));
         }
         final rotations = canvas.invocations.where(
           (call) => call.invocation.memberName == #rotate,
         );
-        expect(rotations, hasLength(paragraphs.length));
+        expect(rotations, hasLength(canvas.labels.length));
         expect(
           rotations.map((call) => call.invocation.positionalArguments.single),
           everyElement(closeTo(pi / 2, 0.000001)),
@@ -2517,11 +2527,17 @@ void main() {
         final anchors = canvas.invocations
             .where((call) => call.invocation.memberName == #translate)
             .toList();
-        for (var i = 0; i < paragraphs.length; i++) {
+        for (var i = 0; i < canvas.labels.length; i++) {
           expect(
             anchors[i].invocation.positionalArguments.first,
-            inInclusiveRange(paragraphs[i].height, width - 4),
+            inInclusiveRange(canvas.labels[i].$2, width - 4),
           );
+        }
+        final boundaryX = boundary * width / (positions.length - 1);
+        final anchor =
+            anchors.last.invocation.positionalArguments.first as double;
+        if (boundaryX + canvas.labels.last.$2 > width - 4) {
+          expect(anchor, lessThan(boundaryX));
         }
       }
     }

@@ -134,3 +134,12 @@ and hold-arrow navigation remain unchanged. This is the owner's
 [tap-only scope](https://github.com/Dash1971/maia-chess-android-preview/issues/319),
 not new engine settings or a deeper-search feature. It is published in Preview beta.7;
 the Stable app port accompanies the 2.7 app promotion.
+
+## Evaluation graph phase labels — draft update
+
+The graph follows [Lichess AcplChart](https://github.com/lichess-org/mobile/blob/4249baa8954f0c75cbcbc7909f6e9d8b647d3c0f/lib/src/widgets/acpl_chart.dart#L121)'s clockwise single-line phase labels, so a
+short final phase does not wrap into a vertical column of individual letters.
+Near the right edge, place the whole label left of its phase line. A small dark
+shadow retains contrast across Maia's existing dark/light score fills; phase
+boundaries, graph selection and classification behavior remain unchanged.
+This is source work in Preview #365, not a published-release claim.

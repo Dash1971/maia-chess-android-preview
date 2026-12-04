@@ -1650,16 +1650,25 @@ class AnalysisGraphPainter extends CustomPainter {
             color: Color(0xffd0d0d0),
             fontSize: 10,
             fontWeight: FontWeight.w600,
+            // Keep the label readable when it crosses the light score fill.
+            shadows: [Shadow(color: Colors.black, blurRadius: 2)],
           ),
         ),
         textDirection: TextDirection.ltr,
         maxLines: 1,
       )..layout();
       canvas.save();
-      canvas.translate(min(x + text.height, size.width - 4), 4);
+      final rightAnchor = x + text.height;
+      canvas.translate(
+        rightAnchor <= size.width - 4
+            ? rightAnchor
+            : min(x - 1, size.width - 4),
+        4,
+      );
       canvas.rotate(pi / 2);
       text.paint(canvas, Offset.zero);
       canvas.restore();
+      text.dispose();
     }
 
     void phaseLine(int ply, String label) {
