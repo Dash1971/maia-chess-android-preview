@@ -215,6 +215,12 @@ they do not exempt the underlying implementation from convergence.
 | D63 — Review direction adopted, 3 Dec; Preview draft | **Open imported PGN and editor results in child Analysis screens.** Back returns to the source Analysis/editor with its original tree, orientation and checkpoint intact. A selected PGN comes from the chooser where applicable. Home retains its stack-exit and checkpoint safeguards. | The [final whole-stack review](https://github.com/Dash1971/maia-chess-android-preview/pull/358#issuecomment-7377187293) records the retained direction; the owner requested its incorporation. This follows the inspected Lichess navigation flow and the original editor/Analysis correction. `editor_analysis_navigation_test.dart`, `pgn_analysis_chooser_test.dart` and position-action checks cover the complete source/child handoff. |
 | D64 — Simpler existing behavior restored, 3 Dec; Preview draft | **Protect played moves from deletion in Game Review.** Hide “Delete from here” for the actual played line; keep the played game intact without replaying deleted moves on reopening. Analysis remains editable, and Game Review still permits editing analysis variations. Preserve imported explanations, general NAGs, move-quality markings and clocks. | The [final whole-stack review](https://github.com/Dash1971/maia-chess-android-preview/pull/358#issuecomment-7377187293) recommends the simpler original Game Review behavior, and the owner requested its incorporation. This removes cosmetic deletion and its custom source-anchor/replay machinery rather than retaining a second reconstruction path. Canonical saved-analysis and position-action suites own the protected played-line/export and variation-editing contracts. |
 
+## December 4 emulator review decisions
+
+| ID / evidence | Retained choice and purpose | Source trail and verification anchors |
+| --- | --- | --- |
+| D66 — Direct owner response in this chat, 4 Dec; #371 draft | **Apply the same 2,000-ply per-line reader limit to old saves and new PGN.** No separate long-old-save allowance or slow-navigation compatibility branch. A line longer than 1,000 full moves is unreadable under the same safety rule; preserve its original data and continue. Many shorter variations remain supported within the separate 20,000-node/64-level bounds. | The owner chose [“Use the same limit for old saves”](https://github.com/Dash1971/maia-chess-android-preview/pull/378#issuecomment-7400328130) after the concrete old-save consequence was disclosed. [#371](https://github.com/Dash1971/maia-chess-android-preview/issues/371) owns the parser/import/restore boundary. This is a local safety decision, not a claim that Lichess uses the same numeric cap. Preserve supported annotations and the approved hold-arrow navigation behavior. |
+
 ## Maintenance, coverage and limits
 
 For a new difference, locate its exact decision source, scope, date and later
@@ -242,7 +248,7 @@ on migration PRs; app paths contain existing adapted code and are not an
 assertion of authorship. New feature additions and like-for-like replacements
 must remain distinguishable when evaluating reduction.
 
-The shared decisions through D61 are recorded in both repositories. D62–D64
+The shared decisions through D61 are recorded in both repositories. D62–D64 and D66
 are recorded here for the current Preview-only merge preparation; this does
 not update Stable source or claim that its register is identical. Each channel's own documents still
 own publication/support/version status. The [Mute Chess decision-record pattern][mute]

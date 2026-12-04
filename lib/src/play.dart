@@ -1354,7 +1354,8 @@ class _GamePageState extends State<GamePage>
       if (selected == null || !mounted) return;
       final importedId = selected['importedSessionId'];
       if (importedId is String) {
-        final source = NativeTree.fromPgn(selected['pgn'] as String);
+        final source = readSessionTree(selected, selected['pgn'] as String);
+        var returnToRecent = true;
         await Navigator.of(context).push<void>(
           MaterialPageRoute(
             builder: (_) => ReviewPage(
@@ -1371,13 +1372,17 @@ class _GamePageState extends State<GamePage>
               electronicBoardTransport: _controller._boardLease.rawTransport,
               evaluator: widget.reviewEvaluator,
               maiaPolicyEvaluator: widget.maiaEvaluator,
-              onHome: () async => true,
+              onHome: () async {
+                returnToRecent = false;
+                return true;
+              },
               onSessionChanged: (_, _, _) async {},
               onAnnotationsSaved: (tree) =>
                   ActiveSessionStore.saveImportedAnnotations(importedId, tree),
             ),
           ),
         );
+        if (!returnToRecent) return;
         continue;
       }
       await _restoreActiveSession(selected);

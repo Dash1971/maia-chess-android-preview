@@ -1,4 +1,5 @@
 import 'support/legacy_tree_fixture.dart';
+
 import 'package:dartchess/dartchess.dart' as dc;
 
 import 'dart:convert';
@@ -196,7 +197,7 @@ void main() {
       'recentState': 'completed',
     });
     final result = await store.importCollection(
-      await PgnCollection.parse('*\n\n$setup'),
+      await PgnCollection.parse('[Event "Empty"]\n\n*\n\n$setup'),
     );
     expect(result.imported, 2);
     expect(result.duplicates, 0);

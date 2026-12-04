@@ -194,8 +194,10 @@ confirmation before importing any games into Recent. Error/cancel leaves the
 active game and source route unchanged; Recent publication remains atomic.
 
 Headerless no-move junk, result-only files and trailing site footers are not
-games. Genuine headered empty/FEN games remain valid. UTF-8 and BOM-marked
-UTF-16 LE/BE documents decode strictly; malformed/binary input is rejected.
+games. Genuine headered empty/FEN games remain valid. Documents decode strict UTF-8 or BOM-marked UTF-16 LE/BE; unmarked text may
+fall back to Windows-1252 for ANSI PGNs. Undefined bytes and binary controls
+are rejected at import; existing saved readers gain no new NUL/control format
+restriction.
 Native grammar stays lenient for real games, including incomplete syntax.
 Framing recovers later Event-tagged records after unclosed variations, keeps
 fake headers inside comments, and assigns a newline-separated introduction to
@@ -207,11 +209,14 @@ The shared limits are 5 MiB UTF-8, 2,000 plies on **each root-to-leaf line**,
 the same 2,000-ply limit for old saves in [#371](https://github.com/Dash1971/maia-chess-android-preview/issues/371).
 An overlong active checkpoint is preserved byte-for-byte under the existing
 unreadable-file policy and its slot released; ordinary and drill slots stay
-separate. No legacy limit allowance or new decoder is added. Consecutive
-comment/NAG runs are limited to 256 tokens before native movetext parsing. This
-technical work bound rejects floods without truncating annotations; it is not a
-PGN grammar restriction. Old active inputs exceeding it retain their original
-files through the same unreadable-checkpoint path. Native code
+separate. No legacy limit allowance or new decoder is added.
+Records are limited to 20,000 comment/NAG tokens before native movetext
+parsing; 1,000 genuine comments on one move remain supported. A conservative
+budget of 128 Mi code units of estimated string-copy work also bounds the native parser's repeated remaining-line slices around brace comments,
+including ignored-junk-separated floods. These technical work bounds reject
+floods without truncating annotations; they are not PGN grammar restrictions. Input and canonical handoff forms pass
+the same work admission before a session/tree is returned. Old active inputs
+exceeding these bounds retain their original files through the same unreadable-checkpoint path. Native code
 still owns SAN, comments, NAGs and ASTs; full AST allocation precedes node/line
 checks, so this is not a phone-memory guarantee.
 

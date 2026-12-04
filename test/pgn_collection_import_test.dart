@@ -123,7 +123,7 @@ void main() {
     'footer and junk filtering preserves genuine empty FEN games atomically',
     () async {
       final collection = await PgnCollection.parse(
-        '1. e4 *\n\nCopyright example.org',
+        '1. e4 *\n\nCopyright example.org\n------------------------------',
       );
       expect(collection.games, ['1. e4 *']);
       expect((await store.importCollection(collection)).imported, 1);
@@ -137,6 +137,53 @@ void main() {
       expect((await PgnCollection.parse(empty)).games, [empty]);
     },
   );
+  test('an overlong Recent selection never copies into active or multiplies unreadable files', () async {
+    await store.save({
+      'type': 'game',
+      'recentState': 'active',
+      'pgn': '1. d4 d5 *',
+    });
+    final pgn = '${List.filled(500, 'Nf3 Nf6 Ng1 Ng8').join(' ')} Nf3 *';
+    final archive = File('${dir.path}/games/overlong-original.json');
+    await archive.parent.create(recursive: true);
+    await archive.writeAsString(
+      jsonEncode({
+        'version': 1,
+        'id': 'overlong-original',
+        'data': {
+          'schema': 1,
+          'type': 'game',
+          'recentState': 'incomplete',
+          'pgn': pgn,
+        },
+      }),
+    );
+    final before = await files();
+    for (var attempt = 0; attempt < 2; attempt++) {
+      await expectLater(store.open('overlong-original'), throwsFormatException);
+      expect(await files(), before);
+    }
+    expect((await store.load())!['pgn'], '1. d4 d5 *');
+  });
+  test('1,000 genuine comments survive import, normalization and native copy', () async {
+    final notes = List.generate(1000, (i) => '{Genuine comment $i}').join(' ');
+    final collection = await PgnCollection.parse('1. e4 $notes *');
+    final session = AnalysisSession.fromPgn(collection.games.single);
+    final tree = NativeTree.fromPgn(session.pgn).copy();
+    final comments = tree.root.children.single.comments!;
+    expect(comments, hasLength(1000));
+    expect(comments.first.text, 'Genuine comment 0');
+    expect(comments.last.text, 'Genuine comment 999');
+    final moves = ['Nf3', 'Nf6', 'Ng1', 'Ng8'];
+    final crowded =
+        '${List.generate(2000, (i) => '${moves[i % 4]} ${'{note}' * 10}\n').join()}*';
+    // Raw short lines fit; the native one-line serialization must be refused
+    // before it can be handed to initState or atomically published in Recent.
+    expect(() => AnalysisSession.fromPgn(crowded), throwsFormatException);
+    await expectLater(PgnCollection.parse(crowded), throwsFormatException);
+    await store.importCollection(collection);
+    expect((await store.recent()).single.data['pgn'], collection.games.single);
+  });
   testWidgets('2,000-ply legal input opens and navigates; 2,001 never imports', (
     tester,
   ) async {
@@ -216,10 +263,11 @@ void main() {
   test('import and export accept the same 5 MiB UTF-8 boundary', () async {
     expect(AnalysisSession.maxPgnBytes, 5 * 1024 * 1024);
     expect(RecentGamesPgn.maxBytes, AnalysisSession.maxPgnBytes);
-    const prefix = '[Event "Large"]\n\n';
+    const prefix = '[Event "Large"]\n[Result "*"]\n\n{ ';
+    const suffix = ' }\n*';
     for (final delta in [0, 1]) {
       final text =
-          '$prefix{${'x' * (AnalysisSession.maxPgnBytes + delta - prefix.length - 4)}} *';
+          '$prefix${'x' * (AnalysisSession.maxPgnBytes + delta - prefix.length - suffix.length)}$suffix';
       expect(utf8.encode(text).length, AnalysisSession.maxPgnBytes + delta);
       if (delta == 0) {
         expect((await PgnCollection.parse(text)).games, hasLength(1));
@@ -647,6 +695,36 @@ void main() {
             .data['pgn'],
         '[White "Alice"]\n[Black "Bob"]\n[Result "*"]\n1. e4 e5 *',
       );
+      await waitForCondition(
+        tester,
+        () =>
+            find
+                .byKey(const ValueKey('game-home-button'))
+                .hitTestable()
+                .evaluate()
+                .isNotEmpty &&
+            tester
+                    .widget<IconButton>(
+                      find.byKey(const ValueKey('game-home-button')),
+                    )
+                    .onPressed !=
+                null,
+      );
+      await tester.tap(find.byKey(const ValueKey('game-home-button')));
+      await waitForCondition(
+        tester,
+        () =>
+            find.widgetWithText(FilledButton, 'Continue').evaluate().isNotEmpty,
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
+      await waitForCondition(
+        tester,
+        () =>
+            find.byType(ReviewPage).evaluate().isEmpty &&
+            find.byType(RecentGamesPage).evaluate().isEmpty &&
+            find.text('Play').evaluate().isNotEmpty,
+      );
+      expect(find.byType(RecentGamesPage), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
     },

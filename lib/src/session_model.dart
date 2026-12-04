@@ -121,9 +121,8 @@ class AnalysisSession {
 
   factory AnalysisSession.fromPgn(String source) {
     final game = pg.readPgnGame(source).game;
-    return AnalysisSession.fromTree(
-      NativeTree._fromParsedPgn(game),
-      pgn: game.makePgn().trim(),
-    );
+    final pgn = game.makePgn().trim();
+    pg.validatePgnWork(pgn);
+    return AnalysisSession.fromTree(NativeTree._fromParsedPgn(game), pgn: pgn);
   }
 }

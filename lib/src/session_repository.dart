@@ -920,7 +920,7 @@ class SessionRepository {
         (imported?['recentState'] == 'incomplete')) {
       // Imported games are documents, not resumable Maia sessions. Validation
       // and Review opening must not rotate records or adjudicate their result.
-      AnalysisSession.fromPgn(imported!['pgn'] as String);
+      readSessionTree(imported!, imported['pgn'] as String);
       return {
         ...Map<String, dynamic>.from(_detach(imported) as Map),
         'importedSessionId': id,
@@ -935,6 +935,9 @@ class SessionRepository {
     if (entry == null) return null;
     final data = _recentGameData(entry['data']);
     if (data == null) return null;
+    // Refuse an unreadable selected tree before copying it into the active slot.
+    // Repeated Recent attempts leave both the original archive and active game alone.
+    readSessionTree(data, _sessionPgn(data) as String?);
     _rememberActive(selectedActive ? entry : active);
     await _archive();
     await _write(_active, _withHistory({...entry, 'data': data}));
@@ -957,6 +960,8 @@ class SessionRepository {
         ...entry!,
         'data': {
           ...data,
+          'schema': 2,
+          'tree': tree.toJson(),
           'pgn': pgn,
           'importFingerprint':
               data['importFingerprint'] ?? _pgnFingerprint(original),
@@ -1228,7 +1233,11 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
     } catch (error, stackTrace) {
       unawaited(AppDiagnostics.record('recent-games-open', error, stackTrace));
       if (mounted) {
-        _showOperationError(l10n(context).recentOpenFailed);
+        _showOperationError(
+          error is pg.PgnPlyLimitException
+              ? l10n(context).pgnTooManyMoves
+              : l10n(context).recentOpenFailed,
+        );
       }
     } finally {
       // Keep rejecting callbacks while a successfully opened page exits.

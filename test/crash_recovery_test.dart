@@ -48,7 +48,7 @@ void main() {
         ActiveSessionStore.setTestRepository(store);
         addTearDown(() => directory.delete(recursive: true));
         final pgn = flood
-            ? '1. e4 ${'{}' * 257} *'
+            ? '1. e4 ${'{}x' * 350000} *'
             : '${List.filled(500, 'Nf3 Nf6 Ng1 Ng8').join(' ')} Nf3 *';
         final raw = jsonEncode({
           'version': 1,

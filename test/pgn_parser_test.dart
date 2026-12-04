@@ -189,12 +189,15 @@ void main() {
       () => readPgnGame('{${'😀' * (maxPgnBytes ~/ 4)}} *'),
       throwsFormatException,
     );
-    final lazy = readPgnGames(
-      '[Event "Long"]\n${List.filled(2001, 'e4').join(' ')} *',
-      parseMoves: false,
-    ).single;
-    expect(lazy.game.moves.children, isEmpty);
-    expect(() => readPgnGame(lazy.raw), throwsFormatException);
+    for (final prefix in ['', '[Event "Long"]\n']) {
+      final lazy = readPgnGames(
+        '$prefix${List.filled(2001, 'e4').join(' ')} *',
+        parseMoves: false,
+      ).single;
+      expect(lazy.game.moves.children, isEmpty);
+      expect(lazy.hasContent, isTrue);
+      expect(() => readPgnGame(lazy.raw), throwsA(isA<PgnPlyLimitException>()));
+    }
     final deep = readPgnGames(
       '[Event "Good"]\n\n1. e4 *\n\n[Event "Deep"]\n\n1. e4 ${'(' * 65}1. d4${')' * 65} *',
       parseMoves: false,
@@ -225,16 +228,43 @@ void main() {
     },
   );
   test('annotation floods fail before native comment parsing', () {
+    for (final token in ['{}', '{}!', '{}?', '{}!?', '{}x']) {
+      expect(
+        () => readPgnGame('1. e4 ${token * 350000} *'),
+        throwsA(isA<PgnAnnotationLimitException>()),
+        reason: token,
+      );
+    }
+    final annotated = '${List.filled(2000, 'e4 ${'{note}' * 10}\n').join()}*';
+    final parsed = readPgnGame(annotated).game;
+    expect(parsed.moves.mainline(), hasLength(2000));
+    expect(parsed.moves.mainline().last.comments, hasLength(10));
     expect(
-      () => readPgnGame('1. e4 ${'{}' * 350000} *'),
+      () => readPgnGame('${annotated.substring(0, annotated.length - 1)}{} *'),
       throwsA(isA<PgnAnnotationLimitException>()),
     );
+    final prefix = '1. e4 ${'{}x' * 20000}{';
+    final expensive = '$prefix${'x' * (maxPgnBytes - prefix.length - 3)}} *';
+    expect(expensive.length, maxPgnBytes);
     expect(
-      readPgnGame('1. e4 ${'{note}' * 256} *').game.moves.children,
-      hasLength(1),
+      () => readPgnGame(expensive),
+      throwsA(isA<PgnAnnotationLimitException>()),
     );
+    final genuine = readPgnGame(
+      '1. e4 ${List.generate(1000, (i) => '{Genuine comment $i}').join(' ')} *',
+    ).game.moves.children.single.data.comments!;
+    expect(genuine, hasLength(1000));
+    expect(genuine.first, 'Genuine comment 0');
+    expect(genuine.last, 'Genuine comment 999');
     expect(readPgnGame('*').hasContent, isFalse);
     expect(readPgnGame('R' * 4096).hasContent, isFalse);
+    expect(readPgnGame('------------------------------').hasContent, isFalse);
+    expect(
+      readPgnGame('1. e4\u0000 e5 *').game.moves
+          .mainline()
+          .map((move) => move.san),
+      ['e4', 'e5'],
+    );
     expect(
       readPgnGame('[FEN "8/8/8/8/8/8/8/8 w - - 0 1"] *').hasContent,
       isTrue,

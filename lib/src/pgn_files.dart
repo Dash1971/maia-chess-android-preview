@@ -105,7 +105,7 @@ class PgnFiles {
       progress.value = 0.5;
       if (confirmImport) {
         reveal.cancel();
-        if (navigator.mounted && route.isActive) navigator.removeRoute(route);
+        route.hide();
         if (!context.mounted) return null;
         final confirmed = await showDialog<bool>(
           context: context,
@@ -125,6 +125,7 @@ class PgnFiles {
           ),
         );
         if (confirmed != true || !context.mounted) return null;
+        route.reveal();
       }
       if (destination == PgnDestination.analysis ||
           (destination == PgnDestination.automatic &&
@@ -374,9 +375,11 @@ class _PgnProgressRoute extends RawDialogRoute<void> {
   Color? get barrierColor =>
       _visible.value ? Colors.black54 : Colors.transparent;
 
-  void reveal() {
+  void reveal() => _setVisible(true);
+  void hide() => _setVisible(false);
+  void _setVisible(bool value) {
     if (!isActive) return;
-    _visible.value = true;
+    _visible.value = value;
     changedInternalState();
   }
 }
@@ -459,6 +462,11 @@ class PgnCollection {
     SendPort? progress,
     bool validateMoves,
   ) {
+    if (source.codeUnits.any(
+      (c) => (c < 32 && c != 9 && c != 10 && c != 13) || (c >= 127 && c <= 159),
+    )) {
+      throw const FormatException('PGN contains binary data.');
+    }
     final games = <String>[];
     final headers = <Map<String, String>>[];
     final reports = Stopwatch()..start();
