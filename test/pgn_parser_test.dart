@@ -183,6 +183,10 @@ void main() {
           .mainline(),
       hasLength(2000),
     );
+    expect(
+      () => readPgnGame('${List.filled(maxPgnNodes + 1, '--').join(' ')} *'),
+      throwsFormatException,
+    );
     final branching = '1. e4 ${'(1. d4) ' * 19999} *';
     expect(readPgnGame(branching).game.moves.children, hasLength(20000));
     expect(
