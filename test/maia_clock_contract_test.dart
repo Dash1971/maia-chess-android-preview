@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/l10n/app_localizations.dart';
 import 'package:maia_chess/main.dart';
@@ -10,6 +13,7 @@ import 'drill_gamepage_parity_test.dart' show action, menu;
 import 'endgame_drill_controller_test.dart' show policy;
 import 'fixtures/immediate_maia_preferences.dart';
 import 'fixtures/launch_game.dart';
+import 'fixtures/pump_io.dart';
 
 class ManualWatch extends Stopwatch {
   Duration time = Duration.zero;
@@ -62,7 +66,12 @@ Future<TestClock> _ordinaryGame(
   await tester.pumpWidget(
     MaterialApp(
       navigatorObservers: routes ? [maiaRouteObserver] : [],
-      home: GamePage(clockFactory: () => watch),
+      home: GamePage(
+        clockFactory: () => watch,
+        reviewEvaluator: (_) async => const StockfishReview(0, ''),
+        maiaEvaluator: (positions, _) async =>
+            policy(uci: 'b8c6', fen: positions.last),
+      ),
     ),
   );
   await tester.pumpAndSettle();
@@ -280,24 +289,69 @@ void _lifecycleCases() {
     },
   );
 
-  testWidgets('ordinary fully covered route pauses until it is visible again', (
-    tester,
-  ) async {
-    final watch = await _ordinaryGame(tester, routes: true);
-    watch.milliseconds = 1234;
-    final navigator = Navigator.of(tester.element(find.byType(GamePage)));
-    navigator.push<void>(
-      MaterialPageRoute(builder: (_) => const Scaffold(body: Text('Covered'))),
+  for (final external in [false, true]) {
+    testWidgets(
+      'ordinary covered route resumes on Back, external PGN=$external',
+      (tester) async {
+        var incoming = false, bridgeReady = false;
+        if (external) {
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .setMockMethodCallHandler(maiaEngineChannel, (call) async {
+                if (call.method == 'getPendingPgn') {
+                  bridgeReady = true;
+                  if (incoming) {
+                    incoming = false;
+                    return '1. d4 d5 *';
+                  }
+                }
+                return null;
+              });
+        }
+        final watch = await _ordinaryGame(tester, routes: true);
+        if (external) await pumpUntil(tester, () => bridgeReady);
+        watch.milliseconds = 1234;
+        final navigator = Navigator.of(tester.element(find.byType(GamePage)));
+        if (external) {
+          lifecycle(tester, AppLifecycleState.paused);
+          incoming = true;
+          unawaited(
+            tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+              maiaEngineChannel.name,
+              maiaEngineChannel.codec.encodeMethodCall(
+                const MethodCall('pgnReceived'),
+              ),
+              (_) {},
+            ),
+          );
+          await pumpUntil(tester, () {
+            tester.binding.scheduleForcedFrame();
+            return find.byType(AnalysisBoardPage).evaluate().isNotEmpty;
+          });
+          lifecycle(tester, AppLifecycleState.resumed);
+        } else {
+          navigator.push<void>(
+            MaterialPageRoute(
+              builder: (_) => const Scaffold(body: Text('Covered')),
+            ),
+          );
+        }
+        await tester.pumpAndSettle();
+        watch.milliseconds = 900000;
+        navigator.pop();
+        await tester.pumpAndSettle();
+        expect(whiteTime(tester), const Duration(milliseconds: 3766));
+        expect(watch.isRunning, true);
+        expect(boardOf(tester).controller.game.playerSide.name, 'white');
+        await queueMove(tester, 'g1f3');
+        await tester.pumpAndSettle();
+        expect(
+          boardOf(tester).controller.game.fen,
+          AnalysisSession.fromPgn('1. e4 e5 2. Nf3 Nc6 *').positions.last,
+        );
+        await disposeGame(tester);
+      },
     );
-    await tester.pumpAndSettle();
-    expect(watch.isRunning, false);
-    watch.milliseconds = 900000;
-    navigator.pop();
-    await tester.pumpAndSettle();
-    expect(whiteTime(tester), const Duration(milliseconds: 3766));
-    expect(watch.isRunning, true);
-    await disposeGame(tester);
-  });
+  }
 
   for (final played in [false, true]) {
     testWidgets(

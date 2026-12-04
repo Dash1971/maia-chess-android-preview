@@ -1336,6 +1336,10 @@ class _GamePageState extends State<GamePage>
       }
     } finally {
       _importing = false;
+      // The import progress route can bypass the PageRoute visibility callback.
+      if (mounted && consumed && ModalRoute.of(context)?.isCurrent == true) {
+        didPopNext();
+      }
       if (mounted && (consumed || _incomingPgnCheckRequested)) {
         WidgetsBinding.instance.addPostFrameCallback(
           (_) => unawaited(_checkIncomingPgn()),
