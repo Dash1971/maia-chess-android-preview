@@ -529,5 +529,9 @@
   "menu": "Menü",
   "copied": "Kopiert.",
   "gameOver": "Partie beendet",
-  "play": "Spielen"
+  "play": "Spielen",
+  "pgnTooManyMoves": "Die PGN enthält zu viele Züge (höchstens 2.000 Halbzüge pro Variante).",
+  "confirmPgnImport": "{count} Partien in die letzten Partien importieren?",
+  "importAction": "Importieren",
+  "continuePlaying": "Weiterspielen"
 }

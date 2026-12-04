@@ -529,5 +529,9 @@
   "menu": "メニュー",
   "copied": "コピーしました。",
   "gameOver": "終局",
-  "play": "対局"
+  "play": "対局",
+  "pgnTooManyMoves": "PGN の指し手が多すぎます（各ラインの上限は2,000手）。",
+  "confirmPgnImport": "最近の対局に{count}局をインポートしますか？",
+  "importAction": "インポート",
+  "continuePlaying": "対局を続ける"
 }

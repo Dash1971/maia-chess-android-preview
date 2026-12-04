@@ -375,12 +375,38 @@ class _GamePageState extends State<GamePage>
     });
   }
 
+  Future<bool> _preservePgnResourceCheckpoint(Object error) async {
+    if (error is! pg.PgnPlyLimitException &&
+        error is! pg.PgnAnnotationLimitException) {
+      return false;
+    }
+    try {
+      await ActiveSessionStore.preserveUnreadableCheckpoint();
+    } catch (failure, stack) {
+      _controller.handleStorageFailure(failure, stack);
+      return true;
+    }
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            error is pg.PgnPlyLimitException
+                ? l10n(context).pgnTooManyMoves
+                : l10n(context).pgnLoadFailed,
+          ),
+        ),
+      );
+    }
+    return true;
+  }
+
   Future<void> _restoreActiveSession([Map<String, dynamic>? selected]) async {
     if (_controller._startingGame) return;
     Map<String, dynamic>? loaded;
     try {
       loaded = selected ?? await ActiveSessionStore.load();
     } catch (error, stackTrace) {
+      if (await _preservePgnResourceCheckpoint(error)) return;
       _controller.handleStorageFailure(error, stackTrace);
       return;
     }
@@ -439,6 +465,7 @@ class _GamePageState extends State<GamePage>
           );
         });
       } catch (error, stackTrace) {
+        if (await _preservePgnResourceCheckpoint(error)) return;
         await AppDiagnostics.record(
           'analysis-session-restore',
           error,
@@ -522,6 +549,7 @@ class _GamePageState extends State<GamePage>
               .whenComplete(_controller.endReview);
         });
       } catch (error, stackTrace) {
+        if (await _preservePgnResourceCheckpoint(error)) return;
         await AppDiagnostics.record(
           'review-session-restore',
           error,
@@ -544,6 +572,7 @@ class _GamePageState extends State<GamePage>
       return true;
     } catch (error, stackTrace) {
       if (_drill == null) {
+        if (await _preservePgnResourceCheckpoint(error)) return false;
         await AppDiagnostics.record('game-session-restore', error, stackTrace);
         await ActiveSessionStore.blockAutomaticRestore();
         _showSessionRecovery();
@@ -1265,8 +1294,12 @@ class _GamePageState extends State<GamePage>
       );
       if (text != null && mounted) {
         consumed = true;
-        final session = await PgnFiles.importText(context, text);
-        if (mounted && session != null) await _openImportedSession(session);
+        await PgnFiles.importText(
+          context,
+          text,
+          destination: PgnDestination.recentGames,
+          confirmImport: true,
+        );
       }
     } on MissingPluginException {
       /* No Android document bridge in host tests. */
@@ -1274,16 +1307,28 @@ class _GamePageState extends State<GamePage>
       unawaited(AppDiagnostics.record('pgn-import', error, stackTrace));
       consumed = error.code == 'pgn_read_failed';
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(l10n(context).couldNotOpenPgn)));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              error is pg.PgnPlyLimitException
+                  ? l10n(context).pgnTooManyMoves
+                  : l10n(context).couldNotOpenPgn,
+            ),
+          ),
+        );
       }
     } catch (error, stackTrace) {
       unawaited(AppDiagnostics.record('pgn-import', error, stackTrace));
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(l10n(context).couldNotOpenPgn)));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              error is pg.PgnPlyLimitException
+                  ? l10n(context).pgnTooManyMoves
+                  : l10n(context).couldNotOpenPgn,
+            ),
+          ),
+        );
       }
     } finally {
       _importing = false;
@@ -1295,38 +1340,49 @@ class _GamePageState extends State<GamePage>
     }
   }
 
-  Future<void> _openImportedSession(AnalysisSession session) async {
-    if (!await _controller.leaveForImportedAnalysis() || !mounted) return;
-    Navigator.of(context).popUntil((route) => route.isFirst);
-    unawaited(
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => AnalysisBoardPage(
-            electronicBoardTransport: _controller._boardLease.rawTransport,
-            initialSession: session,
-            useMoveHistory: _controller.useMoveHistoryPreference,
-            maiaElo: _analysisElo,
-            secondMaiaElo: _secondMaiaEnabled ? _secondMaiaElo : null,
-            gameAnalysisQuality: _gameAnalysisQuality,
-            maiaPolicyEvaluator: widget.maiaEvaluator,
-          ),
-        ),
-      ),
-    );
-  }
-
   Future<void> _showRecentGames({PageStorageBucket? position}) async {
     if (_controller._startingGame) return;
     final bucket = position ?? PageStorageBucket();
-    final selected = await Navigator.of(context).push<Map<String, dynamic>>(
-      MaterialPageRoute(
-        builder: (_) =>
-            PageStorage(bucket: bucket, child: const RecentGamesPage()),
-      ),
-    );
-    if (selected != null && mounted) {
+    final navigator = Navigator.of(context);
+    while (mounted) {
+      final selected = await navigator.push<Map<String, dynamic>>(
+        MaterialPageRoute(
+          builder: (_) =>
+              PageStorage(bucket: bucket, child: const RecentGamesPage()),
+        ),
+      );
+      if (selected == null || !mounted) return;
+      final importedId = selected['importedSessionId'];
+      if (importedId is String) {
+        final source = NativeTree.fromPgn(selected['pgn'] as String);
+        await Navigator.of(context).push<void>(
+          MaterialPageRoute(
+            builder: (_) => ReviewPage(
+              source: source,
+              playerIsWhite: true,
+              title: l10n(context).gameReview,
+              returnToPrevious: true,
+              continuePlaying: true,
+              editableMainline: false,
+              maiaElo: _analysisElo,
+              secondMaiaElo: _secondMaiaEnabled ? _secondMaiaElo : null,
+              useMoveHistory: _controller.useMoveHistoryPreference,
+              gameAnalysisQuality: _gameAnalysisQuality,
+              electronicBoardTransport: _controller._boardLease.rawTransport,
+              evaluator: widget.reviewEvaluator,
+              maiaPolicyEvaluator: widget.maiaEvaluator,
+              onHome: () async => true,
+              onSessionChanged: (_, _, _) async {},
+              onAnnotationsSaved: (tree) =>
+                  ActiveSessionStore.saveImportedAnnotations(importedId, tree),
+            ),
+          ),
+        );
+        continue;
+      }
       await _restoreActiveSession(selected);
       if (mounted && _controller._started) _recentGamesPosition = bucket;
+      return;
     }
   }
 

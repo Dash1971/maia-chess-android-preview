@@ -1921,4 +1921,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get play => 'Play';
+
+  @override
+  String get pgnTooManyMoves =>
+      'PGN has too many moves (maximum 2,000 plies per line).';
+
+  @override
+  String confirmPgnImport(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Import $count games into Recent games?',
+      one: 'Import $count game into Recent games?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importAction => 'Import';
+
+  @override
+  String get continuePlaying => 'Continue playing';
 }

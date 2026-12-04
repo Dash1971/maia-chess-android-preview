@@ -529,5 +529,9 @@
   "menu": "메뉴",
   "copied": "복사 완료.",
   "gameOver": "대국 종료",
-  "play": "플레이"
+  "play": "플레이",
+  "pgnTooManyMoves": "PGN의 수가 너무 많습니다(각 라인 최대 2,000 반수).",
+  "confirmPgnImport": "최근 게임에 {count}개 게임을 가져올까요?",
+  "importAction": "가져오기",
+  "continuePlaying": "계속 플레이"
 }

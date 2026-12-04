@@ -529,5 +529,9 @@
   "menu": "Menu",
   "copied": "Copié.",
   "gameOver": "Partie terminée",
-  "play": "Jouer"
+  "play": "Jouer",
+  "pgnTooManyMoves": "Le PGN contient trop de coups (2 000 demi-coups maximum par ligne).",
+  "confirmPgnImport": "Importer {count} parties dans les parties récentes ?",
+  "importAction": "Importer",
+  "continuePlaying": "Continuer à jouer"
 }

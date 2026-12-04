@@ -158,7 +158,7 @@ void main() {
       expect(list.games, hasLength(3));
       expect(list.headers[0]['Event'], 'Good');
       expect(list.headers[1]['Event'], 'Illegal');
-      expect(list.headers[2], isEmpty);
+      expect(list.headers[2], {'Result': '*'});
       expect(AnalysisSession.fromPgn(list.games.first).sanMoves, ['e4', 'e5']);
       expect(
         () => AnalysisSession.fromPgn(list.games[1]),

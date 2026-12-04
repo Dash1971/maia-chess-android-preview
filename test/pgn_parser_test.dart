@@ -123,10 +123,10 @@ void main() {
     'missing historical headers remain missing through public native APIs',
     () {
       final selected = readPgnGame('1. e4 e5 *');
-      expect(selected.game.headers, isEmpty);
+      expect(selected.game.headers, {'Result': '*'});
       expect(selected.raw, '1. e4 e5 *');
       final lazy = readPgnGames('1. e4 *\n1. d4 *', parseMoves: false);
-      expect(lazy.every((r) => r.game.headers.isEmpty), isTrue);
+      expect(lazy.every((r) => r.game.headers['Result'] == '*'), isTrue);
       expect(lazy.every((r) => r.game.moves.children.isEmpty), isTrue);
     },
   );
@@ -171,20 +171,26 @@ void main() {
       throwsFormatException,
     );
     expect(
-      () => readPgnGame('${List.filled(20001, 'e4').join(' ')} *'),
-      throwsFormatException,
+      () => readPgnGame('${List.filled(2001, 'e4').join(' ')} *'),
+      throwsA(isA<PgnPlyLimitException>()),
     );
     expect(
-      readPgnGame('${List.filled(20000, 'e4').join(' ')} *').game.moves
+      readPgnGame('${List.filled(2000, 'e4').join(' ')} *').game.moves
           .mainline(),
-      hasLength(20000),
+      hasLength(2000),
+    );
+    final branching = '1. e4 ${'(1. d4) ' * 19999} *';
+    expect(readPgnGame(branching).game.moves.children, hasLength(20000));
+    expect(
+      () => readPgnGame('1. e4 ${'(1. d4) ' * 20000} *'),
+      throwsFormatException,
     );
     expect(
       () => readPgnGame('{${'😀' * (maxPgnBytes ~/ 4)}} *'),
       throwsFormatException,
     );
     final lazy = readPgnGames(
-      '${List.filled(20001, 'e4').join(' ')} *',
+      '[Event "Long"]\n${List.filled(2001, 'e4').join(' ')} *',
       parseMoves: false,
     ).single;
     expect(lazy.game.moves.children, isEmpty);
@@ -196,6 +202,43 @@ void main() {
     expect(deep, hasLength(2));
     expect(readPgnGame(deep.first.raw).game.moves.children, hasLength(1));
     expect(() => readPgnGame(deep.last.raw), throwsFormatException);
+  });
+  test(
+    'record repair recovers Event games and assigns their leading comments',
+    () {
+      for (final newline in ['\n', '\r\n', '\r']) {
+        final games = readPgnGames(
+          '[Event "Broken"]\n1. e4 (1. d4\n'
+                  '[Event "Second"]\n1. c4 1-0\n'
+                  '{Third intro}\n[Event "Third"]\n1. Nf3 0-1'
+              .replaceAll('\n', newline),
+        );
+        expect(games.map((g) => g.game.headers['Event']), [
+          'Broken',
+          'Second',
+          'Third',
+        ]);
+        expect(games[1].game.comments, isEmpty);
+        expect(games[2].game.comments, ['Third intro']);
+        expect(games[2].game.headers['Result'], '0-1');
+      }
+    },
+  );
+  test('annotation floods fail before native comment parsing', () {
+    expect(
+      () => readPgnGame('1. e4 ${'{}' * 350000} *'),
+      throwsA(isA<PgnAnnotationLimitException>()),
+    );
+    expect(
+      readPgnGame('1. e4 ${'{note}' * 256} *').game.moves.children,
+      hasLength(1),
+    );
+    expect(readPgnGame('*').hasContent, isFalse);
+    expect(readPgnGame('R' * 4096).hasContent, isFalse);
+    expect(
+      readPgnGame('[FEN "8/8/8/8/8/8/8/8 w - - 0 1"] *').hasContent,
+      isTrue,
+    );
   });
   test('CRLF, CR, escape lines and trailing comments retain framed source', () {
     for (final newline in ['\n', '\r\n', '\r']) {

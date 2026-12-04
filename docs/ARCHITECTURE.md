@@ -186,29 +186,46 @@ fractions are enabled; every locale uses a period. Unknown history shows an em d
 
 ## PGN entry and resource boundaries
 
-Use dartchess's public lazy-record/single-game APIs. One imported record opens
-Analysis; several open a header-only chooser. Preserve raw text/ordered offsets,
-orientation and Back/Home ownership; an invalid unselected game must not block
-another selection. Only selected Analysis constructs moves/positions. Explicit
-Recent import validates every record before atomic raw writes; error/cancel
-leaves existing records unchanged. Never invent missing archive headers: call
-parsePgn with emptyHeaders, keeping display fallbacks separate.
+Use dartchess's public lazy-record/single-game APIs. An explicit Analysis import
+opens one record directly or several in a chooser; invalid unselected moves do
+not block another selection. Headerless metadata uses native SAN recognition;
+headered records keep the lazy header-only path. Android VIEW/SEND requires
+confirmation before importing any games into Recent. Error/cancel leaves the
+active game and source route unchanged; Recent publication remains atomic.
 
-Native grammar is lenient, including skipped unknown tokens and incomplete syntax.
-All-unknown text may be a native-empty record; raw identity distinguishes it from
-an actual empty game. Illegal positions/branches remain safety failures. A shared
-5 MiB UTF-8 preflight precedes parsing; selected/full parse checks depth 64 first.
-The native parser allocates the complete AST before the 20,000-node count, which
-runs before position-tree construction. This is not incremental AST admission or
-a phone-memory guarantee. Progress counts completed validation, drains before writes
-and stays monotonic; it claims no token-by-token timing.
+Headerless no-move junk, result-only files and trailing site footers are not
+games. Genuine headered empty/FEN games remain valid. UTF-8 and BOM-marked
+UTF-16 LE/BE documents decode strictly; malformed/binary input is rejected.
+Native grammar stays lenient for real games, including incomplete syntax.
+Framing recovers later Event-tagged records after unclosed variations, keeps
+fake headers inside comments, and assigns a newline-separated introduction to
+its following game. All decisive and draw tokens supply missing Result metadata.
+Raw source/ordered offsets remain unchanged; parsing alone normalizes newlines.
 
-The local 200-line adapter repairs comment-header splitting, result-delimited
-headerless records and bare-draw Results; native code owns SAN/comments/NAGs/ASTs.
-Normalize CR/CRLF only for parsing. Canonical duplicate comparison falls back to
-raw source for line/escape comments, duplicate tags, conflicting Results and opaque
-empty legacy content. Comparison/listing never rewrites stored games. Exact source,
-known defects, posted upstream reports and removal conditions live in UPSTREAM.
+The shared limits are 5 MiB UTF-8, 2,000 plies on **each root-to-leaf line**,
+20,000 aggregate move nodes and variation nesting depth 64. The owner selected
+the same 2,000-ply limit for old saves in [#371](https://github.com/Dash1971/maia-chess-android-preview/issues/371).
+An overlong active checkpoint is preserved byte-for-byte under the existing
+unreadable-file policy and its slot released; ordinary and drill slots stay
+separate. No legacy limit allowance or new decoder is added. Consecutive
+comment/NAG runs are limited to 256 tokens before native movetext parsing. This
+technical work bound rejects floods without truncating annotations; it is not a
+PGN grammar restriction. Old active inputs exceeding it retain their original
+files through the same unreadable-checkpoint path. Native code
+still owns SAN, comments, NAGs and ASTs; full AST allocation precedes node/line
+checks, so this is not a phone-memory guarantee.
+
+An imported unfinished game opens as a detached Review document, without live
+Maia restore, result adjudication, side assignment or opening-time writes.
+Continue playing uses the existing settings/board workflow at its recorded end
+and starts a separate game. Explicit completed analysis can save annotations to
+the imported archive while retaining ID, date, history and original duplicate
+fingerprint. Ordinary unfinished Play games retain their resumable behavior.
+
+Canonical duplicate comparison falls back to raw source for line/escape
+comments, duplicate tags and conflicting Results. Comparison/listing never
+rewrites stored games. Exact native sources, remaining upstream defects and
+removal conditions live in UPSTREAM.
 
 ## Verification and source accounting
 

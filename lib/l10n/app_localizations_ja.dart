@@ -1792,4 +1792,18 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get play => '対局';
+
+  @override
+  String get pgnTooManyMoves => 'PGN の指し手が多すぎます（各ラインの上限は2,000手）。';
+
+  @override
+  String confirmPgnImport(int count) {
+    return '最近の対局に$count局をインポートしますか？';
+  }
+
+  @override
+  String get importAction => 'インポート';
+
+  @override
+  String get continuePlaying => '対局を続ける';
 }

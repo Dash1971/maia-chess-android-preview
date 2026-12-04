@@ -1947,4 +1947,19 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get play => 'Jouer';
+
+  @override
+  String get pgnTooManyMoves =>
+      'Le PGN contient trop de coups (2 000 demi-coups maximum par ligne).';
+
+  @override
+  String confirmPgnImport(int count) {
+    return 'Importer $count parties dans les parties récentes ?';
+  }
+
+  @override
+  String get importAction => 'Importer';
+
+  @override
+  String get continuePlaying => 'Continuer à jouer';
 }

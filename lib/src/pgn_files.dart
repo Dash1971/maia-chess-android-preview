@@ -75,6 +75,7 @@ class PgnFiles {
     String text, {
     PgnDestination destination = PgnDestination.automatic,
     Future<void> Function(AnalysisSession session)? onAnalyze,
+    bool confirmImport = false,
   }) async {
     if (destination == PgnDestination.analysis && onAnalyze == null) {
       throw ArgumentError('Analysis imports require an analysis handoff.');
@@ -102,6 +103,29 @@ class PgnFiles {
         onProgress: (update) => progress.value = update.fraction / 2,
       );
       progress.value = 0.5;
+      if (confirmImport) {
+        reveal.cancel();
+        if (navigator.mounted && route.isActive) navigator.removeRoute(route);
+        if (!context.mounted) return null;
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (dialog) => AlertDialog(
+            scrollable: true,
+            title: Text(l10n(dialog).confirmPgnImport(collection.games.length)),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialog, false),
+                child: Text(l10n(dialog).cancel),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(dialog, true),
+                child: Text(l10n(dialog).importAction),
+              ),
+            ],
+          ),
+        );
+        if (confirmed != true || !context.mounted) return null;
+      }
       if (destination == PgnDestination.analysis ||
           (destination == PgnDestination.automatic &&
               collection.games.length == 1)) {
@@ -234,8 +258,15 @@ class _PgnGamesPageState extends State<PgnGamesPage> {
     } catch (error, stack) {
       unawaited(AppDiagnostics.record('pgn-analysis-selection', error, stack));
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(l10n(context).pgnLoadFailed)));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              error is pg.PgnPlyLimitException
+                  ? l10n(context).pgnTooManyMoves
+                  : l10n(context).pgnLoadFailed,
+            ),
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _opening = false);
@@ -442,6 +473,8 @@ class PgnCollection {
       source,
       parseMoves: validateMoves,
       onGame: (parsed) {
+        // Ignore non-game footers, but retain real headered empty/FEN games.
+        if (!parsed.hasContent) return;
         if (validateMoves) NativeTree._fromParsedPgn(parsed.game);
         games.add(parsed.raw);
         headers.add(Map.unmodifiable(parsed.game.headers));

@@ -274,6 +274,8 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
       DrillProblem.storage =>
         c.recoveredCheckpoint
             ? s.savedPositionRecoveryLimited
+            : c._checkpointError is pg.PgnPlyLimitException
+            ? s.pgnTooManyMoves
             : c._checkpointError is UnsupportedCastlingSetupException
             ? s.invalidPosition
             : c.unsupportedCheckpoint

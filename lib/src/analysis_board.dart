@@ -795,7 +795,11 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          fen ? l10n(context).invalidPosition : l10n(context).pgnLoadFailed,
+          fen
+              ? l10n(context).invalidPosition
+              : error is pg.PgnPlyLimitException
+              ? l10n(context).pgnTooManyMoves
+              : l10n(context).pgnLoadFailed,
         ),
       ),
     );

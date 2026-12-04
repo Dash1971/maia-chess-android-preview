@@ -12,7 +12,7 @@ class SavedTreeConversionException implements Exception {
 /// One upstream tree and the actual recorded path. A takeback can leave editable
 /// children beyond that path without turning those children into played moves.
 class NativeTree {
-  static const maxNodes = 20000;
+  static const maxNodes = pg.maxPgnNodes;
   NativeTree(this.root, this.headers, this.comments, this.playedPath);
   final nt.Root root;
   final Map<String, String> headers;
@@ -237,7 +237,7 @@ class NativeTree {
     final normalized = root.normalizeMove(parent.position, move);
     final id = UciCharPair.fromMove(normalized);
     if (parent.children.any((child) => child.id.basePair == id)) return true;
-    return nodeCount < maxNodes;
+    return path.size < pg.maxPgnPlies && nodeCount < maxNodes;
   }
 
   int get nodeCount {

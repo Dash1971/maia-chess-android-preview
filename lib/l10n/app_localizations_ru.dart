@@ -1975,4 +1975,19 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get play => 'Игра';
+
+  @override
+  String get pgnTooManyMoves =>
+      'В PGN слишком много ходов (не более 2000 полуходов в линии).';
+
+  @override
+  String confirmPgnImport(int count) {
+    return 'Импортировать $count партий в недавние партии?';
+  }
+
+  @override
+  String get importAction => 'Импортировать';
+
+  @override
+  String get continuePlaying => 'Продолжить игру';
 }

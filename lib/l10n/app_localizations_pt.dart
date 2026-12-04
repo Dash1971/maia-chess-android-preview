@@ -1957,4 +1957,19 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get play => 'Jogar';
+
+  @override
+  String get pgnTooManyMoves =>
+      'O PGN tem lances demais (máximo de 2.000 meios-lances por linha).';
+
+  @override
+  String confirmPgnImport(int count) {
+    return 'Importar $count partidas para Partidas recentes?';
+  }
+
+  @override
+  String get importAction => 'Importar';
+
+  @override
+  String get continuePlaying => 'Continuar jogando';
 }

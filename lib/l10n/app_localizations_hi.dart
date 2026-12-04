@@ -1945,4 +1945,19 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get play => 'खेलें';
+
+  @override
+  String get pgnTooManyMoves =>
+      'PGN में बहुत अधिक चालें हैं (प्रति लाइन अधिकतम 2,000 अर्ध-चालें)।';
+
+  @override
+  String confirmPgnImport(int count) {
+    return 'हाल के खेलों में $count खेल आयात करें?';
+  }
+
+  @override
+  String get importAction => 'आयात करें';
+
+  @override
+  String get continuePlaying => 'खेलना जारी रखें';
 }

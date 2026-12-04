@@ -1760,4 +1760,18 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get play => '对弈';
+
+  @override
+  String get pgnTooManyMoves => 'PGN 着法过多（每条线路最多 2,000 个半回合）。';
+
+  @override
+  String confirmPgnImport(int count) {
+    return '将 $count 局棋导入最近对局？';
+  }
+
+  @override
+  String get importAction => '导入';
+
+  @override
+  String get continuePlaying => '继续对局';
 }

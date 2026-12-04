@@ -529,5 +529,9 @@
   "menu": "菜单",
   "copied": "复制成功！",
   "gameOver": "对局结束",
-  "play": "对弈"
+  "play": "对弈",
+  "pgnTooManyMoves": "PGN 着法过多（每条线路最多 2,000 个半回合）。",
+  "confirmPgnImport": "将 {count} 局棋导入最近对局？",
+  "importAction": "导入",
+  "continuePlaying": "继续对局"
 }

@@ -112,6 +112,7 @@ class ReviewPage extends StatefulWidget {
     required this.onHome,
     this.returnToGame = false,
     this.returnToPrevious = false,
+    this.continuePlaying = false,
     this.evaluator,
     this.stockfishAnalyzer,
     this.maiaEvaluator,
@@ -128,6 +129,7 @@ class ReviewPage extends StatefulWidget {
     this.initialFlipped = false,
     this.gameAnalysisQuality = GameAnalysisQuality.fast,
     required this.onSessionChanged,
+    this.onAnnotationsSaved,
     super.key,
   });
 
@@ -145,6 +147,7 @@ class ReviewPage extends StatefulWidget {
   final FutureOr<bool> Function() onHome;
   final bool returnToGame;
   final bool returnToPrevious;
+  final bool continuePlaying;
   final Future<StockfishReview> Function(String fen)? evaluator;
 
   /// Injectable engine boundary; preserves the complete production pipeline.
@@ -171,6 +174,7 @@ class ReviewPage extends StatefulWidget {
     bool flipped,
   )
   onSessionChanged;
+  final Future<void> Function(NativeTree tree)? onAnnotationsSaved;
 
   @override
   State<ReviewPage> createState() => _ReviewPageState();
@@ -1145,6 +1149,17 @@ class _ReviewPageState extends State<ReviewPage>
         ),
       );
       _notifySessionChanged();
+      final save = widget.onAnnotationsSaved;
+      if (save != null) {
+        unawaited(
+          save(_tree).catchError((Object error, StackTrace stack) {
+            unawaited(
+              AppDiagnostics.record('imported-analysis-save', error, stack),
+            );
+            if (mounted) _showAnalysisSaveFailed();
+          }),
+        );
+      }
     } catch (_) {
       unawaited(AppDiagnostics.recordEvent('analysis-pgn-save-failed'));
       if (mounted) {
@@ -2946,6 +2961,19 @@ class _ReviewPageState extends State<ReviewPage>
           ? 84
           : 56,
       headerActions: [
+        if (widget.continuePlaying)
+          IconButton(
+            key: const ValueKey('continue-playing'),
+            tooltip: l10n(context).continuePlaying,
+            icon: const Icon(Icons.play_arrow),
+            onPressed: () => _withPositionAction(() {
+              final session = AnalysisSession.fromTree(widget.source);
+              return _continuePosition(
+                session.positions.last,
+                session.positions,
+              );
+            }),
+          ),
         if (withTabs) ...[
           _analysisTab(
             graph: false,
@@ -3391,7 +3419,8 @@ class _ReviewPageState extends State<ReviewPage>
                     MediaQuery.textScalerOf(context).scale(1) > 1.3
                     ? 84.0
                     : 56.0;
-                final actionCount = landscape ? 5 : 3;
+                final actionCount =
+                    (landscape ? 5 : 3) + (widget.continuePlaying ? 1 : 0);
                 final controlsHeight =
                     available.maxWidth >= actionWidth * actionCount + 152
                     ? 56.0

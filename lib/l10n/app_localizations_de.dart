@@ -1951,4 +1951,19 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get play => 'Spielen';
+
+  @override
+  String get pgnTooManyMoves =>
+      'Die PGN enthält zu viele Züge (höchstens 2.000 Halbzüge pro Variante).';
+
+  @override
+  String confirmPgnImport(int count) {
+    return '$count Partien in die letzten Partien importieren?';
+  }
+
+  @override
+  String get importAction => 'Importieren';
+
+  @override
+  String get continuePlaying => 'Weiterspielen';
 }

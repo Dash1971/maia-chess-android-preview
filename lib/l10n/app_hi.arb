@@ -529,5 +529,9 @@
   "menu": "मेनू",
   "copied": "कॉपी हो गया",
   "gameOver": "खेल समाप्त",
-  "play": "खेलें"
+  "play": "खेलें",
+  "pgnTooManyMoves": "PGN में बहुत अधिक चालें हैं (प्रति लाइन अधिकतम 2,000 अर्ध-चालें)।",
+  "confirmPgnImport": "हाल के खेलों में {count} खेल आयात करें?",
+  "importAction": "आयात करें",
+  "continuePlaying": "खेलना जारी रखें"
 }

@@ -1799,4 +1799,18 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get play => '플레이';
+
+  @override
+  String get pgnTooManyMoves => 'PGN의 수가 너무 많습니다(각 라인 최대 2,000 반수).';
+
+  @override
+  String confirmPgnImport(int count) {
+    return '최근 게임에 $count개 게임을 가져올까요?';
+  }
+
+  @override
+  String get importAction => '가져오기';
+
+  @override
+  String get continuePlaying => '계속 플레이';
 }

@@ -3297,6 +3297,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Play'**
   String get play;
+
+  /// PGN input or selected game exceeds the shared 2,000-ply per-line safety limit.
+  ///
+  /// In en, this message translates to:
+  /// **'PGN has too many moves (maximum 2,000 plies per line).'**
+  String get pgnTooManyMoves;
+
+  /// Confirmation before an external Android VIEW or SEND adds the parsed collection to Recent games.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Import {count} game into Recent games?} other{Import {count} games into Recent games?}}'**
+  String confirmPgnImport(int count);
+
+  /// Confirm importing PGN games into Recent games.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get importAction;
+
+  /// Imported unfinished game Review: start a separate game at the recorded endpoint using the Continue from here settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue playing'**
+  String get continuePlaying;
 }
 
 class _AppLocalizationsDelegate

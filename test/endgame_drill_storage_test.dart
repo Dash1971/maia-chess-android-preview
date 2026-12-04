@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,6 +40,49 @@ void main() {
     c.dispose();
     ActiveSessionStore.setTestRepository(null);
     await directory.delete(recursive: true);
+  });
+  test('overlong saved drill preserves its bytes and releases only the drill slot', () async {
+    final normal = await File('${directory.path}/sessions/active.json')
+        .readAsString();
+    final pgn =
+        '[SetUp "1"]\n[FEN "$queenRoot"]\n\n${List.filled(500, 'Kd2 Kg8 Ke1 Kh8').join(' ')} Kd2 *';
+    final data = {
+      ...checkpoint(const DrillConfig(kind: EndgameKind.queen), queenRoot),
+      'version': 3,
+      'clockActivated': true,
+      'game': {
+        'schema': 1,
+        'type': 'game',
+        'pgn': pgn,
+        'playerIsWhite': true,
+        'whiteMillis': 30000,
+        'blackMillis': 60000,
+      },
+    };
+    final raw = jsonEncode({'version': 1, 'id': 'long-drill', 'data': data});
+    final active = File('${directory.path}/drills/active.json');
+    await active.parent.create(recursive: true);
+    await active.writeAsString(raw);
+    await File('${active.path}.previous').writeAsString(raw);
+    await c.restore();
+    expect(c.problem, DrillProblem.storage);
+    expect(c.hasAttempt, isFalse);
+    expect(await active.exists(), isFalse);
+    final originals = [
+      await for (final file in active.parent.list())
+        if (file.path.contains('.unreadable-'))
+          await File(file.path).readAsString(),
+    ];
+    expect(originals, [raw, raw]);
+    expect(
+      await File('${directory.path}/sessions/active.json').readAsString(),
+      normal,
+    );
+    expect(
+      await c.newPosition(const DrillConfig(kind: EndgameKind.queen)),
+      isTrue,
+    );
+    expect(c.problem, isNull);
   });
   test('drill autosaves never change the ordinary checkpoint or recent-game archive', () async {
     final file = File('${directory.path}/sessions/active.json'),

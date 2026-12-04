@@ -104,6 +104,11 @@ class ActiveSessionStore {
     await _allowAutomaticRestore();
   }
 
+  static Future<void> preserveUnreadableCheckpoint() async {
+    await (await repository).preserveUnreadableCheckpoint();
+    await _allowAutomaticRestore();
+  }
+
   static Future<void> discardActive() async {
     await _validateLegacyCheckpoint();
     await (await repository).discardActive();
@@ -119,9 +124,14 @@ class ActiveSessionStore {
 
   static Future<Map<String, dynamic>?> open(String id) async {
     final saved = await (await repository).open(id);
-    await _allowAutomaticRestore();
+    if (saved?['importedSessionId'] == null) await _allowAutomaticRestore();
     return saved;
   }
+
+  static Future<void> saveImportedAnnotations(
+    String id,
+    NativeTree tree,
+  ) async => (await repository).saveImportedAnnotations(id, tree);
 
   static Future<void> delete(String id) async => (await repository).delete(id);
   static Future<void> deleteMany(Iterable<String> ids) async =>

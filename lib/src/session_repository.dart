@@ -206,6 +206,39 @@ class SessionRepository {
   Map<String, dynamic>? _activeEnvelope;
   bool _activeLoaded = false;
 
+  bool _unreadableNotice = false;
+
+  bool takeUnreadableNotice() {
+    final pending = _unreadableNotice;
+    _unreadableNotice = false;
+    return pending;
+  }
+
+  Future<void> _preserveUnreadable(File file, {bool notify = true}) async {
+    if (!await file.exists()) return;
+    // Keep the exact bytes outside the recognized generations so normal saves
+    // can continue. No decoder, backup manifest or recovery export is needed.
+    await file.rename(
+      '${file.path}.unreadable-${DateTime.now().microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 30)}',
+    );
+    if (notify) {
+      _unreadableNotice = true;
+    }
+  }
+
+  /// A selected checkpoint exceeded a reader safety limit. Preserve all its
+  /// generations before releasing this slot; unrelated games remain available.
+  Future<void> preserveUnreadableCheckpoint() => _serial(() async {
+    for (final file in [
+      _active,
+      File('${_active.path}.previous'),
+      File('${_active.path}.pending'),
+    ]) {
+      await _preserveUnreadable(file, notify: false);
+    }
+    _rememberActive(null);
+  });
+
   void _rememberActive(Map<String, dynamic>? envelope) {
     // Freeze legacy history from the original payload before exposing any data
     // to a screen or replacing it with an edited autosave snapshot.
@@ -513,8 +546,14 @@ class SessionRepository {
     report(force: true);
     final seen = <String>{};
     for (final file in existing) {
-      final pgn = _storedPgn(await _read(File(file)));
-      if (pgn != null) seen.add(_pgnFingerprint(pgn));
+      final entry = await _read(File(file));
+      final pgn = _storedPgn(entry);
+      final data = entry == null
+          ? null
+          : _recentGameData(entry['data'], includeLive: true);
+      if (pgn != null) {
+        seen.add(data?['importFingerprint'] as String? ?? _pgnFingerprint(pgn));
+      }
       completed++;
       report();
     }
@@ -550,6 +589,7 @@ class SessionRepository {
           'recentState': result == '*' ? 'incomplete' : 'completed',
           'clockPaused': true,
           'importedPgn': true,
+          'importFingerprint': _pgnFingerprint(pgn),
           'importedWhite': ?headers['White'],
           'importedBlack': ?headers['Black'],
           if (maiaRating != null &&
@@ -871,7 +911,21 @@ class SessionRepository {
   Future<Map<String, dynamic>?> open(String id) => _serial(() async {
     final archive = _archiveFile(id); // Validate the id before any writes.
     final active = await _read(_active);
-    await _read(archive); // Preserve all-generation future-format preflight.
+    final archived = await _read(archive); // All-generation preflight.
+    final selected = active?['id'] == id ? active : archived;
+    final imported = selected == null
+        ? null
+        : _recentGameData(selected['data']);
+    if (imported?['importedPgn'] == true &&
+        (imported?['recentState'] == 'incomplete')) {
+      // Imported games are documents, not resumable Maia sessions. Validation
+      // and Review opening must not rotate records or adjudicate their result.
+      AnalysisSession.fromPgn(imported!['pgn'] as String);
+      return {
+        ...Map<String, dynamic>.from(_detach(imported) as Map),
+        'importedSessionId': id,
+      };
+    }
     final selectedActive =
         active?['id'] == id && _recentGameData(active?['data']) != null;
     final entry = await _read(
@@ -886,6 +940,30 @@ class SessionRepository {
     await _write(_active, _withHistory({...entry, 'data': data}));
     return Map<String, dynamic>.from(_detach(data) as Map);
   });
+
+  /// Only an explicit completed annotation write updates an imported document.
+  /// Opening, selecting positions, flipping and interactive evaluation are reads.
+  Future<void> saveImportedAnnotations(String id, NativeTree tree) {
+    final pgn = tree.export();
+    AnalysisSession.fromPgn(pgn);
+    return _serial(() async {
+      final file = _archiveFile(id);
+      final entry = await _read(file);
+      final data = entry == null ? null : _recentGameData(entry['data']);
+      if (data?['importedPgn'] != true) return;
+      final original = data!['pgn'] as String;
+      if (NativeTree.fromPgn(original).export() == pgn) return;
+      await _write(file, {
+        ...entry!,
+        'data': {
+          ...data,
+          'pgn': pgn,
+          'importFingerprint':
+              data['importFingerprint'] ?? _pgnFingerprint(original),
+        },
+      });
+    });
+  }
 
   /// Export must never call open(), which archives/replaces the active session.
   Future<String?> readPgnForExport(String id) => _serial(() async {
@@ -1038,7 +1116,13 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
       unawaited(
         AppDiagnostics.record('recent-games-import', error, stackTrace),
       );
-      if (mounted) _showOperationError(l10n(context).couldNotOpenPgn);
+      if (mounted) {
+        _showOperationError(
+          error is pg.PgnPlyLimitException
+              ? l10n(context).pgnTooManyMoves
+              : l10n(context).couldNotOpenPgn,
+        );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
