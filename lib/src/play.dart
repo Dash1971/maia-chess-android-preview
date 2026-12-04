@@ -624,6 +624,7 @@ class _GamePageState extends State<GamePage>
     UciPath? currentPath,
     bool flipped, {
     String? currentFen,
+    bool newAnalysisVisit = false,
   }) {
     if (_drill != null) return _controller.persistDrillGame();
     final serializedTree = tree.toJson();
@@ -642,7 +643,7 @@ class _GamePageState extends State<GamePage>
       'maiaUseMoveHistory': _reviewUseMoveHistory,
       'historyPrefix': _reviewHistoryPrefix,
       if (_secondMaiaEnabled) 'secondMaiaElo': _secondMaiaElo,
-    });
+    }, newAnalysisVisit: newAnalysisVisit);
   }
 
   Future<void> _handleReviewSessionChanged(
@@ -1398,7 +1399,7 @@ class _GamePageState extends State<GamePage>
           'type': 'review',
           'playerIsWhite': true,
           'importedSessionId': importedId,
-        });
+        }, newAnalysisVisit: !checkpointEstablished);
 
     Future<void> releaseCheckpoint() async {
       if (restoreOriginal case final restore?) {
@@ -2679,6 +2680,7 @@ class _GamePageState extends State<GamePage>
         null,
         false,
         currentFen: currentFen,
+        newAnalysisVisit: true,
       );
       if (!mounted) return;
       await Navigator.of(context).push(

@@ -231,12 +231,12 @@ void main() {
     'record repair recovers Event games and assigns their leading comments',
     () {
       for (final newline in ['\n', '\r\n', '\r']) {
-        final games = readPgnGames(
-          '[Event "Broken"]\n1. e4 (1. d4\n'
-                  '[Event "Second"]\n1. c4 1-0\n'
-                  '{Third intro}\n[Event "Third"]\n1. Nf3 0-1'
-              .replaceAll('\n', newline),
-        );
+        final source =
+            '[Event "Broken"]\n1. e4 (1. d4\n'
+                    '[Event "Second"]\n1. c4 1-0\n'
+                    '{Third intro}\n[Event "Third"]\n1. Nf3 0-1'
+                .replaceAll('\n', newline);
+        final games = readPgnGames(source);
         expect(games.map((g) => g.game.headers['Event']), [
           'Broken',
           'Second',
@@ -245,10 +245,38 @@ void main() {
         expect(games[1].game.comments, isEmpty);
         expect(games[2].game.comments, ['Third intro']);
         expect(games[2].game.headers['Result'], '0-1');
+        final saved = readPgnGame(source);
+        expect(saved.raw, source);
+        expect(saved.game.headers['Event'], 'Broken');
+        expect(saved.game.moves.mainline().map((move) => move.san), ['e4']);
       }
     },
   );
   test('annotation floods fail before native comment parsing', () {
+    final smallRecord = '1. e4 ${'{}\n' * 10000} *\n';
+    validatePgnWork(smallRecord * 2);
+    expect(
+      () => validatePgnWork('$smallRecord$smallRecord{}'),
+      throwsA(isA<PgnAnnotationLimitException>()),
+    );
+    final costlyRecord = '1. e4 ${'{}x' * 6600} *\n';
+    validatePgnWork(costlyRecord);
+    expect(
+      () => validatePgnWork(costlyRecord * 2),
+      throwsA(isA<PgnAnnotationLimitException>()),
+    );
+    var parsedGames = 0;
+    final collection = costlyRecord * 260;
+    expect(collection.length, lessThan(maxPgnBytes));
+    expect(
+      () => visitPgnGames(
+        collection,
+        importing: true,
+        onGame: (_) => parsedGames++,
+      ),
+      throwsA(isA<PgnAnnotationLimitException>()),
+    );
+    expect(parsedGames, 0);
     for (final token in ['{}', '{}!', '{}?', '{}!?', '{}x']) {
       expect(
         () => readPgnGame('1. e4 ${token * 350000} *', importing: true),

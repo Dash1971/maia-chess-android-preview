@@ -2675,9 +2675,6 @@ class _ReviewPageState extends State<ReviewPage>
   }) async {
     final tree = _tree;
     try {
-      // A failed return still owns its original checkpoint; do not capture the
-      // child's record as a replacement source on the next menu action.
-      if (identical(origin, context)) await _restorePositionCheckpoint?.call();
       if (!mounted || !identical(tree, _tree)) return;
       final restore = await ActiveSessionStore.preserveCheckpoint();
       if (!mounted ||
@@ -2727,6 +2724,13 @@ class _ReviewPageState extends State<ReviewPage>
     _checkpointRestorePending = true;
     setState(_syncBoardAfterNavigation);
     try {
+      // Retry the original return before flushing later edits. Replaying this
+      // snapshot after the flush would overwrite those newer edits.
+      if (_restorePositionCheckpoint case final restore?) {
+        await restore();
+        if (!mounted || !identical(tree, _tree)) return;
+        _restorePositionCheckpoint = null;
+      }
       if (checkpointChild) {
         await widget.onPrepareChildCheckpoint?.call(
           _tree,

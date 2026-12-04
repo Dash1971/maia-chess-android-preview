@@ -169,6 +169,7 @@ List<_RawGame> _rawGames(String source, {bool importing = false}) {
   final records = <_RawGame>[];
   var start = 0, depth = 0, maxDepth = 0;
   var brace = false, lossless = true;
+  // Import work is bounded across the entire collection, not just each record.
   var annotationCount = 0, commentCopyWork = 0;
   var commentLineEnd = -1;
   var movetext = false;
@@ -216,7 +217,6 @@ List<_RawGame> _rawGames(String source, {bool importing = false}) {
     depth = maxDepth = 0;
     result = null;
     leadingComment = null;
-    annotationCount = commentCopyWork = 0;
     movetext = false;
     headerStart = null;
     headerEnd = 0;
@@ -269,7 +269,7 @@ List<_RawGame> _rawGames(String source, {bool importing = false}) {
       continue;
     }
     final tag = c == 91 ? _tag.matchAsPrefix(source, i) : null;
-    if ((tag?[1] == 'Event' && movetext) ||
+    if ((tag?[1] == 'Event' && movetext && (importing || depth == 0)) ||
         (depth == 0 &&
             (boundaries.contains(i) ||
                 (result != null &&

@@ -776,6 +776,8 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
   late String? _initialCurrentFen = widget.initialCurrentFen;
   late bool _initialFlipped = widget.initialFlipped;
   int _revision = 0;
+  late bool _newAnalysisVisitPending =
+      widget.checkpointIndex == null && widget.restoredSource == null;
   var _reviewKey = GlobalKey<_ReviewPageState>();
 
   @override
@@ -785,6 +787,7 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
         .copy();
     // Standalone Analysis is editable; its first-child line is its mainline.
     // Game Review keeps its distinct recorded boundary in ReviewPage instead.
+    _newAnalysisVisitPending |= source.playedPath != source.root.mainlinePath;
     source.playedPath = source.root.mainlinePath;
     _initialPath = widget.initialPath == null
         ? null
@@ -834,13 +837,20 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
       historyPrefix: _revision == 0 ? widget.historyPrefix : const [],
     );
     if (_checkpointSuspended || !persist) return Future<void>.value();
+    final revision = _revision;
+    final newVisit = _newAnalysisVisitPending;
+    final Future<void> write;
     if (widget.checkpointIndex case final index?) {
-      return widget.checkpointStack!.saveFrame(index, {
+      write = widget.checkpointStack!.saveFrame(index, {
         'kind': 'analysis',
         'checkpoint': _checkpoint!,
-      });
+      }, discardDescendants: newVisit);
+    } else {
+      write = ActiveSessionStore.save(_checkpoint!, newAnalysisVisit: newVisit);
     }
-    return ActiveSessionStore.save(_checkpoint!);
+    return write.then((_) {
+      if (_revision == revision) _newAnalysisVisitPending = false;
+    });
   }
 
   void _replace(AnalysisSession session) {
@@ -852,6 +862,7 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
       _initialPath = null;
       _initialFlipped = flipped;
       _revision++;
+      _newAnalysisVisitPending = true;
       _reviewKey = GlobalKey<_ReviewPageState>();
     });
     unawaited(
@@ -860,7 +871,7 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
         null,
         flipped,
         currentFen: session.positions.first,
-      ),
+      ).catchError(_saveFailed),
     );
   }
 
@@ -1024,8 +1035,9 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
       key: _reviewKey,
       checkpointStack: widget.checkpointStack,
       checkpointIndex: widget.checkpointIndex,
-      restoreCheckpointChildren: widget.restoreCheckpointChildren,
-      restoredSource: widget.restoredSource,
+      restoreCheckpointChildren:
+          _revision == 0 && widget.restoreCheckpointChildren,
+      restoredSource: _revision == 0 ? widget.restoredSource : null,
       source: _initialTree,
       playerIsWhite: true,
 
@@ -1036,6 +1048,10 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
       electronicBoardTransport: widget.electronicBoardTransport,
       gameAnalysisQuality: widget.gameAnalysisQuality,
       onSessionChanged: _saveAnalysisState,
+      onPrepareChildCheckpoint: (tree, path, flipped) =>
+          _newAnalysisVisitPending
+          ? _saveAnalysisState(tree, path, flipped)
+          : Future<void>.value(),
       maiaElo: widget.maiaElo,
       secondMaiaElo: widget.secondMaiaElo,
       useMoveHistory: widget.useMoveHistory,

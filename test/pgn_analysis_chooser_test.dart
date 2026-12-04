@@ -105,7 +105,12 @@ void main() {
             find.byType(AnalysisBoardPage, skipOffstage: false),
             findsOneWidget,
           );
-          expect(find.text('Could not load PGN.'), findsNothing);
+          expect(
+            find.text(
+              l10n(tester.element(find.byType(ReviewPage))).pgnLoadFailed,
+            ),
+            findsNothing,
+          );
           expect(await ActiveSessionStore.load(), checkpoint);
           await tester.pumpWidgetAndSettle(const SizedBox.shrink());
           return;

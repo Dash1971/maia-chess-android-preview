@@ -122,7 +122,52 @@ void main() {
         (await AnalysisChildCheckpoints.load(source))!.frames,
         hasLength(AnalysisChildCheckpoints.maxFrames),
       );
+      await stack.saveFrame(1, frame, discardDescendants: true);
+      expect(
+        (await AnalysisChildCheckpoints.load(source))!.frames,
+        hasLength(2),
+      );
       await stack.truncate(1);
+      expect(
+        (await AnalysisChildCheckpoints.load(source))!.frames,
+        hasLength(1),
+      );
+      final repository = await ActiveSessionStore.repository;
+      final ownerA = jsonDecode(await original.readAsString()) as Map;
+      final restoreA = await repository.preserveCheckpoint();
+      await ActiveSessionStore.save({'type': 'game', 'pgn': '1. e4 *'});
+      expect(
+        (jsonDecode(await original.readAsString()) as Map).containsKey(
+          'analysisVisit',
+        ),
+        false,
+      );
+      await restoreA();
+      expect(
+        (jsonDecode(await original.readAsString()) as Map)['analysisVisit'],
+        ownerA['analysisVisit'],
+      );
+      expect(
+        (await AnalysisChildCheckpoints.load(source))!.frames,
+        hasLength(1),
+      );
+      final blockedDelete = Directory('${auxiliary.path}.pending');
+      await blockedDelete.create();
+      await expectLater(stack.truncate(0), throwsA(isA<FileSystemException>()));
+      await blockedDelete.delete();
+      expect(
+        (await AnalysisChildCheckpoints.load(source))!.frames,
+        hasLength(1),
+      );
+      await ActiveSessionStore.save(source, newAnalysisVisit: true);
+      final ownerB = jsonDecode(await original.readAsString()) as Map;
+      expect(ownerB['id'], ownerA['id']);
+      expect(ownerB['analysisVisit'], isNot(ownerA['analysisVisit']));
+      expect(await AnalysisChildCheckpoints.load(source), isNull);
+      await expectLater(stack.saveFrame(0, frame), throwsFormatException);
+      final newerVisit = await AnalysisChildCheckpoints.create(source);
+      await newerVisit.saveFrame(0, frame);
+      await stack.truncate(0); // Same game ID does not authorize an old Back.
       expect(
         (await AnalysisChildCheckpoints.load(source))!.frames,
         hasLength(1),
@@ -142,6 +187,16 @@ void main() {
       );
       await replacement.truncate(0);
       expect(await AnalysisChildCheckpoints.load(source), isNull);
+      final legacyOwner = (jsonDecode(await original.readAsString()) as Map)
+        ..remove('analysisVisit');
+      await original.writeAsString(jsonEncode(legacyOwner));
+      final legacyBytes = await original.readAsBytes();
+      expect(await AnalysisChildCheckpoints.load(source), isNull);
+      expect(await original.readAsBytes(), legacyBytes);
+      await AnalysisChildCheckpoints.create(source);
+      final admitted = jsonDecode(await original.readAsString()) as Map;
+      expect(admitted['analysisVisit'], isA<String>());
+      expect(admitted['data'], legacyOwner['data']);
     },
   );
 

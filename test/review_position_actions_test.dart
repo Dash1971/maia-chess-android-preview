@@ -56,12 +56,15 @@ class _HeldContinuationRepository extends SessionRepository {
   }
 
   @override
-  Future<void> save(Map<String, dynamic> data) async {
+  Future<void> save(
+    Map<String, dynamic> data, {
+    bool newAnalysisVisit = false,
+  }) async {
     if (data['type'] == 'game') gameSaves++;
     if (armed && stage == _StartupStage.saving && data['type'] == 'game') {
       await hold();
     }
-    await super.save(data);
+    await super.save(data, newAnalysisVisit: newAnalysisVisit);
   }
 }
 
@@ -728,11 +731,53 @@ void main() {
       );
       expect(envelope(), child);
       expect(tester.takeException(), isNull);
-      obstruction.deleteSync();
       await tester.binding.handlePopRoute();
       await settle(tester);
       expect(envelope(), source);
       expect(find.byType(ReviewPage), findsOneWidget);
+      reviewBoard(tester).onMove!(dc.NormalMove.fromUci('d7d6'));
+      await settle(tester);
+      final editedFen = reviewBoard(tester).controller.fen;
+      expect(editedFen, isNot(source['data']['currentFen']));
+      expect(
+        envelope(),
+        source,
+      ); // E1 is pending while the E0 return still fails.
+      obstruction.deleteSync();
+      if (find.byType(SnackBar).hitTestable().evaluate().isNotEmpty) {
+        await tester.drag(
+          find.byType(SnackBar).hitTestable().last,
+          const Offset(0, 120),
+        );
+        await settle(tester);
+      }
+      await action(tester, 'Board Editor');
+      await analyzeEditor(tester);
+      final saved = await pumpIo(tester, ActiveSessionStore.load);
+      expect(saved!['currentFen'], editedFen);
+      final savedTree = NativeTree.fromJson(saved['tree'] as Map);
+      expect(
+        savedTree.root
+            .nodeAt(savedTree.readPath(saved['currentPath'])!)
+            .position
+            .fen,
+        editedFen,
+      );
+      await close(tester);
+      await mount(tester);
+      await waitFor(
+        tester,
+        () => find.byType(AnalysisBoardPage).evaluate().isNotEmpty,
+      );
+      final restoredSource = tester
+          .widgetList<ReviewPage>(find.byType(ReviewPage, skipOffstage: false))
+          .first;
+      expect(restoredSource.initialCurrentFen, editedFen);
+      expect(
+        (await pumpIo(tester, ActiveSessionStore.load))!['tree'],
+        saved['tree'],
+      );
+      expect(tester.takeException(), isNull);
       await close(tester);
     },
   );
