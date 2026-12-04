@@ -539,7 +539,6 @@
   "fivefoldRepetition": "五次重复局面",
   "noAppCanOpenLink": "没有可打开此链接的应用。",
   "drillInitialTimeSeconds": "初始用时（秒）",
-  "pgnTooManyMoves": "PGN 着法过多（每条线路最多 2,000 个半回合）。",
   "confirmPgnImport": "将 {count} 局棋导入最近对局？",
   "importAction": "导入",
   "continuePlaying": "继续对局",

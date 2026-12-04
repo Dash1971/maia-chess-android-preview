@@ -1,3 +1,4 @@
+import 'fixtures/saved_game.dart';
 import 'fixtures/review_contract.dart';
 import 'fixtures/view.dart';
 
@@ -106,8 +107,8 @@ void main() {
         expect(tester.getSize(sfRow()), size);
         expect(original.export(), untouched);
         if (black) {
-          expect(RegExp(r'\bc5\b').allMatches(exported!), hasLength(1));
-          expect(exported, contains('Keep this note'));
+          expect(exported, isNull); // An existing variation is navigation only.
+          expect(original.export(), contains('Keep this note'));
         } else {
           expect(exported, contains('1. e4 *'));
           expect(exported, isNot(contains('e5')));
@@ -229,11 +230,11 @@ void main() {
       final stale = sfAction(tester).onTap!;
       await reviewPump(tester, page(second));
       expect(tester.state(find.byType(ReviewPage)), same(state));
-      expect(saved, second);
+      expect(saved, isNull);
       expect(board(tester).controller.fen, fen);
       stale();
       await tester.pumpAndSettle();
-      expect(saved, second);
+      expect(saved, isNull);
       expect(board(tester).controller.fen, fen);
       await reviewTap(tester, sfRow());
       expect(board(tester).controller.fen, isNot(fen));
@@ -336,7 +337,7 @@ void main() {
       ),
     );
     final source = tester.state(find.byType(ReviewPage));
-    final before = await ActiveSessionStore.load();
+    final before = await loadActiveSession();
     final originalFen = board(tester).controller.fen;
     await reviewTap(
       tester,
@@ -354,7 +355,7 @@ void main() {
     expect(tester.state(find.byType(ReviewPage)), same(source));
     expect(board(tester).controller.fen, originalFen);
     expect(board(tester).orientation, dc.Side.black);
-    expect(await ActiveSessionStore.load(), before);
+    expect(await loadActiveSession(), before);
     expect(tester.takeException(), isNull);
   });
 }

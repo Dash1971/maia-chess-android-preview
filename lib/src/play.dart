@@ -403,44 +403,14 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
     if (route != null && route.isActive) route.navigator?.removeRoute(route);
   }
 
-  Future<void> _saveReviewState(
-    bool playerIsWhite,
-    NativeTree tree,
-    UciPath? currentPath,
-    bool flipped, {
-    String? currentFen,
-  }) {
-    if (_drill != null) return _controller.persistDrillGame();
-    final serializedTree = tree.toJson();
-    currentFen ??= tree.root.nodeAt(currentPath!).position.fen;
-    return ActiveSessionStore.save({
-      'schema': 2,
-      'type': 'review',
-
-      if (_controller._started) ...{'activeGame': _controller.snapshot()},
-      'tree': serializedTree,
-      'currentFen': currentFen,
-      if (currentPath != null) 'currentPath': tree.writePath(currentPath),
-      'flipped': flipped,
-      'playerIsWhite': playerIsWhite,
-      'maiaElo': _analysisElo,
-      'maiaUseMoveHistory': _reviewUseMoveHistory,
-      'historyPrefix': _reviewHistoryPrefix,
-      if (_secondMaiaEnabled) 'secondMaiaElo': _secondMaiaElo,
-    });
-  }
-
-  Future<void> _handleReviewSessionChanged(
-    bool playerIsWhite,
-    NativeTree tree,
-    UciPath currentPath,
-    bool flipped,
-  ) {
-    if (!mounted || !_controller._reviewOpen) return Future<void>.value();
-    if (_controller._started) {
-      _controller.acceptAnnotations(tree);
+  Future<void> _saveReviewContent(NativeTree tree) {
+    if (!mounted || !_controller._reviewOpen || !_controller.finished) {
+      return Future<void>.value();
     }
-    return _saveReviewState(playerIsWhite, tree, currentPath, flipped);
+    _controller.acceptAnnotations(tree);
+    return _drill == null
+        ? ActiveSessionStore.save(_controller.snapshot())
+        : _controller.persistDrillGame();
   }
 
   Future<void> _loadEnginePreferences() async {
@@ -1095,12 +1065,6 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
     BuildContext? originContext,
   }) async {
     if (_controller._storageBlocked || _controller._startingGame) return false;
-    try {
-      await ActiveSessionStore.startNew();
-    } catch (error, stackTrace) {
-      _controller.handleStorageFailure(error, stackTrace);
-      return false;
-    }
     if (!mounted) return false;
     final origin = originContext ?? context;
     if (!origin.mounted || ModalRoute.of(origin)?.isCurrent == false) {
@@ -1132,20 +1096,18 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
         _controller._startingGame) {
       return;
     }
-    var analyzed = false;
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (editorContext) => BoardEditorPage(
           initialFen: dc.kInitialFEN,
           scanOnOpen: true,
           onAnalyze: (position) async {
-            final opened = await _openAnalysisBoard(
+            await _openAnalysisBoard(
               initialFen: position.fen,
               initialFlipped: position.flipped,
               returnToPrevious: true,
               originContext: editorContext,
             );
-            analyzed |= opened;
           },
           onContinue: (fen) => _continueFromPosition(
             context,
@@ -1157,9 +1119,6 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
         ),
       ),
     );
-    if (analyzed && mounted && ModalRoute.of(context)?.isCurrent == true) {
-      await ActiveSessionStore.clear();
-    }
   }
 
   bool _openingDrills = false;
@@ -2259,13 +2218,6 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
           .fen;
       _reviewUseMoveHistory = _controller.useMoveHistory;
       _reviewHistoryPrefix = _controller.historyPrefix;
-      await _saveReviewState(
-        _controller.playerIsWhite,
-        initialTree,
-        null,
-        false,
-        currentFen: currentFen,
-      );
       if (!mounted) return;
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
@@ -2284,13 +2236,7 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
             initialPath: initialTree.playedPath,
             title: l10n(context).analysisBoard,
             returnToGame: !_controller.finished,
-            onSessionChanged: (tree, path, flipped) =>
-                _handleReviewSessionChanged(
-                  _controller.playerIsWhite,
-                  tree,
-                  path,
-                  flipped,
-                ),
+            onSessionChanged: (tree, _, _) => _saveReviewContent(tree),
             onHome: _goHomeWithSource,
           ),
         ),

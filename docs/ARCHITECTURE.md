@@ -211,14 +211,12 @@ upstream trailing-comment ownership; no introduction transfer or tag reordering.
 All decisive and draw tokens supply missing Result metadata.
 Raw source/ordered offsets remain unchanged; parsing alone normalizes newlines.
 
-New PGN imports are limited to 5 MiB UTF-8, 2,000 plies on **each
-root-to-leaf line**, 20,000 aggregate move nodes and variation nesting depth 64.
-These apply to Recent/Analysis imports, pasted PGN and Android VIEW/SEND. After
-review, the owner selected imports-only admission in [#371](https://github.com/Dash1971/maia-chess-android-preview/issues/371):
-existing saves retain their prior 5 MiB/20,000-node/depth-64 reader limits and
-long-game navigation behavior. No old-save cap, recovery marker or compatibility
-reader is added. Live play and editing keep the existing depth/node bounds; the
-2,000-ply limit is not imposed on continued games or old trees.
+PGN imports keep the 5 MiB UTF-8 input, 20,000-node per-game and depth-64
+variation bounds. [#394 Change E](https://github.com/Dash1971/maia-chess-android-preview/issues/394)
+removes the separate per-line ply limit for imports and edits. Live play and
+editing retain the existing depth/node bounds; no old-save compatibility reader
+or limit-recovery path is added. PGNs enter through Recent import or Analysis's
+picker/paste flow; outside Android VIEW/SEND intake is removed by Change A.
 There are no comment/NAG count or estimated string-copy budgets. Parsing runs
 in a killable worker through the existing progress route; Cancel and Back stop
 both collection parsing and selected-game construction without handoff or writes.
@@ -267,7 +265,6 @@ All Kotlin files are under `android/app/src/main/kotlin/com/dash1971/maia_chess/
 | [SamplingDocuments.kt](../android/app/src/main/kotlin/com/dash1971/maia_chess/SamplingDocuments.kt) | Sampling report/JSONL save and share requests. |
 | [SamplingDocumentSnapshot.kt](../android/app/src/main/kotlin/com/dash1971/maia_chess/SamplingDocumentSnapshot.kt) | Temporary export snapshots surviving Activity recreation. |
 | [SamplingShareFiles.kt](../android/app/src/main/kotlin/com/dash1971/maia_chess/SamplingShareFiles.kt) | Bounded temporary sampling share-file retention. |
-| [SessionRecoveryPolicy.kt](../android/app/src/main/kotlin/com/dash1971/maia_chess/SessionRecoveryPolicy.kt) | Interpret Android process-exit reasons for recovery. |
 | [SoundEffectBridge.kt](../android/app/src/main/kotlin/com/dash1971/maia_chess/SoundEffectBridge.kt) | SoundPool lifecycle and game sound-effect requests. |
 | [DevDiagnostics.kt](../android/app/src/main/kotlin/com/dash1971/maia_chess/DevDiagnostics.kt) | Dev-only diagnostic method handling and local export. |
 | [DevTraceStore.kt](../android/app/src/main/kotlin/com/dash1971/maia_chess/DevTraceStore.kt) | Dev-only bounded local trace storage. |

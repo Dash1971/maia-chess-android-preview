@@ -53,7 +53,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('draw-claim-dialog')), findsNothing);
       expect(
-        (await ActiveSessionStore.load())!['pendingPhysicalMaiaMove'],
+        (await loadActiveSession())!['pendingPhysicalMaiaMove'],
         'h8g8',
       );
       final after = dc.Chess.fromSetup(dc.Setup.parseFen(fen))
@@ -67,7 +67,7 @@ void main() {
           accept ? 'Claim a draw' : 'Continue',
         ),
       );
-      var saved = (await ActiveSessionStore.load())!;
+      var saved = (await loadActiveSession())!;
       expect(saved['pendingPhysicalMaiaMove'], isNull);
       expect(saved['forcedResult'], accept ? '1/2-1/2' : null);
       expect(savedGameMoves(saved), ['h8g8']);
@@ -75,7 +75,7 @@ void main() {
       if (!accept) {
         board.position(after.play(dc.NormalMove.fromUci('a2a3')).fen);
         await tester.pumpAndSettle();
-        saved = (await ActiveSessionStore.load())!;
+        saved = (await loadActiveSession())!;
         expect(savedGameMoves(saved), ['h8g8', 'a2a3']);
         expect(maia.requests.length, 2);
       }
@@ -114,7 +114,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tapAndSettle(find.widgetWithText(ListTile, 'Claim a draw'));
       expect(find.byKey(const ValueKey('draw-claim-dialog')), findsNothing);
-      var saved = (await ActiveSessionStore.load())!;
+      var saved = (await loadActiveSession())!;
       expect(saved['pendingPhysicalMaiaMove'], 'h8g8');
       expect(saved['clockPaused'], isFalse);
       final after = dc.Chess.fromSetup(dc.Setup.parseFen(fen))
@@ -129,7 +129,7 @@ void main() {
       await tester.tapAndSettle(
         find.widgetWithText(FilledButton, 'Claim a draw'),
       );
-      saved = (await ActiveSessionStore.load())!;
+      saved = (await loadActiveSession())!;
       expect(saved['forcedResult'], '1/2-1/2');
       expect(saved['pendingPhysicalMaiaMove'], isNull);
       expect(maia.requests.length, 1);

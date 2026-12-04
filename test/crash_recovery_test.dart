@@ -1,3 +1,4 @@
+import 'fixtures/saved_game.dart';
 import 'dart:convert';
 
 import 'package:chessground/chessground.dart' as cg;
@@ -61,7 +62,7 @@ void main() {
           expect(find.byKey(const ValueKey('home-start-game')), findsOneWidget);
           expect(find.byType(cg.Chessboard), findsNothing);
           expect(engineCalls, isEmpty);
-          expect(await ActiveSessionStore.load(), isNull);
+          expect(await loadActiveSession(), isNull);
           final saved = (await ActiveSessionStore.recent()).single;
           expect(saved.isIncomplete, isTrue);
           expect(saved.data['pgn'], game['pgn']);
@@ -101,7 +102,7 @@ void main() {
       await tester.pumpWidgetAndSettle(const MaiaChessApp());
       expect(find.byKey(const ValueKey('home-start-game')), findsOneWidget);
       expect(find.byType(AnalysisBoardPage), findsNothing);
-      expect(await ActiveSessionStore.load(), isNull);
+      expect(await loadActiveSession(), isNull);
       expect(engineCalls, isEmpty);
       expect(await ActiveSessionStore.recent(), isEmpty);
       await tester.pumpWidgetAndSettle(const SizedBox.shrink());

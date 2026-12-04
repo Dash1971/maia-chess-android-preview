@@ -1827,9 +1827,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get drillInitialTimeSeconds => '持ち時間（秒）';
 
   @override
-  String get pgnTooManyMoves => 'PGN の指し手が多すぎます（各ラインの上限は2,000手）。';
-
-  @override
   String confirmPgnImport(int count) {
     return '最近の対局に$count局をインポートしますか？';
   }

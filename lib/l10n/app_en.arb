@@ -2501,13 +2501,9 @@
   "@drillInitialTimeSeconds": {
     "description": "Capitalized label for the human initial clock time in custom drill settings."
   },
-  "pgnTooManyMoves": "PGN has too many moves (maximum 2,000 plies per line).",
   "confirmPgnImport": "{count, plural, one{Import {count} game into Recent games?} other{Import {count} games into Recent games?}}",
   "importAction": "Import",
   "continuePlaying": "Continue playing",
-  "@pgnTooManyMoves": {
-    "description": "New PGN import exceeds the 2,000-ply per-line safety limit. Existing saved games retain their prior reader limits."
-  },
   "@confirmPgnImport": {
     "description": "Confirmation before Recent games imports a picked collection containing multiple games. A single picked game imports directly; external VIEW/SEND opens Analysis without saving to Recent.",
     "placeholders": {

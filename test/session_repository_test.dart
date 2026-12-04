@@ -14,7 +14,10 @@ void main() {
     directory = await Directory.systemTemp.createTemp('maia-sessions-');
     store = SessionRepository(directory);
   });
-  tearDown(() async => directory.delete(recursive: true));
+  tearDown(() async {
+    ActiveSessionStore.setTestRepository(null);
+    await directory.delete(recursive: true);
+  });
 
   test(
     'writes are ordered and snapshots detach nested mutable lists',
@@ -281,12 +284,14 @@ void main() {
       'activeSessionV1': jsonEncode(legacy),
     });
     final preferences = await SharedPreferences.getInstance();
-    expect(
-      await ActiveSessionStore.restoreOrMigrate(store, preferences),
-      legacy,
-    );
+    ActiveSessionStore.setTestRepository(store);
+    await ActiveSessionStore.prepareHome();
     expect(preferences.getString('activeSessionV1'), isNull);
-    expect(await SessionRepository(directory).load(), legacy);
+    final restarted = SessionRepository(directory);
+    expect(await restarted.load(), isNull);
+    final entry = (await restarted.recent()).single;
+    expect(entry.data, legacy);
+    expect(await restarted.open(entry.id), legacy);
   });
 
   test('interrupted migration cannot resurrect an archived game', () async {
@@ -299,13 +304,10 @@ void main() {
     await store.save(legacy);
     await store.startNew();
     final preferences = await SharedPreferences.getInstance();
-    expect(
-      await ActiveSessionStore.restoreOrMigrate(
-        SessionRepository(directory),
-        preferences,
-      ),
-      isNull,
-    );
+    final restarted = SessionRepository(directory);
+    ActiveSessionStore.setTestRepository(restarted);
+    await ActiveSessionStore.prepareHome();
+    expect(await restarted.load(), isNull);
     expect(preferences.getString('activeSessionV1'), isNull);
     expect((await store.recent()).single.data, legacy);
   });

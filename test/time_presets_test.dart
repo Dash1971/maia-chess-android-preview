@@ -132,24 +132,24 @@ void main() {
           findsOneWidget,
         );
         await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
-        var saved = (await ActiveSessionStore.load())!;
+        var saved = (await loadActiveSession())!;
         expect(saved['timePreset'], preset.name);
         expect(saved['whiteMillis'], preset.minutes * 60000);
         expect(saved['blackMillis'], preset.minutes * 60000);
         await queueMove(tester, 'e2e4');
-        saved = (await ActiveSessionStore.load())!;
+        saved = (await loadActiveSession())!;
         expect(savedGameMoves(saved), ['e2e4']);
         expect(saved['whiteMillis'], preset.minutes * 60000);
         maia.reply('e7e5');
         await tester.pumpAndSettle();
         expect(
-          (await ActiveSessionStore.load())!['blackMillis'],
+          (await loadActiveSession())!['blackMillis'],
           preset.minutes * 60000 + preset.increment * 1000,
         );
         await disposeGame(tester);
         await open();
         expect(find.text('e4'), findsOneWidget);
-        expect((await ActiveSessionStore.load())!['timePreset'], preset.name);
+        expect((await loadActiveSession())!['timePreset'], preset.name);
         expect(tester.takeException(), isNull);
         await disposeGame(tester);
       },
@@ -189,7 +189,7 @@ void main() {
         tester.widget<GamePage>(find.byType(GamePage)).startingTimePreset,
         preset,
       );
-      final saved = (await ActiveSessionStore.load())!;
+      final saved = (await loadActiveSession())!;
       expect(saved['timePreset'], preset.name);
       expect(saved['blackMillis'], preset.minutes * 60000);
       expect(tester.takeException(), isNull);

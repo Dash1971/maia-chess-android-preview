@@ -1,10 +1,10 @@
+import 'fixtures/saved_game.dart';
 import 'fixtures/review_contract.dart';
 import 'fixtures/view.dart';
 import 'fixtures/pump_io.dart';
 import 'support/legacy_tree_fixture.dart';
 
 import 'dart:async';
-import 'dart:io';
 import 'dart:math' show pi;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -126,7 +126,7 @@ void main() {
       'flipped': true,
     });
 
-    final restored = await ActiveSessionStore.load();
+    final restored = await loadActiveSession();
     final tree = LegacyVariation.fromJson(
       Map<String, dynamic>.from(fixtureJson(restored!).single as Map),
     );
@@ -140,13 +140,14 @@ void main() {
     'malformed legacy session does not block a new file checkpoint',
     () async {
       setImmediateMaiaPreferences({'activeSessionV1': '{not valid json'});
-
-      expect(await ActiveSessionStore.load(), isNull);
+      await ActiveSessionStore.prepareHome();
+      expect(await loadActiveSession(), isNull);
       final preferences = await SharedPreferences.getInstance();
       expect(preferences.getString('activeSessionV1'), '{not valid json');
       expect(await AppDiagnostics.report(), contains('[legacy-session-load]'));
       await ActiveSessionStore.save({'type': 'game', 'pgn': '1. e4 *'});
-      expect((await ActiveSessionStore.load())!['pgn'], '1. e4 *');
+      expect((await loadActiveSession())!['pgn'], '1. e4 *');
+      await ActiveSessionStore.prepareHome();
       expect(preferences.getString('activeSessionV1'), isNull);
     },
   );
@@ -156,8 +157,8 @@ void main() {
     () async {
       const future = '{"schema":99,"type":"game"}';
       setImmediateMaiaPreferences({'activeSessionV1': future});
-
-      expect(await ActiveSessionStore.load(), isNull);
+      await ActiveSessionStore.prepareHome();
+      expect(await loadActiveSession(), isNull);
       final preferences = await SharedPreferences.getInstance();
       expect(preferences.getString('activeSessionV1'), future);
     },
@@ -438,15 +439,12 @@ void main() {
         }
       }
 
-      final before = await pumpIo(tester, ActiveSessionStore.load);
-      final repository = await ActiveSessionStore.repository;
-      final active = File('${repository.directory.path}/active.json');
+      final before = await pumpIo(tester, loadActiveSession);
       await replace();
       expect(find.text('Clear all moves and variations?'), findsOneWidget);
       await reviewTap(tester, find.widgetWithText(TextButton, 'Cancel'));
-      expect(await ActiveSessionStore.load(), before);
+      expect(await loadActiveSession(), before);
       expect(reviewBoard(tester).controller.fen, afterE4);
-      final obstruction = Directory('${active.path}.pending')..createSync();
       await replace();
       await reviewTap(
         tester,
@@ -470,12 +468,11 @@ void main() {
         find.descendant(of: moveList, matching: find.text('e4')),
         findsNothing,
       );
-      expect(await pumpIo(tester, ActiveSessionStore.load), before);
+      expect(await pumpIo(tester, loadActiveSession), before);
       expect(
         find.text('Could not save analysis. The game is unchanged.'),
-        findsOneWidget,
+        findsNothing,
       );
-      obstruction.deleteSync();
       ScaffoldMessenger.of(tester.element(find.byType(ReviewPage)))
           .removeCurrentSnackBar();
       await reviewTap(
@@ -487,10 +484,12 @@ void main() {
         tester,
         () => find.byType(BoardEditorPage).evaluate().isNotEmpty,
       );
-      final saved = await pumpIo(tester, ActiveSessionStore.load);
-      expect(saved?['currentFen'], dc.kInitialFEN);
-      expect(saved?['flipped'], true);
-      expect(NativeTree.fromJson(saved!['tree'] as Map).root.children, isEmpty);
+      final editor = tester.widget<BoardEditorPage>(
+        find.byType(BoardEditorPage),
+      );
+      expect(editor.initialFen, dc.kInitialFEN);
+      expect(editor.initialFlipped, true);
+      expect(await pumpIo(tester, loadActiveSession), before);
     });
   }
 
@@ -718,7 +717,7 @@ void main() {
       expect(game.startingTimePreset, TimePreset.custom);
       expect(game.startingCustomMinutes, 12);
       expect(game.startingCustomIncrement, 4);
-      final activeGame = await ActiveSessionStore.load();
+      final activeGame = await loadActiveSession();
       expect(activeGame?['elo'], 2000);
       expect(activeGame?['timePreset'], 'custom');
       expect(activeGame?['customMinutes'], 12);
@@ -771,7 +770,7 @@ void main() {
       tester.widget<GamePage>(find.byType(GamePage)).startingTimePreset,
       TimePreset.blitzFive,
     );
-    final activeGame = await ActiveSessionStore.load();
+    final activeGame = await loadActiveSession();
     expect(activeGame?['timePreset'], TimePreset.blitzFive.name);
     final preferences = await SharedPreferences.getInstance();
     expect(
@@ -871,7 +870,7 @@ void main() {
       expect(find.byKey(const ValueKey('game-home-button')), findsOneWidget);
       reviewBoard(tester).onMove!(dc.NormalMove.fromUci('e2e4'));
       await tester.pumpAndSettle();
-      expect((await ActiveSessionStore.load())!['pgn'], contains('e4'));
+      expect((await loadActiveSession())!['pgn'], contains('e4'));
 
       await reviewTap(tester, find.byKey(const ValueKey('game-home-button')));
       expect(

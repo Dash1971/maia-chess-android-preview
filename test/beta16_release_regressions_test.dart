@@ -52,7 +52,7 @@ void main() {
         ],
       });
       await tester.pumpWidgetAndSettle(const MaterialApp(home: GamePage()));
-      final saved = (await ActiveSessionStore.load())!;
+      final saved = (await loadActiveSession())!;
       final pgn = saved['pgn'] as String;
       expect(pgn, contains('Keep Sicilian note'));
       final root = TreeFixture.parseTree(pgn).single;
@@ -89,7 +89,7 @@ void main() {
         find.byKey(const ValueKey('game-actions-menu')),
       );
       await tester.tapAndSettle(find.text('Takeback'));
-      final saved = (await ActiveSessionStore.load())!;
+      final saved = (await loadActiveSession())!;
       final lines = fixtureJson(saved)
           .map(
             (value) => LegacyVariation.fromJson(
@@ -209,7 +209,7 @@ void main() {
         }
 
         Future<void> verify() async {
-          final saved = (await ActiveSessionStore.load())!;
+          final saved = (await loadActiveSession())!;
           final pgn = saved['pgn'] as String;
           expect(savedGameMoves(saved), uci);
           expect(AnalysisSession.fromPgn(pgn).uciMoves, uci);
@@ -268,7 +268,7 @@ void main() {
           recordMove(human);
           await tester.pumpAndSettle();
           if (expected.isGameOver) break;
-          final actual = (await ActiveSessionStore.load())!;
+          final actual = (await loadActiveSession())!;
           expect(
             maia.requests,
             isNotEmpty,
@@ -290,7 +290,7 @@ void main() {
           }
           await verify();
           if (turn % 4 == 0) {
-            final before = (await ActiveSessionStore.load())!['pgn'];
+            final before = (await loadActiveSession())!['pgn'];
             await tester.tapAndSettle(
               find.byKey(const ValueKey('game-actions-menu')),
             );
@@ -299,7 +299,7 @@ void main() {
             await tester.pumpAndSettle();
             clockActive = uci.isNotEmpty;
             expect(
-              (await ActiveSessionStore.load())!['pgn'],
+              (await loadActiveSession())!['pgn'],
               before,
               reason:
                   'Review visit must preserve the complete PGN at turn $turn',

@@ -1,3 +1,4 @@
+import 'fixtures/saved_game.dart';
 import 'fixtures/view.dart';
 
 import 'dart:io';
@@ -159,13 +160,13 @@ void main() {
       'pgn': AnalysisSession.start().pgn,
       'recentState': 'incomplete',
     });
-    final before = await ActiveSessionStore.load();
+    final before = await loadActiveSession();
     await openScanner(tester);
     expect(find.text('Take a photo'), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.byType(BoardEditorPage), findsNothing);
-    expect(await ActiveSessionStore.load(), before);
+    expect(await loadActiveSession(), before);
     expect(picks, isEmpty);
   });
 
@@ -177,12 +178,12 @@ void main() {
       'type': 'game',
       'pgn': AnalysisSession.start().pgn,
     });
-    final before = await ActiveSessionStore.load();
+    final before = await loadActiveSession();
     cancelImage = true;
     await openScanner(tester);
     await tester.tapAndSettle(find.text('Choose a photo'));
     expect(find.byType(BoardEditorPage), findsNothing);
-    expect(await ActiveSessionStore.load(), before);
+    expect(await loadActiveSession(), before);
     expect(picks, [false]);
     expect(discarded, isEmpty);
     expect(tester.takeException(), isNull);
@@ -279,7 +280,7 @@ void main() {
           await tester.binding.handlePopRoute();
           await tester.pumpAndSettle();
           expect(find.byType(BoardEditorPage), findsNothing);
-          expect(await ActiveSessionStore.load(), isNull);
+          expect(await loadActiveSession(), isNull);
           expect(tester.takeException(), isNull);
         },
       );

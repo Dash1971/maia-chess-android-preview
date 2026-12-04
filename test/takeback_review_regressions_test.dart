@@ -84,21 +84,21 @@ void main() {
 
     await open();
     await action(tester, 'Takeback');
-    expect(savedGameMoves((await ActiveSessionStore.load())!), hasLength(25));
+    expect(savedGameMoves((await loadActiveSession())!), hasLength(25));
     await action(tester, 'Takeback');
-    expect(savedGameMoves((await ActiveSessionStore.load())!), hasLength(23));
+    expect(savedGameMoves((await loadActiveSession())!), hasLength(23));
     boardOf(tester).onMove!(dc.NormalMove.fromUci('d8e7'));
     await tester.pumpAndSettle();
     maia.reply('g1g2');
     await tester.pumpAndSettle();
-    final before = (await ActiveSessionStore.load())!;
+    final before = (await loadActiveSession())!;
     expectSingleAbandonedLine(before['pgn'] as String);
     for (var visit = 0; visit < 8; visit++) {
       await action(tester, 'Analysis Board');
       expect(find.byType(ReviewPage), findsOneWidget);
       Navigator.of(tester.element(find.byType(ReviewPage))).pop();
       await tester.pumpAndSettle();
-      final saved = (await ActiveSessionStore.load())!;
+      final saved = (await loadActiveSession())!;
       expectSingleAbandonedLine(saved['pgn'] as String);
       for (final key in [
         'uciMoves',
@@ -165,14 +165,14 @@ void main() {
       );
       for (var reopen = 0; reopen < 3; reopen++) {
         await tester.pumpWidgetAndSettle(const MaterialApp(home: GamePage()));
-        final before = (await ActiveSessionStore.load())!;
+        final before = (await loadActiveSession())!;
         expectImported(before['pgn'] as String);
         await tester.tapAndSettle(
           find.widgetWithText(TextButton, 'Analysis Board'),
         );
         Navigator.of(tester.element(find.byType(ReviewPage))).pop();
         await tester.pumpAndSettle();
-        final saved = (await ActiveSessionStore.load())!;
+        final saved = (await loadActiveSession())!;
         expectImported(saved['pgn'] as String);
         expect(saved['clockHistory'], before['clockHistory']);
         expect(

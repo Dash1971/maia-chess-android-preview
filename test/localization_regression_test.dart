@@ -1,3 +1,4 @@
+import 'fixtures/saved_game.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/l10n/app_localizations.dart';
@@ -136,12 +137,12 @@ void main() {
     await tester.openRecentGame();
     await waitForGameBoard(tester);
     final fen = boardOf(tester).controller.fen;
-    final saved = await ActiveSessionStore.load();
+    final saved = await loadActiveSession();
     tester.platformDispatcher.localesTestValue = const [Locale('ja')];
     await tester.pumpAndSettle();
     expect(boardOf(tester).controller.fen, fen);
     expect(find.byTooltip('リセット'), findsOneWidget);
-    expect(await ActiveSessionStore.load(), saved);
+    expect(await loadActiveSession(), saved);
     expect(tester.takeException(), isNull);
     await disposeGame(tester);
   });

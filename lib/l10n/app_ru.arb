@@ -539,7 +539,6 @@
   "fivefoldRepetition": "Пятикратное повторение",
   "noAppCanOpenLink": "Нет приложения, которое может открыть эту ссылку.",
   "drillInitialTimeSeconds": "Начальное время (секунды)",
-  "pgnTooManyMoves": "В PGN слишком много ходов (не более 2000 полуходов в линии).",
   "confirmPgnImport": "Импортировать {count} партий в недавние партии?",
   "importAction": "Импортировать",
   "continuePlaying": "Продолжить игру",

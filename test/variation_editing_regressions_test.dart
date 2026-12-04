@@ -80,36 +80,6 @@ void main() {
         tree.root.nodeAt(tree.playedPath).position.fen,
       );
       expect(tree.exportPlayed(), contains('Keep bishop'));
-      // The old Delete bug saved the parent as playedPath despite a surviving
-      // first-child continuation. Repair editable Analysis, never Game Review.
-      tree.playedPath = tree.playedPath.penultimate;
-      final damaged = NativeTree.fromJson(tree.toJson());
-      await tester.pumpWidgetAndSettle(const SizedBox.shrink());
-      await tester.pumpWidgetAndSettle(
-        MaterialApp(
-          home: AnalysisBoardPage(
-            initialSession: AnalysisSession.fromTree(damaged),
-            initialTree: damaged,
-            initialCurrentFen: damaged.root
-                .nodeAt(damaged.playedPath)
-                .position
-                .fen,
-            maiaElo: 1600,
-            evaluator: (_) async => const StockfishReview(0, ''),
-            maiaEvaluator: (_, _) async => null,
-          ),
-        ),
-      );
-      await tester.tapAndSettle(find.byKey(const ValueKey('next-move-button')));
-      final restored = NativeTree.fromJson(
-        (await ActiveSessionStore.load())!['tree'] as Map,
-      );
-      expect(restored.mainline.sanMoves, ['e4', 'e5', 'Bc4']);
-      expect(
-        tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).controller.fen,
-        restored.root.nodeAt(restored.playedPath).position.fen,
-      );
-      expect(restored.exportPlayed(), contains('Keep bishop'));
     },
   );
 

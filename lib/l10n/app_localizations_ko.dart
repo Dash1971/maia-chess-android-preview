@@ -1833,9 +1833,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get drillInitialTimeSeconds => '초기 제한 시간(초)';
 
   @override
-  String get pgnTooManyMoves => 'PGN의 수가 너무 많습니다(각 라인 최대 2,000 반수).';
-
-  @override
   String confirmPgnImport(int count) {
     return '최근 게임에 $count개 게임을 가져올까요?';
   }

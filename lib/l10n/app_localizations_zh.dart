@@ -1794,9 +1794,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get drillInitialTimeSeconds => '初始用时（秒）';
 
   @override
-  String get pgnTooManyMoves => 'PGN 着法过多（每条线路最多 2,000 个半回合）。';
-
-  @override
   String confirmPgnImport(int count) {
     return '将 $count 局棋导入最近对局？';
   }

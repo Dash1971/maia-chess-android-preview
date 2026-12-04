@@ -2012,10 +2012,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get drillInitialTimeSeconds => 'Начальное время (секунды)';
 
   @override
-  String get pgnTooManyMoves =>
-      'В PGN слишком много ходов (не более 2000 полуходов в линии).';
-
-  @override
   String confirmPgnImport(int count) {
     return 'Импортировать $count партий в недавние партии?';
   }

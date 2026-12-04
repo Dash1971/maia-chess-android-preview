@@ -1,3 +1,4 @@
+import 'fixtures/saved_game.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:io';
@@ -68,7 +69,7 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     final original = jsonEncode({'schema': 1, 'type': 'game', 'pgn': source});
     await prefs.setString('activeSessionV1', original);
-    expect((await ActiveSessionStore.load())!['pgn'], source);
+    expect((await loadActiveSession())!['pgn'], source);
     expect(prefs.getString('activeSessionV1'), isNull);
     expect(
       (await (await ActiveSessionStore.repository).load())!['pgn'],
@@ -121,7 +122,7 @@ void main() {
     });
     await prefs.setString('activeSessionV1', original);
     await expectLater(
-      ActiveSessionStore.load(),
+      loadActiveSession(),
       throwsA(
         isA<UnsupportedCastlingSetupException>().having(
           (error) => error.recovered,
@@ -131,14 +132,14 @@ void main() {
       ),
     );
     expect(prefs.getString('activeSessionV1'), isNull);
-    expect(await ActiveSessionStore.load(), isNull);
+    expect(await loadActiveSession(), isNull);
     final archived = (await ActiveSessionStore.recent()).single;
     expect(archived.data, jsonDecode(original));
     await expectLater(
       ActiveSessionStore.open(archived.id),
       throwsFormatException,
     );
-    expect(await ActiveSessionStore.load(), isNull);
+    expect(await loadActiveSession(), isNull);
     for (final operation in <Future<dynamic> Function()>[
       ActiveSessionStore.startNew,
       ActiveSessionStore.discardActive,
@@ -155,7 +156,7 @@ void main() {
       'pgn': pgn(unsupported.last),
     });
     await prefs.setString('activeSessionV1', future);
-    expect(await ActiveSessionStore.load(), isNull);
+    expect(await loadActiveSession(), isNull);
     expect(prefs.getString('activeSessionV1'), future);
   });
   for (final history in [false, true]) {
@@ -183,7 +184,7 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 200));
         expect(calls, 0);
-        expect((await ActiveSessionStore.load())!['pgn'], original['pgn']);
+        expect((await loadActiveSession())!['pgn'], original['pgn']);
         expect(
           find.text('Invalid position. Check the board and FEN.'),
           findsOneWidget,

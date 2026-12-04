@@ -56,7 +56,9 @@ class ActiveSessionStore {
         .getString(_key);
     if (source == null) return true;
     try {
-      validateSessionSchema(jsonDecode(source), checkSetup: checkSetup);
+      final decoded = jsonDecode(source);
+      validateSessionSchema(decoded, checkSetup: checkSetup);
+      _validateRecoveryShape(decoded);
     } on UnsupportedSessionFormatException {
       if (!_legacyUnreadableSeen) _legacyUnreadableNotice = true;
       _legacyUnreadableSeen = true;
@@ -96,10 +98,9 @@ class ActiveSessionStore {
 
   static Future<void> prepareHome() async {
     final store = await repository;
-    await restoreOrMigrate(
+    await _migrateLegacyPreference(
       store,
       await SharedPreferences.getInstance(),
-      forHome: true,
     );
     await store.prepareHome();
   }
@@ -127,67 +128,39 @@ class ActiveSessionStore {
   }) async =>
       (await repository).importCollection(collection, onProgress: onProgress);
 
-  static Future<Map<String, dynamic>?> load() async =>
-      restoreOrMigrate(await repository, await SharedPreferences.getInstance());
-
-  /// If a process dies after writing the new file but before removing the old
-  /// preference, the file (including a Home tombstone) remains authoritative.
-  static Future<Map<String, dynamic>?> restoreOrMigrate(
+  /// A written file (including a Home tombstone) remains authoritative if
+  /// migration was interrupted before removing the old preference.
+  static Future<void> _migrateLegacyPreference(
     SessionRepository store,
-    SharedPreferences preferences, {
-    bool forHome = false,
-  }) async {
-    final legacyReadable = await _validateLegacyCheckpoint(
+    SharedPreferences preferences,
+  ) async {
+    final readable = await _validateLegacyCheckpoint(
       preferences: preferences,
       checkSetup: false,
     );
-    Map<String, dynamic>? saved;
-    try {
-      saved = forHome ? null : await store.load();
-    } on UnsupportedCastlingSetupException catch (error) {
-      if (error.recovered && legacyReadable) await preferences.remove(_key);
-      rethrow;
-    }
-    validateSessionSchema(saved, checkSetup: !forHome);
     if (await store.hasCheckpoint()) {
-      if (legacyReadable) await preferences.remove(_key);
-      return saved;
+      if (readable) await preferences.remove(_key);
+      return;
     }
-    if (!legacyReadable) return null;
-    final legacy = preferences.getString(_key);
-    if (legacy == null) return null;
+    if (!readable) return;
+    final source = preferences.getString(_key);
+    if (source == null) return;
     Map<String, dynamic> decoded;
     try {
-      decoded = Map<String, dynamic>.from(jsonDecode(legacy) as Map);
+      decoded = Map<String, dynamic>.from(jsonDecode(source) as Map);
       validateSessionSchema(decoded, checkSetup: false);
-      if (decoded['schema'] != 1 && decoded['schema'] != 2) return null;
-    } on UnsupportedCastlingSetupException {
-      rethrow;
+      if (decoded['schema'] != 1 && decoded['schema'] != 2) return;
     } on UnsupportedSessionFormatException {
       rethrow;
     } catch (error, stack) {
       await AppDiagnostics.record('legacy-session-load', error, stack);
-      return null;
+      return;
     }
-    try {
-      if (forHome && GameHistory.gameData(decoded) == null) {
-        // Analysis is memory-only; do not migrate an old Analysis checkpoint.
-        await preferences.remove(_key);
-        return null;
-      }
-      final converted = await store.migrateLegacyCheckpoint(
-        decoded,
-        convert: !forHome,
-      );
-      await preferences.remove(_key);
-      return converted;
-    } on SavedTreeConversionException catch (error) {
-      if (error.recovered) await preferences.remove(_key);
-      rethrow;
-    } on UnsupportedCastlingSetupException catch (error) {
-      if (error.recovered) await preferences.remove(_key);
-      rethrow;
+    if (GameHistory.gameData(decoded) != null) {
+      // Archive raw ordinary games at Home; selected opening owns conversion.
+      await store.migrateLegacyCheckpoint(decoded);
     }
+    await preferences.remove(_key);
   }
 
   static Future<void> save(Map<String, Object?> value) async {
@@ -195,7 +168,7 @@ class ActiveSessionStore {
     await (await repository).save({'schema': 1, ...value});
   }
 
-  /// A child analysis/game owns the checkpoint until its source is visible again.
+  /// A confirmed child game owns the active slot until it returns to its source.
   static Future<Future<void> Function()> preserveCheckpoint() async {
     await _validateLegacyCheckpoint();
     return (await repository).preserveCheckpoint();

@@ -1,3 +1,4 @@
+import 'fixtures/saved_game.dart';
 import 'fixtures/view.dart';
 
 import 'package:flutter/material.dart';
@@ -138,14 +139,14 @@ void main() {
             find.byKey(const ValueKey('game-home-button')),
             findsOneWidget,
           );
-          expect(await ActiveSessionStore.load(), isNotNull);
+          expect(await loadActiveSession(), isNotNull);
           await back(tester);
           await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
           await tester.pumpAndSettle();
         }
         expect(find.text('Play'), findsOneWidget);
         expect(find.text('Leave current game?'), findsNothing);
-        expect(await ActiveSessionStore.load(), isNull);
+        expect(await loadActiveSession(), isNull);
         expect(
           await ActiveSessionStore.recent(),
           state == 'fresh' ? isEmpty : hasLength(1),

@@ -133,7 +133,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Reconnect'), findsNothing);
-      expect(savedGameMoves((await ActiveSessionStore.load())!), [
+      expect(savedGameMoves((await loadActiveSession())!), [
         'e2e4',
         'e7e5',
         'g1f3',
@@ -211,7 +211,7 @@ void main() {
         boardWidget(tester).controller.game.playerSide,
         cg.PlayerSide.white,
       );
-      final saved = (await ActiveSessionStore.load())!;
+      final saved = (await loadActiveSession())!;
       expect(saved['electronicBoard'], isNull);
       expect(saved['pendingPhysicalMaiaMove'], isNull);
       expect(saved['timePreset'], 'unlimited');
@@ -220,7 +220,7 @@ void main() {
       expect(saved['recentState'], 'incomplete');
       boardWidget(tester).onMove!(dc.NormalMove.fromUci('g1f3'));
       await tester.pumpAndSettle();
-      expect(savedGameMoves((await ActiveSessionStore.load())!), [
+      expect(savedGameMoves((await loadActiveSession())!), [
         'e2e4',
         'e7e5',
         'g1f3',
@@ -310,7 +310,7 @@ void main() {
         );
         await playInApp(tester);
         expect(boardWidget(tester).controller.interactive, isTrue);
-        expect((await ActiveSessionStore.load())!['electronicBoard'], isNull);
+        expect((await loadActiveSession())!['electronicBoard'], isNull);
         connect.complete();
         await tester.pump();
         board.controller.addError(PlatformException(code: 'late-error'));
@@ -361,13 +361,13 @@ void main() {
       await tester.pumpAndSettle();
       replies[0].complete(policy('c7c5'));
       await tester.pumpAndSettle();
-      expect(savedGameMoves((await ActiveSessionStore.load())!), [
+      expect(savedGameMoves((await loadActiveSession())!), [
         'e2e4',
         'e7e5',
       ]);
       expect(boardWidget(tester).controller.interactive, isTrue);
       expect(
-        (await ActiveSessionStore.load())!['pendingPhysicalMaiaMove'],
+        (await loadActiveSession())!['pendingPhysicalMaiaMove'],
         isNull,
       );
       await disposeGame(tester, board);
@@ -410,7 +410,7 @@ void main() {
         final commandCount = board.leds.length;
         await tester.pump(const Duration(seconds: 5));
         expect(board.leds, hasLength(commandCount));
-        final saved = (await ActiveSessionStore.load())!;
+        final saved = (await loadActiveSession())!;
         expect(savedGameMoves(saved), ['e2e4', 'e7e5']);
         expect(saved['pendingPhysicalMaiaMove'], isNull);
         expect(saved['chessnutTakebackRestore'], isNull);
@@ -450,7 +450,7 @@ void main() {
       await playInApp(tester);
       gate.complete();
       await tester.pumpAndSettle();
-      expect(savedGameMoves((await ActiveSessionStore.load())!), [
+      expect(savedGameMoves((await loadActiveSession())!), [
         'e2e4',
         'e7e5',
       ]);
@@ -478,7 +478,7 @@ void main() {
     expect(calls, 0);
     await tester.tapAndSettle(find.text('Maia error. Retry'));
     expect(calls, 1);
-    expect(savedGameMoves((await ActiveSessionStore.load())!), [
+    expect(savedGameMoves((await loadActiveSession())!), [
       'e2e4',
       'e7e5',
     ]);
@@ -515,7 +515,7 @@ void main() {
       expect(boardWidget(tester).controller.interactive, isTrue);
       draw.complete(const StockfishReview(0, ''));
       await tester.pumpAndSettle();
-      expect((await ActiveSessionStore.load())!['forcedResult'], isNull);
+      expect((await loadActiveSession())!['forcedResult'], isNull);
       expect(
         find.byKey(const ValueKey('game-conclusion-dialog')),
         findsNothing,
@@ -534,7 +534,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       await tester.pumpAndSettle();
       expect(
-        (await ActiveSessionStore.load())!['pendingPhysicalMaiaMove'],
+        (await loadActiveSession())!['pendingPhysicalMaiaMove'],
         'd8h4',
       );
       expect(
@@ -545,7 +545,7 @@ void main() {
       await tester.pump();
       await playInApp(tester);
       expect(find.text('Black is victorious'), findsOneWidget);
-      final saved = (await ActiveSessionStore.load())!;
+      final saved = (await loadActiveSession())!;
       expect(saved['pendingPhysicalMaiaMove'], isNull);
       expect(saved['recentState'], 'completed');
       expect(savedGameMoves(saved), ['f2f3', 'e7e5', 'g2g4', 'd8h4']);

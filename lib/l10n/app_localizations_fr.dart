@@ -1983,10 +1983,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get drillInitialTimeSeconds => 'Temps initial (secondes)';
 
   @override
-  String get pgnTooManyMoves =>
-      'Le PGN contient trop de coups (2 000 demi-coups maximum par ligne).';
-
-  @override
   String confirmPgnImport(int count) {
     return 'Importer $count parties dans les parties récentes ?';
   }

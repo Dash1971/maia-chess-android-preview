@@ -1,3 +1,4 @@
+import 'fixtures/saved_game.dart';
 import 'fixtures/view.dart';
 
 import 'package:dartchess/dartchess.dart' as dc;
@@ -191,7 +192,7 @@ void main() {
       expect(game.startingSide, PlayerSide.black);
       expect(game.startingTimePreset, TimePreset.unlimited);
       expect(game.startingPositionHistory, [before, target]);
-      var saved = (await ActiveSessionStore.load())!;
+      var saved = (await loadActiveSession())!;
       expect(saved['chessnutResetPending'], true);
       expect(saved['pgn'], contains(target));
       expect(predictions, 0);
@@ -212,7 +213,7 @@ void main() {
       board.position(target);
       await tester.pumpAndSettle();
       expect(predictions, 1);
-      saved = (await ActiveSessionStore.load())!;
+      saved = (await loadActiveSession())!;
       expect(saved['chessnutResetPending'], isNull);
       expect(saved['timePreset'], TimePreset.unlimited.name);
       expect(
@@ -272,7 +273,7 @@ void main() {
       await tapKey(tester, 'continuation-start-game');
       expect(board.connects, 1);
       expect(
-        (await ActiveSessionStore.load())!['electronicBoard'],
+        (await loadActiveSession())!['electronicBoard'],
         'chessnut-go',
       );
       await dispose(tester);
@@ -353,7 +354,7 @@ void main() {
           target,
         );
         await tapKey(tester, 'chessnut-play-in-app');
-        expect((await ActiveSessionStore.load())!['electronicBoard'], isNull);
+        expect((await loadActiveSession())!['electronicBoard'], isNull);
         expect(predictions, 1);
         await dispose(tester);
       },

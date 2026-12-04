@@ -514,7 +514,7 @@ void main() {
         find.byKey(const ValueKey('board-candidate-board-one')),
       );
       expect(board.selected, ['board-one']);
-      expect((await ActiveSessionStore.load())!['pgn'], contains('e4'));
+      expect((await loadActiveSession())!['pgn'], contains('e4'));
       await dispose(tester);
     },
   );
@@ -533,7 +533,7 @@ void main() {
     expect(board.reconnects, isEmpty);
     expect(board.discoveries, 0);
     expect(find.byKey(const ValueKey('chessnut-status-banner')), findsNothing);
-    expect((await ActiveSessionStore.load())!['pgn'], contains('Qh4#'));
+    expect((await loadActiveSession())!['pgn'], contains('Qh4#'));
     await dispose(tester);
   });
 
@@ -557,13 +557,13 @@ void main() {
       await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
       expect(board.starts, ['black']);
       expect(board.motorMoves, hasLength(1));
-      final saved = (await ActiveSessionStore.load())!;
+      final saved = (await loadActiveSession())!;
       final pending = saved['pendingPhysicalMaiaMove'];
       expect(pending, isNotNull);
       board.bytes(BoardKind.squareOff, 'OK'.codeUnits);
       await tester.pumpAndSettle();
       expect(
-        (await ActiveSessionStore.load())!['pendingPhysicalMaiaMove'],
+        (await loadActiveSession())!['pendingPhysicalMaiaMove'],
         pending,
       );
       expect(board.confirmations, isEmpty);
@@ -576,7 +576,7 @@ void main() {
         findsNothing,
       );
       expect(
-        (await ActiveSessionStore.load())!['pendingPhysicalMaiaMove'],
+        (await loadActiveSession())!['pendingPhysicalMaiaMove'],
         isNull,
       );
       expect(board.motorMoves, hasLength(1));
@@ -683,7 +683,7 @@ void main() {
         expect(cancel.hitTestable(), findsOneWidget);
         expect(confirm.hitTestable(), findsOneWidget);
         await tester.tapAndSettle(cancel);
-        expect((await ActiveSessionStore.load())!['pgn'], contains('e4'));
+        expect((await loadActiveSession())!['pgn'], contains('e4'));
         await dispose(tester);
         await ActiveSessionStore.startNew();
         await tester.pumpWidgetAndSettle(
@@ -754,7 +754,7 @@ void main() {
       );
       expect(board.motorMoves, isEmpty);
       expect(board.starts, ['white']);
-      expect(savedGameMoves((await ActiveSessionStore.load())!), isEmpty);
+      expect(savedGameMoves((await loadActiveSession())!), isEmpty);
       expect(board.acknowledgements, [true]);
       await tester.tapAndSettle(
         find.byKey(const ValueKey('chessnut-play-in-app')),
@@ -822,11 +822,11 @@ void main() {
       await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
       expect(board.starts, ['black']);
       expect(board.motorMoves, isEmpty);
-      expect(savedGameMoves((await ActiveSessionStore.load())!), isEmpty);
+      expect(savedGameMoves((await loadActiveSession())!), isEmpty);
       board.startGate!.complete();
       await tester.pumpAndSettle();
       expect(board.motorMoves, hasLength(1));
-      expect(savedGameMoves((await ActiveSessionStore.load())!), hasLength(1));
+      expect(savedGameMoves((await loadActiveSession())!), hasLength(1));
       await dispose(tester);
     },
   );

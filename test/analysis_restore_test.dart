@@ -1,17 +1,9 @@
-import 'support/legacy_tree_fixture.dart';
-
-import 'package:chessground/chessground.dart' as cg;
 import 'package:dartchess/dartchess.dart' as dc;
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
-import 'fixtures/widget_actions.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUp(() => SharedPreferences.setMockInitialValues({}));
 
   test(
     'opening lookup accepts both equivalent en-passant FEN formats',
@@ -34,115 +26,4 @@ void main() {
       }
     },
   );
-
-  Future<void> move(WidgetTester tester, String uci) async {
-    tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).onMove!(
-      dc.NormalMove.fromUci(uci),
-    );
-    await tester.pumpAndSettle();
-  }
-
-  testWidgets(
-    'a played pawn variation restores its selected position and orientation',
-    (tester) async {
-      await tester.pumpWidgetAndSettle(
-        MaterialApp(
-          home: AnalysisBoardPage(
-            initialSession: AnalysisSession.start(),
-            maiaElo: 1600,
-            evaluator: (_) async => const StockfishReview(0, 'e2e4'),
-            maiaEvaluator: (_, _) async => null,
-          ),
-        ),
-      );
-      await move(tester, 'e2e4');
-      await move(tester, 'e7e5');
-      await tester.tapAndSettle(
-        find.byKey(const ValueKey('previous-move-button')),
-      );
-      await tester.tapAndSettle(
-        find.byKey(const ValueKey('previous-move-button')),
-      );
-      await move(tester, 'd2d4');
-      await tester.tapAndSettle(find.byTooltip('Flip board'));
-      final saved = (await ActiveSessionStore.load())!;
-      // Legacy saved positions can omit a non-capturable en-passant square.
-      saved['currentFen'] = dc.Chess.fromSetup(
-        dc.Setup.parseFen(saved['currentFen'] as String),
-      ).fen;
-      await tester.pumpWidgetAndSettle(const SizedBox.shrink());
-      await tester.pumpWidgetAndSettle(
-        MaterialApp(
-          home: AnalysisBoardPage(
-            initialSession: AnalysisSession.fromTree(
-              NativeTree.fromJson(saved['tree'] as Map),
-            ),
-            initialTree: NativeTree.fromJson(saved['tree'] as Map),
-
-            initialCurrentFen: saved['currentFen'] as String,
-            initialFlipped: saved['flipped'] as bool,
-            maiaElo: 1600,
-            evaluator: (_) async => const StockfishReview(0, 'd7d5'),
-            maiaEvaluator: (_, _) async => null,
-          ),
-        ),
-      );
-      final board = tester.widget<cg.Chessboard>(find.byType(cg.Chessboard));
-      expect(board.controller.lastMove?.uci, 'd2d4');
-      expect(board.orientation, dc.Side.black);
-      expect(find.text('e4'), findsOneWidget);
-      expect(find.text('e5'), findsOneWidget);
-      expect(find.text('d4'), findsOneWidget);
-    },
-  );
-
-  for (final legacy in [false, true]) {
-    testWidgets(
-      'playing an existing reply retains its continuation and comments (legacy=$legacy)',
-      (tester) async {
-        final session = AnalysisSession.fromPgn(
-          '1. e4 e5 (1... c5 {Keep this note} 2. Nf3) *',
-        );
-        final json = TreeFixture.parseTree(session.pgn).single.toJson();
-        final child = (json['children'] as List).single as Map;
-        child['baseFen'] = dc.Chess.fromSetup(
-          dc.Setup.parseFen(child['baseFen'] as String),
-        ).fen;
-        await tester.pumpWidgetAndSettle(
-          MaterialApp(
-            home: AnalysisBoardPage(
-              initialSession: session,
-              initialCurrentFen: session.positions[1],
-              initialTree: TreeFixture.native(
-                session.pgn,
-                legacy ? [LegacyVariation.fromJson(json)] : const [],
-              ),
-
-              maiaElo: 1600,
-              evaluator: (_) async => const StockfishReview(0, 'c7c5'),
-              maiaEvaluator: (_, _) async => null,
-            ),
-          ),
-        );
-        await move(tester, 'c7c5');
-        final saved = (await ActiveSessionStore.load())!;
-        final lines = fixtureJson(saved)
-            .map(
-              (v) =>
-                  LegacyVariation.fromJson(Map<String, dynamic>.from(v as Map)),
-            )
-            .toList();
-        final exported = TreeFixture.export(session.pgn, const [], lines);
-        expect(exported, contains('Nf3'));
-        expect(exported, contains('Keep this note'));
-        final root = lines.single;
-        expect(root.children.single.sanMoves, ['c5', 'Nf3']);
-        expect(
-          dc.Chess.fromSetup(dc.Setup.parseFen(saved['currentFen'] as String))
-              .turn,
-          dc.Side.white,
-        );
-      },
-    );
-  }
 }

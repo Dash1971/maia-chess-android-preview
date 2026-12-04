@@ -1,5 +1,11 @@
 part of '../main.dart';
 
+Future<void> _ignoreReviewChanges(
+  NativeTree tree,
+  UciPath path,
+  bool flipped,
+) async {}
+
 enum _ReviewAnalysisStatus { failed, stopped }
 
 const primaryMaiaAnalysisColor = Color(0xffe89b3c);
@@ -111,8 +117,6 @@ class ReviewPage extends StatefulWidget {
     this.electronicBoardTransport,
     required this.onHome,
     this.onBack,
-    this.onPrepareChildCheckpoint,
-    this.restoredCheckpoint = false,
     this.returnToGame = false,
     this.returnToPrevious = false,
     this.continuePlaying = false,
@@ -131,7 +135,7 @@ class ReviewPage extends StatefulWidget {
     this.initialPath,
     this.initialFlipped = false,
     this.gameAnalysisQuality = GameAnalysisQuality.fast,
-    required this.onSessionChanged,
+    this.onSessionChanged = _ignoreReviewChanges,
     this.onAnnotationsSaved,
     super.key,
   });
@@ -149,9 +153,6 @@ class ReviewPage extends StatefulWidget {
   // False means the owner canceled leaving; preserve this route.
   final FutureOr<bool> Function() onHome;
   final FutureOr<bool> Function()? onBack;
-  final Future<void> Function(NativeTree, UciPath, bool)?
-  onPrepareChildCheckpoint;
-  final bool restoredCheckpoint;
   final bool returnToGame;
   final bool returnToPrevious;
   final bool continuePlaying;
@@ -230,10 +231,6 @@ class _ReviewPageState extends State<ReviewPage>
   final Map<String, MaiaPositionAnalysis> _secondVariationMaiaCache = {};
   final Map<String, Future<MaiaPositionAnalysis?>> _pendingSecondVariationMaia =
       {};
-  bool _restoringInitialPosition = false;
-  bool _sessionNotificationScheduled = false;
-  bool _sessionDirty = false;
-  bool _checkpointRestorePending = false;
   final Set<String> _collapsedVariationKeys = {};
   final ScrollController _moveListScrollController = ScrollController();
   final ScrollController _landscapeMovesController = ScrollController();
@@ -408,15 +405,10 @@ class _ReviewPageState extends State<ReviewPage>
       final tree = _tree;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || !identical(tree, _tree)) return;
-        _restoringInitialPosition = widget.restoredCheckpoint;
-        try {
-          if (initialPath != null) {
-            _openNativePath(initialPath);
-          } else {
-            _restoreCurrentFen(initialFen!);
-          }
-        } finally {
-          _restoringInitialPosition = false;
+        if (initialPath != null) {
+          _openNativePath(initialPath);
+        } else {
+          _restoreCurrentFen(initialFen!);
         }
       });
     }
@@ -472,12 +464,8 @@ class _ReviewPageState extends State<ReviewPage>
       if (sourceChanged) {
         _tree = widget.source.copy();
         _collapsedVariationKeys.clear();
-        _sessionNotificationScheduled = false;
-        _sessionDirty = false;
-        _checkpointRestorePending = false;
         _positionActionOpen = false;
         _reviewExitAdmitted = false;
-        _restorePositionCheckpoint = null;
         _flipped = widget.initialFlipped;
         _showMainPly(0);
         final initialPath = widget.initialPath == null
@@ -495,44 +483,18 @@ class _ReviewPageState extends State<ReviewPage>
     }
   }
 
+  // Only semantic content changes reach this boundary; cursor/view changes do not.
   void _notifySessionChanged() {
-    if (_restoringInitialPosition) return;
-    _sessionDirty = true;
-    if (_sessionNotificationScheduled ||
-        _positionActionOpen ||
-        _checkpointRestorePending) {
-      return;
-    }
-    _sessionNotificationScheduled = true;
     final tree = _tree;
-    // Coalesce changes after painting, without losing a change while a child
-    // owns the checkpoint or letting a popped Review write over its parent.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!identical(tree, _tree)) return;
-      _sessionNotificationScheduled = false;
-      if (!mounted) return;
-      if (ModalRoute.of(context)?.isActive == false) {
-        _sessionDirty = false;
-        return;
-      }
-      if (_positionActionOpen || _checkpointRestorePending) return;
-      _sessionDirty = false;
-      unawaited(
-        widget.onSessionChanged(tree, _selectedPath, _flipped).catchError((
-          Object error,
-          StackTrace stack,
-        ) {
-          if (!mounted ||
-              !identical(tree, _tree) ||
-              ModalRoute.of(context)?.isActive == false) {
-            return;
-          }
-          setState(() => _sessionDirty = true);
-          unawaited(AppDiagnostics.recordEvent('analysis-pgn-save-failed'));
-          _showAnalysisSaveFailed();
-        }),
-      );
-    });
+    unawaited(
+      Future.sync(() async {
+        await widget.onSessionChanged(tree, _selectedPath, _flipped);
+        await widget.onAnnotationsSaved?.call(tree);
+      }).catchError((Object error, StackTrace stack) {
+        unawaited(AppDiagnostics.record('review-content-save', error, stack));
+        if (mounted) _showAnalysisSaveFailed();
+      }),
+    );
   }
 
   @override
@@ -620,7 +582,7 @@ class _ReviewPageState extends State<ReviewPage>
     }
     _cancelSelectedWork();
     final analysisMovesBefore = List<String>.of(_computerAnalysisLine.uciMoves);
-    final (newPath, _) = _tree.addMoveAt(
+    final (newPath, added) = _tree.addMoveAt(
       path,
       move,
       toMainline: widget.editableMainline && path == _tree.playedPath,
@@ -631,6 +593,10 @@ class _ReviewPageState extends State<ReviewPage>
     }
     _openNativePath(newPath!, resetGesture: false);
     setState(() => _invalidateGraphAnalysisIfLineChanged(analysisMovesBefore));
+    if (added ||
+        !listEquals(analysisMovesBefore, _computerAnalysisLine.uciMoves)) {
+      _notifySessionChanged();
+    }
     return;
   }
 
@@ -1004,7 +970,7 @@ class _ReviewPageState extends State<ReviewPage>
     } else if (action == 'promote' || action == 'mainline') {
       _openNativePath(selectedPath);
     }
-    _notifySessionChanged();
+    if (action != 'collapse') _notifySessionChanged();
   }
 
   void _openVariation(
@@ -1029,7 +995,6 @@ class _ReviewPageState extends State<ReviewPage>
       }
     });
     unawaited(_analyzeVariation());
-    _notifySessionChanged();
   }
 
   void _restoreCurrentFen(String fen) {
@@ -1182,17 +1147,6 @@ class _ReviewPageState extends State<ReviewPage>
         ),
       );
       _notifySessionChanged();
-      final save = widget.onAnnotationsSaved;
-      if (save != null) {
-        unawaited(
-          save(_tree).catchError((Object error, StackTrace stack) {
-            unawaited(
-              AppDiagnostics.record('imported-analysis-save', error, stack),
-            );
-            if (mounted) _showAnalysisSaveFailed();
-          }),
-        );
-      }
     } catch (_) {
       unawaited(AppDiagnostics.recordEvent('analysis-pgn-save-failed'));
       if (mounted) {
@@ -2603,7 +2557,6 @@ class _ReviewPageState extends State<ReviewPage>
       _syncBoardAfterNavigation();
     });
     unawaited(_analyzeVariation());
-    _notifySessionChanged();
   }
 
   void _jumpToStart() {
@@ -2645,148 +2598,27 @@ class _ReviewPageState extends State<ReviewPage>
 
   bool _positionActionOpen = false;
   bool _reviewExitAdmitted = false;
-  Future<void> Function()? _restorePositionCheckpoint;
-
   void _positionActionFailed(Object error, StackTrace stack) {
     unawaited(AppDiagnostics.record('analysis-position-action', error, stack));
     if (mounted) _showAnalysisSaveFailed();
   }
 
-  Future<void> _withChildCheckpoint(
-    BuildContext origin,
-    Future<void> Function() action, {
-    bool startNew = true,
-    VoidCallback? onRestored,
-  }) async {
-    final tree = _tree;
-    try {
-      if (!mounted || !identical(tree, _tree)) return;
-      final restore = await ActiveSessionStore.preserveCheckpoint();
-      if (!mounted ||
-          !identical(tree, _tree) ||
-          !origin.mounted ||
-          ModalRoute.of(origin)?.isActive != true) {
-        return;
-      }
-      if (identical(origin, context)) _restorePositionCheckpoint = restore;
-      try {
-        if (startNew) await ActiveSessionStore.startNew();
-        if (!mounted ||
-            !identical(tree, _tree) ||
-            !origin.mounted ||
-            ModalRoute.of(origin)?.isActive != true) {
-          return;
-        }
-        await action();
-      } finally {
-        // Home removes the source too; never resurrect its cleared checkpoint.
-        if (mounted &&
-            identical(tree, _tree) &&
-            origin.mounted &&
-            ModalRoute.of(origin)?.isCurrent == true) {
-          await restore();
-          if (mounted &&
-              identical(tree, _tree) &&
-              origin.mounted &&
-              ModalRoute.of(origin)?.isCurrent == true) {
-            onRestored?.call();
-          }
-        }
-      }
-    } catch (error, stack) {
-      _positionActionFailed(error, stack);
-    }
-  }
-
-  Future<void> _withPositionAction(
-    Future<void> Function() action, {
-    bool checkpointChild = false,
-  }) async {
+  Future<void> _withPositionAction(Future<void> Function() action) async {
     if (_positionActionOpen) return;
-    final tree = _tree;
-    var restored = false;
     _positionActionOpen = true;
-    _checkpointRestorePending = true;
     setState(_syncBoardAfterNavigation);
     try {
-      // Retry the original return before flushing later edits. Replaying this
-      // snapshot after the flush would overwrite those newer edits.
-      if (_restorePositionCheckpoint case final restore?) {
-        await restore();
-        if (!mounted || !identical(tree, _tree)) return;
-        _restorePositionCheckpoint = null;
-      }
-      if (checkpointChild) {
-        await widget.onPrepareChildCheckpoint?.call(
-          _tree,
-          _selectedPath,
-          _flipped,
-        );
-        if (!mounted) return;
-      }
-      if (_sessionDirty) {
-        await widget.onSessionChanged(_tree, _selectedPath, _flipped);
-        _sessionDirty = false;
-      }
-      if (!mounted) return;
-      await _withChildCheckpoint(
-        context,
-        action,
-        startNew: false,
-        onRestored: () => restored = true,
-      );
+      await action();
     } catch (error, stack) {
       _positionActionFailed(error, stack);
     } finally {
-      if (mounted && identical(tree, _tree)) {
-        _positionActionOpen = false;
-        if (restored) _restorePositionCheckpoint = null;
-        if (identical(tree, _tree)) {
-          _checkpointRestorePending =
-              !restored && _restorePositionCheckpoint != null;
-        }
-        // Re-enable the existing menu/board even after a failed restoration,
-        // so another position action can retry without a new control.
-        setState(_syncBoardAfterNavigation);
-        if (identical(tree, _tree) &&
-            restored &&
-            _sessionDirty &&
-            ModalRoute.of(context)?.isCurrent == true) {
-          _notifySessionChanged();
-        }
+      if (mounted) {
+        setState(() {
+          _positionActionOpen = false;
+          _syncBoardAfterNavigation();
+        });
       }
     }
-  }
-
-  Future<bool> _prepareSourceExit(
-    NativeTree tree,
-    Future<void> Function()? restore,
-  ) async {
-    bool ownsSource() =>
-        mounted &&
-        identical(tree, _tree) &&
-        identical(restore, _restorePositionCheckpoint) &&
-        ModalRoute.of(context)?.isActive == true;
-    if (restore != null) await restore();
-    if (!ownsSource()) return false;
-    // Deliver before leaving or archiving the source, including a notification
-    // queued for the next frame. Never flush from a popped route's finally.
-    while (_sessionDirty) {
-      _sessionDirty = false;
-      try {
-        await widget.onSessionChanged(tree, _selectedPath, _flipped);
-      } catch (error, stack) {
-        if (!ownsSource()) return false;
-        _sessionDirty = true;
-        _positionActionFailed(error, stack);
-        // The original source is restored. Like Lichess, a failed annotation
-        // save must not trap Back; Home still runs its own save/archive guard.
-        break;
-      }
-      if (!ownsSource()) return false;
-    }
-    _checkpointRestorePending = false;
-    return true;
   }
 
   Future<void> _leaveReview({bool systemBack = false}) async {
@@ -2794,11 +2626,9 @@ class _ReviewPageState extends State<ReviewPage>
       return;
     }
     final tree = _tree;
-    final restore = _restorePositionCheckpoint;
     _positionActionOpen = true;
     setState(_syncBoardAfterNavigation);
     try {
-      if (!await _prepareSourceExit(tree, restore)) return;
       if ((systemBack || widget.returnToPrevious) &&
           widget.onBack != null &&
           !await widget.onBack!()) {
@@ -2837,26 +2667,6 @@ class _ReviewPageState extends State<ReviewPage>
     }
   }
 
-  Future<bool> _positionHome() async {
-    final restore = _restorePositionCheckpoint;
-    if (!_positionActionOpen || restore == null) return false;
-    final tree = _tree;
-    final dirty = _sessionDirty;
-    try {
-      if (!await _prepareSourceExit(tree, restore)) return false;
-      final leave = await widget.onHome();
-      // Canceling Home may still return through the original snapshot.
-      if (!leave && dirty && mounted && identical(tree, _tree)) {
-        _sessionDirty = true;
-      }
-      return leave;
-    } catch (error, stack) {
-      if (dirty && mounted && identical(tree, _tree)) _sessionDirty = true;
-      _positionActionFailed(error, stack);
-      return false;
-    }
-  }
-
   Future<void> _continuePosition(String fen, List<String> positions) =>
       _continueFromPosition(
         context,
@@ -2864,7 +2674,7 @@ class _ReviewPageState extends State<ReviewPage>
         positions,
         useMoveHistory: widget.useMoveHistory,
         transport: widget.electronicBoardTransport,
-        onHome: _positionHome,
+        onHome: widget.onHome,
         reviewEvaluator: widget.evaluator,
       );
 
@@ -2878,7 +2688,7 @@ class _ReviewPageState extends State<ReviewPage>
     session,
     flipped: flipped,
     initialTree: initialTree,
-    onHome: _positionHome,
+    onHome: widget.onHome,
     maiaElo: widget.maiaElo,
     secondMaiaElo: widget.secondMaiaElo,
     useMoveHistory: widget.useMoveHistory,
@@ -2895,58 +2705,33 @@ class _ReviewPageState extends State<ReviewPage>
     NativeTree? initialTree,
   }) => _withPositionAction(
     () => _pushAnalysis(session, flipped: flipped, initialTree: initialTree),
-    checkpointChild: true,
   );
 
   Future<void> _openPgnCollection(PgnCollection collection) =>
-      _withPositionAction(() async {
-        Future<void>? selecting;
-        await Navigator.of(context).push<void>(
+      _withPositionAction(
+        () => Navigator.of(context).push<void>(
           MaterialPageRoute(
             builder: (chooserContext) => PgnGamesPage(
               collection: collection,
-              onAnalyze: (session, tree) => selecting = _withChildCheckpoint(
-                chooserContext,
-                () => _pushAnalysis(
-                  session,
-                  initialTree: tree,
-                  origin: chooserContext,
-                ),
-                startNew: false,
+              onAnalyze: (session, tree) => _pushAnalysis(
+                session,
+                initialTree: tree,
+                origin: chooserContext,
               ),
             ),
           ),
-        );
-        await selecting;
-      }, checkpointChild: true);
+        ),
+      );
 
   Future<void> _editBoard() => Navigator.of(context).push<void>(
     MaterialPageRoute(
-      builder: (editorContext) => BoardEditorPage(
+      builder: (_) => BoardEditorPage(
         initialFen: _currentFen,
         initialFlipped: widget.playerIsWhite ? _flipped : !_flipped,
-        onContinue: (fen) => _withChildCheckpoint(
-          editorContext,
-          () => _continuePosition(fen, [fen]),
-          startNew: false,
-        ),
-        onAnalyze: (position) => _withChildCheckpoint(
-          editorContext,
-          () => _pushChildAnalysis(
-            context,
-            AnalysisSession.fromFen(position.fen),
-            flipped: position.flipped,
-            onHome: _positionHome,
-            maiaElo: widget.maiaElo,
-            secondMaiaElo: widget.secondMaiaElo,
-            useMoveHistory: widget.useMoveHistory,
-            gameAnalysisQuality: widget.gameAnalysisQuality,
-            evaluator: widget.evaluator,
-            maiaEvaluator: widget.maiaEvaluator,
-            maiaPolicyEvaluator: widget.maiaPolicyEvaluator,
-            electronicBoardTransport: widget.electronicBoardTransport,
-          ),
-          startNew: false,
+        onContinue: (fen) => _continuePosition(fen, [fen]),
+        onAnalyze: (position) => _pushAnalysis(
+          AnalysisSession.fromFen(position.fen),
+          flipped: position.flipped,
         ),
       ),
     ),
@@ -2954,7 +2739,6 @@ class _ReviewPageState extends State<ReviewPage>
 
   void _flipAnalysisBoard() {
     setState(() => _flipped = !_flipped);
-    _notifySessionChanged();
   }
 
   void _toggleAnalysisEngine() {
@@ -3050,7 +2834,7 @@ class _ReviewPageState extends State<ReviewPage>
       case 'clear':
         await widget.onClearMoves?.call();
       case 'edit':
-        await _withPositionAction(_editBoard, checkpointChild: true);
+        await _withPositionAction(_editBoard);
       case 'continue':
         await _withPositionAction(
           () => _continuePosition(
@@ -3666,10 +3450,7 @@ class _ReviewPageState extends State<ReviewPage>
     return PopScope<void>(
       canPop:
           _reviewExitAdmitted ||
-          (widget.onBack == null &&
-              !_positionActionOpen &&
-              !_checkpointRestorePending &&
-              !_sessionDirty),
+          (widget.onBack == null && !_positionActionOpen),
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) unawaited(_leaveReview(systemBack: true));
       },

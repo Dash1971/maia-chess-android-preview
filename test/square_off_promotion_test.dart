@@ -78,7 +78,7 @@ void main() {
         .setMockMethodCallHandler(maiaEngineChannel, null);
   });
   Future<Map<String, dynamic>> saved() async =>
-      (await ActiveSessionStore.load())!;
+      (await loadActiveSession())!;
   Future<void> dispose(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();

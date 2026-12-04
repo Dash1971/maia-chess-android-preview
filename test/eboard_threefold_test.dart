@@ -84,7 +84,7 @@ void main() {
             } else {
               maia.reply(uci);
               await tester.pumpAndSettle();
-              final pending = (await ActiveSessionStore.load())!;
+              final pending = (await loadActiveSession())!;
               expect(pending['pendingPhysicalMaiaMove'], uci);
               expect(pending['forcedResult'], isNull);
               expect(_ending, findsNothing);
@@ -120,7 +120,7 @@ void main() {
             expect(_claim, findsNothing);
             if (ply < 7) expect(_ending, findsNothing);
           }
-          final saved = (await ActiveSessionStore.load())!;
+          final saved = (await loadActiveSession())!;
           expect(saved['forcedResult'], '1/2-1/2');
           expect(saved['pendingPhysicalMaiaMove'], isNull);
           expect(
@@ -176,7 +176,7 @@ void main() {
       expect(_claim, findsNothing);
       await board.connect();
       await tester.pumpAndSettle();
-      final completed = (await ActiveSessionStore.load())!;
+      final completed = (await loadActiveSession())!;
       expect(completed['forcedResult'], '1/2-1/2');
       expect(savedGamePositions(completed).last, endsWith(' 100 5'));
       expect(
@@ -187,7 +187,7 @@ void main() {
       await disposeGame(tester);
       await mount();
       await tester.pumpAndSettle();
-      expect((await ActiveSessionStore.load())!['pgn'], completed['pgn']);
+      expect((await loadActiveSession())!['pgn'], completed['pgn']);
       expect(_ending, findsOneWidget);
       await disposeGame(tester);
       await board.close();

@@ -46,7 +46,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(dialog, findsOneWidget);
         expect(maia.requests, isEmpty);
-        final paused = await ActiveSessionStore.load();
+        final paused = await loadActiveSession();
         expect(paused!['clockPaused'], isFalse);
         expect(paused['whiteMillis'], 5000);
         expect(paused['blackMillis'], 5000);
@@ -73,7 +73,7 @@ void main() {
         expect(maia.requests, isEmpty);
         expect(clock.isRunning, true);
         await choose(tester, accept ? 'Claim a draw' : 'Continue');
-        final saved = await ActiveSessionStore.load();
+        final saved = await loadActiveSession();
         expect(savedGameMoves(saved!), ['d3e3']);
         expect(saved['whiteMillis'], paused['whiteMillis']);
         expect(saved['blackMillis'], 3800);
@@ -115,11 +115,11 @@ void main() {
             maia.reply('h8g8');
             await tester.pumpAndSettle();
             expect(dialog, findsOneWidget);
-            expect(savedGameMoves((await ActiveSessionStore.load())!), [
+            expect(savedGameMoves((await loadActiveSession())!), [
               'h8g8',
             ]);
             await choose(tester, accept ? 'Claim a draw' : 'Continue');
-            final saved = await ActiveSessionStore.load();
+            final saved = await loadActiveSession();
             expect(
               savedGameMoves(saved!),
               accept ? ['h8g8'] : ['h8g8', 'a2a3'],
@@ -163,10 +163,10 @@ void main() {
     maia.reply('h8g8');
     await tester.pumpAndSettle();
     expect(dialog, findsOneWidget);
-    expect(savedGameMoves((await ActiveSessionStore.load())!), ['h8g8']);
+    expect(savedGameMoves((await loadActiveSession())!), ['h8g8']);
     expect(maia.requests.length, 1);
     await choose(tester, 'Continue');
-    expect(savedGameMoves((await ActiveSessionStore.load())!), [
+    expect(savedGameMoves((await loadActiveSession())!), [
       'h8g8',
       'a2a3',
     ]);
@@ -252,7 +252,7 @@ void main() {
           find.byKey(const ValueKey('game-conclusion-dialog')),
           findsOneWidget,
         );
-        final saved = await ActiveSessionStore.load();
+        final saved = await loadActiveSession();
         expect(saved!['whiteMillis'], 5000);
         expect(saved['blackMillis'], 5000);
         expect(saved['pgn'], contains('[Result "1/2-1/2"]'));
@@ -311,7 +311,7 @@ void main() {
         );
         await tester.tapAndSettle(find.text('Claim a draw'));
         await choose(tester, 'Claim a draw');
-        final saved = await ActiveSessionStore.load();
+        final saved = await loadActiveSession();
         expect(saved!['forcedResult'], '1/2-1/2');
         expect(saved['pgn'], contains('[Termination "Threefold repetition"]'));
         expect(find.text('Threefold repetition • Draw.'), findsWidgets);

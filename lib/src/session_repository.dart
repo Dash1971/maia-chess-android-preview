@@ -690,38 +690,11 @@ class SessionRepository {
 
   Future<void> save(Map<String, Object?> data) => _save(data);
 
-  Future<Map<String, dynamic>> migrateLegacyCheckpoint(
-    Map<String, dynamic> original, {
-    bool convert = true,
-  }) async {
-    final history = GameHistory.gameData(original) == null
-        ? null
-        : GameHistory.fromLegacy(original);
-    if (!convert) {
-      await _save(original, originalHistory: history, checkSetup: false);
-      return original;
-    }
-    Map<String, dynamic> converted;
-    try {
-      converted = safelyConvertLegacySessionTrees(original);
-    } catch (error) {
-      if (error is! SavedTreeConversionException &&
-          error is! UnsupportedCastlingSetupException) {
-        rethrow;
-      }
-      _validateRecoveryShape(original);
-      // Reuse the ordinary archive/release path; the preference stays until it succeeds.
-      await _save(
-        original,
-        originalHistory: history,
-        checkSetup: error is! UnsupportedCastlingSetupException,
-      );
-      await load();
-      rethrow;
-    }
-    await _save(converted, originalHistory: history);
-    return converted;
-  }
+  Future<void> migrateLegacyCheckpoint(Map<String, dynamic> original) => _save(
+    original,
+    originalHistory: GameHistory.fromLegacy(original),
+    checkSetup: false,
+  );
 
   Future<void> _save(
     Map<String, Object?> data, {
@@ -751,7 +724,7 @@ class SessionRepository {
     });
   }
 
-  /// Preserve the source identity/date as well as its data through child routes.
+  /// Preserve the source identity/date through a confirmed game continuation.
   Future<Future<void> Function()> preserveCheckpoint() async {
     final source = await _serial(() async {
       final envelope = await _read(_active);
@@ -1197,11 +1170,7 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
         AppDiagnostics.record('recent-games-import', error, stackTrace),
       );
       if (mounted) {
-        _showOperationError(
-          error is pg.PgnPlyLimitException
-              ? l10n(context).pgnTooManyMoves
-              : l10n(context).couldNotOpenPgn,
-        );
+        _showOperationError(l10n(context).couldNotOpenPgn);
       }
     } finally {
       if (mounted) setState(() => _busy = false);

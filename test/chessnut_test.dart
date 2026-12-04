@@ -455,7 +455,7 @@ void main() {
     final start = find.widgetWithText(FilledButton, 'Play');
     await tester.ensureVisible(start);
     await tester.tapAndSettle(start);
-    expect((await ActiveSessionStore.load())!['timePreset'], 'unlimited');
+    expect((await loadActiveSession())!['timePreset'], 'unlimited');
 
     await tester.tapAndSettle(find.byKey(const ValueKey('game-home-button')));
     expect(find.text('Leave current game?'), findsNothing);
@@ -639,7 +639,7 @@ void main() {
       findsOneWidget,
     );
     await tester.pump();
-    final saved = await ActiveSessionStore.load();
+    final saved = await loadActiveSession();
     final tree = NativeTree.fromJson(saved!['tree'] as Map);
     expect(tree.playedPath.size, 0);
     expect(tree.root.children, hasLength(1));
@@ -736,7 +736,7 @@ void main() {
       expect(board.beepCommands, hasLength(1));
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       await tester.pump();
-      final saved = await ActiveSessionStore.load();
+      final saved = await loadActiveSession();
       expect(saved!['pendingPhysicalMaiaMove'], 'f8b4');
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pump();
@@ -787,7 +787,7 @@ void main() {
     board.position(ChessnutProtocol.pieceMapFromFen(rejected.fen));
     await tester.pumpAndSettle();
     expect(requests, 0);
-    expect((await ActiveSessionStore.load())!['pgn'], tree.exportPlayed());
+    expect((await loadActiveSession())!['pgn'], tree.exportPlayed());
     expect(
       board.ledCommands.last.toSet(),
       ChessnutProtocol.mismatchSquares(
@@ -804,11 +804,11 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(requests, 1);
-    expect(savedGameMoves((await ActiveSessionStore.load())!), [
+    expect(savedGameMoves((await loadActiveSession())!), [
       standardUci(dc.Chess.initial, existing),
     ]);
     expect(
-      (await ActiveSessionStore.load())!['pendingPhysicalMaiaMove'],
+      (await loadActiveSession())!['pendingPhysicalMaiaMove'],
       isNull,
     );
     await tester.pumpWidget(const SizedBox.shrink());
@@ -845,12 +845,12 @@ void main() {
           expect(maia.requests, hasLength(2));
           maia.requests.last.$2.completeError(StateError('inference failure'));
           await tester.pumpAndSettle();
-          expect((await ActiveSessionStore.load())!['maiaFailed'], true);
+          expect((await loadActiveSession())!['maiaFailed'], true);
           await tester.tapAndSettle(
             find.byKey(const ValueKey('game-actions-menu')),
           );
           await tester.tapAndSettle(find.widgetWithText(ListTile, 'Takeback'));
-          final waiting = (await ActiveSessionStore.load())!;
+          final waiting = (await loadActiveSession())!;
           expect(savedGameMoves(waiting), ['e2e4']);
           expect(waiting['maiaFailed'], false);
           expect(
@@ -889,10 +889,10 @@ void main() {
           await tester.pumpAndSettle();
           expect(maia.requests, hasLength(3));
           expect(
-            (await ActiveSessionStore.load())!['chessnutTakebackRestore'],
+            (await loadActiveSession())!['chessnutTakebackRestore'],
             isNot(true),
           );
-          expect(savedGameMoves((await ActiveSessionStore.load())!), ['e2e4']);
+          expect(savedGameMoves((await loadActiveSession())!), ['e2e4']);
         } finally {
           await tester.pumpWidget(const SizedBox.shrink());
           await tester.pump();
@@ -944,7 +944,7 @@ void main() {
       expect(replies, 0);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       await tester.pump();
-      expect(savedGameMoves((await ActiveSessionStore.load())!), [
+      expect(savedGameMoves((await loadActiveSession())!), [
         'e2e4',
         'e7e5',
         'f1c4',
@@ -955,7 +955,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(replies, 1);
       expect(
-        (await ActiveSessionStore.load())!['pendingPhysicalMaiaMove'],
+        (await loadActiveSession())!['pendingPhysicalMaiaMove'],
         'e8f7',
       );
       alert.complete();
@@ -969,13 +969,13 @@ void main() {
       board.position(ChessnutProtocol.pieceMapFromFen(physical.fen));
       await tester.pumpAndSettle();
       expect(
-        (await ActiveSessionStore.load())!['pendingPhysicalMaiaMove'],
+        (await loadActiveSession())!['pendingPhysicalMaiaMove'],
         isNull,
       );
       physical = physical.play(physical.parseSan('d3')!);
       board.position(ChessnutProtocol.pieceMapFromFen(physical.fen));
       await tester.pumpAndSettle();
-      final afterSecondHuman = await ActiveSessionStore.load();
+      final afterSecondHuman = await loadActiveSession();
       final finalReplies = replies;
       await tester.tapAndSettle(
         find.byKey(const ValueKey('game-actions-menu')),
@@ -1088,7 +1088,7 @@ void main() {
     expect(find.text('Black is victorious'), findsOneWidget);
     expect(find.text('The game is a draw'), findsNothing);
     expect(find.text('Checkmate — Maia wins.'), findsOneWidget);
-    final saved = await ActiveSessionStore.load();
+    final saved = await loadActiveSession();
     expect(saved!['pgn'], contains('[Result "0-1"]'));
 
     await tester.pumpWidget(const SizedBox.shrink());
@@ -1130,7 +1130,7 @@ void main() {
       [1000, 200],
     ]);
     expect(find.text('Checkmate — you win!'), findsOneWidget);
-    final saved = await ActiveSessionStore.load();
+    final saved = await loadActiveSession();
     expect(saved!['pgn'], contains('[Result "0-1"]'));
 
     await tester.pumpWidget(const SizedBox.shrink());
@@ -1169,7 +1169,7 @@ void main() {
     );
     expect(find.text('Black is victorious'), findsOneWidget);
     expect(find.text('The game is a draw'), findsNothing);
-    final saved = await ActiveSessionStore.load();
+    final saved = await loadActiveSession();
     expect(saved!['pgn'], contains('[Result "0-1"]'));
   });
 

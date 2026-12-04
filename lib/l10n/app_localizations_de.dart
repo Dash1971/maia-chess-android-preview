@@ -1987,10 +1987,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get drillInitialTimeSeconds => 'Anfangszeit (Sekunden)';
 
   @override
-  String get pgnTooManyMoves =>
-      'Die PGN enthält zu viele Züge (höchstens 2.000 Halbzüge pro Variante).';
-
-  @override
   String confirmPgnImport(int count) {
     return '$count Partien in die letzten Partien importieren?';
   }

@@ -539,7 +539,6 @@
   "fivefoldRepetition": "Quintuple répétition",
   "noAppCanOpenLink": "Aucune application ne peut ouvrir ce lien.",
   "drillInitialTimeSeconds": "Temps initial (secondes)",
-  "pgnTooManyMoves": "Le PGN contient trop de coups (2 000 demi-coups maximum par ligne).",
   "confirmPgnImport": "Importer {count} parties dans les parties récentes ?",
   "importAction": "Importer",
   "continuePlaying": "Continuer à jouer",

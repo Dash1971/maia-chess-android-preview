@@ -1,3 +1,4 @@
+import 'fixtures/saved_game.dart';
 import 'fixtures/view.dart';
 import 'fixtures/pgn_annotations.dart' as pgn_fixture;
 
@@ -129,7 +130,7 @@ void main() {
       await mount(tester, source, standalone: true);
       await tester.ensureVisible(find.text('e4!⩲'));
       await tester.tapAndSettle(find.text('e4!⩲'));
-      final saved = (await ActiveSessionStore.load())!;
+      final saved = (await loadActiveSession())!;
       final tree = NativeTree.fromJson(saved['tree'] as Map);
       final pgn = tree.export();
       final parsed = dc.PgnGame.parsePgn(pgn);
@@ -241,7 +242,7 @@ void main() {
     );
     expect(tree.playedPath.size, 1);
     expect(
-      NativeTree.fromJson((await ActiveSessionStore.load())!['tree'] as Map)
+      NativeTree.fromJson((await loadActiveSession())!['tree'] as Map)
           .playedPath
           .size,
       1,
@@ -276,7 +277,7 @@ void main() {
     );
     expect(tree.playedPath.isEmpty, isTrue);
     expect(
-      NativeTree.fromJson((await ActiveSessionStore.load())!['tree'] as Map)
+      NativeTree.fromJson((await loadActiveSession())!['tree'] as Map)
           .playedPath
           .isEmpty,
       isTrue,

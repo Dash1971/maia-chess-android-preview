@@ -1995,10 +1995,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get drillInitialTimeSeconds => 'Tiempo inicial (segundos)';
 
   @override
-  String get pgnTooManyMoves =>
-      'El PGN tiene demasiadas jugadas (máximo 2000 medias jugadas por línea).';
-
-  @override
   String confirmPgnImport(int count) {
     return '¿Importar $count partidas a Partidas recientes?';
   }

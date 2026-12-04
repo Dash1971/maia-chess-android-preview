@@ -165,7 +165,7 @@ void main() {
             if (multiple) await queueMove(tester, 'f6g4');
             maia.reply('e2e4');
             await tester.pumpAndSettle();
-            var saved = await ActiveSessionStore.load();
+            var saved = await loadActiveSession();
             expect(savedGameMoves(saved!), ['e2e4', 'g8f6']);
             final history = saved['clockHistory'] as List;
             expect(
@@ -180,7 +180,7 @@ void main() {
               );
               maia.reply('d2d4');
               await tester.pumpAndSettle();
-              saved = await ActiveSessionStore.load();
+              saved = await loadActiveSession();
               expect(savedGameMoves(saved!), ['e2e4', 'g8f6', 'd2d4', 'f6g4']);
               expect(maia.requests.length, 3);
               expect(find.byKey(const ValueKey('premove-queue')), findsNothing);
@@ -265,7 +265,7 @@ void main() {
           dc.Square.fromName(destination): true,
         });
         expect(
-          savedGameMoves((await ActiveSessionStore.load())!),
+          savedGameMoves((await loadActiveSession())!),
           playerWhite ? ['e2e4', 'e7e5', 'g1f3'] : ['e2e4', 'g8f6'],
         );
         updates.clear();
@@ -281,7 +281,7 @@ void main() {
           isEmpty,
         );
         expect(
-          savedGameMoves((await ActiveSessionStore.load())!),
+          savedGameMoves((await loadActiveSession())!),
           playerWhite
               ? ['e2e4', 'e7e5', 'g1f3', 'd7d5', 'f3g5']
               : ['e2e4', 'g8f6', 'd2d4', 'f6g4'],
@@ -311,7 +311,7 @@ void main() {
     expect(find.text('Black is victorious'), findsOneWidget);
     expect(find.byKey(const ValueKey('premove-queue')), findsNothing);
     expect(maia.requests, hasLength(1));
-    final saved = (await ActiveSessionStore.load())!;
+    final saved = (await loadActiveSession())!;
     expect(savedGameMoves(saved), ['f2f3', 'e7e5', 'g2g4', 'd8h4']);
     expect(boardOf(tester).controller.fen, savedGamePositions(saved).last);
     await disposeGame(tester);
@@ -347,7 +347,7 @@ void main() {
           await queueMove(tester, playerWhite ? 'g1f3' : 'g8f6');
           maia.reply(playerWhite ? 'e7e5' : 'e2e4');
           await tester.pumpAndSettle();
-          final saved = (await ActiveSessionStore.load())!;
+          final saved = (await loadActiveSession())!;
           final moves = savedGameMoves(saved);
           final history = saved['clockHistory'] as List;
           if (remaining <= 100) {
@@ -392,7 +392,7 @@ void main() {
       await queueMove(tester, 'c3d5');
       maia.reply('d3b1');
       await tester.pumpAndSettle();
-      final saved = (await ActiveSessionStore.load())!;
+      final saved = (await loadActiveSession())!;
       expect(savedGameMoves(saved), ['d3b1']);
       expect(saved['whiteMillis'], 4983);
       expect((saved['clockHistory'] as List).last, [5000, 5000]);
@@ -431,7 +431,7 @@ void main() {
         maia.reply('e2e4');
         await tester.pumpAndSettle();
         expect(
-          savedGameMoves((await ActiveSessionStore.load())!),
+          savedGameMoves((await loadActiveSession())!),
           multiple ? ['e2e4'] : ['e2e4', 'b8c6'],
         );
         await disposeGame(tester);
@@ -472,7 +472,7 @@ void main() {
         Navigator.of(tester.element(find.byType(AlertDialog))).pop();
         await tester.pumpAndSettle();
       }
-      final savedBefore = await ActiveSessionStore.load();
+      final savedBefore = await loadActiveSession();
       final previous = find.byKey(const ValueKey('game-previous-move-button'));
       final next = find.byKey(const ValueKey('game-next-move-button'));
       String clock(String side) {
@@ -522,7 +522,7 @@ void main() {
         expect(clock('white'), '1:01');
         expect(clock('black'), '0:00.00');
       }
-      expect(await ActiveSessionStore.load(), savedBefore);
+      expect(await loadActiveSession(), savedBefore);
       expect(maia.requests, isEmpty);
       await disposeGame(tester);
     });
@@ -606,7 +606,7 @@ void main() {
       await queueMove(tester, 'g8f6');
       maia.reply('e2e4');
       await tester.pumpAndSettle();
-      expect(savedGameMoves((await ActiveSessionStore.load())!), ['e2e4']);
+      expect(savedGameMoves((await loadActiveSession())!), ['e2e4']);
       await disposeGame(tester);
     },
   );
@@ -632,7 +632,7 @@ void main() {
         await tester.pumpAndSettle();
         Navigator.of(tester.element(find.byType(AlertDialog))).pop();
         await tester.pumpAndSettle();
-        final before = await ActiveSessionStore.load();
+        final before = await loadActiveSession();
         expect(find.byTooltip('New game'), findsOneWidget);
         expect(find.byTooltip('Reset'), findsNothing);
         await tester.tap(find.byKey(const ValueKey('new-game-button')));
@@ -647,12 +647,12 @@ void main() {
         );
         await tester.tap(find.text('Cancel'));
         await tester.pumpAndSettle();
-        expect(await ActiveSessionStore.load(), before);
+        expect(await loadActiveSession(), before);
         await tester.tap(find.byKey(const ValueKey('new-game-button')));
         await tester.pumpAndSettle();
         await tester.tap(find.widgetWithText(FilledButton, 'New game'));
         await tester.pumpAndSettle();
-        expect(savedGameMoves((await ActiveSessionStore.load())!), isEmpty);
+        expect(savedGameMoves((await loadActiveSession())!), isEmpty);
         expect(find.byTooltip('Reset'), findsOneWidget);
         await disposeGame(tester);
       },
@@ -733,7 +733,7 @@ void main() {
       }
       maia.reply('e7e5');
       await tester.pumpAndSettle();
-      final saved = (await ActiveSessionStore.load())!;
+      final saved = (await loadActiveSession())!;
       expect(
         savedGameMoves(saved),
         ['cancel', 'restart', 'history'].contains(action)
@@ -798,7 +798,7 @@ void main() {
         }
         maia.reply(scenario.$3);
         await tester.pumpAndSettle();
-        final saved = (await ActiveSessionStore.load())!;
+        final saved = (await loadActiveSession())!;
         expect(savedGameMoves(saved), [scenario.$3, scenario.$4]);
         expect((saved['clockHistory'] as List).last, [6900, 5000]);
         await disposeGame(tester);
@@ -843,7 +843,7 @@ void main() {
           await tester.tap(find.widgetWithText(FilledButton, 'Resign'));
         }
         await tester.pumpAndSettle();
-        final saved = (await ActiveSessionStore.load())!;
+        final saved = (await loadActiveSession())!;
         expect(saved['whiteMillis'], 3766);
         expect(saved['blackMillis'], 5000);
         expect(saved['clockHistory'], [
@@ -896,7 +896,7 @@ void main() {
       await controller.takeBack();
       await controller.commitHumanMove('f1c4');
       await controller.saveGame();
-      final saved = (await ActiveSessionStore.load())!;
+      final saved = (await loadActiveSession())!;
       final parsed = dc.PgnGame.parsePgn(saved['pgn'] as String);
       final moves = parsed.moves.mainline().toList();
       expect(moves.map((move) => move.san), ['e4', 'e5', 'Bc4']);
@@ -944,7 +944,7 @@ void main() {
       await tester.tap(find.text('Takeback'));
       await tester.pumpAndSettle();
 
-      final saved = (await ActiveSessionStore.load())!;
+      final saved = (await loadActiveSession())!;
       final exported = saved['pgn'] as String;
       expect(RegExp(r'\[%clk ').allMatches(exported).length, 2);
       expect(AnalysisSession.fromPgn(exported).uciMoves, ['e2e4', 'e7e5']);
@@ -981,7 +981,7 @@ void main() {
       await tester.pumpAndSettle();
       boardOf(tester).onMove!(dc.NormalMove.fromUci('f1c4'));
       await tester.pumpAndSettle();
-      final continued = (await ActiveSessionStore.load())!['pgn'] as String;
+      final continued = (await loadActiveSession())!['pgn'] as String;
       // The native root owns author prose. Played-PGN summaries are generated
       // export descriptions and must not be imported back as author comments.
       expect(continued, isNot(contains('Unplayed takeback line after ply 2')));
@@ -1021,7 +1021,7 @@ void main() {
       maia.reply('a2a3');
       await tester.pumpAndSettle();
       expect(find.text('Black is victorious'), findsOneWidget);
-      expect(savedGameMoves((await ActiveSessionStore.load())!), [
+      expect(savedGameMoves((await loadActiveSession())!), [
         'a2a3',
         'e2e1',
       ]);
@@ -1052,7 +1052,7 @@ void main() {
       await queueMove(tester, 'g8f6');
       maia.reply('e2e4');
       await tester.pumpAndSettle();
-      final saved = (await ActiveSessionStore.load())!;
+      final saved = (await loadActiveSession())!;
       expect(saved['blackMillis'], remaining <= 100 ? 0 : 1);
       expect(
         savedGameMoves(saved),
@@ -1077,7 +1077,7 @@ void main() {
     await queueMove(tester, 'e1h1');
     maia.reply('a7a6');
     await tester.pumpAndSettle();
-    expect(savedGameMoves((await ActiveSessionStore.load())!), [
+    expect(savedGameMoves((await loadActiveSession())!), [
       'a7a6',
       'e1g1',
     ]);
@@ -1164,7 +1164,7 @@ void main() {
       expect(find.textContaining('1. g8–f6  2. f6–g4'), findsOneWidget);
       maia.reply('e2e4');
       await tester.pumpAndSettle();
-      expect(savedGameMoves((await ActiveSessionStore.load())!), [
+      expect(savedGameMoves((await loadActiveSession())!), [
         'e2e4',
         'g8f6',
       ]);
@@ -1187,7 +1187,7 @@ void main() {
       );
       await controller.takeBack();
       await controller.saveGame();
-      final saved = (await ActiveSessionStore.load())!;
+      final saved = (await loadActiveSession())!;
       // White has started a new turn; Black retains the time used before undo.
       expect(saved['whiteMillis'], 6983);
       expect(saved['blackMillis'], 8983);

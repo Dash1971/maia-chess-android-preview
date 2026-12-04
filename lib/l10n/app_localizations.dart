@@ -3348,12 +3348,6 @@ abstract class AppLocalizations {
   /// **'Initial time (seconds)'**
   String get drillInitialTimeSeconds;
 
-  /// New PGN import exceeds the 2,000-ply per-line safety limit. Existing saved games retain their prior reader limits.
-  ///
-  /// In en, this message translates to:
-  /// **'PGN has too many moves (maximum 2,000 plies per line).'**
-  String get pgnTooManyMoves;
-
   /// Confirmation before Recent games imports a picked collection containing multiple games. A single picked game imports directly; external VIEW/SEND opens Analysis without saving to Recent.
   ///
   /// In en, this message translates to:

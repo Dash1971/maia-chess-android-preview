@@ -368,15 +368,8 @@ class _PgnGamesPageState extends State<PgnGamesPage> {
     } catch (error, stack) {
       unawaited(AppDiagnostics.record('pgn-analysis-selection', error, stack));
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              error is pg.PgnPlyLimitException
-                  ? l10n(context).pgnTooManyMoves
-                  : l10n(context).pgnLoadFailed,
-            ),
-          ),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n(context).pgnLoadFailed)));
       }
     } finally {
       if (mounted) setState(() => _opening = false);

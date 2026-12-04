@@ -206,29 +206,22 @@ void main() {
       );
     },
   );
-  testWidgets('2,000-ply legal input opens and navigates; 2,001 never imports', (
+  testWidgets('5,004-ply legal import opens, navigates and exports', (
     tester,
   ) async {
-    final source = '${List.filled(500, 'Nf3 Nf6 Ng1 Ng8').join(' ')} *';
+    final source = '${List.filled(1251, 'Nf3 Nf6 Ng1 Ng8').join(' ')} *';
     final collection = (await tester.runAsync(
       () => PgnCollection.parse(source),
     ))!;
-    final session = AnalysisSession.fromPgn(collection.games.single);
-    expect(session.sanMoves, hasLength(2000));
-    expect(AnalysisSession.fromPgn(session.pgn).sanMoves, hasLength(2000));
-    final before = (await tester.runAsync(files))!;
-    Object? failure;
-    await tester.runAsync(() async {
-      try {
-        await PgnCollection.parse(
-          '${source.substring(0, source.length - 1)}Nf3 *',
-        );
-      } catch (error) {
-        failure = error;
-      }
-    });
-    expect(failure, isA<FormatException>());
-    expect((await tester.runAsync(files))!, before);
+    await tester.runAsync(() => store.importCollection(collection));
+    final record = (await tester.runAsync(store.recent))!.single;
+    final selected = (await tester.runAsync(() => store.open(record.id)))!;
+    final session = AnalysisSession.fromPgn(selected['pgn'] as String);
+    expect(session.sanMoves, hasLength(5004));
+    expect(
+      (await tester.runAsync(() => store.readPgnForExport(record.id)))!,
+      source,
+    );
     ActiveSessionStore.setTestRepository(store);
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(maiaEngineChannel, (_) async => null);
@@ -276,7 +269,7 @@ void main() {
       isTrue,
     );
     debugPrint(
-      '2,000-ply navigation: endpoint=${elapsed.elapsedMilliseconds}ms, step=${step.elapsedMilliseconds}ms',
+      '5,004-ply navigation: endpoint=${elapsed.elapsedMilliseconds}ms, step=${step.elapsedMilliseconds}ms',
     );
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
@@ -501,6 +494,9 @@ void main() {
       '$method analysis chooser preserves data (selection=$selection)',
       (tester) async {
         ActiveSessionStore.setTestRepository(store);
+        await tester.runAsync(
+          () => store.save({'type': 'game', 'pgn': '1. d4 d5 *'}),
+        );
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(
               maiaEngineChannel,

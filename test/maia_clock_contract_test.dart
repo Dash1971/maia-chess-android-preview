@@ -1,3 +1,4 @@
+import 'fixtures/saved_game.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -256,7 +257,7 @@ void _lifecycleCases() {
                 .toPlainText(),
             '0:00.9',
           );
-          expect((await ActiveSessionStore.load())!['whiteMillis'], 950);
+          expect((await loadActiveSession())!['whiteMillis'], 950);
         }
         watch.milliseconds = elapsed;
         await tester.pump(const Duration(milliseconds: 100));

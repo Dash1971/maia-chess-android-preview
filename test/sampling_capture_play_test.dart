@@ -134,16 +134,16 @@ void main() {
         expectSync(record['sampling']['mode'], 'argmax');
         expectSync(record['queueOutcome'], 'inference-returned');
         replay(record);
-        final saved = await ActiveSessionStore.load();
+        final saved = await loadActiveSession();
         expectSync(saved!['samplingGameId'], record['gameId']);
       });
-      final initial = (await ActiveSessionStore.load())!;
+      final initial = (await loadActiveSession())!;
       final id = initial['samplingGameId'];
       final startedAt = initial['samplingStartedAt'];
       expectSync(DateTime.parse(startedAt as String).isUtc, true);
       await tester.pumpWidgetAndSettle(const SizedBox());
       await tester.pumpWidgetAndSettle(const MaterialApp(home: GamePage()));
-      final resumed = (await ActiveSessionStore.load())!;
+      final resumed = (await loadActiveSession())!;
       expectSync(resumed['samplingGameId'], id);
       expectSync(resumed['samplingStartedAt'], startedAt);
       expectSync(calls, 1);
@@ -200,7 +200,7 @@ void main() {
             expectSync(sampling['mode'], number <= 5 ? 'random' : 'argmax');
             replay(record);
           });
-          final saved = (await ActiveSessionStore.load())!;
+          final saved = (await loadActiveSession())!;
           expect(
             saved['maiaSampling'],
             const MaiaPlaySettings(
@@ -215,7 +215,7 @@ void main() {
           await prefs.setBool('maxOpeningVarietyV1', false);
           await tester.pumpWidgetAndSettle(const MaterialApp(home: GamePage()));
           expect(
-            (await ActiveSessionStore.load())!['maiaSampling'],
+            (await loadActiveSession())!['maiaSampling'],
             saved['maiaSampling'],
           );
           expect(calls, 1);
@@ -330,7 +330,7 @@ void main() {
         await tester.pumpAndSettle();
         await drain(tester);
         await drive(tester, () async {
-          final savedResult = (await ActiveSessionStore.load())!;
+          final savedResult = (await loadActiveSession())!;
           expectSync(savedResult['recentState'], 'completed');
           expectSync(capture.failed, false);
           expectSync(
@@ -344,7 +344,7 @@ void main() {
           final summary = manifest['games'][record['gameId']] as Map;
           expectSync(summary['result'], resign ? '0-1' : '1-0');
           expectSync(summary['playerIsWhite'], true);
-          final saved = (await ActiveSessionStore.load())!;
+          final saved = (await loadActiveSession())!;
           expectSync(summary['elo'], saved['elo']);
           expectSync(summary['startedAt'], saved['samplingStartedAt']);
           expectSync(summary['timeControl'], '-');
@@ -404,13 +404,13 @@ void main() {
         ),
       );
       for (var i = 0; i < 50; i++) {
-        if ((await ActiveSessionStore.load())?['clockPaused'] == false) break;
+        if ((await loadActiveSession())?['clockPaused'] == false) break;
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 10)),
         );
         await tester.pump();
       }
-      expectSync((await ActiveSessionStore.load())?['clockPaused'], false);
+      expectSync((await loadActiveSession())?['clockPaused'], false);
       boardOf(tester).onMove!(dc.NormalMove.fromUci('e2e4'));
       await tester.pumpAndSettle();
       for (var i = 0; i < 50 && calls < 1; i++) {
@@ -419,7 +419,7 @@ void main() {
         );
         await tester.pump();
       }
-      expectSync(savedGameMoves((await ActiveSessionStore.load())!), ['e2e4']);
+      expectSync(savedGameMoves((await loadActiveSession())!), ['e2e4']);
       expectSync(calls, 1);
       await tester.tapAndSettle(
         find.byKey(const ValueKey('game-actions-menu')),

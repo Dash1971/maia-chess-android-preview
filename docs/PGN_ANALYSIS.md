@@ -5,6 +5,10 @@ move-quality annotations in PGN. This behavior was introduced in [Preview beta.1
 Scope and implementation originated in [Preview #61](https://github.com/Dash1971/maia-chess-android-preview/issues/61)
 and [#267](https://github.com/Dash1971/maia-chess-android-preview/pull/267).
 
+Under [#394 Change E](https://github.com/Dash1971/maia-chess-android-preview/issues/394),
+Preview source saves changed content only from saved-game Review. Standalone,
+child and mid-game Analysis stay in memory; explicit PGN export remains available.
+
 Run Computer analysis as usual. Once every position has been evaluated, Mobile
 Maia saves those evaluations in the existing game's PGN. When move classification
 finishes, it saves the move-quality symbols too. Reopening the saved game restores

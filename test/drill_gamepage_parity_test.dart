@@ -1,3 +1,4 @@
+import 'fixtures/saved_game.dart';
 import 'dart:async';
 
 import 'package:chessground/chessground.dart' as cg;
@@ -356,12 +357,12 @@ void main() {
         'pgn': '1. e4 *',
         'elo': 1400,
       });
-      final before = await ActiveSessionStore.load();
+      final before = await loadActiveSession();
       final f = DrillBoardFixture(white: true);
       await f.mount(tester, const Size(390, 844));
       await f.move(tester, 'd3d4');
       await f.reply(tester, 'a7a6');
-      expect(await ActiveSessionStore.load(), before);
+      expect(await loadActiveSession(), before);
       expect(f.store.archives, isEmpty);
       await action(
         tester,
@@ -370,7 +371,7 @@ void main() {
       );
       expect(f.store.archives.length, 1);
       expect(f.store.archives.values.single['pgn'], contains('[%clk '));
-      expect(await ActiveSessionStore.load(), before);
+      expect(await loadActiveSession(), before);
       await f.close(tester);
     },
   );

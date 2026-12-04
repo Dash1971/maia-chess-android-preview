@@ -38,9 +38,9 @@ A single game opens directly above the original Analysis.
 
 Selection preserves that game's headers, comments, clock/evaluation annotations
 and variations. It does not import the collection into Recent games. Closing the
-list restores the original tree, position, orientation and checkpoint. Home
-clears the stack and checkpoint without reopening a dismissed screen. Recovery
-stores the active analysis; the route stack/search/editor drafts are memory-only.
+list returns to the original tree, position and orientation in memory. Home
+clears the stack without reopening a dismissed screen. Analysis, chooser search
+and editor drafts are not saved or restored after Android closes the app.
 The 5 MiB document limit and strict selected-game validation remain in place.
 
 This follows Lichess's [lazy import][lazy-import] and [list → Analysis → Back][game-list]

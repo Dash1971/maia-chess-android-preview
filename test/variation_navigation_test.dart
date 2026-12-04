@@ -1,3 +1,4 @@
+import 'fixtures/saved_game.dart';
 import 'support/legacy_tree_fixture.dart';
 
 import 'dart:async';
@@ -93,7 +94,7 @@ void main() {
 
   for (final persistent in [true, false]) {
     testWidgets(
-      'move 16 Back returns to highlighted main line (saved=$persistent)',
+      'move 16 Back returns to highlighted main line (Analysis Board=$persistent)',
       (tester) async {
         final session = AnalysisSession.fromPgn(variationNavigationPgn);
         final root = TreeFixture.parseTree(session.pgn).single;
@@ -131,20 +132,7 @@ void main() {
           session.positions[31],
         );
 
-        if (persistent) {
-          final saved = (await ActiveSessionStore.load())!;
-          final tree = fixtureJson(saved)
-              .map(
-                (v) => LegacyVariation.fromJson(
-                  Map<String, dynamic>.from(v as Map),
-                ),
-              )
-              .toList();
-          expect(
-            TreeFixture.export(session.pgn, const [], tree),
-            TreeFixture.export(session.pgn, const [], [root]),
-          );
-        }
+        expect(await loadActiveSession(), isNull);
       },
     );
   }
@@ -227,7 +215,7 @@ void main() {
     );
   });
 
-  testWidgets('returned main-line selection survives save and reopen', (
+  testWidgets('main-line cursor and flip remain in memory only', (
     tester,
   ) async {
     final session = AnalysisSession.fromPgn(variationNavigationPgn);
@@ -236,23 +224,6 @@ void main() {
     await _open(tester, session, _fen(branch, 1));
     await _tap(tester, _back);
     await _tap(tester, find.byTooltip('Flip board'));
-    final saved = (await ActiveSessionStore.load())!;
-    final tree = NativeTree.fromJson(saved['tree'] as Map);
-    await tester.pumpWidgetAndSettle(const SizedBox.shrink());
-    await tester.pumpWidgetAndSettle(
-      MaterialApp(
-        home: AnalysisBoardPage(
-          initialSession: AnalysisSession.fromTree(tree),
-          initialTree: tree,
-
-          initialCurrentFen: saved['currentFen'] as String,
-          initialFlipped: saved['flipped'] as bool,
-          maiaElo: 1600,
-          evaluator: (_) async => const StockfishReview(0, ''),
-          maiaEvaluator: (_, _) async => null,
-        ),
-      ),
-    );
     _expectSelection(
       tester,
       find.byKey(const ValueKey('mainline-move-29')),
@@ -262,13 +233,7 @@ void main() {
       tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).orientation,
       dc.Side.black,
     );
-    await _tap(tester, _next);
-    _expectSelection(
-      tester,
-      find.byKey(const ValueKey('mainline-move-30')),
-      session.positions[31],
-    );
-    expect(fixtureJson(saved).single, root.toJson());
+    expect(await loadActiveSession(), isNull);
   });
 
   testWidgets(
@@ -338,12 +303,7 @@ void main() {
           session.positions[2],
         );
       }
-      final saved = (await ActiveSessionStore.load())!;
-      final tree = fixtureJson(saved).single as Map;
-      expect(
-        LegacyVariation.fromJson(Map<String, dynamic>.from(tree)).toJson(),
-        root.toJson(),
-      );
+      expect(await loadActiveSession(), isNull);
     },
   );
 
@@ -385,7 +345,7 @@ void main() {
 
   for (final persistent in [true, false]) {
     testWidgets(
-      'rapid taps advance each ply without waiting for a frame (saved=$persistent)',
+      'rapid taps advance each ply without waiting for a frame (Analysis Board=$persistent)',
       (tester) async {
         final session = AnalysisSession.fromPgn(variationNavigationPgn);
         await _open(
@@ -432,7 +392,7 @@ void main() {
     for (final nested in [true, false]) {
       for (final control in [_back, _next]) {
         testWidgets(
-          'hold ${control == _back ? "Left" : "Right"} returns ${nested ? "nested" : "top-level"} branch to main line (saved=$persistent)',
+          'hold ${control == _back ? "Left" : "Right"} returns ${nested ? "nested" : "top-level"} branch to main line (Analysis Board=$persistent)',
           (tester) async {
             final session = AnalysisSession.fromPgn(
               '1. e4 e5 (1... c5 2. Nf3 (2. Nc3 Nc6) d6) 2. Bc4 Nf6 *',
@@ -488,15 +448,7 @@ void main() {
               _canonical(session.positions.first),
             );
             expect(tester.widget<InkResponse>(_back).onTap, isNull);
-            if (persistent) {
-              final saved = (await ActiveSessionStore.load())!;
-              final tree = fixtureJson(saved).single as Map;
-              expect(
-                LegacyVariation.fromJson(Map<String, dynamic>.from(tree))
-                    .toJson(),
-                root.toJson(),
-              );
-            }
+            expect(await loadActiveSession(), isNull);
           },
         );
       }

@@ -1980,10 +1980,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get drillInitialTimeSeconds => 'शुरुआती समय (सेकंड)';
 
   @override
-  String get pgnTooManyMoves =>
-      'PGN में बहुत अधिक चालें हैं (प्रति लाइन अधिकतम 2,000 अर्ध-चालें)।';
-
-  @override
   String confirmPgnImport(int count) {
     return 'हाल के खेलों में $count खेल आयात करें?';
   }

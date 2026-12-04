@@ -71,12 +71,12 @@ void main() {
         await queueMove(tester, 'e2e4');
         await tester.pumpAndSettle();
       }
-      expect((await ActiveSessionStore.load())!['maiaFailed'], true);
+      expect((await loadActiveSession())!['maiaFailed'], true);
       expect(boardOf(tester).controller.game.playerSide.name, 'none');
       await undo(tester);
-      expect(savedGameMoves((await ActiveSessionStore.load())!), isEmpty);
-      expect((await ActiveSessionStore.load())!['maiaFailed'], false);
-      final afterUndo = (await ActiveSessionStore.load())!;
+      expect(savedGameMoves((await loadActiveSession())!), isEmpty);
+      expect((await loadActiveSession())!['maiaFailed'], false);
+      final afterUndo = (await loadActiveSession())!;
       expect(
         [afterUndo['whiteMillis'], afterUndo['blackMillis']],
         [5000, 5000],
@@ -84,8 +84,8 @@ void main() {
       expect(boardOf(tester).controller.game.playerSide.name, 'white');
       await queueMove(tester, 'e2e4');
       await tester.pumpAndSettle();
-      expect(savedGameMoves((await ActiveSessionStore.load())!), ['e2e4']);
-      final repeatedFirstMove = (await ActiveSessionStore.load())!;
+      expect(savedGameMoves((await loadActiveSession())!), ['e2e4']);
+      final repeatedFirstMove = (await loadActiveSession())!;
       expect(
         [repeatedFirstMove['whiteMillis'], repeatedFirstMove['blackMillis']],
         [failure == 'inference' ? 7000 : 5000, 5000],

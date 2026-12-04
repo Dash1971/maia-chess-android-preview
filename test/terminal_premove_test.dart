@@ -98,7 +98,7 @@ void main() {
             events.where((event) => event == GameFeedbackEvent.gameEnd).length,
             1,
           );
-          final saved = await ActiveSessionStore.load();
+          final saved = await loadActiveSession();
           expect(savedGameMoves(saved!), [
             if (scenario.$1 == 'fivefold') ...[
               'g1f3',

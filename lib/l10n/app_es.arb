@@ -539,7 +539,6 @@
   "fivefoldRepetition": "Quíntuple repetición",
   "noAppCanOpenLink": "Ninguna aplicación puede abrir este enlace.",
   "drillInitialTimeSeconds": "Tiempo inicial (segundos)",
-  "pgnTooManyMoves": "El PGN tiene demasiadas jugadas (máximo 2000 medias jugadas por línea).",
   "confirmPgnImport": "¿Importar {count} partidas a Partidas recientes?",
   "importAction": "Importar",
   "continuePlaying": "Seguir jugando",

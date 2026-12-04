@@ -19,7 +19,10 @@ void main() {
       await File('test/fixtures/legacy-unplayed-cases.json').readAsString(),
     ) as List).cast<Map<String, dynamic>>();
   });
-  tearDown(() async => directory.delete(recursive: true));
+  tearDown(() async {
+    ActiveSessionStore.setTestRepository(null);
+    await directory.delete(recursive: true);
+  });
 
   Map<String, dynamic> oldGame(Map row) => {
     'schema': 1,
@@ -651,10 +654,11 @@ void main() {
           SharedPreferences.setMockInitialValues({
             'activeSessionV1': jsonEncode(data),
           });
-          await ActiveSessionStore.restoreOrMigrate(
-            store,
-            await SharedPreferences.getInstance(),
-          );
+          ActiveSessionStore.setTestRepository(store);
+          await ActiveSessionStore.prepareHome();
+          final entry = (await store.recent()).single;
+          expect(entry.history.playedOn, isNull);
+          await store.open(entry.id);
         } else {
           final value = envelope(data)..remove('gameHistory');
           await write(value);
@@ -669,10 +673,7 @@ void main() {
         );
         expect(GameHistory.fromJson(current['gameHistory']).playedOn, isNull);
         await store.prepareHome();
-        expect(
-          (await store.recent()).single.history.playedOn,
-          isNull,
-        );
+        expect((await store.recent()).single.history.playedOn, isNull);
       },
     );
   }

@@ -1968,10 +1968,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get drillInitialTimeSeconds => 'Initial time (seconds)';
 
   @override
-  String get pgnTooManyMoves =>
-      'PGN has too many moves (maximum 2,000 plies per line).';
-
-  @override
   String confirmPgnImport(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

@@ -14,168 +14,136 @@ import 'fixtures/immediate_maia_preferences.dart';
 import 'package:maia_chess/main.dart';
 
 void main() {
-  for (final home in [false, true]) {
-    testWidgets(
-      'failed ${home ? 'Home' : 'Analysis'} handoff stays playable, warns once, and saves recover',
-      (tester) async {
-        setTestView(tester, const Size(800, 1000));
-        setImmediateMaiaPreferences({});
-        final directory = await tester.runAsync(
-          () => Directory.systemTemp.createTemp('maia-live-save-'),
-        );
-        final store = SessionRepository.forTesting(directory!);
-        ActiveSessionStore.setTestRepository(store);
+  testWidgets(
+    'failed Home handoff stays playable, warns once, and saves recover',
+    (tester) async {
+      setTestView(tester, const Size(800, 1000));
+      setImmediateMaiaPreferences({});
+      final directory = await tester.runAsync(
+        () => Directory.systemTemp.createTemp('maia-live-save-'),
+      );
+      final store = SessionRepository.forTesting(directory!);
+      ActiveSessionStore.setTestRepository(store);
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(maiaEngineChannel, (_) async => null);
+      addTearDown(() async {
+        ActiveSessionStore.setTestRepository(null);
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-            .setMockMethodCallHandler(maiaEngineChannel, (_) async => null);
-        addTearDown(() async {
-          ActiveSessionStore.setTestRepository(null);
-          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-              .setMockMethodCallHandler(maiaEngineChannel, null);
-          await directory.delete(recursive: true);
-        });
-        await tester.runAsync(
-          () => store.save(
-            gameRecord(pgn: '1. e4 e5 *', white: 60000, black: 60000),
-          ),
-        );
-        final maia = ControlledMaia(), clock = TestClock(0);
-        await tester.pumpWidget(
-          MaterialApp(
-            navigatorObservers: [maiaRouteObserver],
-            home: GamePage(maiaEvaluator: maia.call, clockFactory: () => clock),
-          ),
-        );
+            .setMockMethodCallHandler(maiaEngineChannel, null);
+        await directory.delete(recursive: true);
+      });
+      await tester.runAsync(
+        () => store.save(
+          gameRecord(pgn: '1. e4 e5 *', white: 60000, black: 60000),
+        ),
+      );
+      final maia = ControlledMaia(), clock = TestClock(0);
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorObservers: [maiaRouteObserver],
+          home: GamePage(maiaEvaluator: maia.call, clockFactory: () => clock),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.openRecentGame();
+      await waitForGameBoard(tester);
+      final obstruction = Directory('${directory.path}/active.json.pending');
+      const storageWarning =
+          'Could not access saved-game storage. Please try again.';
+      Finder handoffWarning() => find.text(storageWarning);
+      Future<void> handoff() async {
+        await tester.tap(find.byKey(const ValueKey('game-home-button')));
         await tester.pumpAndSettle();
-        await tester.openRecentGame();
-        await waitForGameBoard(tester);
-        final obstruction = Directory('${directory.path}/active.json.pending');
-        const storageWarning =
-            'Could not access saved-game storage. Please try again.';
-        Finder handoffWarning() => home
-            ? find.text(storageWarning)
-            : find.textContaining('Could not save the game.');
-        Future<void> handoff() async {
-          if (home) {
-            await tester.tap(find.byKey(const ValueKey('game-home-button')));
-            await tester.pumpAndSettle();
-            await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
-          } else {
-            await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
-            await tester.pumpAndSettle();
-            await tester.tap(find.text('Analysis Board'));
-          }
-          await tester.pump();
-        }
+        await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
 
-        await tester.runAsync(() => obstruction.create());
-        await handoff();
-        await pumpUntil(tester, () => handoffWarning().evaluate().isNotEmpty);
-        await tester.pumpAndSettle();
-        expect(find.byType(ReviewPage), findsNothing);
-        expect(
-          clock.isRunning,
-          false,
-        ); // Restored clock waits for the next move.
-        expect(tester.takeException(), isNull);
-        if (find.byTooltip('Close').evaluate().isNotEmpty) {
-          await tester.tap(find.byTooltip('Close'));
-        }
-        await tester.pumpAndSettle();
-        boardOf(tester).onMove!(dc.NormalMove.fromUci('g1f3'));
-        await pumpUntil(tester, () => maia.requests.isNotEmpty);
-        expect(
-          boardOf(tester).controller.fen,
-          AnalysisSession.fromPgn('1. e4 e5 2. Nf3 *').positions.last,
-        );
-        if (home) {
-          await pumpUntil(
-            tester,
-            () => find.byTooltip('Close').evaluate().isNotEmpty,
-          );
-          await tester.pumpAndSettle();
-          await tester.tap(find.byTooltip('Close'));
-          await tester.pumpAndSettle();
-        }
-        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
         await tester.pump();
-        expect(find.textContaining('Could not save the game.'), findsNothing);
-        tester.binding.handleAppLifecycleStateChanged(
-          AppLifecycleState.resumed,
-        );
-        await handoff();
-        await pumpUntil(
+      }
+
+      await tester.runAsync(() => obstruction.create());
+      await handoff();
+      await pumpUntil(tester, () => handoffWarning().evaluate().isNotEmpty);
+      await tester.pumpAndSettle();
+      expect(find.byType(ReviewPage), findsNothing);
+      expect(clock.isRunning, false); // Restored clock waits for the next move.
+      expect(tester.takeException(), isNull);
+      if (find.byTooltip('Close').evaluate().isNotEmpty) {
+        await tester.tap(find.byTooltip('Close'));
+      }
+      await tester.pumpAndSettle();
+      boardOf(tester).onMove!(dc.NormalMove.fromUci('g1f3'));
+      await pumpUntil(tester, () => maia.requests.isNotEmpty);
+      expect(
+        boardOf(tester).controller.fen,
+        AnalysisSession.fromPgn('1. e4 e5 2. Nf3 *').positions.last,
+      );
+
+      await pumpUntil(
+        tester,
+        () => find.byTooltip('Close').evaluate().isNotEmpty,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      expect(find.textContaining('Could not save the game.'), findsNothing);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await handoff();
+      await pumpUntil(
+        tester,
+        () => handoffWarning().evaluate().isNotEmpty && clock.isRunning,
+      );
+      expect(handoffWarning(), findsOneWidget);
+      await tester.pumpAndSettle();
+      if (find.byTooltip('Close').evaluate().isNotEmpty) {
+        await tester.tap(find.byTooltip('Close'));
+      }
+      await tester.pumpAndSettle();
+      expect(
+        (await pumpIo(
           tester,
-          () => handoffWarning().evaluate().isNotEmpty && clock.isRunning,
-        );
-        expect(handoffWarning(), findsOneWidget);
-        await tester.pumpAndSettle();
-        if (find.byTooltip('Close').evaluate().isNotEmpty) {
-          await tester.tap(find.byTooltip('Close'));
-        }
-        await tester.pumpAndSettle();
-        expect(
-          (await pumpIo(
-            tester,
-            () => SessionRepository.forTesting(directory).load(),
-          ))!['pgn'],
-          isNot(contains('Nf3')),
-        );
-        await tester.runAsync(() => obstruction.delete());
-        tester.binding.handleAppLifecycleStateChanged(
-          AppLifecycleState.resumed,
-        );
-        maia.reply('b8c6');
-        await pumpUntil(
-          tester,
-          () =>
-              boardOf(tester).controller.fen ==
-              AnalysisSession.fromPgn('1. e4 e5 2. Nf3 Nc6 *').positions.last,
-        );
-        final saved = await pumpIo(tester, store.load);
-        expect(AnalysisSession.fromPgn(saved!['pgn'] as String).sanMoves, [
-          'e4',
-          'e5',
-          'Nf3',
-          'Nc6',
-        ]);
-        expect(find.text(storageWarning), findsNothing);
-        await tester.runAsync(() => obstruction.create());
-        if (home) {
-          await handoff();
-          await pumpUntil(
-            tester,
-            () => handoffWarning().evaluate().isNotEmpty && clock.isRunning,
-          );
-          await tester.runAsync(() => obstruction.delete());
-          await handoff();
-          await pumpUntil(
-            tester,
-            () => find.text('Play').evaluate().isNotEmpty,
-          );
-          expect(find.text(storageWarning), findsNothing);
-          expect(
-            (await pumpIo(tester, store.recent)).single.data['pgn'],
-            saved['pgn'],
-          );
-        } else {
-          boardOf(tester).onMove!(dc.NormalMove.fromUci('f1b5'));
-          await pumpUntil(
-            tester,
-            () => find
-                .textContaining('Could not save the game.')
-                .evaluate()
-                .isNotEmpty,
-          );
-          expect(
-            find.textContaining('Could not save the game.'),
-            findsOneWidget,
-          );
-        }
-        expect(tester.takeException(), isNull);
-        await disposeGame(tester);
-      },
-    );
-  }
+          () => SessionRepository.forTesting(directory).load(),
+        ))!['pgn'],
+        isNot(contains('Nf3')),
+      );
+      await tester.runAsync(() => obstruction.delete());
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      maia.reply('b8c6');
+      await pumpUntil(
+        tester,
+        () =>
+            boardOf(tester).controller.fen ==
+            AnalysisSession.fromPgn('1. e4 e5 2. Nf3 Nc6 *').positions.last,
+      );
+      final saved = await pumpIo(tester, store.load);
+      expect(AnalysisSession.fromPgn(saved!['pgn'] as String).sanMoves, [
+        'e4',
+        'e5',
+        'Nf3',
+        'Nc6',
+      ]);
+      expect(find.text(storageWarning), findsNothing);
+      await tester.runAsync(() => obstruction.create());
+
+      await handoff();
+      await pumpUntil(
+        tester,
+        () => handoffWarning().evaluate().isNotEmpty && clock.isRunning,
+      );
+      await tester.runAsync(() => obstruction.delete());
+      await handoff();
+      await pumpUntil(tester, () => find.text('Play').evaluate().isNotEmpty);
+      expect(find.text(storageWarning), findsNothing);
+      expect(
+        (await pumpIo(tester, store.recent)).single.data['pgn'],
+        saved['pgn'],
+      );
+
+      expect(tester.takeException(), isNull);
+      await disposeGame(tester);
+    },
+  );
 
   test(
     'failed archive open does not change the active game identity',

@@ -149,7 +149,7 @@ void main() {
                   expect(reimported.uciMoves, [canonical]);
                 } else {
                   final saved =
-                      drill?.gameRecord ?? (await ActiveSessionStore.load())!;
+                      drill?.gameRecord ?? (await loadActiveSession())!;
                   expect(savedGameMoves(saved), [canonical]);
                   expect(
                     AnalysisSession.fromPgn(saved['pgn'] as String).uciMoves,
@@ -188,7 +188,7 @@ void main() {
         board(tester).onMove!(dc.NormalMove.fromUci(white ? 'e1h1' : 'e8h8'));
         await tester.pumpAndSettle();
         expect(board(tester).controller.fen, fen);
-        expect(savedGameMoves((await ActiveSessionStore.load())!), isEmpty);
+        expect(savedGameMoves((await loadActiveSession())!), isEmpty);
         expect(maia.requests, isEmpty);
         expect(tester.takeException(), isNull);
         await tester.pumpWidgetAndSettle(const SizedBox.shrink());

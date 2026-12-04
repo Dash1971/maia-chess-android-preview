@@ -539,7 +539,6 @@
   "fivefoldRepetition": "5回同一局面",
   "noAppCanOpenLink": "このリンクを開けるアプリがありません。",
   "drillInitialTimeSeconds": "持ち時間（秒）",
-  "pgnTooManyMoves": "PGN の指し手が多すぎます（各ラインの上限は2,000手）。",
   "confirmPgnImport": "最近の対局に{count}局をインポートしますか？",
   "importAction": "インポート",
   "continuePlaying": "対局を続ける",

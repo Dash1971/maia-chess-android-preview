@@ -1,3 +1,4 @@
+import 'fixtures/saved_game.dart';
 import 'dart:io';
 
 import 'package:dartchess/dartchess.dart' as dc;
@@ -63,12 +64,12 @@ void main() {
           archived = (await ActiveSessionStore.recent()).single;
           await ActiveSessionStore.open(archived.id);
           await controller.restoreGameRecord(
-            (await ActiveSessionStore.load())!,
+            (await loadActiveSession())!,
           );
         }
-        expect(await ActiveSessionStore.load(), isNotNull);
+        expect(await loadActiveSession(), isNotNull);
         expect(await controller.goHome(), isTrue);
-        expect(await ActiveSessionStore.load(), isNull);
+        expect(await loadActiveSession(), isNull);
         final recent = await ActiveSessionStore.recent();
         expect(recent, kind == 'fresh' ? isEmpty : hasLength(1));
         if (archived != null) {

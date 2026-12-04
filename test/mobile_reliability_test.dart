@@ -129,12 +129,13 @@ void main() {
     await tester.pumpWidgetAndSettle(
       MaterialApp(home: GamePage(clockFactory: () => clock)),
     );
+    await tester.openRecentGame();
     clock.milliseconds = 51;
     tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).onMove!(
       dc.NormalMove.fromUci('g1f3'),
     );
     await tester.pumpAndSettle();
-    final saved = await ActiveSessionStore.load();
+    final saved = await loadActiveSession();
     expect(savedGameMoves(saved!), ['e2e4', 'e7e5']);
     expect(saved['whiteMillis'], 0);
     expect(saved['forcedResult'], '0-1');
@@ -164,10 +165,11 @@ void main() {
         await tester.pumpWidgetAndSettle(
           MaterialApp(home: GamePage(clockFactory: () => clock)),
         );
+        await tester.openRecentGame();
         clock.milliseconds = 51;
         await tester.pump(const Duration(milliseconds: 200));
         await tester.pumpAndSettle();
-        final saved = await ActiveSessionStore.load();
+        final saved = await loadActiveSession();
         expect(saved!['forcedResult'], '1/2-1/2');
         expect(saved['pgn'], contains('[Result "1/2-1/2"]'));
         expect(saved['status'], contains('Draw'));
@@ -205,7 +207,7 @@ void main() {
       ),
     );
 
-    final saved = await ActiveSessionStore.load();
+    final saved = await loadActiveSession();
     expect(saved!['type'], 'game');
     expect(DateTime.parse(saved['savedAt'] as String).isUtc, isTrue);
   });
@@ -232,6 +234,7 @@ void main() {
     await tester.pumpWidgetAndSettle(
       MaterialApp(home: GamePage(clockFactory: () => clock)),
     );
+    await tester.openRecentGame();
 
     expect(find.text('0:01.0'), findsOneWidget);
     expect(find.text('1:01'), findsNothing);
@@ -257,34 +260,7 @@ void main() {
     await tester.tapAndSettle(find.textContaining('Retry'));
     expect(attempts, 2);
     expect(find.textContaining('Maia error'), findsNothing);
-    expect(savedGameMoves((await ActiveSessionStore.load())!), ['e2e4']);
-  });
-
-  testWidgets('restored review returns to its paused active game', (
-    tester,
-  ) async {
-    final session = AnalysisSession.fromPgn('1. e4 e5 *');
-    await ActiveSessionStore.save({
-      'type': 'review',
-      'session': session.toJson(),
-      'treeIsAuthoritative': true,
-      'variations': TreeFixture.parseTree(session.pgn)
-          .map((v) => v.toJson())
-          .toList(),
-      'currentFen': session.positions.last,
-      'activeGame': {
-        'pgn': session.pgn,
-        'playerIsWhite': true,
-        'clockPaused': true,
-      },
-    });
-    await tester.pumpWidgetAndSettle(const MaterialApp(home: GamePage()));
-    expect(find.byTooltip('Back to game'), findsOneWidget);
-    await tester.tapAndSettle(find.byTooltip('Back to game'));
-    expect(find.byKey(const ValueKey('game-board')), findsOneWidget);
-    final restored = await ActiveSessionStore.load();
-    expect(restored!['type'], 'game');
-    expect(savedGameMoves(restored), ['e2e4', 'e7e5']);
+    expect(savedGameMoves((await loadActiveSession())!), ['e2e4']);
   });
 
   testWidgets(

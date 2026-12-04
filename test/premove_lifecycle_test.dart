@@ -38,7 +38,7 @@ void main() {
             maia.reply('e7e5');
             await tester.pump();
             await tester.pump();
-            final saved = (await ActiveSessionStore.load())!;
+            final saved = (await loadActiveSession())!;
             expect(savedGameMoves(saved), ['e2e4', 'e7e5', 'g1f3']);
             expect((saved['clockHistory'] as List).last, [
               penalty ? 6900 : 7000,
@@ -51,7 +51,7 @@ void main() {
             if (stacked) {
               maia.reply('a7a6');
               await tester.pumpAndSettle();
-              final next = (await ActiveSessionStore.load())!;
+              final next = (await loadActiveSession())!;
               expect(savedGameMoves(next), [
                 'e2e4',
                 'e7e5',
@@ -113,7 +113,7 @@ void main() {
           await tester.tapAndSettle(
             find.descendant(of: dialog, matching: find.text('Continue')).last,
           );
-          expect(savedGameMoves((await ActiveSessionStore.load())!), ['h8g8']);
+          expect(savedGameMoves((await loadActiveSession())!), ['h8g8']);
           expect(maia.requests, hasLength(1));
           await disposeGame(tester);
         },

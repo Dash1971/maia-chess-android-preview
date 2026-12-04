@@ -42,7 +42,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Play'));
     await tester.pumpAndSettle();
-    final saved = (await ActiveSessionStore.load())!;
+    final saved = (await loadActiveSession())!;
     expect(
       dateOf(saved),
       isIn([_dateTag(beforeStart), _dateTag(DateTime.now())]),
@@ -51,7 +51,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pumpWidget(const MaterialApp(home: GamePage()));
     await tester.pumpAndSettle();
-    expect(dateOf((await ActiveSessionStore.load())!), dateOf(saved));
+    expect(dateOf((await loadActiveSession())!), dateOf(saved));
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
   });
@@ -67,13 +67,13 @@ void main() {
       });
       await tester.pumpWidget(const MaterialApp(home: GamePage()));
       await tester.pumpAndSettle();
-      expect(dateOf((await ActiveSessionStore.load())!), '2001.02.03');
+      expect(dateOf((await loadActiveSession())!), '2001.02.03');
       await tester.tap(find.byKey(const ValueKey('new-game-button')));
       await tester.pumpAndSettle();
       final beforeReset = DateTime.now();
       await tester.tap(find.widgetWithText(FilledButton, 'Reset'));
       await tester.pumpAndSettle();
-      final saved = (await ActiveSessionStore.load())!;
+      final saved = (await loadActiveSession())!;
       expect(
         dateOf(saved),
         isIn([_dateTag(beforeReset), _dateTag(DateTime.now())]),
@@ -110,7 +110,7 @@ void main() {
       final beforeStart = DateTime.now();
       await tester.tap(find.byKey(const ValueKey('continuation-start-game')));
       await tester.pumpAndSettle();
-      final saved = (await ActiveSessionStore.load())!;
+      final saved = (await loadActiveSession())!;
       expect(
         dateOf(saved),
         isIn([_dateTag(beforeStart), _dateTag(DateTime.now())]),
@@ -145,7 +145,7 @@ void main() {
       expect(find.text(strings.savedGameVersionUnsupported), findsNothing);
       await ActiveSessionStore.startNew();
       await ActiveSessionStore.save({'type': 'game', 'pgn': '1. e4 *'});
-      expect((await ActiveSessionStore.load())!['pgn'], '1. e4 *');
+      expect((await loadActiveSession())!['pgn'], '1. e4 *');
       expect(
         (await SharedPreferences.getInstance()).getString('activeSessionV1'),
         future,
@@ -175,7 +175,7 @@ void main() {
       SharedPreferences.setMockInitialValues({'activeSessionV1': future});
       await ActiveSessionStore.startNew(gameStartedAt: DateTime.now());
       await ActiveSessionStore.save({'type': 'game', 'pgn': '1. d4 *'});
-      expect((await ActiveSessionStore.load())!['pgn'], '1. d4 *');
+      expect((await loadActiveSession())!['pgn'], '1. d4 *');
       expect(
         (await SharedPreferences.getInstance()).getString('activeSessionV1'),
         future,

@@ -200,9 +200,9 @@ including when another variation is selected; “Continue playing” avoids impl
 that it starts from the currently selected position. It still opens the existing
 Continue from here settings. No message, getter, layout or behavior changes here.
 
-The counted local-Recent confirmation and the explicit 2,000-ply import safety
-error have no complete counterpart in the inspected pinned English catalog.
-They remain app-specific messages with translator descriptions; upstream's
-past-tense imported-game count is not a confirmation. This is source/context
+The counted local-Recent confirmation has no complete counterpart in the
+inspected pinned English catalog. It remains app-specific with a translator
+description; upstream's past-tense imported-game count is not a confirmation. This is source/context
 review, not native-speaker acceptance. The December 3 coverage CSV remains its
-historical audit snapshot.
+historical audit snapshot. The 2,000-ply error message was removed with the limit
+under #394 Change E.
