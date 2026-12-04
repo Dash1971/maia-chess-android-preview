@@ -143,7 +143,7 @@ void main() {
         expect(find.byType(AlertDialog), findsNothing);
         expect(scanner.discarded, ['one-image']);
         await copyFen(tester);
-        expect(clipboard, '$recognized b - - 17 42');
+        expect(clipboard, '$recognized b - e3 17 42');
       },
     );
   }
@@ -166,7 +166,7 @@ void main() {
         await copyFen(tester);
         expect(
           clipboard,
-          '$recognized b - - 17 42',
+          '$recognized b - e3 17 42',
         ); // View flip does not repair placement.
         final orientation = tester
             .widget<cg.ChessboardEditor>(find.byType(cg.ChessboardEditor))
@@ -250,7 +250,7 @@ void main() {
         expect(picks, 2);
         expect(discards, phase == 'pick' ? 1 : 2);
         await copyFen(tester);
-        expect(clipboard, '$recognized b - - 17 42');
+        expect(clipboard, '$recognized b - e3 17 42');
         expect(tester.takeException(), isNull);
       },
     );
@@ -356,7 +356,7 @@ void main() {
       scanner.reading.complete(scanned);
       await tester.pumpAndSettle();
       await copyFen(tester);
-      expect(clipboard, '$scanned w - - 17 42');
+      expect(clipboard, '$scanned w - d6 17 42');
       await tester.tapAndSettle(find.byKey(const ValueKey('editor-analyze')));
       expect(result!.fen, '$scanned w - - 17 42');
       expect(
@@ -460,7 +460,7 @@ void main() {
           orientation,
         );
         await copyFen(tester);
-        expect(clipboard, '$recognized b - - 17 42');
+        expect(clipboard, '$recognized b - e3 17 42');
       },
     );
   }
@@ -545,7 +545,7 @@ void main() {
     await tester.pumpAndSettle();
     await copyFen(tester);
     // The existing position had no selected rights. Scanning cannot infer history.
-    expect(clipboard, '$castlePosition b - - 17 42');
+    expect(clipboard, '$castlePosition b - e3 17 42');
 
     await tester.pumpWidget(const SizedBox());
     scanner = FakeScanner();

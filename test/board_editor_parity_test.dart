@@ -51,9 +51,9 @@ void main() {
     expect(draft.fen, before);
     draft.load('4k3/8/8/3pP3/8/8/8/4K3');
     expect(draft.fen, before);
-    draft.setTurn(dc.Side.black);
-    expect(draft.enPassant, '-'); // Changing the turn invalidates that move.
-    expect(draft.fen, endsWith('b - - 17 42')); // Copy/Share stay valid.
+    draft.turn = dc.Side.black;
+    expect(draft.enPassant, 'd6'); // Preserve the raw selection like Lichess.
+    expect(draft.fen, endsWith('b - d6 17 42'));
     expect(draft.validatedFen(), endsWith('b - - 17 42')); // Handoff is legal.
   });
   test(
