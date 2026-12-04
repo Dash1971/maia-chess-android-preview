@@ -1389,8 +1389,9 @@ class _GamePageState extends State<GamePage>
         if (!returnToRecent) return;
         continue;
       }
+      _recentGamesPosition = bucket;
       await _restoreActiveSession(selected);
-      if (mounted && _controller._started) _recentGamesPosition = bucket;
+      if (mounted && !_controller._started) _recentGamesPosition = null;
       return;
     }
   }
@@ -2497,10 +2498,16 @@ class _GamePageState extends State<GamePage>
   void _scheduleGameConclusion({bool playFeedback = true}) {
     if (_controller._pendingMotorPromotion != null) return;
     if (_controller._resetDialogOpen) return;
-    if (!_controller.finished || _resultDialogShown) return;
+    if (!mounted ||
+        !_controller._started ||
+        _controller._clearingGameSession ||
+        !_controller.finished ||
+        _resultDialogShown) {
+      return;
+    }
+    final generation = _controller._generation;
     _resultDialogShown = true;
     if (playFeedback && !_controller._chessnutGameActive) {
-      final generation = _controller._generation;
       _gameEndFeedbackTimer?.cancel();
       _gameEndFeedbackTimer = Timer(const Duration(milliseconds: 500), () {
         if (!mounted ||
@@ -2512,7 +2519,13 @@ class _GamePageState extends State<GamePage>
       });
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _controller.finished) unawaited(_showGameConclusion());
+      if (mounted &&
+          _controller._started &&
+          !_controller._clearingGameSession &&
+          generation == _controller._generation &&
+          _controller.finished) {
+        unawaited(_showGameConclusion());
+      }
     });
   }
 

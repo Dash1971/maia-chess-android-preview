@@ -356,6 +356,79 @@ void main() {
     );
   });
 
+  testWidgets(
+    'opening and Back leave an imported game recognizable on re-import',
+    (tester) async {
+      ActiveSessionStore.setTestRepository(store);
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(maiaEngineChannel, (_) async => null);
+      final collection = (await tester.runAsync(
+        () => PgnCollection.parse('$annotated\n$incomplete'),
+      ))!;
+      expect(
+        (await tester.runAsync(() => store.importCollection(collection)))!
+            .imported,
+        2,
+      );
+      final before = (await tester.runAsync(store.recent))!;
+      await tester.pumpWidget(const MaiaChessApp());
+      await waitForCondition(
+        tester,
+        () =>
+            tester
+                .widget<OutlinedButton>(
+                  find.byKey(const ValueKey('home-recent-games')),
+                )
+                .onPressed !=
+            null,
+      );
+      await tester.tap(find.byKey(const ValueKey('home-recent-games')));
+      await waitForMessage(tester, 'Player — Maia');
+      await tester.tap(find.text('Player — Maia'));
+      await waitForCondition(
+        tester,
+        () =>
+            find.byType(RecentGamesPage).evaluate().isEmpty &&
+            find
+                .byKey(const ValueKey('game-home-button'))
+                .evaluate()
+                .isNotEmpty,
+      );
+      await pumpIo(tester, store.load); // Complete the initial restore write.
+      await tester.pumpAndSettle();
+      if (find
+          .byKey(const ValueKey('game-conclusion-dialog'))
+          .evaluate()
+          .isNotEmpty) {
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+      }
+      await tester.binding
+          .handlePopRoute(); // Return without analysis or edits.
+      await waitForMessage(tester, 'Player — Maia');
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      final result = (await tester.runAsync(
+        () => store.importCollection(collection),
+      ))!;
+      expect(result.imported, 0);
+      expect(result.duplicates, 2);
+      final after = (await tester.runAsync(store.recent))!;
+      expect(after.map((game) => game.id), before.map((game) => game.id));
+      final exported = (await tester.runAsync(
+        () => RecentGamesPgn.export(
+          after.map((game) => game.id).toList(),
+          store.readPgnForExport,
+        ),
+      ))!;
+      final roundTrip = (await tester.runAsync(
+        () async => store.importCollection(await PgnCollection.parse(exported)),
+      ))!;
+      expect(roundTrip.imported, 0);
+      expect(roundTrip.duplicates, 2);
+    },
+  );
+
   test('failed publication exposes no partial import and leaves the active game untouched', () async {
     await store.save({
       'type': 'game',

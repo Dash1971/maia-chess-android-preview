@@ -136,6 +136,10 @@ void main() {
         'savedGame': 'saved-session-sentinel',
         'recentGames': 'saved-games-sentinel',
         maiaPlayEloPreferenceKey: 1800,
+        maiaPlaySidePreferenceKey: 'random',
+        maiaTimePresetPreferenceKey: 'custom',
+        maiaCustomMinutesPreferenceKey: 17,
+        maiaCustomIncrementPreferenceKey: 6,
       };
       final drillBefore = checkpoint(
         const DrillConfig(kind: EndgameKind.queen, seconds: 17, increment: 2),
@@ -230,7 +234,15 @@ void main() {
       for (final entry in defaults.entries) {
         expect(prefs.get(entry.key), entry.value);
       }
-      for (final id in ['savedGame', 'recentGames', maiaPlayEloPreferenceKey]) {
+      for (final id in [
+        'savedGame',
+        'recentGames',
+        maiaPlayEloPreferenceKey,
+        maiaPlaySidePreferenceKey,
+        maiaTimePresetPreferenceKey,
+        maiaCustomMinutesPreferenceKey,
+        maiaCustomIncrementPreferenceKey,
+      ]) {
         expect(prefs.get(id), before[id]);
       }
       expect(prefs.containsKey('endgameDrillSettingsV1'), isFalse);

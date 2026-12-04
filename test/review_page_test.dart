@@ -1573,6 +1573,11 @@ void main() {
     await tester.tap(find.byTooltip('Move list'));
     await tester.pump();
     expect(find.text('f3??'), findsOneWidget);
+    await reviewTap(
+      tester,
+      find.byKey(const ValueKey('analysis-engine-toggle')),
+    );
+    expect(find.byKey(const ValueKey('review-board-overlay')), findsNothing);
   });
 
   testWidgets(
@@ -1937,6 +1942,8 @@ void main() {
   testWidgets(
     'Maia row shows three moves and clickable Other opens all probabilities',
     (tester) async {
+      setImmediateMaiaPreferences({'temperatureV2': 0.0, 'topPV2': 0.05});
+      addTearDown(() => setImmediateMaiaPreferences({}));
       setTestView(tester, const Size(360, 720));
       const start = dc.kInitialFEN;
       final policy = List<double>.filled(4352, 0);

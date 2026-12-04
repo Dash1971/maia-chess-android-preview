@@ -133,6 +133,7 @@ class GameController extends ChangeNotifier {
   Object? drawOfferRequest;
   String? lastDrawOfferFen;
   bool savedAsIncomplete = false, importedPgn = false;
+  String? _importFingerprint;
   bool storageConversionFailed = false;
   bool storageRecovered = false;
   String? drillAttemptId;
@@ -531,6 +532,9 @@ class GameController extends ChangeNotifier {
       );
       _boardFlipped = saved['flipped'] as bool? ?? false;
       importedPgn = saved['importedPgn'] == true;
+      _importFingerprint = importedPgn
+          ? saved['importFingerprint'] as String? ?? SessionRepository._pgnFingerprint(savedPgn)
+          : null;
       savedAsIncomplete =
           !finished &&
           (saved['recentState'] == 'incomplete' ||
@@ -587,8 +591,12 @@ class GameController extends ChangeNotifier {
       unawaited(playMaiaMove());
     }
     if (finished && (!_chessnutGameActive || _pendingPhysicalMaiaMove == null)) {
+      final restoredGeneration = _generation;
       if (storedResult != (naturalGameOver ? result : null) && !_reviewOpen) {
         await saveGame();
+      }
+      if (_disposed || !_started || _clearingGameSession || restoredGeneration != _generation) {
+        return;
       }
       presentation?.conclusion(playFeedback: false);
     }
@@ -607,6 +615,7 @@ class GameController extends ChangeNotifier {
     'pgn': exportPgn(),
     if (importedPgn) ...{
       'importedPgn': true,
+      'importFingerprint': _importFingerprint,
       'importedWhite': tree.headers['White'],
       'importedBlack': tree.headers['Black'],
     },

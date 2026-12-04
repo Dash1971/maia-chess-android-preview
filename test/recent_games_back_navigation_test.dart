@@ -216,6 +216,41 @@ void main() {
     },
   );
 
+  testWidgets(
+    'Back during completed-game restore retains its Recent destination',
+    (tester) async {
+      archive.records['game-40']!['pgn'] = '1. e4 e5 0-1';
+      await mount(tester);
+      await tester.scrollUntilVisible(row(40), 600);
+      await tester.pumpAndSettle();
+      final offset = position(tester).pixels;
+      final rowY = tester.getTopLeft(row(40)).dy;
+      archive.heldSave = Completer<void>();
+      await tester.tapAndSettle(row(40));
+      expect(find.byKey(const ValueKey('game-home-button')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('game-conclusion-dialog')),
+        findsNothing,
+      );
+
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      archive.heldSave!.complete();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(RecentGamesPage), findsOneWidget);
+      expect(position(tester).pixels, closeTo(offset, 0.1));
+      expect(tester.getTopLeft(row(40)).dy, closeTo(rowY, 0.1));
+      expect(
+        find.byKey(const ValueKey('game-conclusion-dialog')),
+        findsNothing,
+      );
+      expect(archive.active, isNull);
+      expect(archive.records['game-40']!['recentState'], 'completed');
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('Home from a saved game discards the return position', (
     tester,
   ) async {

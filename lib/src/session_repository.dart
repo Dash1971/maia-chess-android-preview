@@ -588,7 +588,10 @@ class SessionRepository {
           ? null
           : _recentGameData(entry['data'], includeLive: true);
       if (pgn != null) {
-        seen.add(data?['importFingerprint'] as String? ?? _pgnFingerprint(pgn));
+        seen.add(_pgnFingerprint(pgn));
+        if (data?['importFingerprint'] case final String fingerprint) {
+          seen.add(fingerprint);
+        }
       }
       completed++;
       report();
