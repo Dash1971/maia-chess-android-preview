@@ -268,6 +268,23 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.byType(BoardEditorPage), findsOneWidget);
+      await pumpUntil(
+        tester,
+        () =>
+            tester
+                .widget<IconButton>(
+                  find.byKey(const ValueKey('board-editor-flip')),
+                )
+                .onPressed !=
+            null,
+      );
+      if (find.byType(SnackBar).hitTestable().evaluate().isNotEmpty) {
+        await tester.drag(
+          find.byType(SnackBar).hitTestable().last,
+          const Offset(0, 120),
+        );
+        await tester.pumpAndSettle();
+      }
       await tester.tap(find.byKey(const ValueKey('board-editor-flip')));
       await tester.pumpAndSettle();
       for (final state in [

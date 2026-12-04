@@ -276,3 +276,26 @@ remains until the user chooses. Show the crash notice only on the launch creatin
 the block and the D57/D58 recovery notice only when the recovery happens.
 The native boundary uses Android's documented [exit importance](https://developer.android.com/reference/android/app/ApplicationExitInfo#getImportance())
 and [package update timestamp](https://developer.android.com/reference/android/content/pm/PackageInfo#lastUpdateTime).
+
+
+## Child Analysis checkpoints (D67)
+
+The owner-requested [D67](LICHESS_DIFFERENCES.md#saved-analysis-child-stacks)
+chain uses one auxiliary directory, `analysis-children/active.json`, through the
+existing atomic repository writer and its previous/pending generations. Its
+payload has `schema: 1`, `type: analysis-children`, `version: 1`, the ordinary
+source envelope's `sourceId`, and an ordered `frames` list for Analysis, editor
+drafts, or the PGN chooser. Restore binds to that exact source ID and opens the
+source first. Technical admission bounds are 64 frames and 32 MiB encoded data,
+with a 1 KiB reader allowance for the writer envelope. Unknown or oversized
+generations stay at their original paths on reads and are preserved by the
+shared writer before an actual replacement.
+
+Back removes departing frames; Home clears the chain. Editor/chooser ancestors
+are captured at the Analysis handoff and best-effort on Android `paused` while
+that screen is current. Passive opening/navigation of an unfinished imported
+Review writes neither its archive nor a main checkpoint. Explicit child opening
+establishes a `review` checkpoint with `importedSessionId` and no `activeGame`,
+after archiving any unrelated ordinary active game; cold Back returns to Recent.
+Continuing a played game retains its existing restart behavior: that game
+restores alone, without its earlier Analysis/editor parents.

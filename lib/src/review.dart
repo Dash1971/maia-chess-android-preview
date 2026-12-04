@@ -2896,7 +2896,9 @@ class _ReviewPageState extends State<ReviewPage>
     if (source == null) {
       throw const FileSystemException('Missing Analysis source checkpoint');
     }
-    return _analysisCheckpoints = await AnalysisChildCheckpoints.create(source);
+    final stack = await AnalysisChildCheckpoints.create(source);
+    if (stack.hadUnreadable) _showChildRestoreWarning();
+    return _analysisCheckpoints = stack;
   }
 
   Future<void> _pushAnalysisFrame(
@@ -3004,6 +3006,13 @@ class _ReviewPageState extends State<ReviewPage>
     }
   }
 
+  void _showChildRestoreWarning() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(l10n(context).childAnalysisRestoreFailed)),
+    );
+  }
+
   Future<void> _restoreChildCheckpoints() async {
     try {
       final stack =
@@ -3017,9 +3026,7 @@ class _ReviewPageState extends State<ReviewPage>
       }
       _analysisCheckpoints = stack;
       if (stack.hadUnreadable && widget.checkpointStack == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n(context).childAnalysisRestoreFailed)),
-        );
+        _showChildRestoreWarning();
       }
       final frame = stack.frameAt(_nextChildIndex);
       final collection = frame['kind'] == 'chooser'
@@ -3046,9 +3053,7 @@ class _ReviewPageState extends State<ReviewPage>
     } catch (error, stack) {
       unawaited(AppDiagnostics.record('analysis-child-restore', error, stack));
       if (mounted && ModalRoute.of(context)?.isCurrent == true) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n(context).childAnalysisRestoreFailed)),
-        );
+        _showChildRestoreWarning();
       }
     }
   }

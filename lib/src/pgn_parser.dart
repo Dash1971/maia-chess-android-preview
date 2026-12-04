@@ -75,9 +75,9 @@ PgnReadGame _read(
   if (parseMoves && record.depth > maxPgnDepth) {
     throw const FormatException('PGN variations are too deeply nested.');
   }
-  // Headerless records need native SAN recognition to distinguish a game from
+  // New headerless imports need native SAN recognition to distinguish a game from
   // a footer/result-only file. This does not replay or validate legal moves.
-  final parsed = parseMoves || record.lazy.headers.isEmpty
+  final parsed = parseMoves || (importing && record.lazy.headers.isEmpty)
       ? PgnGame.parsePgn(
           _newlines(record.parseSource),
           initHeaders: PgnGame.emptyHeaders,
@@ -110,7 +110,7 @@ PgnReadGame _read(
         longestLine = ply;
       }
       count += node.children.length;
-      if (parseMoves && (record.lazy.headers.isNotEmpty || hasRealMove)) {
+      if (parseMoves) {
         if (importing && longestLine > maxPgnPlies) {
           throw const PgnPlyLimitException();
         }

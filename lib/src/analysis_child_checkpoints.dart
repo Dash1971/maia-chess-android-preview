@@ -36,7 +36,13 @@ class AnalysisChildCheckpoints {
           ? SessionRepository._worker(directory, readByteLimit: maxBytes + 1024)
           : SessionRepository(directory, readByteLimit: maxBytes + 1024);
       await _readData(store); // Preflight even when replacing a stale chain.
-      return AnalysisChildCheckpoints._(root, store, id, []);
+      return AnalysisChildCheckpoints._(
+        root,
+        store,
+        id,
+        [],
+        hadUnreadable: _takeUnreadableNotice(root, store),
+      );
     });
   }
 
@@ -49,7 +55,7 @@ class AnalysisChildCheckpoints {
           ? SessionRepository._worker(directory, readByteLimit: maxBytes + 1024)
           : SessionRepository(directory, readByteLimit: maxBytes + 1024);
       final data = await _readData(store);
-      final unreadable = store.takeUnreadableNotice();
+      final unreadable = _takeUnreadableNotice(root, store);
       if (data == null) {
         if (unreadable) {
           throw const FormatException(
@@ -76,6 +82,18 @@ class AnalysisChildCheckpoints {
         hadUnreadable: unreadable,
       );
     });
+  }
+
+  static bool _takeUnreadableNotice(
+    SessionRepository root,
+    SessionRepository store,
+  ) {
+    final pending = store.takeUnreadableNotice();
+    var unseen = false;
+    for (final path in store._noticedUnreadable) {
+      unseen = root._noticedUnreadable.add(path) || unseen;
+    }
+    return pending && unseen;
   }
 
   static Future<String> _sourceIdFor(SessionRepository root, Map source) async {

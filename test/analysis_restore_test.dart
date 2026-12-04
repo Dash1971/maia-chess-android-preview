@@ -87,8 +87,13 @@ void main() {
         jsonEncode({'version': 99, 'id': 'future', 'data': {}}),
       );
       await unknownBackup.writeAsBytes(futureBytes);
+      final preflight = await AnalysisChildCheckpoints.create(source);
+      expect(preflight.hadUnreadable, true);
       final readable = (await AnalysisChildCheckpoints.load(source))!;
-      expect(readable.hadUnreadable, true);
+      expect(
+        readable.hadUnreadable,
+        false,
+      ); // The same item was already reported.
       expect(readable.frames, hasLength(1));
       expect(await unknownBackup.readAsBytes(), futureBytes);
       for (var index = 1; index < AnalysisChildCheckpoints.maxFrames; index++) {

@@ -454,7 +454,7 @@ void main() {
           await waitForCondition(
             tester,
             () =>
-                find.byType(ReviewPage).evaluate().isNotEmpty &&
+                find.byType(ReviewPage).evaluate().length == 1 &&
                 identical(tester.state(find.byType(ReviewPage)), originalState),
           );
           expect(tester.state(find.byType(ReviewPage)), same(originalState));
@@ -524,7 +524,7 @@ void main() {
           await waitForCondition(
             tester,
             () =>
-                find.byType(ReviewPage).evaluate().isNotEmpty &&
+                find.byType(ReviewPage).evaluate().length == 1 &&
                 identical(tester.state(find.byType(ReviewPage)), originalState),
           );
           expect(tester.state(find.byType(ReviewPage)), same(originalState));
@@ -600,13 +600,19 @@ void main() {
     expect((await store.load())!['pgn'], '1. d4 d5 *');
     final tree = NativeTree.fromPgn(selected['pgn'] as String);
     tree.comments = [dc.PgnComment.fromPgn('Explicit analysis note')];
-    await store.saveImportedAnnotations(game.id, tree);
+    final saving = store.saveImportedAnnotations(game.id, tree);
+    tree.comments = [dc.PgnComment.fromPgn('Later unsaved mutation')];
+    await saving;
     final after = (await store.recent()).single;
     expect(after.id, game.id);
     expect(after.updatedAt, game.updatedAt);
     expect(after.history.toJson(), game.history.toJson());
     expect(after.title, 'Alice — Maia-3 79M (2000)');
     expect(after.data['pgn'], contains('Explicit analysis note'));
+    expect(
+      NativeTree.fromJson(after.data['tree'] as Map).comments.single.text,
+      'Explicit analysis note',
+    );
     expect((await store.importCollection(collection)).duplicates, 1);
     expect((await store.load())!['pgn'], '1. d4 d5 *');
   });
@@ -704,6 +710,12 @@ void main() {
         tester.widget<ReviewPage>(find.byType(ReviewPage)).editableMainline,
         false,
       );
+      // As in the Review handoff suite, drain nested checkpoint finally work.
+      for (var pass = 0; pass < 3; pass++) {
+        await tester.pumpAndSettle();
+        await pumpIo(tester, store.load);
+      }
+      await tester.pumpAndSettle();
       await tester.binding.handlePopRoute();
       await waitForMessage(tester, 'Alice — Bob');
       expect(await pumpIo(tester, ActiveSessionStore.load), isNull);
@@ -716,9 +728,11 @@ void main() {
       await tester.tap(find.text('Alice — Bob'));
       await waitForCondition(
         tester,
-        () =>
-            find.byType(ReviewPage).evaluate().length == 1 &&
-            find.byType(BoardEditorPage).evaluate().isEmpty,
+        () => find
+            .byKey(const ValueKey('continue-playing'))
+            .hitTestable()
+            .evaluate()
+            .isNotEmpty,
       );
       await tester.tap(find.byKey(const ValueKey('continue-playing')));
       await waitForCondition(
