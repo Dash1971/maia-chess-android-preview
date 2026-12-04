@@ -228,6 +228,11 @@ they do not exempt the underlying implementation from convergence.
 | --- | --- | --- |
 | D67 — Direct, December 4; Preview draft | **Preserve both the source and work in child Analysis across process death.** Keep the source checkpoint intact and save the child's tree, annotations, selected position and orientation separately. Restore the source first, then its Analysis/editor child chain, preserving Back destinations and editor drafts. Back removes the departing child checkpoint; Home clears the saved child chain when leaving the stack. Child-save errors report the failure without overwriting the source, and D61 still permits Back. Reuse the existing checkpoint writer; no independent recovery framework or per-route storage directories. | The owner selected “Preserve the child and original Analysis” after the concrete process-death trade-off was raised. [The requested behavior and regression paths](https://github.com/Dash1971/maia-chess-android-preview/pull/375#issuecomment-7399725314) cover Open PGN, the board editor, Game Review's editor and nested children. This supersedes the first #370 draft's memory-only child policy; it is not yet a published release. |
 
+Children belong to one source-screen visit, so reopening the same recorded game
+after playing does not revive abandoned children. Pending source-return writes
+finish before newer source edits are saved. Clear/FEN replacement retains its
+ancestors while discarding only its own descendants.
+
 The chain also preserves the multi-game PGN chooser's raw game records, search
 and scroll position. These ancestor snapshots are saved at the Analysis handoff
 and, while that editor or chooser is current, best-effort when Android pauses

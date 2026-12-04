@@ -355,8 +355,11 @@ class _DelayedStartRepository extends SessionRepository {
   int saves = 0;
 
   @override
-  Future<void> save(Map<String, dynamic> value) async {
-    await super.save(value);
+  Future<void> save(
+    Map<String, dynamic> value, {
+    bool newAnalysisVisit = false,
+  }) async {
+    await super.save(value, newAnalysisVisit: newAnalysisVisit);
     saves++;
   }
 

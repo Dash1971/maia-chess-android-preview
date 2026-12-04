@@ -1,8 +1,11 @@
 import 'fixtures/review_contract.dart';
 import 'fixtures/view.dart';
+import 'fixtures/pump_io.dart';
 import 'support/legacy_tree_fixture.dart';
 
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 import 'dart:math' show pi;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -229,86 +232,6 @@ void main() {
     expect(invocation, 3);
   });
 
-  for (final action in ['Clear moves', 'Load a position from FEN']) {
-    testWidgets('$action confirms replacement and preserves orientation', (
-      tester,
-    ) async {
-      setImmediateMaiaPreferences({});
-      const afterE4 =
-          'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
-      await reviewPump(
-        tester,
-        MaterialApp(
-          home: AnalysisBoardPage(
-            initialSession: AnalysisSession.start(),
-            maiaElo: 1600,
-            initialTree: TreeFixture.native(AnalysisSession.start().pgn, const [
-              LegacyVariation(
-                basePly: 0,
-                baseFen: dc.kInitialFEN,
-                sanMoves: ['e4'],
-              ),
-            ]),
-            initialCurrentFen: afterE4,
-            initialFlipped: true,
-            evaluator: (_) async => const StockfishReview(0, 'e2e4'),
-          ),
-        ),
-      );
-      final moveList = find.byKey(const ValueKey('analysis-move-list'));
-      expect(
-        find.descendant(of: moveList, matching: find.text('e4')),
-        findsOneWidget,
-      );
-
-      Future<void> replace() async {
-        await reviewTap(
-          tester,
-          find.byKey(const ValueKey('analysis-actions-menu')),
-        );
-        await reviewTap(tester, find.text(action));
-        if (action != 'Clear moves') {
-          await tester.enterText(find.byType(TextField), dc.kInitialFEN);
-          await reviewTap(tester, find.widgetWithText(FilledButton, 'Load'));
-        }
-      }
-
-      final before = await ActiveSessionStore.load();
-      await replace();
-      expect(find.text('Clear all moves and variations?'), findsOneWidget);
-      await reviewTap(tester, find.widgetWithText(TextButton, 'Cancel'));
-      expect(await ActiveSessionStore.load(), before);
-      expect(reviewBoard(tester).controller.fen, afterE4);
-      await replace();
-      await reviewTap(
-        tester,
-        find.widgetWithText(
-          FilledButton,
-          action == 'Clear moves' ? 'Clear moves' : 'Load',
-        ),
-      );
-
-      final board = reviewBoard(tester);
-      expect(board.controller.fen, dc.kInitialFEN);
-      expect(board.orientation, dc.Side.black);
-      expect(board.settings.dragFeedbackScale, 2.0);
-      expect(board.settings.dragFeedbackOffset, const Offset(0.0, -1.0));
-      expect(board.settings.dragTargetKind, cg.DragTargetKind.circle);
-      expect(
-        board.settings.animationDuration,
-        const Duration(milliseconds: 150),
-      );
-      expect(
-        find.descendant(of: moveList, matching: find.text('e4')),
-        findsNothing,
-      );
-      final saved = await ActiveSessionStore.load();
-      expect(saved?['currentFen'], dc.kInitialFEN);
-      expect(saved?['flipped'], true);
-      expect(NativeTree.fromJson(saved!['tree'] as Map).root.children, isEmpty);
-    });
-  }
-
   testWidgets('board editor uses selected piece as a Lichess-style toggle', (
     tester,
   ) async {
@@ -396,6 +319,8 @@ void main() {
     expect(find.byTooltip('Flip board'), findsOneWidget);
   });
 
+  // Keep pure diagnostics tests before error-injecting widget cases: the static
+  // preference-write queue must not outlive a widget test's fake-time zone.
   test('diagnostics persist exception evidence and version metadata', () async {
     setImmediateMaiaPreferences({gameAnalysisQualityPreferenceKey: 'balanced'});
     PackageInfo.setMockInitialValues(
@@ -469,6 +394,112 @@ void main() {
       lessThanOrEqualTo(128000),
     );
   });
+
+  for (final action in ['Clear moves', 'Load a position from FEN']) {
+    testWidgets('$action confirms replacement and preserves orientation', (
+      tester,
+    ) async {
+      setImmediateMaiaPreferences({});
+      const afterE4 =
+          'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
+      await reviewPump(
+        tester,
+        MaterialApp(
+          home: AnalysisBoardPage(
+            initialSession: AnalysisSession.start(),
+            maiaElo: 1600,
+            initialTree: TreeFixture.native(AnalysisSession.start().pgn, const [
+              LegacyVariation(
+                basePly: 0,
+                baseFen: dc.kInitialFEN,
+                sanMoves: ['e4'],
+              ),
+            ]),
+            initialCurrentFen: afterE4,
+            initialFlipped: true,
+            evaluator: (_) async => const StockfishReview(0, 'e2e4'),
+          ),
+        ),
+      );
+      final moveList = find.byKey(const ValueKey('analysis-move-list'));
+      expect(
+        find.descendant(of: moveList, matching: find.text('e4')),
+        findsOneWidget,
+      );
+
+      Future<void> replace() async {
+        await reviewTap(
+          tester,
+          find.byKey(const ValueKey('analysis-actions-menu')),
+        );
+        await reviewTap(tester, find.text(action));
+        if (action != 'Clear moves') {
+          await tester.enterText(find.byType(TextField), dc.kInitialFEN);
+          await reviewTap(tester, find.widgetWithText(FilledButton, 'Load'));
+        }
+      }
+
+      final before = await pumpIo(tester, ActiveSessionStore.load);
+      final repository = await ActiveSessionStore.repository;
+      final active = File('${repository.directory.path}/active.json');
+      final visit =
+          (jsonDecode(await active.readAsString()) as Map)['analysisVisit'];
+      await replace();
+      expect(find.text('Clear all moves and variations?'), findsOneWidget);
+      await reviewTap(tester, find.widgetWithText(TextButton, 'Cancel'));
+      expect(await ActiveSessionStore.load(), before);
+      expect(reviewBoard(tester).controller.fen, afterE4);
+      final obstruction = Directory('${active.path}.pending')..createSync();
+      await replace();
+      await reviewTap(
+        tester,
+        find.widgetWithText(
+          FilledButton,
+          action == 'Clear moves' ? 'Clear moves' : 'Load',
+        ),
+      );
+
+      final board = reviewBoard(tester);
+      expect(board.controller.fen, dc.kInitialFEN);
+      expect(board.orientation, dc.Side.black);
+      expect(board.settings.dragFeedbackScale, 2.0);
+      expect(board.settings.dragFeedbackOffset, const Offset(0.0, -1.0));
+      expect(board.settings.dragTargetKind, cg.DragTargetKind.circle);
+      expect(
+        board.settings.animationDuration,
+        const Duration(milliseconds: 150),
+      );
+      expect(
+        find.descendant(of: moveList, matching: find.text('e4')),
+        findsNothing,
+      );
+      expect(await pumpIo(tester, ActiveSessionStore.load), before);
+      expect(
+        find.text('Could not save analysis. The game is unchanged.'),
+        findsOneWidget,
+      );
+      obstruction.deleteSync();
+      ScaffoldMessenger.of(tester.element(find.byType(ReviewPage)))
+          .removeCurrentSnackBar();
+      await reviewTap(
+        tester,
+        find.byKey(const ValueKey('analysis-actions-menu')),
+      );
+      await reviewTap(tester, find.text('Board Editor'));
+      await pumpUntil(
+        tester,
+        () => find.byType(BoardEditorPage).evaluate().isNotEmpty,
+      );
+      final saved = await pumpIo(tester, ActiveSessionStore.load);
+      expect(
+        (jsonDecode(await active.readAsString()) as Map)['analysisVisit'],
+        isNot(visit),
+      );
+      expect(saved?['currentFen'], dc.kInitialFEN);
+      expect(saved?['flipped'], true);
+      expect(NativeTree.fromJson(saved!['tree'] as Map).root.children, isEmpty);
+    });
+  }
 
   testWidgets('About shows the package version instead of a hard-coded value', (
     tester,

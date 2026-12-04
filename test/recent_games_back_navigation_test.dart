@@ -52,7 +52,10 @@ class _Archive extends SessionRepository {
   }
 
   @override
-  Future<void> save(Map<String, Object?> data) async {
+  Future<void> save(
+    Map<String, Object?> data, {
+    bool newAnalysisVisit = false,
+  }) async {
     if (failSave) throw const FileSystemException('test save failure');
     await heldSave?.future;
     active = Map<String, dynamic>.of(data);

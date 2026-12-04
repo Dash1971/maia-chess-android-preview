@@ -292,11 +292,15 @@ and [package update timestamp](https://developer.android.com/reference/android/c
 The owner-requested [D67](LICHESS_DIFFERENCES.md#saved-analysis-child-stacks)
 chain uses one auxiliary directory, `analysis-children/active.json`, through the
 existing atomic repository writer and its previous/pending generations. Its
-payload has `schema: 1`, `type: analysis-children`, `version: 1`, the ordinary
-source envelope's `sourceId`, and an ordered `frames` list for Analysis, editor
-drafts, or the PGN chooser. Restore binds to that exact source ID and opens the
-source first. Technical admission bounds are 64 frames and 32 MiB encoded data,
-with a 1 KiB reader allowance for the writer envelope. Unknown or oversized
+payload has `schema: 1`, `type: analysis-children`, `version: 1`, source-binding
+fields `sourceId`, `sourceVisit`, `sourceType`, and an ordered `frames` list for
+Analysis, editor drafts, or the PGN chooser. The ordinary envelope's
+optional `analysisVisit` identifies one Analysis/Review visit: ordinary edits
+preserve it; a fresh entry or root replacement rotates it; a played game drops
+it. Restore requires the source ID, visit and kind to match, then opens the
+source first. Reading a source without this metadata never writes it; explicit
+child admission can establish it using the existing writer. Technical admission
+bounds are 64 frames and 32 MiB encoded data, with a 1 KiB reader allowance for the writer envelope. Unknown or oversized
 generations stay at their original paths on reads and are preserved by the
 shared writer before an actual replacement.
 

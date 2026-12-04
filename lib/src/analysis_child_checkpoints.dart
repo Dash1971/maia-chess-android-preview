@@ -7,6 +7,8 @@ class AnalysisChildCheckpoints {
     this._root,
     this._store,
     this._sourceId,
+    this._sourceVisit,
+    this._sourceKind,
     this._frames, {
     this.hadUnreadable = false,
   });
@@ -16,7 +18,7 @@ class AnalysisChildCheckpoints {
   static const maxFrames = 64;
   static const maxBytes = 32 * 1024 * 1024;
   final SessionRepository _root, _store;
-  final String _sourceId;
+  final String _sourceId, _sourceVisit, _sourceKind;
   final bool hadUnreadable;
   List<Map<String, dynamic>> _frames;
   int get length => _frames.length;
@@ -30,7 +32,11 @@ class AnalysisChildCheckpoints {
   static Future<AnalysisChildCheckpoints> create(Map sourceCheckpoint) async {
     final root = await ActiveSessionStore.repository;
     return root._serial(() async {
-      final id = await _sourceIdFor(root, sourceCheckpoint);
+      final owner = (await _sourceContext(
+        root,
+        sourceCheckpoint,
+        create: true,
+      ))!;
       final directory = Directory('${root.directory.path}/analysis-children');
       final store = root._inWorker
           ? SessionRepository._worker(directory, readByteLimit: maxBytes + 1024)
@@ -39,7 +45,9 @@ class AnalysisChildCheckpoints {
       return AnalysisChildCheckpoints._(
         root,
         store,
-        id,
+        owner.$1,
+        owner.$2,
+        owner.$3,
         [],
         hadUnreadable: _takeUnreadableNotice(root, store),
       );
@@ -49,7 +57,8 @@ class AnalysisChildCheckpoints {
   static Future<AnalysisChildCheckpoints?> load(Map sourceCheckpoint) async {
     final root = await ActiveSessionStore.repository;
     return root._serial(() async {
-      final id = await _sourceIdFor(root, sourceCheckpoint);
+      final owner = await _sourceContext(root, sourceCheckpoint);
+      if (owner == null) return null;
       final directory = Directory('${root.directory.path}/analysis-children');
       final store = root._inWorker
           ? SessionRepository._worker(directory, readByteLimit: maxBytes + 1024)
@@ -64,7 +73,11 @@ class AnalysisChildCheckpoints {
         }
         return null;
       }
-      if (data['sourceId'] != id) return null;
+      if (data['sourceId'] != owner.$1 ||
+          data['sourceVisit'] != owner.$2 ||
+          data['sourceType'] != owner.$3) {
+        return null;
+      }
       final frames = (data['frames'] as List)
           .map((frame) => _snapshot(frame as Map))
           .toList();
@@ -77,7 +90,9 @@ class AnalysisChildCheckpoints {
       return AnalysisChildCheckpoints._(
         root,
         store,
-        id,
+        owner.$1,
+        owner.$2,
+        owner.$3,
         frames,
         hadUnreadable: unreadable,
       );
@@ -96,22 +111,48 @@ class AnalysisChildCheckpoints {
     return pending && unseen;
   }
 
-  static Future<String> _sourceIdFor(SessionRepository root, Map source) async {
+  static Future<(String, String, String)?> _sourceContext(
+    SessionRepository root,
+    Map source, {
+    bool create = false,
+  }) async {
     validateSessionSchema(source);
     final entry = await root._read(root._active);
     final data = entry?['data'];
-    if (!const ['analysis', 'review'].contains(source['type']) ||
-        data is! Map ||
+    if (data is! Map ||
+        !SessionRepository._isAnalysisSource(data) ||
         data['type'] != source['type']) {
       throw const FormatException('Analysis source checkpoint changed.');
     }
-    return entry!['id'] as String;
+    var visit = entry!['analysisVisit'];
+    if (visit is! String || visit.isEmpty) {
+      if (!create) return null; // Never write merely to reopen a legacy source.
+      visit = SessionRepository._newAnalysisVisit();
+      await root._write(root._active, {...entry, 'analysisVisit': visit});
+    }
+    return (entry['id'] as String, visit, data['type'] as String);
   }
 
-  Future<void> saveFrame(int index, Map frame) {
+  bool _ownsSource(Map<String, dynamic>? envelope) =>
+      envelope?['id'] == _sourceId &&
+      envelope?['analysisVisit'] == _sourceVisit &&
+      (envelope?['data'] as Map?)?['type'] == _sourceKind;
+
+  bool _ownsFrames(Map data) =>
+      data['sourceId'] == _sourceId &&
+      data['sourceVisit'] == _sourceVisit &&
+      data['sourceType'] == _sourceKind;
+
+  Future<void> saveFrame(
+    int index,
+    Map frame, {
+    bool discardDescendants = false,
+  }) {
     // Existing frames are already private detached snapshots. Copy the list,
     // keeping queued payloads stable without recloning every ancestor's PGN.
-    final next = List<Map<String, dynamic>>.of(_frames);
+    final next = discardDescendants
+        ? _frames.take(index + 1).toList()
+        : List<Map<String, dynamic>>.of(_frames);
     final captured = _snapshot(frame); // Capture before any await/queued write.
     _validateFrame(captured);
     if (index < 0 || index > next.length || index >= maxFrames) {
@@ -126,7 +167,7 @@ class AnalysisChildCheckpoints {
     _frames = next;
     return _root._serial(() async {
       final source = await _root._read(_root._active);
-      if (source?['id'] != _sourceId || source?['data'] == null) {
+      if (!_ownsSource(source)) {
         throw const FormatException('Analysis source checkpoint changed.');
       }
       await _store.save(data);
@@ -142,11 +183,14 @@ class AnalysisChildCheckpoints {
     _frames = next;
     return _root._serial(() async {
       final current = await _readData(_store);
-      if (current != null && current['sourceId'] != _sourceId) return;
-      // Home may already have cleared the main slot. Clear only our own chain.
+      if (current == null || !_ownsFrames(current)) return;
+      // Home may already have replaced the main slot. Zero cleanup owns only
+      // this exact auxiliary visit, so it cannot delete a newer child chain.
       if (next.isEmpty) {
         await _store.startNew();
       } else {
+        final source = await _root._read(_root._active);
+        if (!_ownsSource(source)) return;
         await _store.save(data);
       }
     });
@@ -158,6 +202,8 @@ class AnalysisChildCheckpoints {
       'type': 'analysis-children',
       'version': 1,
       'sourceId': _sourceId,
+      'sourceVisit': _sourceVisit,
+      'sourceType': _sourceKind,
       'frames': frames,
     };
     if (utf8.encode(jsonEncode(data)).length > maxBytes) {

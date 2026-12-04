@@ -54,8 +54,11 @@ class HeldResetRepository extends SessionRepository {
   Map<String, Object?>? lastSaved;
 
   @override
-  Future<void> save(Map<String, Object?> data) async {
-    await super.save(data);
+  Future<void> save(
+    Map<String, Object?> data, {
+    bool newAnalysisVisit = false,
+  }) async {
+    await super.save(data, newAnalysisVisit: newAnalysisVisit);
     lastSaved = Map.of(data);
     if (data['chessnutResetPending'] == true && !held) {
       held = true;
@@ -73,12 +76,15 @@ class DelayedResetRepository extends SessionRepository {
   bool waiting = false;
 
   @override
-  Future<void> save(Map<String, Object?> data) async {
+  Future<void> save(
+    Map<String, Object?> data, {
+    bool newAnalysisVisit = false,
+  }) async {
     if (data['chessnutResetPending'] == true && !waiting) {
       waiting = true;
       await release.future;
     }
-    await super.save(data);
+    await super.save(data, newAnalysisVisit: newAnalysisVisit);
   }
 }
 

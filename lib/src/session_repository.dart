@@ -441,7 +441,8 @@ class SessionRepository {
     );
     validateSessionSchema(envelope['data'], checkSetup: checkSetup);
     await file.parent.create(recursive: true);
-    final payload = envelope;
+    final payload = {...envelope};
+    if (!_isAnalysisSource(payload['data'])) payload.remove('analysisVisit');
     final encoded = _inWorker
         ? jsonEncode(payload)
         : await Isolate.run(() => jsonEncode(payload));
@@ -461,7 +462,7 @@ class SessionRepository {
       await file.rename('${file.path}.previous');
     }
     await temporary.rename(file.path);
-    if (file.path == _active.path) _rememberActive(envelope);
+    if (file.path == _active.path) _rememberActive(payload);
   }
 
   File get _active => File('${directory.path}/active.json');
@@ -685,7 +686,16 @@ class SessionRepository {
     _ => value,
   };
 
-  Future<void> save(Map<String, Object?> data) => _save(data);
+  static bool _isAnalysisSource(Object? data) =>
+      data is Map && const ['analysis', 'review'].contains(data['type']);
+
+  static String _newAnalysisVisit() =>
+      '${DateTime.now().microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 32)}';
+
+  Future<void> save(
+    Map<String, Object?> data, {
+    bool newAnalysisVisit = false,
+  }) => _save(data, newAnalysisVisit: newAnalysisVisit);
 
   Future<Map<String, dynamic>> migrateLegacyCheckpoint(
     Map<String, dynamic> original,
@@ -719,6 +729,7 @@ class SessionRepository {
     Map<String, Object?> data, {
     GameHistory? originalHistory,
     bool checkSetup = true,
+    bool newAnalysisVisit = false,
   }) {
     final snapshot = Map<String, Object?>.from(_detach(data) as Map);
     return _serial(() async {
@@ -736,6 +747,13 @@ class SessionRepository {
           'id': id,
           'updatedAt': now.toUtc().toIso8601String(),
           'data': snapshot,
+          if (_isAnalysisSource(snapshot))
+            'analysisVisit':
+                !newAnalysisVisit &&
+                    (previous?['data'] as Map?)?['type'] == snapshot['type'] &&
+                    previous?['analysisVisit'] is String
+                ? previous!['analysisVisit']
+                : _newAnalysisVisit(),
           if (originalHistory != null) 'gameHistory': originalHistory.toJson(),
         }),
         checkSetup: checkSetup,

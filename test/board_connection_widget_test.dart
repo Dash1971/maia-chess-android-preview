@@ -123,7 +123,10 @@ class MotorCheckpointRepository extends SessionRepository {
   }
 
   @override
-  Future<void> save(Map<String, Object?> snapshot) async {
+  Future<void> save(
+    Map<String, Object?> snapshot, {
+    bool newAnalysisVisit = false,
+  }) async {
     if (!blocked && snapshot['pendingPhysicalMaiaMove'] != null) {
       blocked = true;
       pending.complete();
