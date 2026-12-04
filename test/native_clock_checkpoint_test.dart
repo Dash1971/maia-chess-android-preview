@@ -32,8 +32,8 @@ void main() {
     'promoted Review context preserves the recorded path and paired readings',
     () {
       final source = NativeTree.fromPgn(
-        '1. e4 {Source [%clk 0:00:09]} '
-        '(1. e4 {Other [%clk 0:00:07]} e5) e5 {Source reply} *',
+        '{Root} 1. e4 {Source [%clk 0:00:09]} '
+        '(1. e4 \$14 {Other [%clk 0:00:07] [%csl Ge4] [%anno Author]} e5) e5 {Source reply} *',
       );
       source.root.localClockCheckpoint = paired(60000, 60001);
       final original = source.playedMoves.toList();
@@ -42,7 +42,20 @@ void main() {
       final other = source.root.children[1];
       other.localClockCheckpoint = paired(45001, 38002);
       other.children.single.localClockCheckpoint = paired(45001, 37003);
+      other.isCollapsed = true;
       final edited = source.copy();
+      final copiedOther = edited.root.children[1];
+      expect(copiedOther.isCollapsed, true);
+      copiedOther.comments!.single.shapes.clear();
+      copiedOther.comments!.single.commands.clear();
+      copiedOther.nags!.clear();
+      edited.comments.clear();
+      edited.headers['Event'] = 'Edited';
+      expect(other.comments!.single.shapes, hasLength(1));
+      expect(other.comments!.single.commands, ['[%anno Author]']);
+      expect(other.nags, [14]);
+      expect(source.comments.single.text, 'Root');
+      expect(source.headers['Event'], isNull);
       final selected = UciPath.fromId(other.id) + other.children.single.id;
       edited.promote(selected, toMainline: true, editable: false);
       expect(edited.playedPath, source.playedPath);

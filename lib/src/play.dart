@@ -1277,8 +1277,25 @@ class _GamePageState extends State<GamePage>
         await PgnFiles.importText(
           context,
           text,
-          destination: PgnDestination.recentGames,
-          confirmImport: true,
+          destination: PgnDestination.analysis,
+          onAnalyze: (session, tree) => _pushChildAnalysis(
+            context,
+            session,
+            initialTree: tree,
+            maiaElo: _analysisElo,
+            secondMaiaElo: _secondMaiaEnabled ? _secondMaiaElo : null,
+            useMoveHistory: _controller.useMoveHistoryPreference,
+            gameAnalysisQuality: _gameAnalysisQuality,
+            evaluator: widget.reviewEvaluator,
+            maiaPolicyEvaluator: widget.maiaEvaluator,
+            electronicBoardTransport: _controller._boardLease.rawTransport,
+            onHome: _controller._started
+                ? _goHomeWithSource
+                : () async {
+                    await ActiveSessionStore.clear();
+                    return true;
+                  },
+          ),
         );
       }
     } on MissingPluginException {

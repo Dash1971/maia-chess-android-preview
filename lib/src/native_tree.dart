@@ -116,17 +116,45 @@ class NativeTree {
   }
 
   NativeTree copy() {
-    final clone = NativeTree.fromPgn(export());
+    List<dc.PgnComment>? copyComments(List<dc.PgnComment>? values) => values
+        ?.map(
+          (comment) => dc.PgnComment(
+            text: comment.text,
+            shapes: [...comment.shapes],
+            clock: comment.clock,
+            emt: comment.emt,
+            eval: comment.eval,
+            commands: [...comment.commands],
+          ),
+        )
+        .toList();
+    final clone = NativeTree(
+      nt.Root(position: root.position),
+      {...headers},
+      copyComments(comments)!,
+      playedPath,
+    );
     final pending = <(nt.Node, nt.Node)>[(root, clone.root)];
     while (pending.isNotEmpty) {
       final (from, to) = pending.removeLast();
       to.localClockCheckpoint = from.localClockCheckpoint;
-      for (var i = 0; i < from.children.length; i++) {
-        to.children[i].id = from.children[i].id;
-        pending.add((from.children[i], to.children[i]));
+      for (final branch in from.children) {
+        final child = nt.Branch(
+          position: branch.position,
+          sanMove: branch.sanMove,
+          id: branch.id,
+          isComputerVariation: branch.isComputerVariation,
+          isCollapsed: branch.isCollapsed,
+          isUserAdded: branch.isUserAdded,
+          lichessAnalysisComments: copyComments(branch.lichessAnalysisComments),
+          startingComments: copyComments(branch.startingComments),
+          comments: copyComments(branch.comments),
+          nags: branch.nags?.toList(),
+        );
+        to.children.add(child);
+        pending.add((branch, child));
       }
     }
-    clone.playedPath = clone.readPath(playedPath)!;
     return clone;
   }
 

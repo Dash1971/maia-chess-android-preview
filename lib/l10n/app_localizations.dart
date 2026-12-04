@@ -3304,7 +3304,7 @@ abstract class AppLocalizations {
   /// **'PGN has too many moves (maximum 2,000 plies per line).'**
   String get pgnTooManyMoves;
 
-  /// Confirmation before an external Android VIEW or SEND adds the parsed collection to Recent games.
+  /// Confirmation before Recent games imports a picked collection containing multiple games. A single picked game imports directly; external VIEW/SEND opens Analysis without saving to Recent.
   ///
   /// In en, this message translates to:
   /// **'{count, plural, one{Import {count} game into Recent games?} other{Import {count} games into Recent games?}}'**

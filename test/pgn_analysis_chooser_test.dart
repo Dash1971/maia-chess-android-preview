@@ -117,7 +117,7 @@ void main() {
                   MaterialPageRoute(
                     builder: (_) => PgnGamesPage(
                       collection: collection,
-                      onAnalyze: (session) async {
+                      onAnalyze: (session, tree) async {
                         selected = session;
                       },
                     ),
@@ -189,7 +189,7 @@ void main() {
       MaterialApp(
         home: PgnGamesPage(
           collection: collection,
-          onAnalyze: (session) async {
+          onAnalyze: (session, tree) async {
             selected = session;
           },
         ),
@@ -233,7 +233,7 @@ void main() {
         navigatorKey: navigator,
         home: PgnGamesPage(
           collection: collection,
-          onAnalyze: (session) async {
+          onAnalyze: (session, tree) async {
             await navigator.currentState!.push<void>(
               MaterialPageRoute(
                 builder: (_) => Scaffold(

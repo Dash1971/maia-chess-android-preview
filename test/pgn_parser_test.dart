@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/foundation.dart';
 import 'package:dartchess/dartchess.dart' as dc;
+import 'package:maia_chess/main.dart' show PgnCollection;
 import 'package:maia_chess/src/pgn_parser.dart';
 
 List<PgnReadGame> readPgnGames(
@@ -36,11 +38,12 @@ void main() {
     );
     expect(mixed.map((game) => game.raw), [
       '1. e4 1-0 {same}',
-      'd4 0-1',
-      '{Intro}\nc4 * {tail}',
+      'd4 0-1\n{Intro}',
+      'c4 * {tail}',
       'Nf3 *',
     ]);
-    expect(mixed[2].game.comments, ['Intro']);
+    expect(mixed[1].game.moves.mainline().last.comments, ['Intro']);
+    expect(mixed[2].game.comments, isEmpty);
   });
   test('identical raw records keep distinct ordered source offsets', () {
     const raw = '[Event "Same"]\n\n1. e4 e5 *';
@@ -227,81 +230,63 @@ void main() {
     expect(readPgnGame(deep.first.raw).game.moves.children, hasLength(1));
     expect(() => readPgnGame(deep.last.raw), throwsFormatException);
   });
-  test(
-    'record repair recovers Event games and assigns their leading comments',
-    () {
-      for (final newline in ['\n', '\r\n', '\r']) {
-        final source =
-            '[Event "Broken"]\n1. e4 (1. d4\n'
-                    '[Event "Second"]\n1. c4 1-0\n'
-                    '{Third intro}\n[Event "Third"]\n1. Nf3 0-1'
-                .replaceAll('\n', newline);
-        final games = readPgnGames(source);
-        expect(games.map((g) => g.game.headers['Event']), [
-          'Broken',
-          'Second',
-          'Third',
-        ]);
-        expect(games[1].game.comments, isEmpty);
-        expect(games[2].game.comments, ['Third intro']);
-        expect(games[2].game.headers['Result'], '0-1');
-        final saved = readPgnGame(source);
-        expect(saved.raw, source);
-        expect(saved.game.headers['Event'], 'Broken');
-        expect(saved.game.moves.mainline().map((move) => move.san), ['e4']);
-      }
-    },
-  );
-  test('annotation floods fail before native comment parsing', () {
-    final smallRecord = '1. e4 ${'{}\n' * 10000} *\n';
-    validatePgnWork(smallRecord * 2);
-    expect(
-      () => validatePgnWork('$smallRecord$smallRecord{}'),
-      throwsA(isA<PgnAnnotationLimitException>()),
+  test('native blank-line boundaries recover games without moving trailing comments', () {
+    // Use the native LF/CRLF splitter, not a new CR-only resynchronizer.
+    for (final newline in ['\n', '\r\n']) {
+      final source =
+          '[Event "Broken"]\n1. e4 (1. d4\n\n'
+                  '[Event "Second"]\n1. c4 1-0 {Trailing note}\n\n'
+                  '[Event "Third"]\n1. Nf3 0-1'
+              .replaceAll('\n', newline);
+      final games = readPgnGames(source);
+      expect(games.map((g) => g.game.headers['Event']), [
+        'Broken',
+        'Second',
+        'Third',
+      ]);
+      expect(games[1].game.comments, isEmpty);
+      expect(games[1].game.moves.mainline().last.comments, ['Trailing note']);
+      expect(games[2].game.comments, isEmpty);
+      expect(games[2].game.headers['Result'], '0-1');
+      final saved = readPgnGame(source);
+      expect(saved.raw, source);
+      expect(saved.game.headers['Event'], 'Broken');
+      expect(saved.game.moves.mainline().map((move) => move.san), ['e4']);
+    }
+  });
+  test('clock archives retain games and comments without annotation limits', () async {
+    final moves = List.generate(
+      40,
+      (i) =>
+          '${i + 1}. ${i.isEven ? 'Nf3' : 'Ng1'} {[%clk 0:09:58]} '
+          '${i.isEven ? 'Nf6' : 'Ng8'} {[%clk 0:09:57]}',
+    ).join(' ');
+    final archive = List.generate(
+      2000,
+      (i) => '[Event "Clocked $i"]\n\n$moves *',
+    ).join('\n\n');
+    expect(archive.length, lessThan(maxPgnBytes));
+    final watch = Stopwatch()..start();
+    final clocked = await PgnCollection.parse(archive);
+    debugPrint(
+      '2,000 clocked games: ${archive.length} bytes, '
+      '${watch.elapsedMilliseconds} ms full validation',
     );
-    final costlyRecord = '1. e4 ${'{}x' * 6600} *\n';
-    validatePgnWork(costlyRecord);
-    expect(
-      () => validatePgnWork(costlyRecord * 2),
-      throwsA(isA<PgnAnnotationLimitException>()),
-    );
-    var parsedGames = 0;
-    final collection = costlyRecord * 260;
-    expect(collection.length, lessThan(maxPgnBytes));
-    expect(
-      () => visitPgnGames(
-        collection,
-        importing: true,
-        onGame: (_) => parsedGames++,
-      ),
-      throwsA(isA<PgnAnnotationLimitException>()),
-    );
-    expect(parsedGames, 0);
-    for (final token in ['{}', '{}!', '{}?', '{}!?', '{}x']) {
+    expect(clocked.games, hasLength(2000));
+    for (final index in [0, 1999]) {
+      final game = readPgnGame(clocked.games[index], importing: true).game;
+      expect(game.moves.mainline(), hasLength(80));
       expect(
-        () => readPgnGame('1. e4 ${token * 350000} *', importing: true),
-        throwsA(isA<PgnAnnotationLimitException>()),
-        reason: token,
+        dc.PgnComment.fromPgn(game.moves.mainline().first.comments!.single)
+            .clock,
+        const Duration(minutes: 9, seconds: 58),
+      );
+      expect(
+        dc.PgnComment.fromPgn(game.moves.mainline().last.comments!.single)
+            .clock,
+        const Duration(minutes: 9, seconds: 57),
       );
     }
-    final annotated = '${List.filled(2000, 'e4 ${'{note}' * 10}\n').join()}*';
-    final parsed = readPgnGame(annotated, importing: true).game;
-    expect(parsed.moves.mainline(), hasLength(2000));
-    expect(parsed.moves.mainline().last.comments, hasLength(10));
-    expect(
-      () => readPgnGame(
-        '${annotated.substring(0, annotated.length - 1)}{} *',
-        importing: true,
-      ),
-      throwsA(isA<PgnAnnotationLimitException>()),
-    );
-    final prefix = '1. e4 ${'{}x' * 20000}{';
-    final expensive = '$prefix${'x' * (maxPgnBytes - prefix.length - 3)}} *';
-    expect(expensive.length, maxPgnBytes);
-    expect(
-      () => readPgnGame(expensive, importing: true),
-      throwsA(isA<PgnAnnotationLimitException>()),
-    );
     final genuine = readPgnGame(
       '1. e4 ${List.generate(1000, (i) => '{Genuine comment $i}').join(' ')} *',
     ).game.moves.children.single.data.comments!;

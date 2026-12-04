@@ -127,9 +127,9 @@ void main() {
     );
   }
 
-  for (final confirmedExternal in [false, true]) {
+  for (final accept in [false, true]) {
     testWidgets(
-      'slow parser and storage progress remain visible (external=$confirmedExternal)',
+      'Recent multi-game confirmation precedes writes (accept=$accept)',
       (tester) async {
         final collection = (await tester.runAsync(
           () => PgnCollection.parse('$game\n$incomplete'),
@@ -148,7 +148,6 @@ void main() {
           context,
           '$game\n$incomplete',
           destination: PgnDestination.recentGames,
-          confirmImport: confirmedExternal,
         );
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 299));
@@ -156,8 +155,6 @@ void main() {
         expect(hasDimming(tester), isFalse);
         await tester.tap(find.text('Original screen'), warnIfMissed: false);
         expect(taps, 0);
-        await tester.binding.handlePopRoute();
-        await tester.pump();
         expect(find.text('Original screen'), findsOneWidget);
         await tester.pump(const Duration(milliseconds: 1));
         expect(find.byType(AlertDialog), findsOneWidget);
@@ -171,17 +168,22 @@ void main() {
         expect(importProgress(tester), 0.375);
         parse.complete(collection);
         await tester.pump();
-        if (confirmedExternal) {
+        await tester.pumpAndSettle();
+        expect(find.text('Import 2 games into Recent games?'), findsOneWidget);
+        expect(store.entered.isCompleted, false);
+        await tester.tap(
+          find.widgetWithText(TextButton, accept ? 'Import' : 'Cancel').last,
+        );
+        if (!accept) {
+          await operation;
           await tester.pumpAndSettle();
-          expect(
-            find.text('Import 2 games into Recent games?'),
-            findsOneWidget,
-          );
-          expect(store.entered.isCompleted, isFalse);
-          await tester.tap(find.widgetWithText(TextButton, 'Import'));
-          await pumpUntil(tester, () => store.entered.isCompleted);
-          await tester.pumpAndSettle();
+          expect(store.entered.isCompleted, false);
+          expect(await tester.runAsync(() => directory.list().isEmpty), true);
+          expect(ModalRoute.of(context)!.isCurrent, true);
+          return;
         }
+        await pumpUntil(tester, () => store.entered.isCompleted);
+        await tester.pumpAndSettle();
         expect(store.entered.isCompleted, isTrue);
         await tester.pump();
         expect(importProgress(tester), 0.5);
@@ -202,6 +204,50 @@ void main() {
         expect(ModalRoute.of(context)!.isCurrent, isTrue);
         await tester.tap(find.text('Original screen'));
         expect(taps, 1);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  for (final analysis in [false, true]) {
+    testWidgets(
+      '${analysis ? 'Back cancels selected-game parsing' : 'Cancel stops collection parsing'} without handoff or writes',
+      (tester) async {
+        final store = SessionRepository(directory);
+        ActiveSessionStore.setTestRepository(store);
+        final context = await importScreen(tester);
+        var finished = false, handedOff = false;
+        final operation = PgnFiles.importText(
+          context,
+          '[Event "Slow"]\n\n1. e4 ${'{}' * 350000} *',
+          destination: analysis
+              ? PgnDestination.analysis
+              : PgnDestination.recentGames,
+          onAnalyze: analysis
+              ? (_, _) async {
+                  handedOff = true;
+                }
+              : null,
+        ).then((_) => finished = true);
+        await tester.pump(const Duration(milliseconds: 300));
+        if (analysis) {
+          await pumpUntil(tester, () => importProgress(tester) == 0.5);
+        }
+        expect(find.widgetWithText(TextButton, 'Cancel'), findsOneWidget);
+        expect(finished, false);
+        if (analysis) {
+          await tester.binding.handlePopRoute();
+        } else {
+          await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+        }
+        await pumpUntil(tester, () => finished);
+        await operation;
+        await tester.pumpAndSettle();
+        expect(handedOff, false);
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(ModalRoute.of(context)!.isCurrent, true);
+        expect(await tester.runAsync(() => directory.list().isEmpty), true);
+        expect(find.text('Could not load the PGN game.'), findsNothing);
         expect(tester.takeException(), isNull);
       },
     );

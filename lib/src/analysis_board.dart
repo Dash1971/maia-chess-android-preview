@@ -100,6 +100,7 @@ Future<void> _pushChildAnalysis(
   BuildContext context,
   AnalysisSession session, {
   bool flipped = false,
+  NativeTree? initialTree,
   FutureOr<bool> Function()? onHome,
   required int maiaElo,
   int? secondMaiaElo,
@@ -113,8 +114,10 @@ Future<void> _pushChildAnalysis(
   MaterialPageRoute(
     builder: (_) => AnalysisBoardPage(
       initialSession: session,
+      initialTree: initialTree,
       initialFlipped: flipped,
       returnToPrevious: true,
+      persistCheckpoint: false,
       onHome: onHome,
       maiaElo: maiaElo,
       secondMaiaElo: secondMaiaElo,
@@ -670,6 +673,7 @@ class AnalysisBoardPage extends StatefulWidget {
     this.initialPath,
     this.initialFlipped = false,
     this.returnToPrevious = false,
+    this.persistCheckpoint = true,
     this.onHome,
     this.gameAnalysisQuality = GameAnalysisQuality.fast,
     this.evaluator,
@@ -691,6 +695,7 @@ class AnalysisBoardPage extends StatefulWidget {
   final UciPath? initialPath;
   final bool initialFlipped;
   final bool returnToPrevious;
+  final bool persistCheckpoint;
   final FutureOr<bool> Function()? onHome;
   final GameAnalysisQuality gameAnalysisQuality;
   final Future<StockfishReview> Function(String fen)? evaluator;
@@ -753,7 +758,7 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
       'historyPrefix': _revision == 0 ? widget.historyPrefix : const <String>[],
       if (widget.secondMaiaElo != null) 'secondMaiaElo': widget.secondMaiaElo,
     };
-    return _checkpointSuspended
+    return _checkpointSuspended || !widget.persistCheckpoint
         ? Future<void>.value()
         : ActiveSessionStore.save(_checkpoint!);
   }
@@ -851,13 +856,15 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
   }
 
   Future<void> _openChildAnalysis(
-    AnalysisSession session, {
+    AnalysisSession session,
+    NativeTree tree, {
     bool flipped = false,
   }) async {
     if (!mounted || ModalRoute.of(context)?.isActive != true) return;
     await _pushChildAnalysis(
       context,
       session,
+      initialTree: tree,
       flipped: flipped,
       onHome: widget.onHome,
       maiaElo: widget.maiaElo,
@@ -876,6 +883,7 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
     // Home removes the entire stack. A route that is leaving must never
     // resurrect its checkpoint after the Home tombstone has been written.
     if (mounted &&
+        widget.persistCheckpoint &&
         ModalRoute.of(context)?.isActive == true &&
         _checkpoint != null) {
       try {

@@ -816,29 +816,6 @@ extension GameControllerCommands on GameController {
     _changed();
   }
 
-  Future<bool> leaveForImportedAnalysis() async {
-    if (_storageBlocked || _startingGame) return false;
-    final wasRunning = _started && !clock.paused && !finished;
-    pause();
-    try {
-      await saveGame(throwOnFailure: true);
-      await ActiveSessionStore.startNew();
-    } catch (error, stack) {
-      handleStorageFailure(error, stack);
-      if (wasRunning) resume();
-      return false;
-    }
-    if (_disposed) return false;
-    _reviewOpen = false;
-    clock.stop();
-    _started = false;
-    _settingsOpen = false;
-    _thinking = false;
-    presentation?.resetGameView(home: true);
-    _changed();
-    return true;
-  }
-
   NativeTree? beginReview() {
     if (_startingGame || _storageBlocked) return null;
     pause();
