@@ -24,7 +24,7 @@ import java.nio.FloatBuffer
 import java.nio.LongBuffer
 import java.util.concurrent.Executors
 
-private object MaiaEngine {
+internal object MaiaEngine {
     private val MODEL_ASSET = BuildConfig.MAIA_MODEL_ASSET
     private val MODEL_FILE = BuildConfig.MAIA_MODEL_FILE
     private val EXPECTED_MODEL_BYTES = BuildConfig.MAIA_MODEL_BYTES
@@ -65,21 +65,46 @@ private object MaiaEngine {
         return created
     }
 
-    fun modelCacheBytes(context: Context): Long = File(context.cacheDir, MODEL_FILE).length()
+    fun modelCacheBytes(context: Context): Long = File(context.noBackupFilesDir, MODEL_FILE).length()
 
     fun modelCacheValid(context: Context): Boolean = modelCacheBytes(context) == EXPECTED_MODEL_BYTES
 
     fun expectedModelBytes(): Long = EXPECTED_MODEL_BYTES
 
-    private fun cachedModel(context: Context, onPhase: (String) -> Unit): File {
-        val target = File(context.cacheDir, MODEL_FILE)
+    @Synchronized
+    fun cachedModel(context: Context, onPhase: (String) -> Unit): File {
+        val target = File(context.noBackupFilesDir, MODEL_FILE)
+        val legacy = File(context.cacheDir, MODEL_FILE)
         if (target.length() == EXPECTED_MODEL_BYTES) {
+            legacy.delete()
             onPhase("maia-model-cache-hit")
             return target
         }
+        // Move the verified cache copy once; upgrading must not need another
+        // model's worth of free storage on an already nearly full device.
+        if (legacy.length() == EXPECTED_MODEL_BYTES) {
+            onPhase("maia-model-checksum")
+            val digest = MessageDigest.getInstance("SHA-256")
+            legacy.inputStream().use { input ->
+                val buffer = ByteArray(1024 * 1024)
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    digest.update(buffer, 0, count)
+                }
+            }
+            val sha256 = digest.digest().joinToString("") { "%02x".format(it) }
+            if (sha256 == EXPECTED_MODEL_SHA256) {
+                if (!legacy.renameTo(target)) {
+                    throw IOException("Could not move the verified Maia model")
+                }
+                onPhase("maia-model-cache-moved")
+                return target
+            }
+        }
 
         onPhase("maia-model-copy")
-        val temporary = File(context.cacheDir, "$MODEL_FILE.tmp")
+        val temporary = File(context.noBackupFilesDir, "$MODEL_FILE.tmp")
         if (temporary.exists() && !temporary.delete()) {
             throw IOException("Could not clear an incomplete Maia model")
         }
@@ -114,6 +139,7 @@ private object MaiaEngine {
                 throw IOException("Could not publish the verified Maia model")
             }
             // Remove older caches only after the SHA-256-verified copy is durable.
+            legacy.delete()
             File(context.cacheDir, "maia3-79m-3454b03a.onnx").delete()
             File(context.cacheDir, "maia3-79m.onnx").delete()
             File(context.cacheDir, "maia3-5m.onnx").delete()

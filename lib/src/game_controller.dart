@@ -658,6 +658,8 @@ class GameController extends ChangeNotifier {
     if (!_started || _reviewOpen || _clearingGameSession || (_startingGame && !allowDuringStart)) {
       return true;
     }
+    final generation = _generation;
+    final recoveringStorage = _storageFailed;
     try {
       updateSamplingGame();
       if (drill != null) {
@@ -666,6 +668,10 @@ class GameController extends ChangeNotifier {
       }
       await ActiveSessionStore.save(snapshot());
       _saveFailureNotified = false;
+      if (recoveringStorage && !_disposed && generation == _generation && !_storageBlocked) {
+        _storageFailed = false;
+        _changed();
+      }
       return true;
     } catch (error, stack) {
       reportSaveFailure(error, stack, userAction: userAction);

@@ -585,11 +585,16 @@ extension GameControllerCommands on GameController {
     }
     // A lifecycle autosave after clear() would create a new ID for this same
     // game. Keep autosaves suspended until Home has stopped owning the game.
+    final wasRunning =
+        _started && !clock.paused && !finished && !_chessnutGameActive;
+    final wasIncomplete = savedAsIncomplete;
+    int? generation;
     _clearingGameSession = true;
     try {
       _cancelBoardInteractions();
       _boardSetupConfirmed = false;
       pause();
+      generation = _generation;
       savedAsIncomplete = !finished;
       updateSamplingGame();
       // A fresh ordinary game has nothing to archive before its first move.
@@ -609,12 +614,22 @@ extension GameControllerCommands on GameController {
         await _setChessnutLeds(const []);
       }
       _updateBoardUi(() {
+        if (!_storageBlocked) _storageFailed = false;
         _settingsOpen = false;
         _showSetup();
       });
       presentation?.resetGameView(home: true);
       presentation?.syncBoard(animate: false, resetPremove: true);
       return true;
+    } catch (error) {
+      if (!_disposed && generation == _generation) {
+        savedAsIncomplete = wasIncomplete;
+        final blocked =
+            error is UnsupportedSessionFormatException ||
+            (error is SavedTreeConversionException && !error.recovered);
+        if (wasRunning && !blocked && _gameCanRun) resume();
+      }
+      rethrow;
     } finally {
       _clearingGameSession = false;
     }
