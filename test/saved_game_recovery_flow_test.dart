@@ -183,31 +183,21 @@ void main() {
         await tester.pumpWidget(const MaterialApp(home: GamePage()));
         await waitFor(
           tester,
-          () => find
-              .text('Import 1 game into Recent games?')
-              .evaluate()
-              .isNotEmpty,
+          () => find.byType(AnalysisBoardPage).evaluate().isNotEmpty,
         );
         expect(pendingReads, greaterThanOrEqualTo(1));
-        final beforeImport = await pumpIo(tester, repository.recent);
+        expect(find.text('Import 1 game into Recent games?'), findsNothing);
         expect(
-          beforeImport.where((game) => game.data['importedPgn'] == true),
-          isEmpty,
-        );
-        await tester.tap(find.widgetWithText(TextButton, 'Import'));
-        await waitFor(
-          tester,
-          () =>
-              find.text('1 game added to Recent games.').evaluate().isNotEmpty,
-        );
-        expect(find.byType(AnalysisBoardPage), findsNothing);
-        final imported = (await pumpIo(
-          tester,
-          repository.recent,
-        )).where((game) => game.data['importedPgn'] == true).single;
-        expect(
-          AnalysisSession.fromPgn(imported.data['pgn'] as String).sanMoves,
+          tester
+              .widget<AnalysisBoardPage>(find.byType(AnalysisBoardPage))
+              .initialSession
+              .sanMoves,
           ['d4', 'd5'],
+        );
+        final recent = await pumpIo(tester, repository.recent);
+        expect(
+          recent.where((game) => game.data['importedPgn'] == true),
+          isEmpty,
         );
         final archived = jsonDecode(
           File('${directory.path}/games/incoming-original.json')

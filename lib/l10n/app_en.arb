@@ -2471,7 +2471,7 @@
     "description": "New PGN import exceeds the 2,000-ply per-line safety limit. Existing saved games retain their prior reader limits."
   },
   "@confirmPgnImport": {
-    "description": "Confirmation before an external Android VIEW or SEND adds the parsed collection to Recent games.",
+    "description": "Confirmation before Recent games imports a picked collection containing multiple games. A single picked game imports directly; external VIEW/SEND opens Analysis without saving to Recent.",
     "placeholders": {
       "count": {
         "type": "int"

@@ -2320,15 +2320,15 @@ class _ReviewPageState extends State<ReviewPage>
     return Container(
       width: double.infinity,
       // Nested containers already contribute their parents' margins. Stop
-      // adding indentation after a few levels, as Lichess's PGN view does.
+      // adding indentation at Lichess's six-level cap.
       margin: EdgeInsets.only(
         left: depth == 0
             ? 34
-            : depth < 3
+            : depth < 6
             ? 14
             : 0,
       ),
-      padding: EdgeInsets.symmetric(horizontal: depth < 3 ? 4 : 0, vertical: 1),
+      padding: EdgeInsets.symmetric(horizontal: depth < 6 ? 4 : 0, vertical: 1),
       color: Theme.of(context).colorScheme.surfaceContainerLow,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2871,11 +2871,13 @@ class _ReviewPageState extends State<ReviewPage>
   Future<void> _pushAnalysis(
     AnalysisSession session, {
     bool flipped = false,
+    NativeTree? initialTree,
     BuildContext? origin,
   }) => _pushChildAnalysis(
     origin ?? context,
     session,
     flipped: flipped,
+    initialTree: initialTree,
     onHome: _positionHome,
     maiaElo: widget.maiaElo,
     secondMaiaElo: widget.secondMaiaElo,
@@ -2890,8 +2892,9 @@ class _ReviewPageState extends State<ReviewPage>
   Future<void> _openChildAnalysis(
     AnalysisSession session, {
     bool flipped = false,
+    NativeTree? initialTree,
   }) => _withPositionAction(
-    () => _pushAnalysis(session, flipped: flipped),
+    () => _pushAnalysis(session, flipped: flipped, initialTree: initialTree),
     checkpointChild: true,
   );
 
@@ -2902,9 +2905,13 @@ class _ReviewPageState extends State<ReviewPage>
           MaterialPageRoute(
             builder: (chooserContext) => PgnGamesPage(
               collection: collection,
-              onAnalyze: (session) => selecting = _withChildCheckpoint(
+              onAnalyze: (session, tree) => selecting = _withChildCheckpoint(
                 chooserContext,
-                () => _pushAnalysis(session, origin: chooserContext),
+                () => _pushAnalysis(
+                  session,
+                  initialTree: tree,
+                  origin: chooserContext,
+                ),
                 startNew: false,
               ),
             ),

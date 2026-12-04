@@ -79,6 +79,7 @@ void main() {
       );
     }
     expect(tree.export(), reordered);
+    expect(tree.playedPath, played);
     expect(
       tree.canPromote(
         UciPath.fromId(tree.root.children.first.id),
@@ -129,6 +130,10 @@ void main() {
       expect(tree.nodeCount, NativeTree.maxNodes);
       expect(tree.canAddMoveAt(UciPath.empty, existing), true);
       tree.addMoveAt(UciPath.empty, existing);
+      expect(
+        tree.canAddMoveAt(UciPath.empty, existing, toMainline: true),
+        true,
+      );
       expect(tree.nodeCount, NativeTree.maxNodes);
       expect(tree.copy().nodeCount, NativeTree.maxNodes);
       expect(NativeTree.fromJson(tree.toJson()).nodeCount, NativeTree.maxNodes);

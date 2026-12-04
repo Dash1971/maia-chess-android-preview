@@ -100,6 +100,7 @@ Future<void> _pushChildAnalysis(
   BuildContext context,
   AnalysisSession session, {
   bool flipped = false,
+  NativeTree? initialTree,
   FutureOr<bool> Function()? onHome,
   required int maiaElo,
   int? secondMaiaElo,
@@ -113,6 +114,7 @@ Future<void> _pushChildAnalysis(
   MaterialPageRoute(
     builder: (_) => AnalysisBoardPage(
       initialSession: session,
+      initialTree: initialTree,
       initialFlipped: flipped,
       returnToPrevious: true,
       persistCheckpoint: false,
@@ -887,12 +889,14 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
   }
 
   Future<void> _openChildAnalysis(
-    AnalysisSession session, {
+    AnalysisSession session,
+    NativeTree tree, {
     bool flipped = false,
   }) async {
     if (!mounted || ModalRoute.of(context)?.isActive != true) return;
     await _reviewKey.currentState?._openChildAnalysis(
       session,
+      initialTree: tree,
       flipped: flipped,
     );
   }

@@ -116,17 +116,45 @@ class NativeTree {
   }
 
   NativeTree copy() {
-    final clone = NativeTree.fromPgn(export());
+    List<dc.PgnComment>? copyComments(List<dc.PgnComment>? values) => values
+        ?.map(
+          (comment) => dc.PgnComment(
+            text: comment.text,
+            shapes: [...comment.shapes],
+            clock: comment.clock,
+            emt: comment.emt,
+            eval: comment.eval,
+            commands: [...comment.commands],
+          ),
+        )
+        .toList();
+    final clone = NativeTree(
+      nt.Root(position: root.position),
+      {...headers},
+      copyComments(comments)!,
+      playedPath,
+    );
     final pending = <(nt.Node, nt.Node)>[(root, clone.root)];
     while (pending.isNotEmpty) {
       final (from, to) = pending.removeLast();
       to.localClockCheckpoint = from.localClockCheckpoint;
-      for (var i = 0; i < from.children.length; i++) {
-        to.children[i].id = from.children[i].id;
-        pending.add((from.children[i], to.children[i]));
+      for (final branch in from.children) {
+        final child = nt.Branch(
+          position: branch.position,
+          sanMove: branch.sanMove,
+          id: branch.id,
+          isComputerVariation: branch.isComputerVariation,
+          isCollapsed: branch.isCollapsed,
+          isUserAdded: branch.isUserAdded,
+          lichessAnalysisComments: copyComments(branch.lichessAnalysisComments),
+          startingComments: copyComments(branch.startingComments),
+          comments: copyComments(branch.comments),
+          nags: branch.nags?.toList(),
+        );
+        to.children.add(child);
+        pending.add((branch, child));
       }
     }
-    clone.playedPath = clone.readPath(playedPath)!;
     return clone;
   }
 
@@ -180,55 +208,71 @@ class NativeTree {
 
   /// PGN has no terminal RAV without a played sibling. The complete editable
   /// tree lives in native PGN; the source game's PGN keeps the played endpoint.
-  String exportPlayed() {
-    // Rendering is synchronous. Restore the live child order even when export
-    // fails, without serializing and reparsing the entire editable tree.
-    final nodes = root.nodesOn(playedPath).toList();
-    final children = [
-      for (final node in nodes) List<nt.Branch>.of(node.children),
-    ];
+  String exportPlayed() => _withSavedOrder(playedPath, () {
+    root.promoteAt(playedPath, toMainline: true);
+    final generated = _unplayedDescription();
+    if (generated != null) root.nodeAt(playedPath).children.clear();
+    return root
+        .makePgn(
+          headers.lock,
+          [
+            ...comments,
+            if (generated != null &&
+                !comments.any((comment) => comment.makeComment() == generated))
+              dc.PgnComment(text: generated),
+          ].toIList(),
+        )
+        .trim();
+  });
+
+  // Native edits are synchronous. Preserve only affected child lists and the
+  // played boundary, without cloning positions or rendering/parsing PGN.
+  T _withSavedOrder<T>(UciPath path, T Function() action) {
+    final order = {
+      for (final node
+          in root.nodesOn(path).followedBy(root.nodesOn(playedPath)))
+        node: List<nt.Branch>.of(node.children),
+    };
+    final previous = playedPath;
     try {
-      root.promoteAt(playedPath, toMainline: true);
-      final generated = _unplayedDescription();
-      if (generated != null) nodes.last.children.clear();
-      return root
-          .makePgn(
-            headers.lock,
-            [
-              ...comments,
-              if (generated != null &&
-                  !comments.any(
-                    (comment) => comment.makeComment() == generated,
-                  ))
-                dc.PgnComment(text: generated),
-            ].toIList(),
-          )
-          .trim();
+      return action();
     } finally {
-      for (var i = 0; i < nodes.length; i++) {
-        nodes[i].children
+      playedPath = previous;
+      for (final MapEntry(key: node, value: children) in order.entries) {
+        node.children
           ..clear()
-          ..addAll(children[i]);
+          ..addAll(children);
       }
     }
   }
 
-  /// Reordering can deepen a displaced line. Check its readable export first.
+  bool _withinDepth(nt.Node node, [int depth = 0]) {
+    while (node.children.isNotEmpty) {
+      for (final child in node.children.skip(1)) {
+        if (depth == pg.maxPgnDepth || !_withinDepth(child, depth + 1)) {
+          return false;
+        }
+      }
+      node = node.children.first; // Long mainlines do not consume stack frames.
+    }
+    return true;
+  }
+
+  bool _exportsWithinDepth() {
+    if (!_withinDepth(root)) return false;
+    root.promoteAt(playedPath, toMainline: true);
+    root.nodeAt(playedPath).children.clear();
+    return _withinDepth(root);
+  }
+
   bool canPromote(
     UciPath path, {
     required bool toMainline,
     required bool editable,
-  }) {
-    final probe = copy()
-      ..promote(path, toMainline: toMainline, editable: editable);
-    try {
-      pg.readPgnGame(probe.export());
-      if (!editable) pg.readPgnGame(probe.exportPlayed());
-      return true;
-    } on FormatException {
-      return false;
-    }
-  }
+  }) => _withSavedOrder(path, () {
+    promote(path, toMainline: toMainline, editable: editable);
+    return _exportsWithinDepth();
+  });
 
   /// Editable promotion adopts the affected line; game Review keeps its
   /// recorded endpoint even when its visible variations are reordered.
@@ -255,37 +299,12 @@ class NativeTree {
     final id = UciCharPair.fromMove(normalized);
     final exists = parent.children.any((child) => child.id.basePair == id);
     if (exists && !toMainline) return true;
-    // A new sibling adds one RAV level; extending its first-child line does not.
-    // Check this insertion's branch depth; explicit promotions are checked
-    // separately because reordering can deepen a displaced subtree.
-    final ordinals = writePath(path);
-    final depth =
-        ordinals.where((index) => index != 0).length +
-        (parent.children.isEmpty ? 0 : 1);
-    if (!exists && (depth > pg.maxPgnDepth || nodeCount >= maxNodes)) {
-      return false;
-    }
-    final reorderedPlayedLine =
-        !exists && writePath(playedPath).any((index) => index != 0);
-    final reordersMainline =
-        toMainline &&
-        (ordinals.any((index) => index != 0) ||
-            (parent.children.isNotEmpty &&
-                parent.children.first.id.basePair != id));
-    if (!reordersMainline && !reorderedPlayedLine) return true;
-    final probe = copy();
-    final target = probe.root.addMoveAt(path, move).$1!;
-    if (toMainline) {
-      probe.root.promoteAt(target, toMainline: true);
-      probe.playedPath = target;
-    }
-    try {
-      pg.readPgnGame(probe.export());
-      if (reorderedPlayedLine) pg.readPgnGame(probe.exportPlayed());
-      return true;
-    } on FormatException {
-      return false;
-    }
+    if (!exists && nodeCount >= maxNodes) return false;
+    return _withSavedOrder(path, () {
+      final target = root.addMoveAt(path, move).$1!;
+      if (toMainline) root.promoteAt(target, toMainline: true);
+      return toMainline ? _withinDepth(root) : _exportsWithinDepth();
+    });
   }
 
   int get nodeCount {

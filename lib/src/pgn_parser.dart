@@ -6,19 +6,10 @@ const maxPgnBytes = 5 * 1024 * 1024;
 const maxPgnNodes = 20000;
 const maxPgnPlies = 2000;
 const maxPgnDepth = 64;
-const maxPgnAnnotations = maxPgnNodes;
-// Native 0.15.0 repeatedly slices the remaining line around brace comments.
-// Bound that work even when ignored text separates annotations.
-const maxPgnCommentCopyWork = 128 * 1024 * 1024;
 
 class PgnPlyLimitException extends FormatException {
   const PgnPlyLimitException()
     : super('PGN has too many moves (maximum 2,000 plies per line).');
-}
-
-class PgnAnnotationLimitException extends FormatException {
-  const PgnAnnotationLimitException()
-    : super('PGN annotations exceed the safe parsing limit.');
 }
 
 typedef PgnReadGame = ({
@@ -30,7 +21,6 @@ typedef PgnReadGame = ({
 });
 typedef _RawGame = ({
   PgnLazyGame lazy,
-  String parseSource,
   int end,
   int depth,
   String? result,
@@ -50,12 +40,6 @@ void visitPgnGames(
     onProgress?.call(raw.end);
   }
   onProgress?.call(source.length);
-}
-
-/// Check the same framing work budget on canonical exports without replaying
-/// moves or allocating another AST. Serialization can flatten source lines.
-void validatePgnWork(String source) {
-  _rawGames(source, importing: true);
 }
 
 PgnReadGame readPgnGame(String source, {bool importing = false}) {
@@ -79,7 +63,7 @@ PgnReadGame _read(
   // a footer/result-only file. This does not replay or validate legal moves.
   final parsed = parseMoves || (importing && record.lazy.headers.isEmpty)
       ? PgnGame.parsePgn(
-          _newlines(record.parseSource),
+          _newlines(record.lazy.rawPgn),
           initHeaders: PgnGame.emptyHeaders,
         )
       : null;
@@ -144,7 +128,7 @@ String _newlines(String source) =>
 final _tag = RegExp(r'\[([A-Za-z0-9_+#=:-]+)\s+"(?:[^"\\\r\n]|\\.)*"\]');
 final _result = RegExp(r'(?:1/2-1/2|1-0|0-1|\*)(?=$|[\s{}();\[])');
 final _nextRecord = RegExp(r'[^\s{}();$!?]');
-final _nag = RegExp(r'\$\d+|[!?]{1,2}');
+final _nag = RegExp(r'\$\d+');
 final _newline = RegExp(r'[\r\n]');
 
 /// Temporary record-boundary repair for dartchess 0.15.0's lazy splitter and
@@ -169,43 +153,21 @@ List<_RawGame> _rawGames(String source, {bool importing = false}) {
   final records = <_RawGame>[];
   var start = 0, depth = 0, maxDepth = 0;
   var brace = false, lossless = true;
-  // Import work is bounded across the entire collection, not just each record.
-  var annotationCount = 0, commentCopyWork = 0;
-  var commentLineEnd = -1;
-  var movetext = false;
-  int? headerStart;
-  var headerEnd = 0;
-  int? leadingComment;
-  // Reuse the first newline across same-line results; never rescan a suffix.
-  var resultNewline = -1;
   String? result;
   final tags = <String>{};
-  void annotation() {
-    if (importing && ++annotationCount > maxPgnAnnotations) {
-      throw const PgnAnnotationLimitException();
-    }
-  }
-
   void emit(int end) {
     final raw = source.substring(start, end).trim();
     if (raw.isNotEmpty) {
-      // Native headers must precede root comments. Keep source bytes for export
-      // identity, but present an introductory comment after its own tag block.
-      final parseSource =
-          headerStart != null &&
-              source.substring(start, headerStart!).trim().isNotEmpty
-          ? '${source.substring(headerStart!, headerEnd)}\n${source.substring(start, headerStart!)}${source.substring(headerEnd, end)}'
-          : raw;
+      // Synthetic result-delimited records still need native headers (#64/#65).
       final lazy =
-          (parseSource == raw ? byRaw[raw] : null) ??
+          byRaw[raw] ??
           PgnGame.parseMultiGameLazy(
-            _newlines(parseSource),
+            _newlines(raw),
             initHeaders: PgnGame.emptyHeaders,
           ).firstOrNull;
       if (lazy != null) {
         records.add((
           lazy: PgnLazyGame(headers: lazy.headers, rawPgn: raw),
-          parseSource: parseSource,
           end: end,
           depth: maxDepth,
           result: result,
@@ -216,10 +178,6 @@ List<_RawGame> _rawGames(String source, {bool importing = false}) {
     start = end;
     depth = maxDepth = 0;
     result = null;
-    leadingComment = null;
-    movetext = false;
-    headerStart = null;
-    headerEnd = 0;
     lossless = true;
     tags.clear();
   }
@@ -243,44 +201,22 @@ List<_RawGame> _rawGames(String source, {bool importing = false}) {
       continue;
     }
     if (c == 123) {
-      annotation();
-      if (importing) {
-        if (commentLineEnd < i) {
-          commentLineEnd = source.indexOf(_newline, i);
-          if (commentLineEnd < 0) {
-            commentLineEnd = source.length;
-          }
-        }
-        if ((commentCopyWork += 2 * (commentLineEnd - i)) >
-            maxPgnCommentCopyWork) {
-          throw const PgnAnnotationLimitException();
-        }
-      }
-      if (result != null && leadingComment == null && resultNewline < i) {
-        leadingComment = i;
-      }
       brace = true;
       i++;
       continue;
     }
-    if (c == 36 || c == 33 || c == 63) {
-      annotation();
+    if (result != null && c == 36) {
       i = _nag.matchAsPrefix(source, i)?.end ?? i + 1;
       continue;
     }
     final tag = c == 91 ? _tag.matchAsPrefix(source, i) : null;
-    if ((tag?[1] == 'Event' && movetext && (importing || depth == 0)) ||
+    if ((boundaries.contains(i) && (importing || depth == 0)) ||
         (depth == 0 &&
-            (boundaries.contains(i) ||
-                (result != null &&
-                    _nextRecord.matchAsPrefix(source, i) != null)))) {
-      emit(leadingComment ?? i);
+            result != null &&
+            _nextRecord.matchAsPrefix(source, i) != null)) {
+      emit(i);
     }
     if (tag != null) {
-      if (!movetext) {
-        headerStart ??= i;
-        headerEnd = tag.end;
-      }
       if (!tags.add(tag[1]!)) lossless = false;
       i = tag.end;
       continue;
@@ -294,16 +230,9 @@ List<_RawGame> _rawGames(String source, {bool importing = false}) {
       final ending = _result.matchAsPrefix(source, i);
       if (ending != null) {
         result = ending[0];
-        if (resultNewline < ending.end) {
-          final newline = source.indexOf(_newline, ending.end);
-          resultNewline = newline < 0 ? source.length : newline;
-        }
         i = ending.end;
         continue;
       }
-    }
-    if (c > 32 && c != 40 && c != 41 && c != 125) {
-      movetext = true;
     }
     i++;
   }

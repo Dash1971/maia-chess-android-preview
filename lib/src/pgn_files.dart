@@ -7,6 +7,94 @@ typedef PgnCollectionParser = Future<PgnCollection> Function(
 
 enum PgnDestination { automatic, analysis, recentGames }
 
+class _PgnParseCanceled implements Exception {
+  const _PgnParseCanceled();
+}
+
+// Factories are outside UI methods so worker closures capture only parse input.
+PgnCollection Function(SendPort) _collectionParser(String source, bool moves) =>
+    (port) => PgnCollection._parse(source, port, moves);
+(AnalysisSession, NativeTree) Function(SendPort) _sessionParser(
+  String source,
+) => (_) {
+  final parsed = pg.readPgnGame(source, importing: true).game;
+  final tree = NativeTree._fromParsedPgn(parsed);
+  return (AnalysisSession.fromTree(tree, pgn: parsed.makePgn().trim()), tree);
+};
+
+void _runPgnParser<T>((T Function(SendPort), SendPort) request) {
+  final (parse, port) = request;
+  try {
+    Isolate.exit(port, (parse(port),));
+  } catch (error, stack) {
+    Isolate.exit(port, (error, stack));
+  }
+}
+
+/// One cancelable owner for both collection and selected-game parse phases.
+class _PgnParser {
+  bool canceled = false;
+  VoidCallback? _cancelActive;
+
+  void cancel() {
+    canceled = true;
+    _cancelActive?.call();
+  }
+
+  Future<T> run<T>(
+    T Function(SendPort) parse, {
+    void Function(PgnImportProgress)? onProgress,
+  }) {
+    if (canceled) return Future.error(const _PgnParseCanceled());
+    final messages = ReceivePort();
+    final result = Completer<T>();
+    Isolate? worker;
+    _cancelActive = () {
+      if (!result.isCompleted) {
+        result.completeError(const _PgnParseCanceled());
+      }
+      worker?.kill(priority: Isolate.immediate);
+    };
+    final subscription = messages.listen((dynamic message) {
+      if (result.isCompleted) return;
+      if (message is List<int>) {
+        onProgress?.call(PgnImportProgress(message[0], message[1]));
+      } else if (message is (T,)) {
+        result.complete(message.$1);
+      } else if (message is (Object, StackTrace)) {
+        result.completeError(message.$1, message.$2);
+      } else {
+        result.completeError(StateError('PGN parser exited without a result.'));
+      }
+    });
+    unawaited(
+      Isolate.spawn(
+        _runPgnParser<T>,
+        (parse, messages.sendPort),
+        onError: messages.sendPort,
+        onExit: messages.sendPort,
+      ).then(
+        (isolate) {
+          worker = isolate;
+          // Cancellation/result can arrive before the spawn handshake completes.
+          if (canceled || result.isCompleted) {
+            isolate.kill(priority: Isolate.immediate);
+          }
+        },
+        onError: (Object error, StackTrace stack) {
+          if (!result.isCompleted) result.completeError(error, stack);
+        },
+      ),
+    );
+    return result.future.whenComplete(() {
+      _cancelActive = null;
+      worker?.kill(priority: Isolate.immediate);
+      messages.close();
+      unawaited(subscription.cancel());
+    });
+  }
+}
+
 class PgnFiles {
   static PgnCollectionParser? _testParser;
 
@@ -74,9 +162,8 @@ class PgnFiles {
     BuildContext context,
     String text, {
     PgnDestination destination = PgnDestination.automatic,
-    Future<void> Function(AnalysisSession session)? onAnalyze,
+    Future<void> Function(AnalysisSession session, NativeTree tree)? onAnalyze,
     Future<void> Function(PgnCollection collection)? onChooseGame,
-    bool confirmImport = false,
   }) async {
     if (destination == PgnDestination.analysis && onAnalyze == null) {
       throw ArgumentError('Analysis imports require an analysis handoff.');
@@ -84,29 +171,38 @@ class PgnFiles {
     if (!context.mounted) return null;
     final progress = ValueNotifier<double>(0);
     final visible = ValueNotifier<bool>(false);
+    final parsing = ValueNotifier<bool>(true);
+    final worker = _PgnParser();
     final navigator = Navigator.of(context, rootNavigator: true);
     final route = _PgnProgressRoute(
       visible: visible,
       progress: progress,
+      parsing: parsing,
+      onCancel: worker.cancel,
       themes: InheritedTheme.capture(from: context, to: navigator.context),
     );
-    // Retain the existing input/Back guard immediately, without displaying or
-    // dimming anything until the import has lasted 300 ms.
+    // Install Cancel/Back ownership immediately; reveal feedback after 300 ms.
     unawaited(navigator.push(route));
     final reveal = Timer(const Duration(milliseconds: 300), route.reveal);
     PgnImportResult? result;
     try {
       final parser = destination == PgnDestination.analysis
-          ? PgnCollection.listForAnalysis
-          : _testParser ?? PgnCollection.parse;
-      final collection = await parser(
-        text,
-        onProgress: (update) => progress.value = update.fraction / 2,
-      );
+          ? null
+          : _testParser;
+      progress.value = 0;
+      final collection = parser != null
+          ? await parser(
+              text,
+              onProgress: (p) => progress.value = p.fraction / 2,
+            )
+          : await worker.run(
+              _collectionParser(text, destination != PgnDestination.analysis),
+              onProgress: (p) => progress.value = p.fraction / 2,
+            );
+      if (worker.canceled || !context.mounted) return null;
       progress.value = 0.5;
-      if (confirmImport) {
-        reveal.cancel();
-        route.hide();
+      if (destination == PgnDestination.recentGames &&
+          collection.games.length > 1) {
         if (!context.mounted) return null;
         final confirmed = await showDialog<bool>(
           context: context,
@@ -126,7 +222,6 @@ class PgnFiles {
           ),
         );
         if (confirmed != true || !context.mounted) return null;
-        route.reveal();
       }
       if (destination == PgnDestination.analysis ||
           (destination == PgnDestination.automatic &&
@@ -147,28 +242,34 @@ class PgnFiles {
           }
           return null;
         }
-        final session = await AnalysisSession.fromPgnAsync(
-          collection.games.single,
+        final (session, tree) = await worker.run(
+          _sessionParser(collection.games.single),
         );
         progress.value = 1;
         if (onAnalyze != null) {
           reveal.cancel();
           if (navigator.mounted && route.isActive) navigator.removeRoute(route);
-          if (context.mounted) await onAnalyze(session);
+          if (context.mounted) await onAnalyze(session, tree);
           return null;
         }
         return session;
       }
       if (!context.mounted) return null;
+      parsing.value =
+          false; // The atomic archive transaction cannot be canceled.
       result = await ActiveSessionStore.importCollection(
         collection,
         onProgress: (update) => progress.value = 0.5 + update.fraction / 2,
       );
+    } on _PgnParseCanceled {
+      return null;
     } finally {
+      worker.cancel();
       reveal.cancel();
       if (navigator.mounted && route.isActive) navigator.removeRoute(route);
       progress.dispose();
       visible.dispose();
+      parsing.dispose();
     }
     if (context.mounted) {
       ScaffoldMessenger.of(context)
@@ -192,7 +293,7 @@ class PgnFiles {
   static Future<AnalysisSession?> open(
     BuildContext context, {
     PgnDestination destination = PgnDestination.analysis,
-    Future<void> Function(AnalysisSession session)? onAnalyze,
+    Future<void> Function(AnalysisSession session, NativeTree tree)? onAnalyze,
     Future<void> Function(PgnCollection collection)? onChooseGame,
   }) async {
     final text = await maiaEngineChannel.invokeMethod<String>('openPgnFile');
@@ -216,7 +317,8 @@ class PgnGamesPage extends StatefulWidget {
     super.key,
   });
   final PgnCollection collection;
-  final Future<void> Function(AnalysisSession session) onAnalyze;
+  final Future<void> Function(AnalysisSession session, NativeTree tree)
+  onAnalyze;
 
   @override
   State<PgnGamesPage> createState() => _PgnGamesPageState();
@@ -344,14 +446,20 @@ class _PgnProgressRoute extends RawDialogRoute<void> {
   _PgnProgressRoute({
     required ValueNotifier<bool> visible,
     required ValueNotifier<double> progress,
+    required ValueNotifier<bool> parsing,
+    required VoidCallback onCancel,
     required CapturedThemes themes,
   }) : _visible = visible,
+       _cancel = onCancel,
        super(
          barrierDismissible: false,
          transitionDuration: Duration.zero,
          traversalEdgeBehavior: TraversalEdgeBehavior.closedLoop,
          pageBuilder: (context, _, _) => PopScope(
            canPop: false,
+           onPopInvokedWithResult: (didPop, _) {
+             if (!didPop && parsing.value) onCancel();
+           },
            child: ValueListenableBuilder<bool>(
              valueListenable: visible,
              builder: (context, shown, _) => shown
@@ -359,6 +467,17 @@ class _PgnProgressRoute extends RawDialogRoute<void> {
                      SafeArea(
                        child: AlertDialog(
                          title: Text(l10n(context).pgnImportProgress),
+                         actions: [
+                           ValueListenableBuilder<bool>(
+                             valueListenable: parsing,
+                             builder: (context, canCancel, _) => canCancel
+                                 ? TextButton(
+                                     onPressed: onCancel,
+                                     child: Text(l10n(context).cancel),
+                                   )
+                                 : const SizedBox.shrink(),
+                           ),
+                         ],
                          content: ValueListenableBuilder<double>(
                            valueListenable: progress,
                            builder: (context, value, _) =>
@@ -378,15 +497,20 @@ class _PgnProgressRoute extends RawDialogRoute<void> {
        );
 
   final ValueNotifier<bool> _visible;
+  final VoidCallback _cancel;
+  @override
+  void dispose() {
+    _cancel();
+    super.dispose();
+  }
+
   @override
   Color? get barrierColor =>
       _visible.value ? Colors.black54 : Colors.transparent;
 
-  void reveal() => _setVisible(true);
-  void hide() => _setVisible(false);
-  void _setVisible(bool value) {
+  void reveal() {
     if (!isActive) return;
-    _visible.value = value;
+    _visible.value = true;
     changedInternalState();
   }
 }
@@ -435,34 +559,13 @@ class PgnCollection {
     String source,
     void Function(PgnImportProgress)? onProgress, {
     required bool validateMoves,
-  }) async {
-    if (onProgress == null) return _runParser(source, null, validateMoves);
-    final port = ReceivePort();
-    final finished = Completer<void>();
-    final subscription = port.listen((message) {
-      final values = message as List<int>;
-      onProgress(PgnImportProgress(values[0], values[1]));
-      if (values[0] == values[1] && !finished.isCompleted) finished.complete();
-    });
-    try {
-      onProgress(PgnImportProgress(0, source.length));
-      final parsed = await _runParser(source, port.sendPort, validateMoves);
-      // Drain the worker's ordered progress stream before handing off phases.
-      await finished.future;
-      onProgress(const PgnImportProgress(1, 1));
-      return parsed;
-    } finally {
-      port.close();
-      await subscription.cancel();
-    }
+  }) {
+    onProgress?.call(PgnImportProgress(0, source.length));
+    return _PgnParser().run(
+      _collectionParser(source, validateMoves),
+      onProgress: onProgress,
+    );
   }
-
-  // Keep this closure separate from callbacks/ports in the coordinating isolate.
-  static Future<PgnCollection> _runParser(
-    String source,
-    SendPort? progress,
-    bool validateMoves,
-  ) => Isolate.run(() => _parse(source, progress, validateMoves));
 
   static PgnCollection _parse(
     String source,
@@ -493,7 +596,6 @@ class PgnCollection {
         if (!parsed.hasContent) return;
         if (validateMoves) {
           NativeTree._fromParsedPgn(parsed.game);
-          pg.validatePgnWork(parsed.game.makePgn().trim());
         }
         games.add(parsed.raw);
         headers.add(Map.unmodifiable(parsed.game.headers));

@@ -185,28 +185,27 @@ void main() {
       expect((await store.load())!['pgn'], pgn);
     },
   );
-  test('1,000 genuine comments survive import, normalization and native copy', () async {
-    final notes = List.generate(1000, (i) => '{Genuine comment $i}').join(' ');
-    final collection = await PgnCollection.parse('1. e4 $notes *');
-    final session = AnalysisSession.fromPgn(collection.games.single);
-    final tree = NativeTree.fromPgn(session.pgn).copy();
-    final comments = tree.root.children.single.comments!;
-    expect(comments, hasLength(1000));
-    expect(comments.first.text, 'Genuine comment 0');
-    expect(comments.last.text, 'Genuine comment 999');
-    final moves = ['Nf3', 'Nf6', 'Ng1', 'Ng8'];
-    final crowded =
-        '${List.generate(2000, (i) => '${moves[i % 4]} ${'{note}' * 10}\n').join()}*';
-    // Raw short lines fit; the native one-line serialization must be refused
-    // before it can be handed to initState or atomically published in Recent.
-    expect(
-      () => AnalysisSession.fromPgn(crowded, importing: true),
-      throwsFormatException,
-    );
-    await expectLater(PgnCollection.parse(crowded), throwsFormatException);
-    await store.importCollection(collection);
-    expect((await store.recent()).single.data['pgn'], collection.games.single);
-  });
+  test(
+    '1,000 genuine comments survive import, normalization and native copy',
+    () async {
+      final notes = List.generate(
+        1000,
+        (i) => '{Genuine comment $i}',
+      ).join(' ');
+      final collection = await PgnCollection.parse('1. e4 $notes *');
+      final session = AnalysisSession.fromPgn(collection.games.single);
+      final tree = NativeTree.fromPgn(session.pgn).copy();
+      final comments = tree.root.children.single.comments!;
+      expect(comments, hasLength(1000));
+      expect(comments.first.text, 'Genuine comment 0');
+      expect(comments.last.text, 'Genuine comment 999');
+      await store.importCollection(collection);
+      expect(
+        (await store.recent()).single.data['pgn'],
+        collection.games.single,
+      );
+    },
+  );
   testWidgets('2,000-ply legal input opens and navigates; 2,001 never imports', (
     tester,
   ) async {
@@ -773,7 +772,7 @@ void main() {
   );
 
   testWidgets(
-    'a shared collection adds all games without replacing the active game or unblocking recovery',
+    'a shared collection opens Analysis without changing the game or unblocking recovery',
     (tester) async {
       ActiveSessionStore.setTestRepository(store);
       SharedPreferences.setMockInitialValues({'sessionRestoreBlockedV1': true});
@@ -795,34 +794,35 @@ void main() {
             return null;
           });
       await tester.pumpWidget(const MaterialApp(home: GamePage()));
-      await waitForMessage(tester, 'Import 2 games into Recent games?');
-      expect((await tester.runAsync(files))!, before);
-      await tester.tap(find.widgetWithText(TextButton, 'Import'));
-      for (
-        var i = 0;
-        i < 100 &&
-            find.text('2 games added to Recent games.').evaluate().isEmpty;
-        i++
-      ) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 20)),
-        );
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-      expect(
-        find.text('2 games added to Recent games.'),
-        findsOneWidget,
-        reason:
-            'pending=$pending; visible=${tester.widgetList<Text>(find.byType(Text)).map((w) => w.data).whereType<String>().toList()}',
+      await waitForCondition(
+        tester,
+        () => find.byType(PgnGamesPage).evaluate().isNotEmpty,
       );
-      expect(find.byType(ReviewPage), findsNothing);
+      expect((await tester.runAsync(files))!, before);
+      expect(find.text('Import 2 games into Recent games?'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('pgn-game-0')));
+      await waitForCondition(
+        tester,
+        () => find.byType(AnalysisBoardPage).evaluate().isNotEmpty,
+      );
+      expect((await tester.runAsync(files))!, before);
+      await tester.tap(find.byTooltip('Back').last);
+      await tester.pump();
+      await waitForCondition(
+        tester,
+        () => find.byType(PgnGamesPage).evaluate().isNotEmpty,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Back').last);
+      await tester.pump();
+      await tester.pumpAndSettle();
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getBool('sessionRestoreBlockedV1'), isTrue);
       final after = (await tester.runAsync(files))!;
       for (final entry in before.entries) {
         expect(after[entry.key], entry.value);
       }
-      expect((await tester.runAsync(() => store.recent()))!, hasLength(2));
+      expect((await tester.runAsync(() => store.recent()))!, isEmpty);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
     },

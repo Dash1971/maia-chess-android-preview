@@ -189,19 +189,22 @@ fractions are enabled; every locale uses a period. Unknown history shows an em d
 Use dartchess's public lazy-record/single-game APIs. An explicit Analysis import
 opens one record directly or several in a chooser; invalid unselected moves do
 not block another selection. Headerless metadata uses native SAN recognition;
-headered records keep the lazy header-only path. Android VIEW/SEND requires
-confirmation before importing any games into Recent. Error/cancel leaves the
-active game and source route unchanged; Recent publication remains atomic.
+headered records keep the lazy header-only path. Android VIEW/SEND uses the same
+child Analysis/chooser flow without writing to Recent. Recent imports one picked game directly and confirms a picked collection
+before atomic publication. Error/cancel leaves the active game and source route
+unchanged.
 
 Headerless no-move junk, result-only files and trailing site footers are not
-games. Genuine headered empty/FEN games remain valid. Documents decode strict UTF-8 or BOM-marked UTF-16 LE/BE; unmarked text may
+games. Genuine headered empty/FEN games remain valid. Documents decode strict
+UTF-8 or BOM-marked UTF-16 LE/BE; unmarked text may
 fall back to Windows-1252 for ANSI PGNs. Undefined bytes and binary controls
 are rejected at import; existing saved readers gain no new NUL/control format
 restriction.
 Native grammar stays lenient for real games, including incomplete syntax.
-Framing recovers later Event-tagged records after unclosed variations, keeps
-fake headers inside comments, and assigns a newline-separated introduction to
-its following game. All decisive and draw tokens supply missing Result metadata.
+Framing honors native blank-line game boundaries inside unclosed variations
+for imports and keeps fake headers inside comments. Comments between games keep
+upstream trailing-comment ownership; no introduction transfer or tag reordering.
+All decisive and draw tokens supply missing Result metadata.
 Raw source/ordered offsets remain unchanged; parsing alone normalizes newlines.
 
 New PGN imports are limited to 5 MiB UTF-8, 2,000 plies on **each
@@ -212,13 +215,11 @@ existing saves retain their prior 5 MiB/20,000-node/depth-64 reader limits and
 long-game navigation behavior. No old-save cap, recovery marker or compatibility
 reader is added. Live play and editing keep the existing depth/node bounds; the
 2,000-ply limit is not imposed on continued games or old trees.
-Imported records are limited to 20,000 comment/NAG tokens before native movetext
-parsing; 1,000 genuine comments on one move remain supported. A conservative
-budget of 128 Mi code units of estimated string-copy work bounds the native
-parser's repeated remaining-line slices around brace comments, including
-ignored-junk-separated floods. These are technical work budgets, not PGN grammar
-restrictions or owner-selected numbers. Both raw import and canonical handoff
-forms pass the same work admission before publication or a session is returned.
+There are no comment/NAG count or estimated string-copy budgets. Parsing runs
+in a killable worker through the existing progress route; Cancel and Back stop
+both collection parsing and selected-game construction without handoff or writes.
+Once validated/confirmed Recent publication begins, its atomic transaction stays
+uncancelable. Disposing the progress route also cancels its parsing worker.
 Native code owns SAN, comments, NAGs and ASTs; full AST allocation precedes
 node/line checks, so this is not a phone-memory guarantee.
 

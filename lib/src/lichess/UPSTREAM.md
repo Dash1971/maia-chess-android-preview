@@ -210,6 +210,12 @@ Owner-authorized upstream reports are posted:
 [comment-header splitting #64](https://github.com/lichess-org/dartchess/issues/64),
 [headerless-record contract #65](https://github.com/lichess-org/dartchess/issues/65),
 and [bare-draw Result #66](https://github.com/lichess-org/dartchess/issues/66).
+The quadratic comment-slicing defect is tracked in
+[slow comment parsing #67](https://github.com/lichess-org/dartchess/issues/67).
+The one-character Result correction has a
+[draft upstream PR #68](https://github.com/lichess-org/dartchess/pull/68).
+The local #66 workaround stays until a released fix is adopted; the dependency
+pin is unchanged. Cancelable import workers replace local comment quotas.
 Remove the temporary adapter when a released public API passes those framing/
 result cases, raw-source/identity regressions and the complete chooser/selected
 Analysis/atomic Recent flow. See
