@@ -331,7 +331,12 @@ class _GamePageState extends State<GamePage>
         ),
       );
     } else {
-      await _restoreActiveSession();
+      try {
+        await ActiveSessionStore.prepareHome();
+        if (mounted) await ActiveSessionStore.showUnreadableNotice(context);
+      } catch (error, stackTrace) {
+        _controller.handleStorageFailure(error, stackTrace);
+      }
       if (!mounted ||
           (_controller._storageFailed && !_controller.storageRecovered)) {
         return;
@@ -370,192 +375,8 @@ class _GamePageState extends State<GamePage>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     DevDiagnostics.record('app.lifecycle', {'state': state.name});
     _feedbackForeground = state == AppLifecycleState.resumed;
-    if (state == AppLifecycleState.paused && _drill == null) {
-      unawaited(
-        ActiveSessionStore.finishAutomaticRestore().catchError(
-          (Object error, StackTrace stack) =>
-              AppDiagnostics.record('session-restore-background', error, stack),
-        ),
-      );
-    }
     _controller.appLifecycleChanged(state);
     _updateScreenWakeLock(state);
-  }
-
-  void _showSessionRecovery() {
-    if (!mounted) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l10n(context).sessionRecovery)));
-    });
-  }
-
-  Future<void> _restoreActiveSession([Map<String, dynamic>? selected]) async {
-    if (_controller._startingGame) return;
-    Map<String, dynamic>? loaded;
-    try {
-      loaded = selected ?? await ActiveSessionStore.load();
-      if (mounted) await ActiveSessionStore.showUnreadableNotice(context);
-    } catch (error, stackTrace) {
-      _controller.handleStorageFailure(error, stackTrace);
-      return;
-    }
-    final saved = loaded;
-    if (!mounted || saved == null) return;
-    if (selected == null) {
-      try {
-        final alreadyBlocked = await ActiveSessionStore.automaticRestoreBlocked;
-        if (!await ActiveSessionStore.beginAutomaticRestore()) {
-          if (!alreadyBlocked) _showSessionRecovery();
-          return;
-        }
-      } catch (error, stack) {
-        _controller.handleStorageFailure(error, stack);
-        return;
-      }
-      if (!mounted) return;
-    }
-    if (saved['type'] == 'analysis') {
-      try {
-        if (saved['currentFen'] != null) {
-          AnalysisSession.validateFen(saved['currentFen'] as String);
-        }
-        final tree = readSessionTree(
-          saved,
-          (saved['session'] as Map?)?['pgn'] as String?,
-        );
-        final currentPath = tree.readPath(saved['currentPath']);
-        final session = AnalysisSession.fromTree(tree);
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted) return;
-          Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => AnalysisBoardPage(
-                restoredCheckpoint: true,
-                evaluator: widget.reviewEvaluator,
-                maiaPolicyEvaluator: widget.maiaEvaluator,
-                electronicBoardTransport: _controller._boardLease.rawTransport,
-                initialSession: session,
-                useMoveHistory: saved['maiaUseMoveHistory'] == true,
-                historyPrefix: restoreMaiaHistoryPrefix(
-                  saved['historyPrefix'],
-                  session.positions.first,
-                ),
-                maiaElo: _decodeMaiaRating(saved['maiaElo']) ?? _analysisElo,
-                secondMaiaElo: saved.containsKey('secondMaiaElo')
-                    ? (saved['secondMaiaElo'] == null
-                          ? null
-                          : _decodeMaiaRating(saved['secondMaiaElo']) ??
-                                _secondMaiaElo)
-                    : (_secondMaiaEnabled ? _secondMaiaElo : null),
-                gameAnalysisQuality: _gameAnalysisQuality,
-                initialTree: tree,
-
-                initialCurrentFen: saved['currentFen'] as String?,
-                initialPath: currentPath,
-                initialFlipped: saved['flipped'] as bool? ?? false,
-              ),
-            ),
-          );
-        });
-      } catch (error, stackTrace) {
-        await AppDiagnostics.record(
-          'analysis-session-restore',
-          error,
-          stackTrace,
-        );
-        await ActiveSessionStore.blockAutomaticRestore();
-        _showSessionRecovery();
-      }
-      return;
-    }
-    if (saved['type'] == 'review') {
-      try {
-        if (saved['currentFen'] != null) {
-          AnalysisSession.validateFen(saved['currentFen'] as String);
-        }
-        _reviewUseMoveHistory = saved['maiaUseMoveHistory'] == true;
-        final tree = readSessionTree(
-          saved,
-          (saved['session'] as Map?)?['pgn'] as String?,
-        );
-        final currentPath = tree.readPath(saved['currentPath']);
-        _reviewHistoryPrefix = restoreMaiaHistoryPrefix(
-          saved['historyPrefix'],
-          tree.root.position.fen,
-        );
-        if (saved['activeGame'] case final Map game) {
-          _controller._reviewOpen = true;
-          if (!await _restoreGame(
-            Map<String, dynamic>.from(game),
-            paused: true,
-          )) {
-            _controller._reviewOpen = false;
-            return;
-          }
-        }
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted) return;
-          _controller._reviewOpen = true;
-          Navigator.of(context)
-              .push(
-                MaterialPageRoute<void>(
-                  builder: (_) => ReviewPage(
-                    restoredCheckpoint: true,
-                    maiaPolicyEvaluator: widget.maiaEvaluator,
-                    evaluator: widget.reviewEvaluator,
-                    electronicBoardTransport:
-                        _controller._boardLease.rawTransport,
-                    source: tree,
-                    useMoveHistory: _reviewUseMoveHistory,
-                    historyPrefix: _reviewHistoryPrefix,
-                    playerIsWhite: saved['playerIsWhite'] as bool? ?? true,
-                    editableMainline: saved['activeGame'] == null,
-
-                    maiaElo:
-                        _decodeMaiaRating(saved['maiaElo']) ?? _analysisElo,
-                    secondMaiaElo: saved.containsKey('secondMaiaElo')
-                        ? (saved['secondMaiaElo'] == null
-                              ? null
-                              : _decodeMaiaRating(saved['secondMaiaElo']) ??
-                                    _secondMaiaElo)
-                        : (_secondMaiaEnabled ? _secondMaiaElo : null),
-                    gameAnalysisQuality: _gameAnalysisQuality,
-                    initialCurrentFen: saved['currentFen'] as String?,
-                    initialPath: currentPath,
-                    initialFlipped: saved['flipped'] as bool? ?? false,
-                    onSessionChanged: (updated, path, flipped) =>
-                        _handleReviewSessionChanged(
-                          saved['playerIsWhite'] as bool? ?? true,
-                          updated,
-                          path,
-                          flipped,
-                        ),
-                    onHome: _controller._started
-                        ? _goHomeWithSource
-                        : () async {
-                            await ActiveSessionStore.clear();
-                            return true;
-                          },
-                    returnToGame: _controller._started && !_controller.finished,
-                  ),
-                ),
-              )
-              .whenComplete(_controller.endReview);
-        });
-      } catch (error, stackTrace) {
-        await AppDiagnostics.record(
-          'review-session-restore',
-          error,
-          stackTrace,
-        );
-        await ActiveSessionStore.blockAutomaticRestore();
-        _showSessionRecovery();
-      }
-      return;
-    }
-    if (saved['type'] == 'game') await _restoreGame(saved);
   }
 
   Future<bool> _restoreGame(
@@ -568,8 +389,7 @@ class _GamePageState extends State<GamePage>
     } catch (error, stackTrace) {
       if (_drill == null) {
         await AppDiagnostics.record('game-session-restore', error, stackTrace);
-        await ActiveSessionStore.blockAutomaticRestore();
-        _showSessionRecovery();
+        _controller.handleStorageFailure(error, stackTrace);
       } else {
         await _drill!._failedRestore(error, stackTrace);
         _controller.handleStorageFailure(error, stackTrace);
@@ -1293,7 +1113,7 @@ class _GamePageState extends State<GamePage>
         continue;
       }
       _recentGamesPosition = bucket;
-      await _restoreActiveSession(selected);
+      await _restoreGame(selected);
       if (mounted && !_controller._started) _recentGamesPosition = null;
       return;
     }

@@ -2,73 +2,6 @@ part of '../main.dart';
 
 class ActiveSessionStore {
   static const _key = 'activeSessionV1';
-  static const _restorePending = 'sessionRestorePendingV1';
-  static const _restoreBlocked = 'sessionRestoreBlockedV1';
-  static final _restoreProcessToken =
-      '${DateTime.now().microsecondsSinceEpoch}:${Random.secure().nextInt(1 << 32)}';
-
-  /// Keep the checkpoint and archive untouched when a previous process died.
-  /// A pending restore also protects devices without Android exit reports.
-  static Future<bool> beginAutomaticRestore() async {
-    final preferences = await SharedPreferences.getInstance();
-    if (preferences.getBool(_restoreBlocked) == true) return false;
-    final pending = preferences.get(_restorePending);
-    var interrupted = pending != null && pending != _restoreProcessToken;
-    try {
-      final failed =
-          await maiaEngineChannel
-              .invokeMethod<bool>('previousProcessFailed')
-              .timeout(const Duration(seconds: 2)) ==
-          true;
-      if (failed) {
-        interrupted = true;
-      } else if (interrupted) {
-        final started = pending is String
-            ? int.tryParse(pending.split(':').first)
-            : null;
-        final updated = await maiaEngineChannel
-            .invokeMethod<bool>('previousProcessUpdated', {
-              'restoreStartedAtMs': started == null ? null : started ~/ 1000,
-            })
-            .timeout(const Duration(seconds: 2));
-        if (updated == true) interrupted = false;
-      }
-    } on MissingPluginException {
-      // Older/non-Android hosts still have the persistent restore marker.
-    } catch (error, stack) {
-      await AppDiagnostics.record('session-exit-report', error, stack);
-    }
-    if (interrupted) {
-      await blockAutomaticRestore();
-      return false;
-    }
-    if (!await preferences.setString(_restorePending, _restoreProcessToken)) {
-      throw const FileSystemException('Could not protect session restoration');
-    }
-    return true;
-  }
-
-  static Future<bool> get automaticRestoreBlocked async =>
-      (await SharedPreferences.getInstance()).getBool(_restoreBlocked) == true;
-
-  static Future<void> blockAutomaticRestore() async {
-    final preferences = await SharedPreferences.getInstance();
-    if (!await preferences.setBool(_restoreBlocked, true)) {
-      throw const FileSystemException('Could not protect session restoration');
-    }
-  }
-
-  /// A normal trip to the background is not evidence of a failed restore.
-  static Future<void> finishAutomaticRestore() async {
-    await (await SharedPreferences.getInstance()).remove(_restorePending);
-  }
-
-  static Future<void> _allowAutomaticRestore() async {
-    final preferences = await SharedPreferences.getInstance();
-    await preferences.remove(_restorePending);
-    await preferences.remove(_restoreBlocked);
-  }
-
   static Future<SessionRepository>? _repository;
   static SessionRepository? _testRepository;
   static SessionRepository? _testDrillRepository;
@@ -151,25 +84,28 @@ class ActiveSessionStore {
   static Future<void> startNew({DateTime? gameStartedAt}) async {
     await _validateLegacyCheckpoint();
     await (await repository).startNew(gameStartedAt: gameStartedAt);
-    await _allowAutomaticRestore();
   }
 
   static Future<void> discardActive({bool keepArchive = false}) async {
     await _validateLegacyCheckpoint();
     await (await repository).discardActive(keepArchive: keepArchive);
-    await _allowAutomaticRestore();
   }
 
-  static Future<List<RecentSession>> recent() async {
-    final prefs = await SharedPreferences.getInstance();
-    return (await repository).recent(
-      restoreBlocked: prefs.getBool(_restoreBlocked) == true,
+  static Future<List<RecentSession>> recent() async =>
+      (await repository).recent();
+
+  static Future<void> prepareHome() async {
+    final store = await repository;
+    await restoreOrMigrate(
+      store,
+      await SharedPreferences.getInstance(),
+      forHome: true,
     );
+    await store.prepareHome();
   }
 
   static Future<Map<String, dynamic>?> open(String id) async {
     final saved = await (await repository).open(id);
-    await _allowAutomaticRestore();
     return saved;
   }
 
@@ -198,20 +134,21 @@ class ActiveSessionStore {
   /// preference, the file (including a Home tombstone) remains authoritative.
   static Future<Map<String, dynamic>?> restoreOrMigrate(
     SessionRepository store,
-    SharedPreferences preferences,
-  ) async {
+    SharedPreferences preferences, {
+    bool forHome = false,
+  }) async {
     final legacyReadable = await _validateLegacyCheckpoint(
       preferences: preferences,
       checkSetup: false,
     );
     Map<String, dynamic>? saved;
     try {
-      saved = await store.load();
+      saved = forHome ? null : await store.load();
     } on UnsupportedCastlingSetupException catch (error) {
       if (error.recovered && legacyReadable) await preferences.remove(_key);
       rethrow;
     }
-    validateSessionSchema(saved);
+    validateSessionSchema(saved, checkSetup: !forHome);
     if (await store.hasCheckpoint()) {
       if (legacyReadable) await preferences.remove(_key);
       return saved;
@@ -233,7 +170,15 @@ class ActiveSessionStore {
       return null;
     }
     try {
-      final converted = await store.migrateLegacyCheckpoint(decoded);
+      if (forHome && GameHistory.gameData(decoded) == null) {
+        // Analysis is memory-only; do not migrate an old Analysis checkpoint.
+        await preferences.remove(_key);
+        return null;
+      }
+      final converted = await store.migrateLegacyCheckpoint(
+        decoded,
+        convert: !forHome,
+      );
       await preferences.remove(_key);
       return converted;
     } on SavedTreeConversionException catch (error) {

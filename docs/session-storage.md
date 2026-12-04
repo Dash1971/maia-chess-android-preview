@@ -276,15 +276,16 @@ require their checkpoint write to succeed; motor commands are not sent after a
 failed prerequisite save. A failed Game → Analysis save unwinds its temporary
 Review pause and preserves the prior clock pause state. D61 remains the exit rule.
 
-A normal Android background SIGKILL restores saved clock readings under D60;
-only a SIGNALED exit whose recorded importance is foreground/visible counts as a
-possible failed restore. Real crash/ANR/native/init failures still block. Package
-updates ignore stale restore markers, with the package's last-update timestamp
-supporting devices without the newer exit-reason value. A genuine existing block
-remains until the user chooses. Show the crash notice only on the launch creating
-the block and the D57/D58 recovery notice only when the recovery happens.
-The native boundary uses Android's documented [exit importance](https://developer.android.com/reference/android/app/ApplicationExitInfo#getImportance())
-and [package update timestamp](https://developer.android.com/reference/android/content/pm/PackageInfo#lastUpdateTime).
+Under [#394](https://github.com/Dash1971/maia-chess-android-preview/issues/394),
+launch always opens Home. An ordinary game left in the active slot, including a
+Review's source game, is archived through the existing Leave game transition as
+Incomplete before its active slot is cleared. Saved clock readings, game identity,
+date, moves and notes are retained. The user resumes from Recent games; the app
+does not classify an Android exit as a crash or maintain automatic-restore markers.
+Old Analysis checkpoints are discarded without reopening or converting their trees;
+Analysis is memory-only and starts fresh.
+Drill checkpoints remain in their separate existing resume flow. Legacy conversion
+runs when selected; the unreadable-item policy in D65 remains unchanged.
 
 
 ## Child Analysis checkpoints (D67, deferred)

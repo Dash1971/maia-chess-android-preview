@@ -13,11 +13,13 @@ class _RecoveredRepository extends SessionRepository {
   _RecoveredRepository() : super(Directory('/unused-recovery-layout-fixture'));
 
   @override
-  Future<Map<String, dynamic>?> load() async =>
-      throw const SavedTreeConversionException(
-        FormatException('Unconvertible fixture'),
-        recovered: true,
-      );
+  Future<bool> hasCheckpoint() async => false;
+
+  @override
+  Future<void> prepareHome() async => throw const SavedTreeConversionException(
+    FormatException('Unconvertible fixture'),
+    recovered: true,
+  );
 }
 
 void main() {

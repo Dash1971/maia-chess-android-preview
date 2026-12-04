@@ -34,13 +34,16 @@ class _Archive extends SessionRepository {
   Completer<void>? heldSave;
 
   @override
+  Future<void> prepareHome() async {}
+
+  @override
   Future<bool> hasCheckpoint() async => true;
 
   @override
   Future<Map<String, dynamic>?> load() async => active;
 
   @override
-  Future<List<RecentSession>> recent({bool restoreBlocked = false}) async => [
+  Future<List<RecentSession>> recent() async => [
     for (final entry in records.entries)
       RecentSession(entry.key, DateTime.utc(2026), entry.value),
   ];

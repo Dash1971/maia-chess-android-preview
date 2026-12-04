@@ -74,7 +74,7 @@ void main() {
         await active.writeAsString(jsonEncode(original));
         final store = SessionRepository(directory);
         final before = await active.readAsBytes();
-        await store.recent(restoreBlocked: true);
+        await store.recent();
         expect(await active.readAsBytes(), before); // Listing is read-only.
         await expectLater(
           store.load(),

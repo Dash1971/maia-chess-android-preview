@@ -668,8 +668,9 @@ void main() {
           contains('[Date "2001.02.03"]'),
         );
         expect(GameHistory.fromJson(current['gameHistory']).playedOn, isNull);
+        await store.prepareHome();
         expect(
-          (await store.recent(restoreBlocked: true)).single.history.playedOn,
+          (await store.recent()).single.history.playedOn,
           isNull,
         );
       },

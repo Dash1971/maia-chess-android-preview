@@ -1536,10 +1536,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'Por ahora, continuar desde una posición solo es compatible con los tableros Chessnut.';
 
   @override
-  String get sessionRecovery =>
-      'Mobile Maia ha abierto la pantalla de inicio para evitar reabrir una sesión que podría haber causado un fallo. Tus partidas guardadas y ajustes se han conservado.';
-
-  @override
   String get saveDevDiagnostics => 'Guardar diagnóstico de Dev…';
 
   @override

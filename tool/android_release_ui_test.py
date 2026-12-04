@@ -23,43 +23,6 @@ class Clock:
     def sleep(self, duration): self.value += duration
 
 
-class LifecycleTests(unittest.TestCase):
-    def run_stop(self, values, checkpoint=False, running=False):
-        clock = Clock(); events = []; reads = iter(values)
-        def read(): return next(reads, values[-1])
-        result = u.normal_background_stop(read, lambda: checkpoint, lambda: running,
-            lambda: events.append('background'), lambda: events.append('stop'),
-            timeout=1, clock=clock.now, sleep=clock.sleep)
-        return result, events
-
-    def test_fresh_unlaunched_without_preferences_is_not_a_pending_restore(self):
-        self.assertEqual(self.run_stop([None]), ('fresh-unlaunched', ['background', 'stop']))
-
-    def test_missing_prefs_cannot_bypass_guard_for_an_existing_checkpoint(self):
-        with self.assertRaises(ValueError): self.run_stop([None], checkpoint=True)
-
-    def test_missing_prefs_cannot_bypass_guard_for_a_running_app(self):
-        with self.assertRaises(ValueError): self.run_stop([None], running=True)
-
-    def test_pending_restore_must_finish_before_forced_stop(self):
-        pending = b'<map><string name="flutter.sessionRestorePendingV1">token</string></map>'
-        self.assertEqual(self.run_stop([pending, pending, b'<map/>'])[1], ['background', 'stop'])
-
-    def test_pending_timeout_never_stops_the_app(self):
-        events = []; c = Clock()
-        with self.assertRaises(TimeoutError):
-            u.normal_background_stop(lambda: b'<map><string name="flutter.sessionRestorePendingV1">x</string></map>',
-                lambda: True, lambda: True, lambda: None, lambda: events.append('stop'),
-                timeout=1, clock=c.now, sleep=c.sleep)
-        self.assertEqual(events, [])
-
-    def test_blocked_restore_is_not_cleared_or_stopped(self):
-        with self.assertRaises(ValueError): self.run_stop([b'<map><boolean name="flutter.sessionRestoreBlockedV1" value="true"/></map>'])
-
-    def test_malformed_preferences_are_not_a_fresh_install(self):
-        with self.assertRaises(ValueError): self.run_stop([b'cat: file missing'])
-
-
 class UiTests(unittest.TestCase):
     def test_label_below_viewport_is_not_tapped(self):
         root = ET.fromstring(xml({'text': 'Save', 'bounds': '[16,930][300,970]'}, {'text': 'Save'}))

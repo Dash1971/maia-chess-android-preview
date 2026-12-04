@@ -1956,10 +1956,6 @@
   "@continuationBoardUnsupported": {
     "description": "Continue from here dialog: explains that custom-position continuation currently supports only Chessnut hardware."
   },
-  "sessionRecovery": "Mobile Maia opened Home to avoid reopening a session that may have caused a crash. Your saved games and settings have been kept.",
-  "@sessionRecovery": {
-    "description": "Home notice after suppressing an unsafe or interrupted automatic session restore. No games or settings are deleted."
-  },
   "saveDevDiagnostics": "Save Dev diagnostics…",
   "@saveDevDiagnostics": {
     "description": "Dev-only local diagnostic export. App-specific testing feature; automatic bounded recording, manual export, never telemetry."

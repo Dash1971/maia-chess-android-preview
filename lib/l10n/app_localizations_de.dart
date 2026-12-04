@@ -1527,10 +1527,6 @@ class AppLocalizationsDe extends AppLocalizations {
       'Das Weiterspielen aus einer Stellung wird derzeit nur mit Chessnut-Brettern unterstützt.';
 
   @override
-  String get sessionRecovery =>
-      'Mobile Maia hat die Startseite geöffnet, um eine möglicherweise für einen Absturz verantwortliche Sitzung nicht erneut zu öffnen. Deine gespeicherten Partien und Einstellungen bleiben erhalten.';
-
-  @override
   String get saveDevDiagnostics => 'Dev-Diagnosedaten speichern…';
 
   @override

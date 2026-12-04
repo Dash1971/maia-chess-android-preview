@@ -667,6 +667,13 @@ class SessionRepository {
   Future<bool> hasCheckpoint() =>
       _serial(() async => await _read(_active) != null);
 
+  Future<void> prepareHome() => _serial(() async {
+    final envelope = await _read(_active);
+    if (envelope?['data'] case {'type': 'game' || 'review' || 'analysis'}) {
+      await _startNew(checkSetup: false);
+    }
+  });
+
   Future<Map<String, dynamic>?> load() => _serial(() async {
     final envelope = await _loadActive();
     _rememberActive(envelope);
@@ -684,11 +691,16 @@ class SessionRepository {
   Future<void> save(Map<String, Object?> data) => _save(data);
 
   Future<Map<String, dynamic>> migrateLegacyCheckpoint(
-    Map<String, dynamic> original,
-  ) async {
+    Map<String, dynamic> original, {
+    bool convert = true,
+  }) async {
     final history = GameHistory.gameData(original) == null
         ? null
         : GameHistory.fromLegacy(original);
+    if (!convert) {
+      await _save(original, originalHistory: history, checkSetup: false);
+      return original;
+    }
     Map<String, dynamic> converted;
     try {
       converted = safelyConvertLegacySessionTrees(original);
@@ -843,9 +855,15 @@ class SessionRepository {
     }
   }
 
-  Future<void> startNew({DateTime? gameStartedAt}) => _serial(() async {
+  Future<void> startNew({DateTime? gameStartedAt}) =>
+      _serial(() => _startNew(gameStartedAt: gameStartedAt));
+
+  Future<void> _startNew({
+    DateTime? gameStartedAt,
+    bool checkSetup = true,
+  }) async {
     await _read(_active); // Preflight before archiving another generation.
-    await _archive();
+    await _archive(checkSetup: checkSetup);
     await _write(_active, {
       'version': 1,
       'id': gameStartedAt == null
@@ -854,11 +872,11 @@ class SessionRepository {
       'data': null,
       if (gameStartedAt != null)
         'gameHistory': GameHistory.started(gameStartedAt).toJson(),
-    });
+    }, checkSetup: checkSetup);
     final previous = File('${_active.path}.previous');
     if (await previous.exists()) await previous.delete();
     if (gameStartedAt == null) _activeId = null;
-  });
+  }
 
   Future<void> discardActive({bool keepArchive = false}) => _serial(() async {
     final envelope = await _read(_active);
@@ -904,10 +922,10 @@ class SessionRepository {
     return names;
   }
 
-  Future<List<RecentSession>> recent({bool restoreBlocked = false}) => _serial(
+  Future<List<RecentSession>> recent() => _serial(
     () => _inWorker
-        ? _recent(restoreBlocked: restoreBlocked)
-        : _runRecentWorker(directory.path, restoreBlocked).then((result) {
+        ? _recent()
+        : _runRecentWorker(directory.path).then((result) {
             _noteUnreadable(result.$2);
             return result.$1;
           }),
@@ -915,18 +933,17 @@ class SessionRepository {
 
   static Future<(List<RecentSession>, Set<String>)> _runRecentWorker(
     String root,
-    bool restoreBlocked,
   ) => Isolate.run(() async {
     final worker = SessionRepository._worker(Directory(root));
-    final result = await worker._recent(restoreBlocked: restoreBlocked);
+    final result = await worker._recent();
     return (result, worker._unsupportedFiles.keys.toSet());
   });
 
-  Future<List<RecentSession>> _recent({required bool restoreBlocked}) async {
+  Future<List<RecentSession>> _recent() async {
     final entries = <String, RecentSession>{};
-    void add(Map<String, dynamic>? envelope, {bool includeLive = false}) {
+    void add(Map<String, dynamic>? envelope) {
       if (envelope == null) return;
-      final data = _recentGameData(envelope['data'], includeLive: includeLive);
+      final data = _recentGameData(envelope['data'], includeLive: false);
       if (data == null) return;
       final id = envelope['id'] as String;
       entries[id] = RecentSession(
@@ -943,7 +960,7 @@ class SessionRepository {
     for (final name in await _archiveNames()) {
       add(await _read(File(name)));
     }
-    add(await _read(_active), includeLive: restoreBlocked);
+    add(await _read(_active));
     return entries.values.toList()..sort((a, b) {
       final day = (b.history.playedOn ?? '').compareTo(
         a.history.playedOn ?? '',
