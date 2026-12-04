@@ -307,3 +307,7 @@ result are retained; no upstream checkout, model or source archive was created.
 ## Preview beta.7 release-cycle review — December 3, 2026
 
 Resolved current Mobile main to `4249baa8954f0c75cbcbc7909f6e9d8b647d3c0f` and freshly compared all 13 recorded inventory/support files. Imported source, adapted tests, clock/controller references and license are unchanged from the complete December 2 comparison. Only the upstream pubspec changes its app version and adds Objective-C/websocket dependencies outside these imported offline slices. No source/pin change applies; preserve the documented local adaptations. The release evidence retains source hashes and the actual diff. This is inventory sync, not whole-app parity or Stable promotion.
+
+## Preview beta.8 release-cycle review — December 4, 2026
+
+Fresh comparison resolved Mobile main to `4249baa8954f0c75cbcbc7909f6e9d8b647d3c0f` and covered all 15 inventoried/support/reference files. Imported code, tests, license and needed clock dependencies remain unchanged; only upstream online websocket and application/dependency pubspec deltas remain outside the imported slices. No code/pin update applies. Parser source and dependency/advisory decisions are in the [beta.8 review](../../../docs/releases/preview-2.7.0-beta.8-upstream.md); raw hashes/diffs remain compact release evidence. App changes remain Preview-first until planned Stable promotion.
