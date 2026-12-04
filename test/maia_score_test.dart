@@ -226,6 +226,16 @@ void main() {
         maiaScoreResearchUrl,
         'https://github.com/Dash1971/mobile-maia-research/blob/main/studies/score-reliability-2026-10-27/REPORT.md',
       );
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        maiaEngineChannel,
+        (call) async => throw PlatformException(code: 'url_unavailable'),
+      );
+      await tester.tap(link);
+      await tester.pumpAndSettle();
+      expect(find.text('No app can open this link.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(

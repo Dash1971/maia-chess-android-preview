@@ -57,6 +57,7 @@ void main() {
       expect(saved['blackMillis'], paused['blackMillis']);
       expect(saved['pgn'], contains('[Termination "50-move rule"]'));
       expect(saved['forcedResult'], '1/2-1/2');
+      expect(find.text('Fifty moves without progress • Draw.'), findsWidgets);
       expect(maia.requests, isEmpty);
       await disposeGame(tester);
     },
@@ -276,6 +277,7 @@ void main() {
       final saved = await ActiveSessionStore.load();
       expect(saved!['forcedResult'], '1/2-1/2');
       expect(saved['pgn'], contains('[Termination "Threefold repetition"]'));
+      expect(find.text('Threefold repetition • Draw.'), findsWidgets);
       await disposeGame(tester);
     },
   );

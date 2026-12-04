@@ -35,6 +35,8 @@ enum _PlayMessage {
   drawResult,
   stalemate,
   insufficientMaterial,
+  fiftyMoveRule,
+  threefoldRepetition,
   seventyFiveMoveRule,
   fivefoldRepetition,
   drawByAgreement,
@@ -98,6 +100,8 @@ enum _PlayMessage {
     _PlayMessage.checkmateYouWin => 'Checkmate — you win!',
     _PlayMessage.stalemate => 'Stalemate • Draw.',
     _PlayMessage.insufficientMaterial => 'Insufficient material • Draw.',
+    _PlayMessage.fiftyMoveRule => '50-move rule • Draw.',
+    _PlayMessage.threefoldRepetition => 'Threefold repetition • Draw.',
     _PlayMessage.seventyFiveMoveRule => '75-move rule • Draw.',
     _PlayMessage.fivefoldRepetition => 'Fivefold repetition • Draw.',
     _PlayMessage.drawResult => 'Draw.',
@@ -176,6 +180,10 @@ enum _PlayMessage {
       '${l10n(context).stalemate} • ${l10n(context).drawResult}',
     _PlayMessage.insufficientMaterial =>
       '${l10n(context).insufficientMaterial} • ${l10n(context).drawResult}',
+    _PlayMessage.fiftyMoveRule =>
+      '${l10n(context).fiftyMovesWithoutProgress} • ${l10n(context).drawResult}',
+    _PlayMessage.threefoldRepetition =>
+      '${l10n(context).threefoldRepetition} • ${l10n(context).drawResult}',
     _PlayMessage.seventyFiveMoveRule =>
       '${l10n(context).seventyFiveMoveRule} • ${l10n(context).drawResult}',
     _PlayMessage.fivefoldRepetition =>

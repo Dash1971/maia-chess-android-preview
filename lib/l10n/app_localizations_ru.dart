@@ -1782,7 +1782,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get drillClockSummary =>
-      'Часы запускаются после вашего первого хода · У Maia на 30 с больше';
+      'Часы запускаются после вашего первого хода · У Maia на 30 с больше';
 
   @override
   String get drillLeaveUnsaved =>

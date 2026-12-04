@@ -848,6 +848,8 @@ class GameController extends ChangeNotifier {
   _PlayMessage get _naturalDrawText => switch (_tree.headers['Termination']) {
     'Stalemate' => _PlayMessage.stalemate,
     'Insufficient material' => _PlayMessage.insufficientMaterial,
+    '50-move rule' => _PlayMessage.fiftyMoveRule,
+    'Threefold repetition' => _PlayMessage.threefoldRepetition,
     '75-move rule' => _PlayMessage.seventyFiveMoveRule,
     'Fivefold repetition' => _PlayMessage.fivefoldRepetition,
     _ => _PlayMessage.drawResult,
@@ -907,7 +909,7 @@ class GameController extends ChangeNotifier {
           ? '50-move rule'
           : 'Threefold repetition',
     );
-    _status = _PlayMessage.drawResult;
+    _status = _naturalDrawText;
     _changed();
     presentation?.syncBoard();
     if (presentation != null) await saveGame();

@@ -793,37 +793,47 @@ void main() {
     });
   }
 
-  testWidgets('home archives but reset erases the active game', (tester) async {
-    setTestView(tester, const Size(800, 1000));
-    setImmediateMaiaPreferences({});
-    await reviewPump(tester, const MaiaChessApp());
-    expect(find.byKey(const ValueKey('game-home-button')), findsNothing);
+  testWidgets(
+    'played game confirms Home and Reset erases before empty Home exit',
+    (tester) async {
+      setTestView(tester, const Size(800, 1000));
+      setImmediateMaiaPreferences({});
+      await reviewPump(tester, const MaiaChessApp());
+      expect(find.byKey(const ValueKey('game-home-button')), findsNothing);
 
-    await reviewTap(tester, find.text('Play'));
-    expect(find.byKey(const ValueKey('game-home-button')), findsOneWidget);
+      await reviewTap(tester, find.text('Play'));
+      expect(find.byKey(const ValueKey('game-home-button')), findsOneWidget);
+      reviewBoard(tester).onMove!(dc.NormalMove.fromUci('e2e4'));
+      await tester.pumpAndSettle();
+      expect((await ActiveSessionStore.load())!['pgn'], contains('e4'));
 
-    await reviewTap(tester, find.byKey(const ValueKey('game-home-button')));
-    expect(
-      find.text('Your game will be kept in Recent games.'),
-      findsOneWidget,
-    );
-    await reviewTap(tester, find.text('Cancel'));
-    expect(find.text('Play'), findsNothing);
+      await reviewTap(tester, find.byKey(const ValueKey('game-home-button')));
+      expect(
+        find.text('Your game will be kept in Recent games.'),
+        findsOneWidget,
+      );
+      await reviewTap(tester, find.text('Cancel'));
+      expect(find.text('Play'), findsNothing);
 
-    await reviewTap(tester, find.byKey(const ValueKey('new-game-button')));
-    expect(
-      tester.widget<AlertDialog>(find.byType(AlertDialog)).title,
-      isA<Text>().having((title) => title.data, 'title', 'Reset'),
-    );
-    expect(find.text('This game will be permanently erased.'), findsOneWidget);
-    await reviewTap(tester, find.widgetWithText(FilledButton, 'Reset'));
-    expect(find.byKey(const ValueKey('game-home-button')), findsOneWidget);
+      await reviewTap(tester, find.byKey(const ValueKey('new-game-button')));
+      expect(
+        tester.widget<AlertDialog>(find.byType(AlertDialog)).title,
+        isA<Text>().having((title) => title.data, 'title', 'Reset'),
+      );
+      expect(
+        find.text('This game will be permanently erased.'),
+        findsOneWidget,
+      );
+      await reviewTap(tester, find.widgetWithText(FilledButton, 'Reset'));
+      expect(find.byKey(const ValueKey('game-home-button')), findsOneWidget);
 
-    await reviewTap(tester, find.byKey(const ValueKey('game-home-button')));
-    await reviewTap(tester, find.text('Continue'));
-    expect(find.text('Play'), findsOneWidget);
-    expect(find.byKey(const ValueKey('game-home-button')), findsNothing);
-  });
+      await reviewTap(tester, find.byKey(const ValueKey('game-home-button')));
+      expect(find.text('Leave current game?'), findsNothing);
+      expect(await ActiveSessionStore.recent(), isEmpty);
+      expect(find.text('Play'), findsOneWidget);
+      expect(find.byKey(const ValueKey('game-home-button')), findsNothing);
+    },
+  );
 
   testWidgets('live game uses compact Lichess-style controls and menus', (
     tester,

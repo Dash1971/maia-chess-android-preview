@@ -31,6 +31,7 @@ void main() {
   setUp(() => setImmediateMaiaPreferences({}));
   for (final kind in [
     'fresh',
+    'reopened empty',
     'continuation',
     'played',
     'completed',
@@ -54,11 +55,24 @@ void main() {
         if (kind == 'completed') controller.resign();
         await controller
             .saveGame(); // Include the real zero-move autosave before Home.
+        RecentSession? archived;
+        if (kind == 'reopened empty') {
+          await ActiveSessionStore.clear();
+          archived = (await ActiveSessionStore.recent()).single;
+          await ActiveSessionStore.open(archived.id);
+          await controller.restoreGameRecord(
+            (await ActiveSessionStore.load())!,
+          );
+        }
         expect(await ActiveSessionStore.load(), isNotNull);
         expect(await controller.goHome(), isTrue);
         expect(await ActiveSessionStore.load(), isNull);
         final recent = await ActiveSessionStore.recent();
         expect(recent, kind == 'fresh' ? isEmpty : hasLength(1));
+        if (archived != null) {
+          expect(recent.single.id, archived.id);
+          expect(recent.single.data, archived.data);
+        }
         if (kind == 'takeback') {
           expect(recent.single.data['pgn'], contains('e4'));
         }

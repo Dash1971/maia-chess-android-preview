@@ -1597,7 +1597,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get drillMoveToStart => '走一步棋以开始';
 
   @override
-  String get drillClockSummary => '走出第一步后，双方开始计时 · Maia 额外获得 30 秒';
+  String get drillClockSummary => '走出第一步后，双方开始计时 · Maia 额外获得 30 秒';
 
   @override
   String get drillLeaveUnsaved => '最近的着法未能保存。仍要退出吗？';

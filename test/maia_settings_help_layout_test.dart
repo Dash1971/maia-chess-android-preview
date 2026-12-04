@@ -31,10 +31,14 @@ void main() {
       });
       setTestView(tester, const Size(320, 568));
       final calls = <MethodCall>[];
+      var failLink = false;
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
         maiaEngineChannel,
         (call) async {
           calls.add(call);
+          if (failLink && call.method == 'openUrl') {
+            throw PlatformException(code: 'url_unavailable');
+          }
           return null;
         },
       );
@@ -121,7 +125,12 @@ void main() {
           'url':
               'https://github.com/Dash1971/mobile-maia-research/blob/main/$path',
         });
+        failLink = true;
+        await tester.tapAndSettle(link);
+        expect(find.text(strings.noAppCanOpenLink), findsOneWidget);
         expect(tester.takeException(), isNull);
+        await tester.tapAndSettle(find.text(strings.close).last);
+        failLink = false;
       }
       await tester.tapAndSettle(find.text(strings.close));
       expect(find.byType(AlertDialog), findsNothing);

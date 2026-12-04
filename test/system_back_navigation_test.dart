@@ -100,12 +100,15 @@ void main() {
       });
     }
 
-    for (final finished in [false, true]) {
-      testWidgets('$mode from ${finished ? 'completed' : 'unfinished'} game', (
-        tester,
-      ) async {
+    for (final state in ['fresh', 'unfinished', 'completed']) {
+      final finished = state == 'completed';
+      testWidgets('$mode from $state game', (tester) async {
         final session = AnalysisSession.fromPgn(
-          finished ? '1. f3 e5 2. g4 Qh4# 0-1' : '1. e4 e5 *',
+          finished
+              ? '1. f3 e5 2. g4 Qh4# 0-1'
+              : state == 'fresh'
+              ? '*'
+              : '1. e4 e5 *',
         );
         await ActiveSessionStore.save({
           'type': 'game',
@@ -127,7 +130,7 @@ void main() {
         }
         await back(tester);
         expectNoExit();
-        if (!finished) {
+        if (state == 'unfinished') {
           expect(find.text('Leave current game?'), findsOneWidget);
           // Cancel the confirmation without leaving the game.
           await back(tester);
@@ -141,7 +144,12 @@ void main() {
           await tester.pumpAndSettle();
         }
         expect(find.text('Play'), findsOneWidget);
+        expect(find.text('Leave current game?'), findsNothing);
         expect(await ActiveSessionStore.load(), isNull);
+        expect(
+          await ActiveSessionStore.recent(),
+          state == 'fresh' ? isEmpty : hasLength(1),
+        );
         expectNoExit();
       });
     }

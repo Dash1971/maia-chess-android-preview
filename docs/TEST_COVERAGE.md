@@ -112,12 +112,19 @@ copy of their tests.
 [#373](https://github.com/Dash1971/maia-chess-android-preview/issues/373) extends
 existing ownership rather than introducing another suite: promotion Back in
 `launch_game_features_test`; fresh zero-move Home exit and retained continuation/setup/branch context in
-`offline_game_controller_test`, alongside natural ending/export/restore, with the existing draw-restore UI case checking
-its displayed reason. `review_page_test` owns Black-start notation and the single
+`offline_game_controller_test`, alongside natural ending/export/restore. System
+and predictive Back skip the leave confirmation for an empty game; reopening an
+existing empty Recent entry and leaving preserves its archive. The repository's
+existing discard case checks both archive-preserving Home cleanup and the
+default explicit erase. Draw-claim and e-board cases check the displayed claim
+reason, while the draw-restore case checks mandatory endings. `review_page_test` owns Black-start notation and the single
 About license action. Drill start/lifecycle, retained Menu premoves and repeated
 Home entry stay in their existing drill/Home suites. Editor/scan suites check
 cleared EP and retained remaining metadata. Existing settings, About/localization
-and drill-count cases cover distinct help names, failed links, plurals and units.
+and drill-count cases cover distinct help names, failed links (including score
+and sampling research), plurals, fractional formatting and units in all ten
+locales. Drill preparation checks both transient inactive and actual paused
+states in its existing parameterized case.
 These are source regressions; no installed-device or release pass is implied.
 
 ## Known gaps and policy questions

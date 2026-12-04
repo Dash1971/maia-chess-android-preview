@@ -777,18 +777,18 @@ class SessionRepository {
     if (gameStartedAt == null) _activeId = null;
   });
 
-  Future<void> discardActive() => _serial(() async {
+  Future<void> discardActive({bool keepArchive = false}) => _serial(() async {
     final envelope = await _read(_active);
     final id = envelope?['id'] as String? ?? _activeId ?? 'none';
-    await _read(_archiveFile(id));
+    if (!keepArchive) await _read(_archiveFile(id));
     // Write the tombstone first so a process death can never restore the
-    // discarded game as active. Remove every archived recovery generation as
-    // well, because Reset means erase rather than add to Recent games.
+    // discarded game as active. Reset also erases every archive generation;
+    // leaving an empty game preserves any existing Recent entry.
     await _write(_active, {'version': 1, 'id': id, 'data': null});
     final previous = File('${_active.path}.previous');
     if (await previous.exists()) await previous.delete();
     _activeId = null;
-    await _deleteArchiveFiles(id);
+    if (!keepArchive) await _deleteArchiveFiles(id);
   });
 
   Future<Set<String>> _archiveNames() async {

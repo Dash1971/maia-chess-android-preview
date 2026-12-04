@@ -1,5 +1,25 @@
 part of '../main.dart';
 
+Future<void> _openExternalLink(BuildContext context, String url) async {
+  try {
+    await maiaEngineChannel.invokeMethod<void>('openUrl', {'url': url});
+  } on PlatformException {
+    if (!context.mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        content: Text(l10n(context).noAppCanOpenLink),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l10n(context).close),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 T _readValidatedPreference<T>(
   SharedPreferences preferences,
   String key, {
@@ -1104,6 +1124,7 @@ class _GamePageState extends State<GamePage>
           TextButton.icon(
             key: const ValueKey('history-research-link'),
             onPressed: () => _openExternalLink(
+              context,
               'https://github.com/Dash1971/mobile-maia-research/blob/'
               'main/studies/move-history-2026-10-09/REPORT.md',
             ),
@@ -1120,26 +1141,6 @@ class _GamePageState extends State<GamePage>
       ],
     ),
   );
-
-  Future<void> _openExternalLink(String url) async {
-    try {
-      await maiaEngineChannel.invokeMethod<void>('openUrl', {'url': url});
-    } on PlatformException {
-      if (!mounted) return;
-      await showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          content: Text(l10n(context).noAppCanOpenLink),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(l10n(context).close),
-            ),
-          ],
-        ),
-      );
-    }
-  }
 
   Future<void> _showAbout() async {
     String? version;
@@ -1160,38 +1161,40 @@ class _GamePageState extends State<GamePage>
           Text(l10n(context).aboutOffline),
           const SizedBox(height: 8),
           TextButton.icon(
-            onPressed: () => _openExternalLink(maiaProjectUrl),
+            onPressed: () => _openExternalLink(context, maiaProjectUrl),
             icon: const Icon(Icons.open_in_new),
             label: Text(l10n(context).maiaProjectSource),
           ),
           const SizedBox(height: 8),
           Text(l10n(context).aboutBoardCredits),
           TextButton.icon(
-            onPressed: () => _openExternalLink(lichessChessgroundUrl),
+            onPressed: () => _openExternalLink(context, lichessChessgroundUrl),
             icon: const Icon(Icons.open_in_new),
             label: const Text('Lichess Flutter Chessground'),
           ),
           TextButton.icon(
-            onPressed: () => _openExternalLink(lichessMultistockfishUrl),
+            onPressed: () =>
+                _openExternalLink(context, lichessMultistockfishUrl),
             icon: const Icon(Icons.open_in_new),
             label: const Text('Lichess multistockfish'),
           ),
           const SizedBox(height: 8),
           Text(l10n(context).aboutReviewCredits),
           TextButton.icon(
-            onPressed: () => _openExternalLink(enCroissantProjectUrl),
+            onPressed: () => _openExternalLink(context, enCroissantProjectUrl),
             icon: const Icon(Icons.open_in_new),
             label: Text(l10n(context).enCroissantProjectSource),
           ),
           TextButton.icon(
-            onPressed: () => _openExternalLink(openBrillyFinderProjectUrl),
+            onPressed: () =>
+                _openExternalLink(context, openBrillyFinderProjectUrl),
             icon: const Icon(Icons.open_in_new),
             label: const Text('Open Brilly Finder'),
           ),
           const SizedBox(height: 8),
           Text(l10n(context).aboutLicence),
           TextButton.icon(
-            onPressed: () => _openExternalLink(mobileMaiaSourceUrl),
+            onPressed: () => _openExternalLink(context, mobileMaiaSourceUrl),
             icon: const Icon(Icons.code),
             label: Text(l10n(context).mobileMaiaSource),
           ),
@@ -2183,7 +2186,7 @@ class _GamePageState extends State<GamePage>
     if (_controller._startingGame || _controller._leavingGame) return;
     _controller._leavingGame = true;
     try {
-      if (!_controller.finished) {
+      if (!_controller.finished && !_controller.canDiscardEmptyGame) {
         final confirmed = await _confirmEraseCurrentGame();
         if (!confirmed || !mounted) return;
       }

@@ -1756,7 +1756,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get drillClockSummary =>
-      'आपकी पहली चाल से दोनों घड़ियाँ शुरू होती हैं · Maia को 30 सेकंड अतिरिक्त मिलते हैं';
+      'आपकी पहली चाल से दोनों घड़ियाँ शुरू होती हैं · Maia को 30 सेकंड अतिरिक्त मिलते हैं';
 
   @override
   String get drillLeaveUnsaved =>
