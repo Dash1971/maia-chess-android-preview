@@ -58,9 +58,10 @@ or Stable 2.6. The [2.7 parity tracker][parity-tracker] records remaining work.
 [chooser-pr]: https://github.com/Dash1971/maia-chess-android-preview/pull/314
 [parity-tracker]: https://github.com/Dash1971/maia-chess-android-preview/issues/324
 
-Android **Open with** and sharing a PGN attachment to Mobile Maia retain their
-existing routing: one game opens for analysis; a collection imports into Recent
-games using full-file validation and duplicate checking.
+In the #394 Preview change, PGN files open through **Recent games → Import PGN**
+or **Analysis → Open PGN file**. Mobile Maia no longer appears in Android
+**Open with** or incoming share menus. In-app importing and outgoing exports
+remain available.
 
 - A collection adds new games to Recent games. The current game and recovery
   settings remain intact; every imported game opens in Game review.
@@ -106,11 +107,11 @@ unfinished `*` games and supported custom starting positions use the same path.
   Recent games retains its file format and sorting; reading/decoding now runs in a background worker.
 - Save/share exports allow **5 MiB (5,242,880 UTF-8 bytes)**, including inter-game
   separators. This is a byte limit, not a game-count limit. The UI calls it
-  **5 MB**. Imports, including Open with/shared attachments, and the individual
-  game parser now use the same **5 MiB** limit. Importing a collection adds each new
+  **5 MB**. In-app imports and the individual
+  game parser use the same **5 MiB** limit. Importing a collection adds each new
   game to Recent games and skips identical PGNs, so exports can transfer games between installations.
   Recent games imports single games as saved records too; Analysis Board opens
-  only the first game, with collection guidance when appropriate.
+  a single game directly or offers the existing chooser for a collection.
 - A selected game over the individual 5 MiB parser limit fails with its own
   localized message, distinct from the combined 5 MiB collection error. Save and
   Share both stop before opening Android UI, retain selection and allow retry.
@@ -163,11 +164,10 @@ Historical beta.3 signed-APK qualification covered small Select all, cancel/retr
 
 ## Collection import follow-up — 22 November 2026
 
-Recent games file import, Android Open with and shared collection attachments
-use the validated collection parser. It recognizes boundaries outside comments,
+Recent games file import uses the validated collection parser. It recognizes boundaries outside comments,
 headers and variations, validates every game off the UI thread and rejects an
-invalid later game. Analysis Board uses its first-game-only parser, so a later
-invalid game does not block the first valid game opening.
+invalid later game. Analysis Board parses the selected game after the collection chooser, so a later
+invalid game does not block the selected valid game opening.
 
 New records are staged privately, then published by one directory rename into
 Recent games. A failed write does not expose a partial collection. Existing

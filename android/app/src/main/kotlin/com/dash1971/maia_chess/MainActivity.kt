@@ -160,7 +160,7 @@ class MainActivity : FlutterActivity() {
     private var restoredBoardScanCapture: String? = null
     private val boardScanImages by lazy { BoardScanImages(this, restoredBoardScanCapture) }
     private val samplingDocuments by lazy { SamplingDocuments(this, restoredSamplingDocument) }
-    private val documents by lazy { PgnDocuments(this) { methodChannel?.invokeMethod("pgnReceived", null) } }
+    private val documents by lazy { PgnDocuments(this) }
 
     @Volatile
     private var engineAttached = false
@@ -328,7 +328,6 @@ class MainActivity : FlutterActivity() {
                         val trace = devDiagnostics
                         if (trace == null) result.error("unsupported", "Dev only", null) else trace.handle(call, result)
                     }
-                    "getPendingPgn" -> documents.takePending(result)
                     "openPgnFile" -> documents.open(result)
                     "savePgnFile" -> documents.save(call.argument<String>("pgn") ?: "", result)
                     "sharePgn" -> documents.share(call.argument<String>("pgn") ?: "", result, call.argument<String>("shareTitle") ?: "Share PGN")
@@ -409,17 +408,10 @@ class MainActivity : FlutterActivity() {
         super.onSaveInstanceState(outState)
     }
 
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-        documents.consumeIntent(intent)
-    }
-
     override fun onStart() {
         super.onStart()
         devDiagnostics?.record("activity.start")
         soundEffectBridge?.resume()
-        documents.consumeIntent(intent)
     }
 
     override fun onStop() {

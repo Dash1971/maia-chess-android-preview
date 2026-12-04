@@ -12,7 +12,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import 'fixtures/launch_game.dart';
-import 'fixtures/pump_io.dart';
 
 Future<void> waitFor(WidgetTester tester, bool Function() ready) async {
   for (var i = 0; i < 400 && !ready(); i++) {
@@ -150,66 +149,6 @@ void main() {
       unawaited(repository.hasCheckpoint().then((_) => drained = true));
       await waitFor(tester, () => drained);
     });
-    testWidgets(
-      '$cause recovery still delivers a queued Android Open-with PGN',
-      (tester) async {
-        SharedPreferences.setMockInitialValues({});
-        final directory = (await tester.runAsync(
-          () => Directory.systemTemp.createTemp('maia-recovery-incoming-'),
-        ))!;
-        final repository = SessionRepository(directory);
-        ActiveSessionStore.setTestRepository(repository);
-        var pendingReads = 0;
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-            .setMockMethodCallHandler(maiaEngineChannel, (call) async {
-              if (call.method == 'getPendingPgn') {
-                return pendingReads++ == 0 ? '1. d4 d5 *' : null;
-              }
-              return null;
-            });
-        addTearDown(() async {
-          ActiveSessionStore.setTestRepository(null);
-          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-              .setMockMethodCallHandler(maiaEngineChannel, null);
-          await directory.delete(recursive: true);
-        });
-        final original = jsonEncode({
-          ...recovery.envelope(recovery.game(cause)),
-          'id': 'incoming-original',
-        });
-        await tester.runAsync(
-          () => File('${directory.path}/active.json').writeAsString(original),
-        );
-        await tester.pumpWidget(const MaterialApp(home: GamePage()));
-        await waitFor(
-          tester,
-          () => find.byType(AnalysisBoardPage).evaluate().isNotEmpty,
-        );
-        expect(pendingReads, greaterThanOrEqualTo(1));
-        expect(find.text('Import 1 game into Recent games?'), findsNothing);
-        expect(
-          tester
-              .widget<AnalysisBoardPage>(find.byType(AnalysisBoardPage))
-              .initialSession
-              .sanMoves,
-          ['d4', 'd5'],
-        );
-        final recent = await pumpIo(tester, repository.recent);
-        expect(
-          recent.where((game) => game.data['importedPgn'] == true),
-          isEmpty,
-        );
-        final archived = jsonDecode(
-          File('${directory.path}/games/incoming-original.json')
-              .readAsStringSync(),
-        ) as Map;
-        expect(archived['data'], (jsonDecode(original) as Map)['data']);
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pumpAndSettle();
-        var drained = false;
-        unawaited(repository.hasCheckpoint().then((_) => drained = true));
-        await waitFor(tester, () => drained);
-      },
-    );
+
   }
 }

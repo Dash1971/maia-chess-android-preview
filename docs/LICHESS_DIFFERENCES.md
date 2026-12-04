@@ -304,3 +304,12 @@ is the organizational reference; its product decisions do not transfer here.
 [mute]: https://github.com/Dash1971/mute-chess/blob/8ee7e970c44ab17876791972990179a8591facbf/docs/decisions/README.md
 
 Beta.7 release qualification found two concrete legacy-conversion defects before publication: a JSON continuation already represented under another PGN context, and repeated complete lines embedded in an untouched archived PGN. The reader now reuses a unique represented continuation and normalizes only legacy duplicate complete subtrees with matching timing/evaluation metadata, unioning annotations. New imports and native contexts bypass normalization. The second fix adds a 71-line iterative helper; this retained migration cost and its retirement remain under [#77](https://github.com/Dash1971/maia-chess-android-preview/issues/77). Historical line counts above remain dated checkpoints, not current totals. See [release qualification](releases/preview-2.7.0-beta.7.md).
+
+## External PGN entry — superseded by #394, December 4
+
+[The final owner plan, change A](https://github.com/Dash1971/maia-chess-android-preview/issues/394)
+removes Android PGN VIEW/SEND registration and outside-intent intake. This is an
+explicit reduction from Lichess's external-document support. Keep its singleTop
+launch mode. Recent games → Import PGN and Analysis → Open PGN file retain their
+existing picker, parser, chooser and Analysis flow, including D63/D66/D68.
+The singleTask and isolated-viewer proposals in closed, unmerged #392 do not ship.

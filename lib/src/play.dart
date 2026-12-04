@@ -311,14 +311,6 @@ class _GamePageState extends State<GamePage>
     if (widget.startingElo != null) {
       _controller.elo = normalizeMaiaRating(widget.startingElo!);
     }
-    if (widget.startingFen == null && _drill == null) {
-      maiaEngineChannel.setMethodCallHandler((call) async {
-        if (call.method == 'pgnReceived') {
-          _incomingPgnCheckRequested = true;
-          await _checkIncomingPgn();
-        }
-      });
-    }
     unawaited(_initialize());
   }
 
@@ -345,9 +337,6 @@ class _GamePageState extends State<GamePage>
         return;
       }
       setState(() => _controller.initialized = true);
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => unawaited(_checkIncomingPgn()),
-      );
     }
   }
 
@@ -1218,8 +1207,6 @@ class _GamePageState extends State<GamePage>
     );
   }
 
-  bool _importing = false;
-
   Widget _storageWarning() {
     final media = MediaQuery.of(context);
     final usableHeight =
@@ -1258,90 +1245,6 @@ class _GamePageState extends State<GamePage>
         ),
       ),
     );
-  }
-
-  bool _incomingPgnCheckRequested = false;
-  Future<void> _checkIncomingPgn() async {
-    if (!_controller.initialized ||
-        !mounted ||
-        _controller._storageBlocked ||
-        _controller._startingGame) {
-      return;
-    }
-    if (_importing) {
-      _incomingPgnCheckRequested = true;
-      return;
-    }
-    _importing = true;
-    _incomingPgnCheckRequested = false;
-    var consumed = false;
-    try {
-      final text = await maiaEngineChannel.invokeMethod<String>(
-        'getPendingPgn',
-      );
-      if (text != null && mounted) {
-        consumed = true;
-        await PgnFiles.importText(
-          context,
-          text,
-          destination: PgnDestination.analysis,
-          onAnalyze: (session, tree) => _pushChildAnalysis(
-            context,
-            session,
-            initialTree: tree,
-            maiaElo: _analysisElo,
-            secondMaiaElo: _secondMaiaEnabled ? _secondMaiaElo : null,
-            useMoveHistory: _controller.useMoveHistoryPreference,
-            gameAnalysisQuality: _gameAnalysisQuality,
-            evaluator: widget.reviewEvaluator,
-            maiaPolicyEvaluator: widget.maiaEvaluator,
-            electronicBoardTransport: _controller._boardLease.rawTransport,
-            onHome: _controller._started
-                ? _goHomeWithSource
-                : () async {
-                    await ActiveSessionStore.clear();
-                    return true;
-                  },
-          ),
-        );
-      }
-    } on MissingPluginException {
-      /* No Android document bridge in host tests. */
-    } on PlatformException catch (error, stackTrace) {
-      unawaited(AppDiagnostics.record('pgn-import', error, stackTrace));
-      consumed = error.code == 'pgn_read_failed';
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              error is pg.PgnPlyLimitException
-                  ? l10n(context).pgnTooManyMoves
-                  : l10n(context).couldNotOpenPgn,
-            ),
-          ),
-        );
-      }
-    } catch (error, stackTrace) {
-      unawaited(AppDiagnostics.record('pgn-import', error, stackTrace));
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              error is pg.PgnPlyLimitException
-                  ? l10n(context).pgnTooManyMoves
-                  : l10n(context).couldNotOpenPgn,
-            ),
-          ),
-        );
-      }
-    } finally {
-      _importing = false;
-      if (mounted && (consumed || _incomingPgnCheckRequested)) {
-        WidgetsBinding.instance.addPostFrameCallback(
-          (_) => unawaited(_checkIncomingPgn()),
-        );
-      }
-    }
   }
 
   Future<void> _showRecentGames({PageStorageBucket? position}) async {
