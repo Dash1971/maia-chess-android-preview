@@ -31,6 +31,16 @@ void main() {
       readPgnGames('1. e4 * \$1 {after} d4 *').first.raw,
       '1. e4 * \$1 {after}',
     );
+    final mixed = readPgnGames(
+      '1. e4 1-0 {same} d4 0-1\n{Intro}\nc4 * {tail} Nf3 *',
+    );
+    expect(mixed.map((game) => game.raw), [
+      '1. e4 1-0 {same}',
+      'd4 0-1',
+      '{Intro}\nc4 * {tail}',
+      'Nf3 *',
+    ]);
+    expect(mixed[2].game.comments, ['Intro']);
   });
   test('identical raw records keep distinct ordered source offsets', () {
     const raw = '[Event "Same"]\n\n1. e4 e5 *';
