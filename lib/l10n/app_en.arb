@@ -2491,9 +2491,5 @@
   "clearAnalysisConfirmation": "Clear all moves and variations?",
   "@clearAnalysisConfirmation": {
     "description": "Analysis confirmation before replacing a tree that contains moves, variations or analysis. Cancel preserves the entire tree."
-  },
-  "childAnalysisRestoreFailed": "Some saved analysis could not be restored. Your original game or analysis is unchanged.",
-  "@childAnalysisRestoreFailed": {
-    "description": "An additional saved Analysis/editor navigation chain could not be restored, but its original game/Analysis source remains intact. App-specific recovery, not a chess term."
   }
 }

@@ -1970,8 +1970,4 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get clearAnalysisConfirmation =>
       'Effacer tous les coups et toutes les variantes ?';
-
-  @override
-  String get childAnalysisRestoreFailed =>
-      'Une partie de l’analyse enregistrée n’a pas pu être restaurée. Votre partie ou analyse d’origine reste inchangée.';
 }

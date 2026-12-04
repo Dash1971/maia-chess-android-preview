@@ -535,6 +535,5 @@
   "importAction": "Importer",
   "continuePlaying": "Continuer à jouer",
   "gameSaveFailed": "Impossible d’enregistrer la partie. Les derniers coups risquent d’être perdus si l’application se ferme.",
-  "clearAnalysisConfirmation": "Effacer tous les coups et toutes les variantes ?",
-  "childAnalysisRestoreFailed": "Une partie de l’analyse enregistrée n’a pas pu être restaurée. Votre partie ou analyse d’origine reste inchangée."
+  "clearAnalysisConfirmation": "Effacer tous les coups et toutes les variantes ?"
 }

@@ -74,7 +74,6 @@ part 'src/endgame_drill_page.dart';
 part 'src/human_timing.dart';
 part 'src/premoves.dart';
 part 'src/active_session_store.dart';
-part 'src/analysis_child_checkpoints.dart';
 part 'src/session_model.dart';
 part 'src/openings.dart';
 part 'src/chessnut.dart';

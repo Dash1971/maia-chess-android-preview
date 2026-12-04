@@ -278,28 +278,18 @@ The native boundary uses Android's documented [exit importance](https://develope
 and [package update timestamp](https://developer.android.com/reference/android/content/pm/PackageInfo#lastUpdateTime).
 
 
-## Child Analysis checkpoints (D67)
+## Child Analysis checkpoints (D67, deferred)
 
-The owner-requested [D67](LICHESS_DIFFERENCES.md#saved-analysis-child-stacks)
-chain uses one auxiliary directory, `analysis-children/active.json`, through the
-existing atomic repository writer and its previous/pending generations. Its
-payload has `schema: 1`, `type: analysis-children`, `version: 1`, source-binding
-fields `sourceId`, `sourceVisit`, `sourceType`, and an ordered `frames` list for
-Analysis, editor drafts, or the PGN chooser. The ordinary envelope's
-optional `analysisVisit` identifies one Analysis/Review visit: ordinary edits
-preserve it; a fresh entry or root replacement rotates it; a played game drops
-it. Restore requires the source ID, visit and kind to match, then opens the
-source first. Reading a source without this metadata never writes it; explicit
-child admission can establish it using the existing writer. Technical admission
-bounds are 64 frames and 32 MiB encoded data, with a 1 KiB reader allowance for the writer envelope. Unknown or oversized
-generations stay at their original paths on reads and are preserved by the
-shared writer before an actual replacement.
+Durable child Analysis/editor/chooser stacks are deferred to
+[#380](https://github.com/Dash1971/maia-chess-android-preview/issues/380), outside
+this bug-fix scope. The draft auxiliary writer, saved frames, visit metadata and
+route reconstruction are removed; they are not an active saved format.
 
-Back removes departing frames; Home clears the chain. Editor/chooser ancestors
-are captured at the Analysis handoff and best-effort on Android `paused` while
-that screen is current. Passive opening/navigation of an unfinished imported
-Review writes neither its archive nor a main checkpoint. Explicit child opening
-establishes a `review` checkpoint with `importedSessionId` and no `activeGame`,
-after archiving any unrelated ordinary active game; cold Back returns to Recent.
-Continuing a played game retains its existing restart behavior: that game
-restores alone, without its earlier Analysis/editor parents.
+D63 keeps child navigation in memory. The current source checkpoint is saved
+before opening a child, and live Back returns to that source/editor/chooser.
+After process death, the ordinary source checkpoint restores by its existing
+rules; child edits, editor drafts and chooser search/scroll state are not rebuilt.
+Passive opening of an imported Review still writes no archive or new checkpoint.
+Continue-playing restart behavior is unchanged: the played game restores alone.
+See the historical [D67 decision](LICHESS_DIFFERENCES.md#saved-analysis-child-stacks)
+and the source-only restart and live-navigation canonical tests.

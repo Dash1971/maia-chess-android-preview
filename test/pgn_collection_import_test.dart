@@ -660,80 +660,6 @@ void main() {
       expect(review.source.mainline.sanMoves, ['e4', 'e5']);
       expect(review.source.headers['Result'], '*');
       expect((await tester.runAsync(files))!, before);
-      await tester.tap(find.byKey(const ValueKey('analysis-actions-menu')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Board Editor'));
-      await waitForCondition(
-        tester,
-        () => find.byType(BoardEditorPage).evaluate().isNotEmpty,
-      );
-      await tester.tap(find.byKey(const ValueKey('editor-analyze')));
-      await waitForCondition(
-        tester,
-        () => find.byType(AnalysisBoardPage).evaluate().isNotEmpty,
-      );
-      final childFen = tester
-          .widget<AnalysisBoardPage>(find.byType(AnalysisBoardPage))
-          .initialSession
-          .positions
-          .single;
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pumpAndSettle();
-      await tester.pumpWidget(host());
-      await waitForCondition(
-        tester,
-        () => find.byType(AnalysisBoardPage).evaluate().isNotEmpty,
-      );
-      expect(
-        tester
-            .widget<AnalysisBoardPage>(find.byType(AnalysisBoardPage))
-            .initialSession
-            .positions
-            .single,
-        childFen,
-      );
-      await tester.binding.handlePopRoute();
-      await waitForCondition(
-        tester,
-        () =>
-            find.byType(BoardEditorPage).evaluate().isNotEmpty &&
-            find.byType(AnalysisBoardPage).evaluate().isEmpty,
-      );
-      await tester.binding.handlePopRoute();
-      await waitForCondition(
-        tester,
-        () =>
-            find.byType(ReviewPage).evaluate().length == 1 &&
-            find.byType(BoardEditorPage).evaluate().isEmpty,
-      );
-      expect(
-        tester.widget<ReviewPage>(find.byType(ReviewPage)).editableMainline,
-        false,
-      );
-      // As in the Review handoff suite, drain nested checkpoint finally work.
-      for (var pass = 0; pass < 3; pass++) {
-        await tester.pumpAndSettle();
-        await pumpIo(tester, store.load);
-      }
-      await tester.pumpAndSettle();
-      await tester.binding.handlePopRoute();
-      await waitForMessage(tester, 'Alice — Bob');
-      expect(await pumpIo(tester, ActiveSessionStore.load), isNull);
-      final afterChildren = (await tester.runAsync(files))!;
-      for (final entry in before.entries.where(
-        (entry) => entry.key.contains('/games/'),
-      )) {
-        expect(afterChildren[entry.key], entry.value);
-      }
-      await tester.tap(find.text('Alice — Bob'));
-      await waitForCondition(
-        tester,
-        () => find
-            .byKey(const ValueKey('continue-playing'))
-            .hitTestable()
-            .evaluate()
-            .isNotEmpty,
-      );
       await tester.tap(find.byKey(const ValueKey('continue-playing')));
       await waitForCondition(
         tester,
@@ -756,7 +682,7 @@ void main() {
       );
       await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
       await tester.pumpAndSettle();
-      // The child action restores its original live checkpoint; the import stays a document.
+      // Canceling continuation leaves the import a document.
       expect(
         (await pumpIo(tester, store.recent)).single.data['pgn'],
         contains('1. e4 e5 *'),

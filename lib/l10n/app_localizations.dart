@@ -3333,12 +3333,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Clear all moves and variations?'**
   String get clearAnalysisConfirmation;
-
-  /// An additional saved Analysis/editor navigation chain could not be restored, but its original game/Analysis source remains intact. App-specific recovery, not a chess term.
-  ///
-  /// In en, this message translates to:
-  /// **'Some saved analysis could not be restored. Your original game or analysis is unchanged.'**
-  String get childAnalysisRestoreFailed;
 }
 
 class _AppLocalizationsDelegate

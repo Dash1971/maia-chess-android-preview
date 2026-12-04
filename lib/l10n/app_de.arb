@@ -535,6 +535,5 @@
   "importAction": "Importieren",
   "continuePlaying": "Weiterspielen",
   "gameSaveFailed": "Die Partie konnte nicht gespeichert werden. Die letzten Züge können verloren gehen, wenn die App geschlossen wird.",
-  "clearAnalysisConfirmation": "Alle Züge und Varianten löschen?",
-  "childAnalysisRestoreFailed": "Ein Teil der gespeicherten Analyse konnte nicht wiederhergestellt werden. Deine ursprüngliche Partie oder Analyse bleibt unverändert."
+  "clearAnalysisConfirmation": "Alle Züge und Varianten löschen?"
 }

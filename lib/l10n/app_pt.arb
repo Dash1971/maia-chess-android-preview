@@ -535,6 +535,5 @@
   "importAction": "Importar",
   "continuePlaying": "Continuar jogando",
   "gameSaveFailed": "Não foi possível salvar a partida. Os últimos lances podem ser perdidos se o aplicativo for fechado.",
-  "clearAnalysisConfirmation": "Limpar todos os lances e variantes?",
-  "childAnalysisRestoreFailed": "Não foi possível restaurar parte da análise salva. Sua partida ou análise original permanece inalterada."
+  "clearAnalysisConfirmation": "Limpar todos os lances e variantes?"
 }

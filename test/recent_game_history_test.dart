@@ -50,44 +50,6 @@ void main() {
     return file;
   }
 
-  for (final suffix in ['', '.previous', '.pending']) {
-    test(
-      'optional auxiliary read budget preserves $suffix on the next write',
-      () async {
-        final primary = await fixture('source', null, active: true);
-        final selected = jsonDecode(await primary.readAsString())['data'];
-        final oversized = File('${primary.path}$suffix');
-        final bytes = utf8.encode(
-          jsonEncode({
-            'version': 1,
-            'id': 'large-child',
-            'data': {'opaque': 'x' * 5000},
-          }),
-        );
-        await oversized.writeAsBytes(bytes);
-        final limited = SessionRepository(directory, readByteLimit: 4096);
-        expect(await limited.load(), suffix.isEmpty ? isNull : selected);
-        expect(limited.takeUnreadableNotice(), true);
-        expect(limited.takeUnreadableNotice(), false);
-        expect(await oversized.readAsBytes(), bytes);
-        expect(
-          (await directory.list().toList()).where(
-            (f) => f.path.contains('.unreadable-'),
-          ),
-          isEmpty,
-        );
-        await limited.save({'marker': 'new-child'});
-        final preserved =
-            (await directory.list().toList())
-                    .where((f) => f.path.contains('.unreadable-'))
-                    .single
-                as File;
-        expect(await preserved.readAsBytes(), bytes);
-        expect(await limited.load(), {'marker': 'new-child'});
-      },
-    );
-  }
-
   test(
     'legacy listing is read-only and sorts original dates, not edits',
     () async {

@@ -535,6 +535,5 @@
   "importAction": "Importar",
   "continuePlaying": "Seguir jugando",
   "gameSaveFailed": "No se pudo guardar la partida. Las últimas jugadas podrían perderse si se cierra la aplicación.",
-  "clearAnalysisConfirmation": "¿Borrar todos los movimientos y variantes?",
-  "childAnalysisRestoreFailed": "No se pudo restaurar parte del análisis guardado. La partida o el análisis original no ha cambiado."
+  "clearAnalysisConfirmation": "¿Borrar todos los movimientos y variantes?"
 }

@@ -1949,8 +1949,4 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clearAnalysisConfirmation => 'Clear all moves and variations?';
-
-  @override
-  String get childAnalysisRestoreFailed =>
-      'Some saved analysis could not be restored. Your original game or analysis is unchanged.';
 }

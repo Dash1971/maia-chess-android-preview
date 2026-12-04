@@ -1997,8 +1997,4 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get clearAnalysisConfirmation => 'Удалить все ходы и варианты?';
-
-  @override
-  String get childAnalysisRestoreFailed =>
-      'Не удалось восстановить часть сохранённого анализа. Исходная партия или анализ не изменены.';
 }

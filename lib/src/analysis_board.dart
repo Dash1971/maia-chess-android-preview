@@ -96,28 +96,6 @@ Future<void> _continueFromPosition(
 }
 
 // Imports and edited positions enter the same configured child analysis route.
-Map<String, Object?> _analysisCheckpoint(
-  NativeTree tree, {
-  UciPath? path,
-  String? fen,
-  required bool flipped,
-  required int maiaElo,
-  int? secondMaiaElo,
-  required bool useMoveHistory,
-  List<String> historyPrefix = const [],
-}) => {
-  'schema': 2,
-  'type': 'analysis',
-  'tree': tree.toJson(),
-  'currentFen': fen ?? tree.root.nodeAt(path ?? UciPath.empty).position.fen,
-  if (path != null) 'currentPath': tree.writePath(path),
-  'flipped': flipped,
-  'maiaElo': maiaElo,
-  'maiaUseMoveHistory': useMoveHistory,
-  'historyPrefix': historyPrefix,
-  'secondMaiaElo': ?secondMaiaElo,
-};
-
 Future<void> _pushChildAnalysis(
   BuildContext context,
   AnalysisSession session, {
@@ -131,60 +109,25 @@ Future<void> _pushChildAnalysis(
   Future<String?> Function(List<String>, int)? maiaEvaluator,
   Future<List<double>?> Function(List<String>, int)? maiaPolicyEvaluator,
   ElectronicBoardTransport? electronicBoardTransport,
-  required AnalysisChildCheckpoints checkpointStack,
-  required int checkpointIndex,
-  Map<String, dynamic>? checkpoint,
-  bool restoreChildren = false,
-}) async {
-  final tree = checkpoint == null
-      ? NativeTree.fromPgn(session.pgn)
-      : readSessionTree(checkpoint, null);
-  final path = tree.readPath(checkpoint?['currentPath']);
-  // Restoring a saved frame is a read; only new children need admission/write.
-  if (checkpoint == null) {
-    final record = _analysisCheckpoint(
-      tree,
-      path: path,
-      flipped: flipped,
+}) => Navigator.of(context).push<void>(
+  MaterialPageRoute(
+    builder: (_) => AnalysisBoardPage(
+      initialSession: session,
+      initialFlipped: flipped,
+      returnToPrevious: true,
+      persistCheckpoint: false,
+      onHome: onHome,
       maiaElo: maiaElo,
       secondMaiaElo: secondMaiaElo,
       useMoveHistory: useMoveHistory,
-    );
-    await checkpointStack.saveFrame(checkpointIndex, {
-      'kind': 'analysis',
-      'checkpoint': record,
-    });
-  }
-  if (!context.mounted || ModalRoute.of(context)?.isCurrent != true) return;
-  await Navigator.of(context).push<void>(
-    MaterialPageRoute(
-      builder: (_) => AnalysisBoardPage(
-        initialSession: session,
-        initialFlipped: flipped,
-        returnToPrevious: true,
-        checkpointStack: checkpointStack,
-        checkpointIndex: checkpointIndex,
-        restoreCheckpointChildren: restoreChildren,
-        initialTree: tree,
-        initialPath: path,
-        initialCurrentFen: checkpoint?['currentFen'] as String?,
-        onHome: onHome,
-        maiaElo: maiaElo,
-        secondMaiaElo: secondMaiaElo,
-        useMoveHistory: useMoveHistory,
-        historyPrefix: restoreMaiaHistoryPrefix(
-          checkpoint?['historyPrefix'],
-          session.positions.first,
-        ),
-        gameAnalysisQuality: gameAnalysisQuality,
-        evaluator: evaluator,
-        maiaEvaluator: maiaEvaluator,
-        maiaPolicyEvaluator: maiaPolicyEvaluator,
-        electronicBoardTransport: electronicBoardTransport,
-      ),
+      gameAnalysisQuality: gameAnalysisQuality,
+      evaluator: evaluator,
+      maiaEvaluator: maiaEvaluator,
+      maiaPolicyEvaluator: maiaPolicyEvaluator,
+      electronicBoardTransport: electronicBoardTransport,
     ),
-  );
-}
+  ),
+);
 
 class _ContinuationSettings {
   const _ContinuationSettings({
@@ -728,10 +671,8 @@ class AnalysisBoardPage extends StatefulWidget {
     this.initialPath,
     this.initialFlipped = false,
     this.returnToPrevious = false,
-    this.checkpointStack,
-    this.checkpointIndex,
-    this.restoreCheckpointChildren = false,
-    this.restoredSource,
+    this.persistCheckpoint = true,
+    this.restoredCheckpoint = false,
     this.onHome,
     this.gameAnalysisQuality = GameAnalysisQuality.fast,
     this.evaluator,
@@ -753,10 +694,8 @@ class AnalysisBoardPage extends StatefulWidget {
   final UciPath? initialPath;
   final bool initialFlipped;
   final bool returnToPrevious;
-  final AnalysisChildCheckpoints? checkpointStack;
-  final int? checkpointIndex;
-  final bool restoreCheckpointChildren;
-  final Map<String, dynamic>? restoredSource;
+  final bool persistCheckpoint;
+  final bool restoredCheckpoint;
   final FutureOr<bool> Function()? onHome;
   final GameAnalysisQuality gameAnalysisQuality;
   final Future<StockfishReview> Function(String fen)? evaluator;
@@ -776,8 +715,6 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
   late String? _initialCurrentFen = widget.initialCurrentFen;
   late bool _initialFlipped = widget.initialFlipped;
   int _revision = 0;
-  late bool _newAnalysisVisitPending =
-      widget.checkpointIndex == null && widget.restoredSource == null;
   var _reviewKey = GlobalKey<_ReviewPageState>();
 
   @override
@@ -787,7 +724,7 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
         .copy();
     // Standalone Analysis is editable; its first-child line is its mainline.
     // Game Review keeps its distinct recorded boundary in ReviewPage instead.
-    _newAnalysisVisitPending |= source.playedPath != source.root.mainlinePath;
+    _checkpointNeedsSave = source.playedPath != source.root.mainlinePath;
     source.playedPath = source.root.mainlinePath;
     _initialPath = widget.initialPath == null
         ? null
@@ -799,14 +736,14 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
         _initialPath,
         _initialFlipped,
         currentFen: _initialCurrentFen ?? widget.initialSession.positions.first,
-        persist:
-            widget.checkpointIndex == null && widget.restoredSource == null,
+        persist: !widget.restoredCheckpoint,
       ).catchError(_saveFailed),
     );
   }
 
   Map<String, Object?>? _checkpoint;
   bool _checkpointSuspended = false;
+  bool _checkpointNeedsSave = false;
 
   void _saveFailed(Object error, StackTrace stack) {
     unawaited(AppDiagnostics.record('analysis-save', error, stack));
@@ -826,30 +763,30 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
     String? currentFen,
     bool persist = true,
   }) {
-    _checkpoint = _analysisCheckpoint(
-      tree,
-      path: currentPath,
-      fen: currentFen,
-      flipped: flipped,
-      maiaElo: widget.maiaElo,
-      secondMaiaElo: widget.secondMaiaElo,
-      useMoveHistory: widget.useMoveHistory,
-      historyPrefix: _revision == 0 ? widget.historyPrefix : const [],
-    );
-    if (_checkpointSuspended || !persist) return Future<void>.value();
-    final revision = _revision;
-    final newVisit = _newAnalysisVisitPending;
-    final Future<void> write;
-    if (widget.checkpointIndex case final index?) {
-      write = widget.checkpointStack!.saveFrame(index, {
-        'kind': 'analysis',
-        'checkpoint': _checkpoint!,
-      }, discardDescendants: newVisit);
-    } else {
-      write = ActiveSessionStore.save(_checkpoint!, newAnalysisVisit: newVisit);
+    if (currentPath == null && currentFen == tree.root.position.fen) {
+      currentPath = UciPath.empty;
     }
-    return write.then((_) {
-      if (_revision == revision) _newAnalysisVisitPending = false;
+    final checkpoint = <String, Object?>{
+      'schema': 2,
+      'type': 'analysis',
+      'tree': tree.toJson(),
+      'currentFen':
+          currentFen ??
+          tree.root.nodeAt(currentPath ?? UciPath.empty).position.fen,
+      if (currentPath != null) 'currentPath': tree.writePath(currentPath),
+      'flipped': flipped,
+      'maiaElo': widget.maiaElo,
+      'maiaUseMoveHistory': widget.useMoveHistory,
+      'historyPrefix': _revision == 0 ? widget.historyPrefix : const [],
+      'secondMaiaElo': ?widget.secondMaiaElo,
+    };
+    _checkpoint = checkpoint;
+    if (_checkpointSuspended || !persist || !widget.persistCheckpoint) {
+      return Future<void>.value();
+    }
+    _checkpointNeedsSave = true;
+    return ActiveSessionStore.save(checkpoint).then((_) {
+      if (identical(_checkpoint, checkpoint)) _checkpointNeedsSave = false;
     });
   }
 
@@ -862,7 +799,6 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
       _initialPath = null;
       _initialFlipped = flipped;
       _revision++;
-      _newAnalysisVisitPending = true;
       _reviewKey = GlobalKey<_ReviewPageState>();
     });
     unawaited(
@@ -1009,11 +945,7 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
 
   Future<bool> _goBack() async {
     try {
-      if (widget.checkpointIndex case final index?) {
-        _checkpointSuspended = true;
-        await widget.checkpointStack!.truncate(index);
-        return true;
-      }
+      if (!widget.persistCheckpoint) return true;
       return await _goHome();
     } catch (error, stack) {
       unawaited(AppDiagnostics.record('analysis-back-save', error, stack));
@@ -1033,11 +965,7 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
     },
     child: ReviewPage(
       key: _reviewKey,
-      checkpointStack: widget.checkpointStack,
-      checkpointIndex: widget.checkpointIndex,
-      restoreCheckpointChildren:
-          _revision == 0 && widget.restoreCheckpointChildren,
-      restoredSource: _revision == 0 ? widget.restoredSource : null,
+      restoredCheckpoint: _revision == 0 && widget.restoredCheckpoint,
       source: _initialTree,
       playerIsWhite: true,
 
@@ -1049,7 +977,7 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
       gameAnalysisQuality: widget.gameAnalysisQuality,
       onSessionChanged: _saveAnalysisState,
       onPrepareChildCheckpoint: (tree, path, flipped) =>
-          _newAnalysisVisitPending
+          widget.persistCheckpoint && _checkpointNeedsSave
           ? _saveAnalysisState(tree, path, flipped)
           : Future<void>.value(),
       maiaElo: widget.maiaElo,

@@ -213,40 +213,18 @@ class PgnGamesPage extends StatefulWidget {
   const PgnGamesPage({
     required this.collection,
     required this.onAnalyze,
-    this.initialQuery = '',
-    this.initialScrollOffset = 0,
     super.key,
   });
   final PgnCollection collection;
   final Future<void> Function(AnalysisSession session) onAnalyze;
-  final String initialQuery;
-  final double initialScrollOffset;
 
   @override
   State<PgnGamesPage> createState() => _PgnGamesPageState();
 }
 
 class _PgnGamesPageState extends State<PgnGamesPage> {
-  late String _query = widget.initialQuery.trim().toLowerCase();
-  late final _search = TextEditingController(text: widget.initialQuery);
-  late final _scroll = ScrollController(
-    initialScrollOffset: widget.initialScrollOffset,
-  );
+  String _query = '';
   bool _opening = false;
-
-  Map<String, dynamic> get checkpoint => {
-    'kind': 'chooser',
-    'games': widget.collection.games,
-    'query': _search.text,
-    'offset': _scroll.hasClients ? _scroll.offset : 0.0,
-  };
-
-  @override
-  void dispose() {
-    _search.dispose();
-    _scroll.dispose();
-    super.dispose();
-  }
 
   String _player(Map<String, String> headers, String color) => [
     if (headers['${color}Title'] case final String title
@@ -326,7 +304,6 @@ class _PgnGamesPageState extends State<PgnGamesPage> {
                 padding: const EdgeInsets.all(12),
                 child: TextField(
                   key: const ValueKey('pgn-games-search'),
-                  controller: _search,
                   decoration: InputDecoration(
                     labelText: MaterialLocalizations.of(context)
                         .searchFieldLabel,
@@ -338,7 +315,6 @@ class _PgnGamesPageState extends State<PgnGamesPage> {
               ),
             Expanded(
               child: ListView.separated(
-                controller: _scroll,
                 itemCount: indices.length,
                 separatorBuilder: (_, _) => const Divider(height: 1),
                 itemBuilder: (context, row) {
@@ -442,34 +418,6 @@ class PgnCollection {
   PgnCollection._(this.games, this.headers);
   final List<String> games;
   final List<Map<String, String>> headers;
-
-  /// Keep each previously framed record separate, including unfinished games.
-  static Future<PgnCollection> fromRecords(List<String> records) {
-    final captured = List<String>.of(records);
-    return Isolate.run(() {
-      final headers = <Map<String, String>>[];
-      var bytes = 0;
-      for (final record in captured) {
-        bytes += utf8.encode(record).length;
-        if (bytes > AnalysisSession.maxPgnBytes) {
-          throw const FormatException('PGN collection is too large.');
-        }
-        final games = <pg.PgnReadGame>[];
-        pg.visitPgnGames(record, parseMoves: false, onGame: games.add);
-        if (games.length != 1) {
-          throw const FormatException('Invalid saved PGN game record.');
-        }
-        headers.add(Map.unmodifiable(games.single.game.headers));
-      }
-      if (headers.isEmpty) {
-        throw const FormatException('Missing saved PGN games.');
-      }
-      return PgnCollection._(
-        List.unmodifiable(captured),
-        List.unmodifiable(headers),
-      );
-    });
-  }
 
   static Future<PgnCollection> parse(
     String source, {

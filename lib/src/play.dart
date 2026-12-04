@@ -423,7 +423,7 @@ class _GamePageState extends State<GamePage>
           Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => AnalysisBoardPage(
-                restoredSource: saved,
+                restoredCheckpoint: true,
                 evaluator: widget.reviewEvaluator,
                 maiaPolicyEvaluator: widget.maiaEvaluator,
                 electronicBoardTransport: _controller._boardLease.rawTransport,
@@ -476,20 +476,6 @@ class _GamePageState extends State<GamePage>
           saved['historyPrefix'],
           tree.root.position.fen,
         );
-        if (saved['importedSessionId'] is String) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (!mounted) return;
-            unawaited(() async {
-              final returnToRecent = await _showImportedReview(
-                saved,
-                tree,
-                restored: true,
-              );
-              if (mounted && returnToRecent) await _showRecentGames();
-            }());
-          });
-          return;
-        }
         if (saved['activeGame'] case final Map game) {
           _controller._reviewOpen = true;
           if (!await _restoreGame(
@@ -507,9 +493,9 @@ class _GamePageState extends State<GamePage>
               .push(
                 MaterialPageRoute<void>(
                   builder: (_) => ReviewPage(
-                    restoredSource: saved,
-                    evaluator: widget.reviewEvaluator,
+                    restoredCheckpoint: true,
                     maiaPolicyEvaluator: widget.maiaEvaluator,
+                    evaluator: widget.reviewEvaluator,
                     electronicBoardTransport:
                         _controller._boardLease.rawTransport,
                     source: tree,
@@ -624,7 +610,6 @@ class _GamePageState extends State<GamePage>
     UciPath? currentPath,
     bool flipped, {
     String? currentFen,
-    bool newAnalysisVisit = false,
   }) {
     if (_drill != null) return _controller.persistDrillGame();
     final serializedTree = tree.toJson();
@@ -643,7 +628,7 @@ class _GamePageState extends State<GamePage>
       'maiaUseMoveHistory': _reviewUseMoveHistory,
       'historyPrefix': _reviewHistoryPrefix,
       if (_secondMaiaEnabled) 'secondMaiaElo': _secondMaiaElo,
-    }, newAnalysisVisit: newAnalysisVisit);
+    });
   }
 
   Future<void> _handleReviewSessionChanged(
@@ -1355,7 +1340,33 @@ class _GamePageState extends State<GamePage>
       final importedId = selected['importedSessionId'];
       if (importedId is String) {
         final source = readSessionTree(selected, selected['pgn'] as String);
-        final returnToRecent = await _showImportedReview(selected, source);
+        var returnToRecent = true;
+        await Navigator.of(context).push<void>(
+          MaterialPageRoute(
+            builder: (_) => ReviewPage(
+              source: source,
+              playerIsWhite: true,
+              title: l10n(context).gameReview,
+              returnToPrevious: true,
+              continuePlaying: true,
+              editableMainline: false,
+              maiaElo: _analysisElo,
+              secondMaiaElo: _secondMaiaEnabled ? _secondMaiaElo : null,
+              useMoveHistory: _controller.useMoveHistoryPreference,
+              gameAnalysisQuality: _gameAnalysisQuality,
+              electronicBoardTransport: _controller._boardLease.rawTransport,
+              evaluator: widget.reviewEvaluator,
+              maiaPolicyEvaluator: widget.maiaEvaluator,
+              onHome: () async {
+                returnToRecent = false;
+                return true;
+              },
+              onSessionChanged: (_, _, _) async {},
+              onAnnotationsSaved: (tree) =>
+                  ActiveSessionStore.saveImportedAnnotations(importedId, tree),
+            ),
+          ),
+        );
         if (!returnToRecent) return;
         continue;
       }
@@ -1363,148 +1374,6 @@ class _GamePageState extends State<GamePage>
       if (mounted && _controller._started) _recentGamesPosition = bucket;
       return;
     }
-  }
-
-  Future<bool> _showImportedReview(
-    Map<String, dynamic> selected,
-    NativeTree source, {
-    bool restored = false,
-  }) async {
-    final importedId = selected['importedSessionId'] as String;
-    final elo = restored
-        ? _decodeMaiaRating(selected['maiaElo']) ?? _analysisElo
-        : _analysisElo;
-    final secondElo = restored
-        ? _decodeMaiaRating(selected['secondMaiaElo'])
-        : (_secondMaiaEnabled ? _secondMaiaElo : null);
-    final useHistory = restored
-        ? selected['maiaUseMoveHistory'] == true
-        : _controller.useMoveHistoryPreference;
-    var checkpointEstablished = restored;
-    var returnToRecent = true;
-    var suspendedGame = false;
-    final wasPaused = _controller.clock.paused;
-    Future<void> Function()? restoreOriginal;
-
-    Future<void> saveCheckpoint(NativeTree tree, UciPath path, bool flipped) =>
-        ActiveSessionStore.save({
-          ..._analysisCheckpoint(
-            tree,
-            path: path,
-            flipped: flipped,
-            maiaElo: elo,
-            secondMaiaElo: secondElo,
-            useMoveHistory: useHistory,
-          ),
-          'type': 'review',
-          'playerIsWhite': true,
-          'importedSessionId': importedId,
-        }, newAnalysisVisit: !checkpointEstablished);
-
-    Future<void> releaseCheckpoint() async {
-      if (restoreOriginal case final restore?) {
-        await restore();
-        restoreOriginal = null;
-      } else if (checkpointEstablished) {
-        await ActiveSessionStore.clear();
-      }
-      checkpointEstablished = false;
-    }
-
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        builder: (_) => ReviewPage(
-          source: source,
-          restoredSource: restored ? selected : null,
-          initialPath: restored
-              ? source.readPath(selected['currentPath'])
-              : null,
-          initialCurrentFen: restored
-              ? selected['currentFen'] as String?
-              : null,
-          initialFlipped: restored && selected['flipped'] == true,
-          playerIsWhite: true,
-          title: l10n(context).gameReview,
-          returnToPrevious: true,
-          continuePlaying: true,
-          editableMainline: false,
-          maiaElo: elo,
-          secondMaiaElo: secondElo,
-          useMoveHistory: useHistory,
-          gameAnalysisQuality: _gameAnalysisQuality,
-          electronicBoardTransport: _controller._boardLease.rawTransport,
-          evaluator: widget.reviewEvaluator,
-          maiaPolicyEvaluator: widget.maiaEvaluator,
-          onPrepareChildCheckpoint: (tree, path, flipped) async {
-            if (!checkpointEstablished) {
-              // Opening or browsing an import stays read-only. Establish its
-              // parent checkpoint only when explicitly opening a child screen.
-              if (restoreOriginal case final restore?) {
-                await restore();
-              } else {
-                restoreOriginal = await ActiveSessionStore.preserveCheckpoint();
-              }
-              _controller.pause();
-              _controller._reviewOpen = true;
-              suspendedGame = true;
-              try {
-                await ActiveSessionStore.startNew();
-                await saveCheckpoint(tree, path, flipped);
-                checkpointEstablished = true;
-              } catch (_) {
-                await restoreOriginal!();
-                restoreOriginal = null;
-                _controller.endReview(resumeClock: !wasPaused);
-                suspendedGame = false;
-                rethrow;
-              }
-            } else {
-              await saveCheckpoint(tree, path, flipped);
-            }
-          },
-          onHome: () async {
-            await releaseCheckpoint();
-            returnToRecent = false;
-            return true;
-          },
-          onBack: () async {
-            try {
-              await releaseCheckpoint();
-            } catch (error, stack) {
-              // Restoring another live checkpoint must succeed before leaving.
-              // A cold import's original archive is already protected: D61
-              // permits Back even if clearing this view checkpoint fails.
-              if (restoreOriginal != null) rethrow;
-              checkpointEstablished = false;
-              unawaited(
-                AppDiagnostics.record(
-                  'imported-review-back-save',
-                  error,
-                  stack,
-                ),
-              );
-              if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(l10n(context).analysisSaveFailed)),
-                );
-              }
-            }
-            return true;
-          },
-          onSessionChanged: (tree, path, flipped) async {
-            if (checkpointEstablished) {
-              await saveCheckpoint(tree, path, flipped);
-            }
-          },
-          onAnnotationsSaved: (tree) =>
-              ActiveSessionStore.saveImportedAnnotations(importedId, tree),
-        ),
-      ),
-    );
-    if (mounted && suspendedGame) {
-      _controller.endReview(resumeClock: !wasPaused);
-    }
-    return returnToRecent;
   }
 
   Future<bool> _openAnalysisBoard({
@@ -2680,7 +2549,6 @@ class _GamePageState extends State<GamePage>
         null,
         false,
         currentFen: currentFen,
-        newAnalysisVisit: true,
       );
       if (!mounted) return;
       await Navigator.of(context).push(

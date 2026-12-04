@@ -245,15 +245,9 @@ class ActiveSessionStore {
     }
   }
 
-  static Future<void> save(
-    Map<String, Object?> value, {
-    bool newAnalysisVisit = false,
-  }) async {
+  static Future<void> save(Map<String, Object?> value) async {
     await _validateLegacyCheckpoint();
-    await (await repository).save({
-      'schema': 1,
-      ...value,
-    }, newAnalysisVisit: newAnalysisVisit);
+    await (await repository).save({'schema': 1, ...value});
   }
 
   /// A child analysis/game owns the checkpoint until its source is visible again.

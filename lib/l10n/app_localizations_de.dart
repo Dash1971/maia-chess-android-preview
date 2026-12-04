@@ -1973,8 +1973,4 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get clearAnalysisConfirmation => 'Alle Züge und Varianten löschen?';
-
-  @override
-  String get childAnalysisRestoreFailed =>
-      'Ein Teil der gespeicherten Analyse konnte nicht wiederhergestellt werden. Deine ursprüngliche Partie oder Analyse bleibt unverändert.';
 }

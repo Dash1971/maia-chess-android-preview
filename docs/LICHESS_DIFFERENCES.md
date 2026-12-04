@@ -226,25 +226,7 @@ they do not exempt the underlying implementation from convergence.
 
 | ID / evidence | Retained choice and purpose | Source trail and verification anchors |
 | --- | --- | --- |
-| D67 — Direct, December 4; Preview draft | **Preserve both the source and work in child Analysis across process death.** Keep the source checkpoint intact and save the child's tree, annotations, selected position and orientation separately. Restore the source first, then its Analysis/editor child chain, preserving Back destinations and editor drafts. Back removes the departing child checkpoint; Home clears the saved child chain when leaving the stack. Child-save errors report the failure without overwriting the source, and D61 still permits Back. Reuse the existing checkpoint writer; no independent recovery framework or per-route storage directories. | The owner selected “Preserve the child and original Analysis” after the concrete process-death trade-off was raised. [The requested behavior and regression paths](https://github.com/Dash1971/maia-chess-android-preview/pull/375#issuecomment-7399725314) cover Open PGN, the board editor, Game Review's editor and nested children. This supersedes the first #370 draft's memory-only child policy; it is not yet a published release. |
-
-Children belong to one source-screen visit, so reopening the same recorded game
-after playing does not revive abandoned children. Pending source-return writes
-finish before newer source edits are saved. Clear/FEN replacement retains its
-ancestors while discarding only its own descendants.
-
-The chain also preserves the multi-game PGN chooser's raw game records, search
-and scroll position. These ancestor snapshots are saved at the Analysis handoff
-and, while that editor or chooser is current, best-effort when Android pauses
-the app. Standalone editors outside this chain keep their existing behavior.
-An unfinished imported Review stays read-only during passive opening/navigation.
-An explicit child-screen action establishes its own Review checkpoint after
-archiving any other ordinary active game; it leaves the imported archive intact.
-After cold restoration, Back from that imported Review returns to Recent games.
-The owner explicitly kept the existing Continue-playing
-behavior for this fix: after process death, that played game restores on its
-own. D67 does not rebuild its earlier Analysis/editor parents or extend clock
-and electronic-board session recovery into a general saved navigation system.
+| D67 — Withdrawn from the current fix, December 4; deferred to #380 | **Keep child Analysis/editor/chooser navigation in memory under D63; do not add durable child stacks in this bug-fix PR.** Preserve the ordinary source checkpoint before opening a child. After process death, the existing source checkpoint can restore; child edits, editor drafts and chooser navigation are not rebuilt. | The earlier owner request to preserve both source and child across restart was implemented in a draft, then withdrawn from the current scope after the owner reconsidered its maintenance cost. The durable-stack proposal is deferred to [#380](https://github.com/Dash1971/maia-chess-android-preview/issues/380). Pinned Lichess [Analysis](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/view/analysis/analysis_screen.dart) and [editor](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/view/board_editor/board_editor_screen.dart) route handoffs are the in-memory reference; no durable route-chain parity is claimed. D67 is a historical/deferred decision, not an active feature or published schema. |
 
 ## Maintenance, coverage and limits
 
@@ -252,8 +234,8 @@ The Preview [Analysis repairs in #370](https://github.com/Dash1971/maia-chess-an
 retain D01, D15, D48, D61, D63 and D64. Deleting an editable main-line move
 uses the surviving native mainline, as Lichess does. Clear/FEN replacement
 requires confirmation when moves exist and preserves orientation. Nested Analysis
-keeps its source checkpoint on disk; D67 separately preserves child edits and
-their Analysis/editor Back chain across restart. Root Analysis Back clears its
+keeps its source checkpoint on disk; child Analysis/editor/chooser routes remain
+in memory, and restart restores the source only. Root Analysis Back clears its
 checkpoint just like Home. Interrupted reanalysis keeps the last complete graph
 and accuracy, and deeply nested notation caps its accumulated indentation.
 Move admission shares the saved reader's 64-level variation boundary and
