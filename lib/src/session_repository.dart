@@ -966,8 +966,7 @@ class SessionRepository {
     final imported = selected == null
         ? null
         : _recentGameData(selected['data']);
-    if (imported?['importedPgn'] == true &&
-        (imported?['recentState'] == 'incomplete')) {
+    if (imported?['importedPgn'] == true) {
       // Imported games are documents, not resumable Maia sessions. Validation
       // and Review opening must not rotate records or adjudicate their result.
       readSessionTree(imported!, imported['pgn'] as String);

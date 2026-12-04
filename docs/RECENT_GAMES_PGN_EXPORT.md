@@ -63,7 +63,7 @@ existing routing: one game opens for analysis; a collection imports into Recent
 games using full-file validation and duplicate checking.
 
 - A collection adds new games to Recent games. The current game and recovery
-  settings remain intact; imported unfinished games open paused.
+  settings remain intact; every imported game opens in Game review.
 - Identical saved PGNs and repeats within the incoming file are skipped. Formatting changes made by the exporter are normalized for comparison. Different metadata,
   comments, clocks or variations produce separate records.
 - Imports lasting more than 300 ms show a progress bar from validation through saving; quick imports finish without a dialog or dimming flash. Completion reports new games and
@@ -179,8 +179,12 @@ A delayed progress bar covers validation, duplicate scanning and staged writes w
 Import skips identical PGN content already present in saved games or earlier in the same collection. The same PGN serializer used by export normalizes formatting before comparison. Headers, comments, variations and clocks remain part of the comparison: differently annotated or identified copies are kept. Re-importing the same collection adds no extra copies, including after opening a game and returning without edits. Saved imports retain their original import identity while duplicate comparison also recognizes their current exported content. Completion reports imported and skipped counts. Single-game analysis opening is unchanged; explicit Recent games import stores
 a single game in the list instead.
 PGN transfers games and annotations, not app settings or live clock/motor session
-checkpoints. This is not a complete app-data backup. Imported unfinished games
-open paused; no physical board connection or movement is restored from PGN.
+checkpoints. This is not a complete app-data backup. Every imported game opens
+in Game review without rewriting its saved PGN or assigning a player side or
+Maia opponent. The played line is read-only; analysis remains available. Only
+unfinished imports show Continue playing. Back returns to Recent games, and
+opening then returning preserves the original record bytes. No physical board
+connection or movement is restored from PGN.
 
 The 5 MiB limit is measured on actual UTF-8 file bytes. Export includes serialized
 headers and separators; source text just under the cap can grow during export

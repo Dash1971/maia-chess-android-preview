@@ -356,78 +356,88 @@ void main() {
     );
   });
 
-  testWidgets(
-    'opening and Back leave an imported game recognizable on re-import',
-    (tester) async {
-      ActiveSessionStore.setTestRepository(store);
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(maiaEngineChannel, (_) async => null);
-      final collection = (await tester.runAsync(
-        () => PgnCollection.parse('$annotated\n$incomplete'),
-      ))!;
-      expect(
-        (await tester.runAsync(() => store.importCollection(collection)))!
-            .imported,
-        2,
-      );
-      final before = (await tester.runAsync(store.recent))!;
-      await tester.pumpWidget(const MaiaChessApp());
-      await waitForCondition(
-        tester,
-        () =>
-            tester
-                .widget<OutlinedButton>(
-                  find.byKey(const ValueKey('home-recent-games')),
-                )
-                .onPressed !=
-            null,
-      );
-      await tester.tap(find.byKey(const ValueKey('home-recent-games')));
-      await waitForMessage(tester, 'Player — Maia');
-      await tester.tap(find.text('Player — Maia'));
-      await waitForCondition(
-        tester,
-        () =>
-            find.byType(RecentGamesPage).evaluate().isEmpty &&
-            find
-                .byKey(const ValueKey('game-home-button'))
-                .evaluate()
-                .isNotEmpty,
-      );
-      await pumpIo(tester, store.load); // Complete the initial restore write.
-      await tester.pumpAndSettle();
-      if (find
-          .byKey(const ValueKey('game-conclusion-dialog'))
-          .evaluate()
-          .isNotEmpty) {
-        await tester.binding.handlePopRoute();
+  for (final result in ['1-0', '0-1', '1/2-1/2', '*']) {
+    testWidgets(
+      'imported $result opens read-only Review without writes or re-import duplicates',
+      (tester) async {
+        ActiveSessionStore.setTestRepository(store);
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(maiaEngineChannel, (_) async => null);
+        final imported = annotated
+            .replaceAll('"1-0"', '"$result"')
+            .replaceFirst('Nc6 1-0', 'Nc6 $result');
+        final collection = (await tester.runAsync(
+          () => PgnCollection.parse('$imported\n$incomplete'),
+        ))!;
+        expect(
+          (await tester.runAsync(() => store.importCollection(collection)))!
+              .imported,
+          2,
+        );
+        final before = (await tester.runAsync(store.recent))!;
+        final originalFiles = (await tester.runAsync(files))!;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: GamePage(
+              maiaEvaluator: (_, _) async => Float32List(4352),
+              reviewEvaluator: (_) async => const StockfishReview(0, ''),
+            ),
+          ),
+        );
+        await waitForCondition(
+          tester,
+          () =>
+              tester
+                  .widget<OutlinedButton>(
+                    find.byKey(const ValueKey('home-recent-games')),
+                  )
+                  .onPressed !=
+              null,
+        );
+        await tester.tap(find.byKey(const ValueKey('home-recent-games')));
+        await waitForMessage(tester, 'Player — Maia');
+        await tester.tap(find.text('Player — Maia'));
+        await waitForCondition(
+          tester,
+          () => find.byType(ReviewPage).evaluate().isNotEmpty,
+        );
+        final review = tester.widget<ReviewPage>(find.byType(ReviewPage));
+        expect(review.editableMainline, isFalse);
+        expect(review.source.headers['Result'], result);
+        expect(review.continuePlaying, result == '*');
+        expect(
+          find.byKey(const ValueKey('game-conclusion-dialog')),
+          findsNothing,
+        );
+        expect((await tester.runAsync(files))!, originalFiles);
+        await tester.binding
+            .handlePopRoute(); // Return without analysis or edits.
+        await waitForMessage(tester, 'Player — Maia');
+        expect((await tester.runAsync(files))!, originalFiles);
+        await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpAndSettle();
-      }
-      await tester.binding
-          .handlePopRoute(); // Return without analysis or edits.
-      await waitForMessage(tester, 'Player — Maia');
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pumpAndSettle();
-      final result = (await tester.runAsync(
-        () => store.importCollection(collection),
-      ))!;
-      expect(result.imported, 0);
-      expect(result.duplicates, 2);
-      final after = (await tester.runAsync(store.recent))!;
-      expect(after.map((game) => game.id), before.map((game) => game.id));
-      final exported = (await tester.runAsync(
-        () => RecentGamesPgn.export(
-          after.map((game) => game.id).toList(),
-          store.readPgnForExport,
-        ),
-      ))!;
-      final roundTrip = (await tester.runAsync(
-        () async => store.importCollection(await PgnCollection.parse(exported)),
-      ))!;
-      expect(roundTrip.imported, 0);
-      expect(roundTrip.duplicates, 2);
-    },
-  );
+        final reimport = (await tester.runAsync(
+          () => store.importCollection(collection),
+        ))!;
+        expect(reimport.imported, 0);
+        expect(reimport.duplicates, 2);
+        final after = (await tester.runAsync(store.recent))!;
+        expect(after.map((game) => game.id), before.map((game) => game.id));
+        final exported = (await tester.runAsync(
+          () => RecentGamesPgn.export(
+            after.map((game) => game.id).toList(),
+            store.readPgnForExport,
+          ),
+        ))!;
+        final roundTrip = (await tester.runAsync(
+          () async =>
+              store.importCollection(await PgnCollection.parse(exported)),
+        ))!;
+        expect(roundTrip.imported, 0);
+        expect(roundTrip.duplicates, 2);
+      },
+    );
+  }
 
   test('failed publication exposes no partial import and leaves the active game untouched', () async {
     await store.save({
@@ -654,40 +664,45 @@ void main() {
     );
   }
 
-  test('opening an imported unfinished game is read-only and annotation saves retain identity', () async {
-    await store.save({
-      'type': 'game',
-      'recentState': 'active',
-      'pgn': '1. d4 d5 *',
-    });
-    final collection = await PgnCollection.parse(
-      '[White "Alice"]\n[Black "Maia-3 79M (2000)"]\n\n1. e4 *',
+  for (final result in ['1-0', '0-1', '1/2-1/2', '*']) {
+    test(
+      'opening an imported $result is read-only and annotation saves retain identity',
+      () async {
+        await store.save({
+          'type': 'game',
+          'recentState': 'active',
+          'pgn': '1. d4 d5 *',
+        });
+        final collection = await PgnCollection.parse(
+          '[White "Alice"]\n[Black "Maia-3 79M (2000)"]\n[Result "$result"]\n\n; Preserve this explanation\n1. e4 $result',
+        );
+        await store.importCollection(collection);
+        final game = (await store.recent()).single;
+        final before = await files();
+        final selected = (await store.open(game.id))!;
+        expect(selected['importedSessionId'], game.id);
+        expect(await files(), before);
+        expect((await store.load())!['pgn'], '1. d4 d5 *');
+        final tree = NativeTree.fromPgn(selected['pgn'] as String);
+        tree.comments = [dc.PgnComment.fromPgn('Explicit analysis note')];
+        final saving = store.saveImportedAnnotations(game.id, tree);
+        tree.comments = [dc.PgnComment.fromPgn('Later unsaved mutation')];
+        await saving;
+        final after = (await store.recent()).single;
+        expect(after.id, game.id);
+        expect(after.updatedAt, game.updatedAt);
+        expect(after.history.toJson(), game.history.toJson());
+        expect(after.title, 'Alice — Maia-3 79M (2000)');
+        expect(after.data['pgn'], contains('Explicit analysis note'));
+        expect(
+          NativeTree.fromJson(after.data['tree'] as Map).comments.single.text,
+          'Explicit analysis note',
+        );
+        expect((await store.importCollection(collection)).duplicates, 1);
+        expect((await store.load())!['pgn'], '1. d4 d5 *');
+      },
     );
-    await store.importCollection(collection);
-    final game = (await store.recent()).single;
-    final before = await files();
-    final selected = (await store.open(game.id))!;
-    expect(selected['importedSessionId'], game.id);
-    expect(await files(), before);
-    expect((await store.load())!['pgn'], '1. d4 d5 *');
-    final tree = NativeTree.fromPgn(selected['pgn'] as String);
-    tree.comments = [dc.PgnComment.fromPgn('Explicit analysis note')];
-    final saving = store.saveImportedAnnotations(game.id, tree);
-    tree.comments = [dc.PgnComment.fromPgn('Later unsaved mutation')];
-    await saving;
-    final after = (await store.recent()).single;
-    expect(after.id, game.id);
-    expect(after.updatedAt, game.updatedAt);
-    expect(after.history.toJson(), game.history.toJson());
-    expect(after.title, 'Alice — Maia-3 79M (2000)');
-    expect(after.data['pgn'], contains('Explicit analysis note'));
-    expect(
-      NativeTree.fromJson(after.data['tree'] as Map).comments.single.text,
-      'Explicit analysis note',
-    );
-    expect((await store.importCollection(collection)).duplicates, 1);
-    expect((await store.load())!['pgn'], '1. d4 d5 *');
-  });
+  }
 
   testWidgets(
     'unfinished imported Review returns to Recent and Continue asks settings at its end',

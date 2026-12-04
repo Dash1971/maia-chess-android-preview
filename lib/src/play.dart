@@ -1367,7 +1367,7 @@ class _GamePageState extends State<GamePage>
               playerIsWhite: true,
               title: l10n(context).gameReview,
               returnToPrevious: true,
-              continuePlaying: true,
+              continuePlaying: source.headers['Result'] == '*',
               editableMainline: false,
               maiaElo: _analysisElo,
               secondMaiaElo: _secondMaiaEnabled ? _secondMaiaElo : null,
