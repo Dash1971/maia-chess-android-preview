@@ -11,7 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fixtures/widget_actions.dart';
 
-// Exercise the real screens and save/clear/open calls without filesystem timing
+// Exercise the real screens and save/open calls without filesystem timing
 // or a native engine. SessionRepository's transactional storage has its own tests.
 class _Archive extends SessionRepository {
   _Archive() : super(Directory('unused-recent-navigation-test'));
@@ -57,9 +57,10 @@ class _Archive extends SessionRepository {
   @override
   Future<void> save(Map<String, Object?> data) async {
     if (failSave) throw const FileSystemException('test save failure');
-    await heldSave?.future;
     active = Map<String, dynamic>.of(data);
     if (activeId != null) records[activeId!] = active!;
+    // Hold acknowledgment after committing, preserving the real queue order.
+    await heldSave?.future;
   }
 
   @override
@@ -164,7 +165,8 @@ void main() {
           expect(find.byType(RecentGamesPage), findsOneWidget);
           expect(position(tester).pixels, closeTo(offset, 0.1));
           expect(tester.getTopLeft(row(40)).dy, closeTo(rowY, 0.1));
-          expect(archive.active, isNull);
+          expect(archive.activeId, 'game-40');
+          expect(archive.active, archive.records['game-40']);
           expect(archive.records['game-40']!['recentState'], 'completed');
 
           await open(tester, 41);
@@ -179,7 +181,8 @@ void main() {
           );
           expect(find.byType(RecentGamesPage), findsOneWidget);
           expect(archive.records['game-41']!['recentState'], 'incomplete');
-          expect(archive.active, isNull);
+          expect(archive.activeId, 'game-41');
+          expect(archive.active, archive.records['game-41']);
           expect(archive.records, hasLength(80));
           await back(tester, predictive: predictive);
           expect(find.text('Play'), findsOneWidget);
@@ -215,7 +218,8 @@ void main() {
       expect(archive.records['game-41']!['recentState'], 'completed');
       expect(archive.records['game-41']!['forcedResult'], '0-1');
       expect(archive.records, hasLength(80));
-      expect(archive.active, isNull);
+      expect(archive.activeId, 'game-41');
+      expect(archive.active, archive.records['game-41']);
     },
   );
 
@@ -237,8 +241,6 @@ void main() {
       );
 
       await tester.binding.handlePopRoute();
-      await tester.pump();
-      archive.heldSave!.complete();
       await tester.pumpAndSettle();
 
       expect(find.byType(RecentGamesPage), findsOneWidget);
@@ -248,8 +250,17 @@ void main() {
         find.byKey(const ValueKey('game-conclusion-dialog')),
         findsNothing,
       );
-      expect(archive.active, isNull);
+      expect(archive.activeId, 'game-40');
+      expect(archive.active, archive.records['game-40']);
       expect(archive.records['game-40']!['recentState'], 'completed');
+      expect(archive.heldSave!.isCompleted, isFalse);
+      archive.heldSave!.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(RecentGamesPage), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('game-conclusion-dialog')),
+        findsNothing,
+      );
       expect(tester.takeException(), isNull);
     },
   );
@@ -298,25 +309,31 @@ void main() {
     );
   }
 
-  testWidgets('failed save keeps the game and its return context for retry', (
+  testWidgets('failed save returns to Recent and keeps the last saved game', (
     tester,
   ) async {
     await mount(tester);
     await open(tester, 40);
     await back(tester);
+    final lastGood = Map<String, dynamic>.of(archive.records['game-40']!);
     archive.failSave = true;
     await back(tester);
-    expect(find.byType(RecentGamesPage), findsNothing);
-    expect(find.byKey(const ValueKey('game-home-button')), findsOneWidget);
+    expect(find.byType(RecentGamesPage), findsOneWidget);
+    expect(row(40).hitTestable(), findsOneWidget);
+    expect(find.byKey(const ValueKey('game-home-button')), findsNothing);
     expect(archive.activeId, 'game-40');
+    expect(archive.active, lastGood);
+    expect(archive.records['game-40'], lastGood);
     archive.failSave = false;
+    await open(tester, 40);
+    await back(tester); // Result dialog.
     await back(tester);
     expect(find.byType(RecentGamesPage), findsOneWidget);
     expect(row(40).hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('repeated Back during saving returns to only one list', (
+  testWidgets('Back can leave Recent while a save awaits acknowledgment', (
     tester,
   ) async {
     await mount(tester);
@@ -324,11 +341,19 @@ void main() {
     await back(tester);
     archive.heldSave = Completer<void>();
     await tester.binding.handlePopRoute();
-    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(find.byType(RecentGamesPage), findsOneWidget);
+    expect(archive.heldSave!.isCompleted, isFalse);
+    expect(archive.activeId, 'game-40');
     await tester.binding.handlePopRoute();
-    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(find.byType(RecentGamesPage), findsNothing);
+    expect(find.text('Play'), findsOneWidget);
     archive.heldSave!.complete();
     await tester.pumpAndSettle();
+    expect(find.byType(RecentGamesPage), findsNothing);
+    expect(find.text('Play'), findsOneWidget);
+    await tester.tapAndSettle(find.text('Recent games'));
     expect(find.byType(RecentGamesPage), findsOneWidget);
     await back(tester);
     expect(find.byType(RecentGamesPage), findsNothing);

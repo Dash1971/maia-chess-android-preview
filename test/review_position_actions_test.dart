@@ -494,7 +494,11 @@ void main() {
               find.byType(ReviewPage).evaluate().isEmpty &&
               find.text('Play').evaluate().isNotEmpty,
         );
-        expect(await pumpIo(tester, loadActiveSession), isNull);
+        final retained = (await pumpIo(tester, loadActiveSession))!;
+        expect(retained['recentState'], 'completed');
+        expect(retained['pgn'], source['data']['pgn']);
+        expect(envelope()['id'], source['id']);
+        expect(envelope()['gameHistory'], source['gameHistory']);
         expect(find.byType(ReviewPage), findsNothing);
         expect(find.text('Play'), findsOneWidget);
       }
@@ -553,7 +557,11 @@ void main() {
               find.byType(ReviewPage).evaluate().isEmpty &&
               find.text('Play').evaluate().isNotEmpty,
         );
-        expect(await pumpIo(tester, loadActiveSession), isNull);
+        final retained = (await pumpIo(tester, loadActiveSession))!;
+        expect(retained['recentState'], 'completed');
+        expect(retained['pgn'], source['data']['pgn']);
+        expect(envelope()['id'], source['id']);
+        expect(envelope()['gameHistory'], source['gameHistory']);
         expect(find.byType(ReviewPage), findsNothing);
         expect(find.text('Play'), findsOneWidget);
         final recent = await pumpIo(tester, repository.recent);

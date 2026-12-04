@@ -283,7 +283,9 @@ void main() {
     });
     await tester.pumpWidgetAndSettle(const MaterialApp(home: GamePage()));
     await tester.openRecentGame();
-    expect((await loadActiveSession())?['elo'], 500);
+    final legacy = (await loadActiveSession())!;
+    final legacyId = (await ActiveSessionStore.recent()).single.id;
+    expect(legacy['elo'], 500);
     expect(
       (await SharedPreferences.getInstance()).getInt(maiaPlayEloPreferenceKey),
       600,
@@ -293,9 +295,13 @@ void main() {
     await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Continue'));
     expect(find.text('Maia rating · 600'), findsOneWidget);
     expectRange(tester.widget<Slider>(find.byType(Slider).first));
-    expect(await loadActiveSession(), isNull);
+    final retained = (await loadActiveSession())!;
+    expect(retained['elo'], 500);
+    expect(retained['pgn'], legacy['pgn']);
+    expect(retained['recentState'], 'incomplete');
+    expect((await ActiveSessionStore.recent()).single.id, legacyId);
     await openSettings(tester);
-    expect(await loadActiveSession(), isNull);
+    expect(await loadActiveSession(), retained);
     await tester.tapAndSettle(
       find.byKey(const ValueKey('settings-back-button')),
     );

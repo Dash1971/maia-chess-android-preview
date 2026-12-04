@@ -17,6 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'board_connection_widget_test.dart' show DiscoveryBoard;
 import 'fixtures/electronic_board.dart';
 import 'fixtures/home_board_setup.dart';
+import 'fixtures/pump_io.dart';
 import 'fixtures/widget_actions.dart';
 
 Future<void> _tap(WidgetTester tester, Finder target) async {
@@ -241,10 +242,10 @@ void main() {
     await until(() => _key('home-start-game').evaluate().isNotEmpty);
     board.status(ElectronicBoardConnectionState.disconnected);
     await tester.pumpAndSettle();
-    final before = (await tester.runAsync(repository.recent))!;
+    final before = await pumpIo(tester, repository.recent);
     expect(before, hasLength(1));
     await _tap(tester, _key('home-board-dismiss'));
-    final after = (await tester.runAsync(repository.recent))!;
+    final after = await pumpIo(tester, repository.recent);
     expect(after.map((g) => g.id), before.map((g) => g.id));
     expect(after.map((g) => g.data), before.map((g) => g.data));
     expect(_key('home-board-setup'), findsNothing);
