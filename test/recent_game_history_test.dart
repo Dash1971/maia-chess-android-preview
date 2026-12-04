@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'fixtures/recovery_scenarios.dart' as recovery;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -278,44 +280,13 @@ void main() {
     },
   );
 
-  Future<void> expectPreserved(File original, List<int> bytes) async {
-    final copies = await original.parent
-        .list()
-        .where(
-          (entry) =>
-              entry is File &&
-              entry.path.startsWith('${original.path}.unreadable-'),
-        )
-        .cast<File>()
-        .toList();
-    expect(copies, hasLength(1), reason: original.path);
-    expect(await copies.single.readAsBytes(), bytes);
+  Future<void> expectRelocated(File original, List<int> bytes) async {
+    final copies = recovery
+        .snapshot(original.parent)
+        .entries
+        .where((entry) => entry.key.startsWith('${original.path}.unreadable-'));
+    expect(copies.map((entry) => entry.value), [bytes], reason: original.path);
   }
-
-  test('opening an unreadable archive preserves every generation and the current game', () async {
-    await store.startNew(gameStartedAt: DateTime(2024, 2, 29));
-    await store.save(game('2024.02.29'));
-    final active = File('${directory.path}/active.json');
-    final currentBytes = await active.readAsBytes();
-    final future = await fixture('future-game', '2020.01.01', version: 99);
-    final bytes = await future.readAsBytes();
-    final originals = [
-      future,
-      File('${future.path}.previous'),
-      File('${future.path}.pending'),
-    ];
-    for (final file in originals.skip(1)) {
-      await file.writeAsBytes(bytes);
-    }
-    expect(await store.open('future-game'), isNull);
-    expect(await active.readAsBytes(), currentBytes);
-    expect(store.takeUnreadableNotice(), true);
-    expect(await store.open('future-game'), isNull);
-    expect(store.takeUnreadableNotice(), false);
-    for (final file in originals) {
-      await expectPreserved(file, bytes);
-    }
-  });
 
   test(
     'saving preserves an unreadable backup and advances the readable primary',
@@ -333,7 +304,7 @@ void main() {
       await store.save(game('2024.02.29'));
       expect((await store.load())!['pgn'], contains('2024.02.29'));
       expect(store.takeUnreadableNotice(), true);
-      await expectPreserved(backup, bytes);
+      await expectRelocated(backup, bytes);
     },
   );
 
@@ -425,98 +396,207 @@ void main() {
         expect(store.takeUnreadableNotice(), true);
         await store.save(game('2024.01.01'));
         expect((await store.load())!['pgn'], contains('2024.01.01'));
-        await expectPreserved(pending, bytes);
+        await expectRelocated(pending, bytes);
         expect(store.takeUnreadableNotice(), false);
       },
     );
   }
 
-  for (final batch in [false, true]) {
+  for (final suffix in ['', '.previous', '.pending']) {
+    for (final batch in [false, true]) {
+      test(
+        'unknown archive$suffix rejects ${batch ? 'the whole delete batch' : 'deletion'} without changes',
+        () async {
+          final safe = await fixture('safe-game', '2020.02.29');
+          await File('${safe.path}.previous')
+              .writeAsBytes(await safe.readAsBytes());
+          final primary = await fixture('future-game', '2021.01.01');
+          if (suffix.isEmpty) {
+            await File('${primary.path}.previous')
+                .writeAsBytes(await primary.readAsBytes());
+          }
+          await File('${primary.path}$suffix').writeAsString(
+            jsonEncode({
+              'version': 99,
+              'id': 'future-game',
+              'data': game('2030.01.01'),
+            }),
+          );
+          final before = recovery.snapshot(directory, recursive: true);
+          await expectLater(
+            batch
+                ? store.deleteMany(['safe-game', 'future-game'])
+                : store.delete('future-game'),
+            recovery.unsupportedFormat,
+          );
+          expect(recovery.snapshot(directory, recursive: true), before);
+          expect(store.takeUnreadableNotice(), true);
+        },
+      );
+    }
+  }
+
+  for (final (kind, active, suffix) in [
+    for (final kind in [
+      'envelope',
+      'history',
+      'session',
+      'nested review',
+      'tree',
+    ])
+      (kind, false, ''),
+    for (final active in [true, false])
+      for (final suffix in ['', '.previous', '.pending'])
+        if (active || suffix.isNotEmpty) ('envelope', active, suffix),
+  ]) {
     test(
-      'deleting ${batch ? 'a batch' : 'an unreadable archive'} preserves unknown bytes',
+      'unknown $kind ${active ? 'active' : 'archive'}$suffix preserves selection and exact paths',
       () async {
-        final safe = await fixture('safe-game', '2020.02.29');
-        final future = await fixture('future-game', '2021.01.01', version: 99);
-        final safeBackup = File('${safe.path}.previous');
-        await safeBackup.writeAsString(await safe.readAsString());
-        final futureBackup = File('${future.path}.previous');
-        await futureBackup.writeAsString(await safe.readAsString());
-        final bytes = await future.readAsBytes();
-        if (batch) {
-          await store.deleteMany(['safe-game', 'future-game']);
-        } else {
-          await store.delete('future-game');
+        if (!active && suffix.isEmpty) {
+          await store.save(
+            game('2024.01.01'),
+          ); // Protect a separate current game too.
         }
-        expect(await safe.exists(), !batch);
-        expect(await safeBackup.exists(), !batch);
-        expect(await future.exists(), false);
-        expect(await futureBackup.exists(), false);
-        await expectPreserved(future, bytes);
+        final primary = await fixture(
+          'protected',
+          '2019.01.01',
+          active: active,
+        );
+        final original = await primary.readAsBytes();
+        final data = switch (kind) {
+          'session' => {...game('2020.02.29'), 'schema': 99},
+          'tree' => {
+            ...game('2020.02.29'),
+            'tree': {'version': 99},
+          },
+          'nested review' => <String, Object?>{
+            'schema': 1,
+            'type': 'review',
+            'activeGame': {...game('2020.02.29'), 'schema': 99},
+            'session': {'pgn': '*'},
+          },
+          _ => game('2020.02.29'),
+        };
+        await File('${primary.path}$suffix').writeAsString(
+          jsonEncode({
+            'version': kind == 'envelope' ? 99 : 1,
+            'id': 'protected',
+            'data': data,
+            if (kind == 'history') 'gameHistory': {'version': 99},
+          }),
+        );
+        if (suffix.isEmpty) {
+          await File('${primary.path}.previous').writeAsBytes(original);
+        }
+        final before = recovery.snapshot(directory, recursive: true);
+        final protectedArchive = recovery.snapshot(primary.parent);
+        expect(
+          await store.recent(),
+          active && suffix.isEmpty ? isEmpty : hasLength(1),
+        );
+        expect(
+          await store.readPgnForExport('protected'),
+          suffix.isEmpty ? isNull : contains('2019.01.01'),
+        );
+        if (active) {
+          expect(
+            (await store.load())?['pgn'],
+            suffix.isEmpty ? isNull : contains('2019.01.01'),
+          );
+        }
+        if (suffix.isEmpty) expect(await store.open('protected'), isNull);
+        expect(recovery.snapshot(directory, recursive: true), before);
         expect(store.takeUnreadableNotice(), true);
+        await store
+            .recent(); // Fresh worker, same process owner: no repeated notice.
+        expect(store.takeUnreadableNotice(), false);
+        if (!active && suffix.isEmpty) {
+          await store.startNew(gameStartedAt: DateTime(2025, 1, 1));
+          await store.save(game('2025.01.01'));
+          expect((await store.load())!['pgn'], contains('2025.01.01'));
+          await recovery.expectUnchanged(protectedArchive);
+          await store.recent();
+          expect(store.takeUnreadableNotice(), false);
+        } else if (!active) {
+          expect(
+            (await store.open('protected'))!['pgn'],
+            contains('2019.01.01'),
+          );
+          await recovery.expectUnchanged(before);
+        }
       },
     );
   }
 
-  for (final kind in ['envelope', 'history', 'session', 'nested review']) {
-    for (final active in [false, true]) {
-      for (final generation in ['', '.previous', '.pending']) {
-        test(
-          'unreadable $kind ${active ? 'active' : 'archive'}$generation keeps fallback and permits new saves',
-          () async {
-            final data = switch (kind) {
-              'session' => {...game('2020.02.29'), 'schema': 99},
-              'nested review' => <String, Object?>{
-                'schema': 1,
-                'type': 'review',
-                'activeGame': {...game('2020.02.29'), 'schema': 99},
-                'session': {'pgn': '*'},
-              },
-              _ => game('2020.02.29'),
-            };
-            final primary = await fixture(
-              'protected',
-              null,
-              active: active,
-              version: kind == 'envelope' ? 99 : 1,
-              data: data,
-              history: kind == 'history' ? {'version': 99} : null,
-            );
-            final unknown = File('${primary.path}$generation');
-            if (generation.isNotEmpty) await primary.rename(unknown.path);
-            final bytes = await unknown.readAsBytes();
-            final readable = generation.isEmpty
-                ? File('${primary.path}.previous')
-                : primary;
-            await readable.writeAsString(
-              jsonEncode({
-                'version': 1,
-                'id': 'protected',
-                'data': game('2019.01.01'),
-              }),
-            );
-            final readableBytes = await readable.readAsBytes();
-            expect(
-              (await store.recent()).single.history.playedOn,
-              '2019-01-01',
-            );
-            expect(await readable.readAsBytes(), readableBytes);
-            expect(store.takeUnreadableNotice(), true);
-            expect(store.takeUnreadableNotice(), false);
-            final loaded = active
-                ? await store.load()
-                : await store.open('protected');
-            expect(loaded!['pgn'], contains('2019.01.01'));
-            await store.startNew(gameStartedAt: DateTime(2024, 1, 1));
-            await store.save(game('2024.01.01'));
-            expect((await store.load())!['pgn'], contains('2024.01.01'));
-            await store.recent();
-            expect(store.takeUnreadableNotice(), false);
-            await expectPreserved(unknown, bytes);
-          },
-        );
+  test('malformed known primary still falls back despite an unknown pending generation', () async {
+    final primary = await fixture('fallback', '2019.01.01', active: true);
+    await File('${primary.path}.previous')
+        .writeAsBytes(await primary.readAsBytes());
+    await primary.writeAsString('{partial');
+    await File('${primary.path}.pending').writeAsString(
+      jsonEncode({'version': 99, 'id': 'fallback', 'data': game('2040.01.01')}),
+    );
+    final before = recovery.snapshot(directory, recursive: true);
+    expect((await store.load())!['pgn'], contains('2019.01.01'));
+    expect((await store.recent()).single.id, 'fallback');
+    expect(await store.readPgnForExport('fallback'), contains('2019.01.01'));
+    expect(recovery.snapshot(directory, recursive: true), before);
+  });
+
+  test(
+    'only an encoded valid active write relocates unknown generations',
+    () async {
+      final primary = await fixture(
+        'protected',
+        '2020.01.01',
+        active: true,
+        version: 99,
+      );
+      for (final suffix in ['.previous']) {
+        await File('${primary.path}$suffix')
+            .writeAsBytes(await primary.readAsBytes());
       }
-    }
-  }
+      final protectedBefore = recovery.snapshot(directory, recursive: true);
+      final blocker = Directory('${primary.path}.pending');
+      await blocker.create();
+      await expectLater(
+        store.save(game('2024.01.01')),
+        throwsA(isA<FileSystemException>()),
+      );
+      expect(recovery.snapshot(directory, recursive: true), protectedBefore);
+      expect(await blocker.exists(), true);
+      await blocker.delete();
+      await File('${primary.path}.pending')
+          .writeAsBytes(await primary.readAsBytes());
+      final before = recovery.snapshot(directory, recursive: true);
+      expect(await store.load(), isNull);
+      expect(await store.readPgnForExport('protected'), isNull);
+      await store.recent();
+      expect(store.takeUnreadableNotice(), true);
+      await store.recent();
+      expect(store.takeUnreadableNotice(), false);
+      expect(recovery.snapshot(directory, recursive: true), before);
+      await expectLater(
+        store.save({...game('2024.01.01'), 'schema': 99}),
+        recovery.unsupportedFormat,
+      );
+      expect(recovery.snapshot(directory, recursive: true), before);
+      await expectLater(
+        store.save({...game('2024.01.01'), 'unencodable': Object()}),
+        throwsA(isA<JsonUnsupportedObjectError>()),
+      );
+      expect(recovery.snapshot(directory, recursive: true), before);
+      expect(store.takeUnreadableNotice(), false);
+      await store.startNew(gameStartedAt: DateTime(2024, 1, 1));
+      await store.save(game('2024.01.01'));
+      expect((await store.load())!['pgn'], contains('2024.01.01'));
+      for (final entry in before.entries) {
+        await expectRelocated(File(entry.key), entry.value);
+      }
+      expect(await store.recent(), hasLength(1));
+      expect(store.takeUnreadableNotice(), false);
+    },
+  );
 
   for (final existingFile in [false, true]) {
     test(

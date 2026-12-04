@@ -842,8 +842,8 @@ extension GameControllerCommands on GameController {
   NativeTree? beginReview() {
     if (_startingGame || _storageBlocked) return null;
     pause();
-    updateSamplingGame();
     _reviewOpen = true;
+    updateSamplingGame();
     return annotatedTree().copy();
   }
 

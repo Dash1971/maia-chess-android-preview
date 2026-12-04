@@ -89,6 +89,29 @@ void main() {
     );
   }
 
+  test(
+    'update fallback receives the old marker time in milliseconds',
+    () async {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setString(
+        'sessionRestorePendingV1',
+        '1796083200123456:previous-process',
+      );
+      Object? arguments;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(maiaEngineChannel, (call) async {
+            if (call.method == 'previousProcessUpdated') {
+              arguments = call.arguments;
+              return true;
+            }
+            return false;
+          });
+      expect(await ActiveSessionStore.beginAutomaticRestore(), true);
+      expect(arguments, {'restoreStartedAtMs': 1796083200123});
+      expect(await ActiveSessionStore.automaticRestoreBlocked, false);
+    },
+  );
+
   for (final alreadyBlocked in [false, true]) {
     testWidgets('crash notice only on first blocking launch: $alreadyBlocked', (
       tester,

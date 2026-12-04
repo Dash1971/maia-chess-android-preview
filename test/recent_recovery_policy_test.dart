@@ -199,15 +199,7 @@ void main() {
     );
     final before = recovery.snapshot(root, recursive: true);
     expect(await store.readPgnForExport('selected-42'), isNotNull);
-    final after = recovery.snapshot(root, recursive: true);
-    for (final entry in before.entries) {
-      final preserved = after.entries.singleWhere(
-        (item) =>
-            item.key == entry.key ||
-            item.key.startsWith('${entry.key}.unreadable-'),
-      );
-      expect(preserved.value, entry.value);
-    }
+    expect(recovery.snapshot(root, recursive: true), before);
     expect(store.takeUnreadableNotice(), true);
   });
 

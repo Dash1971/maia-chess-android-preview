@@ -1702,7 +1702,7 @@ abstract class AppLocalizations {
   /// **'Date unknown'**
   String get dateUnknown;
 
-  /// One-time notice after an unsupported saved-data item is preserved and skipped. Other games and new saves remain usable. Do not imply the unreadable item was converted or deleted.
+  /// Notice once per item per process when unsupported saved data is skipped without changing its path or bytes. Other games and new saves remain usable. Do not imply the unreadable item was converted or deleted.
   ///
   /// In en, this message translates to:
   /// **'This saved data uses an unsupported format. Update Mobile Maia to open it. This data has been preserved.'**

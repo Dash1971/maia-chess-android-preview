@@ -641,7 +641,11 @@ class GameController extends ChangeNotifier {
     if (_chessnutResetPending) 'chessnutResetPending': true,
   };
 
-  Future<bool> saveGame({bool allowDuringStart = false, bool throwOnFailure = false}) async {
+  Future<bool> saveGame({
+    bool allowDuringStart = false,
+    bool throwOnFailure = false,
+    bool userAction = false,
+  }) async {
     if (!_started || _reviewOpen || _clearingGameSession || (_startingGame && !allowDuringStart)) {
       return true;
     }
@@ -655,15 +659,15 @@ class GameController extends ChangeNotifier {
       _saveFailureNotified = false;
       return true;
     } catch (error, stack) {
-      reportSaveFailure(error, stack);
+      reportSaveFailure(error, stack, userAction: userAction);
       if (throwOnFailure) rethrow;
       return false;
     }
   }
 
-  void reportSaveFailure(Object error, StackTrace stack) {
+  void reportSaveFailure(Object error, StackTrace stack, {bool userAction = false}) {
     unawaited(AppDiagnostics.record('game-save', error, stack));
-    if (_disposed || _saveFailureNotified) return;
+    if (_disposed || (_saveFailureNotified && !userAction)) return;
     _saveFailureNotified = true;
     presentation?.showMessage(_PlayMessage.gameSaveFailed);
   }

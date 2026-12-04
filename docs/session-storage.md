@@ -91,16 +91,23 @@ Returned game maps must not alias the cached checkpoint. New history metadata
 must not weaken delete/reset or interrupted-write recovery.
 
 The December 4 owner policy in [#369](https://github.com/Dash1971/maia-chess-android-preview/issues/369)
-supersedes the earlier global future-format rejection. An unsupported envelope,
-session, tree or history generation is preserved byte-for-byte beside its
-original path with an `.unreadable-<unique>` suffix, then skipped. Readable
-previous generations and unrelated Recent games remain available, and ordinary
-new saves can continue. Show one dismissible notice when an item is skipped.
-If preservation fails, report the storage error rather than overwrite the file.
-Unknown legacy preference data stays unchanged in its original preference; it
-is ignored while new file checkpoints work normally. No manifest, ZIP export,
-second parser or saved-data decoding service is added. Missing legacy schema
-remains supported. This is implemented draft source, not a published release.
+supersedes the earlier global future-format rejection. Reads skip an unsupported
+envelope, session, tree or history generation without changing its path or bytes.
+An unsupported primary is skipped as a whole item; a known malformed primary can
+still use its readable previous generation. Other Recent games remain available.
+Show one dismissible notice per newly encountered item in the process, including
+when Recent runs in a worker. Unknown legacy preference data stays unchanged in
+its original preference while new file checkpoints work normally.
+
+Only an actual active-slot write moves unsupported active generations to
+`.unreadable-<unique>` siblings, after the replacement has passed validation and
+JSON encoding. Unknown archive generations cannot be overwritten or deleted;
+archive mutation preflights reject before changing any selected game. Future
+readers adding support for those retained active formats must also inspect the
+`active.json*.unreadable-*` siblings; a preserved in-progress checkpoint is not
+automatically an ordinary Recent game. If preservation fails, report the error
+rather than overwrite the data. No manifest, ZIP export, second parser or saved
+data decoding service is added. This is draft source, not a published release.
 Corrupt JSON can still recover from a valid previous generation. A directory
 obstructing the pending path must fail writes without hiding the readable last
 checkpoint; other unreadable-file errors must not be treated as missing saves.
@@ -253,7 +260,9 @@ clear effective rights or add Chess960. Future-format preservation still runs fi
 
 Routine live-game autosaves report the first failed write in an episode without
 freezing play or erasing the last good save. A successful save resets that notice,
-so a later failure warns again. Destructive New game/reset transitions still
+so a later failure warns again. Explicit user actions, such as opening Analysis
+or drills, always report a failed save even during an already-warned episode.
+Destructive New game/reset transitions still
 require their checkpoint write to succeed; motor commands are not sent after a
 failed prerequisite save. A failed Game → Analysis save unwinds its temporary
 Review pause and preserves the prior clock pause state. D61 remains the exit rule.

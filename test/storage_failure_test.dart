@@ -69,6 +69,20 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       await tester.pump();
       expect(find.textContaining('Could not save the game.'), findsNothing);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Analysis Board'));
+      await pumpUntil(
+        tester,
+        () => find
+            .textContaining('Could not save the game.')
+            .evaluate()
+            .isNotEmpty,
+      );
+      expect(find.textContaining('Could not save the game.'), findsOneWidget);
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
       expect(
         (await pumpIo(
           tester,

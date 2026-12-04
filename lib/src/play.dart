@@ -249,7 +249,8 @@ class _GamePageState extends State<GamePage>
       leaveDrill: (home) => widget.onDrillExit?.call(home),
       showMessage: (message) {
         if (mounted) {
-          if (message == _PlayMessage.premoveLimit) {
+          if (message == _PlayMessage.premoveLimit ||
+              message == _PlayMessage.gameSaveFailed) {
             ScaffoldMessenger.of(context).hideCurrentSnackBar();
           }
           ScaffoldMessenger.of(context).showSnackBar(
@@ -1414,7 +1415,7 @@ class _GamePageState extends State<GamePage>
 
   Future<void> _openHomeDrills() async {
     try {
-      if (!await _controller.saveGame()) return;
+      if (!await _controller.saveGame(userAction: true)) return;
       await ActiveSessionStore.startNew();
       if (!mounted) return;
       await Navigator.of(context).push(
@@ -2496,9 +2497,9 @@ class _GamePageState extends State<GamePage>
 
   Future<void> _analyzeGame() async {
     final wasPaused = _controller.clock.paused;
-    final initialTree = _controller.beginReview();
-    if (initialTree == null) return;
     try {
+      final initialTree = _controller.beginReview();
+      if (initialTree == null) return;
       final currentFen = initialTree.root
           .nodeAt(initialTree.playedPath)
           .position
@@ -2542,9 +2543,11 @@ class _GamePageState extends State<GamePage>
         ),
       );
     } catch (error, stack) {
-      _controller.reportSaveFailure(error, stack);
+      _controller.reportSaveFailure(error, stack, userAction: true);
     } finally {
-      if (mounted) _controller.endReview(resumeClock: !wasPaused);
+      if (mounted && _controller._reviewOpen) {
+        _controller.endReview(resumeClock: !wasPaused);
+      }
     }
   }
 

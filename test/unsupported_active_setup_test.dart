@@ -44,49 +44,43 @@ void main() {
   }
 
   Future<void> preserved(File original, String raw) async {
-    final copies = await original.parent
-        .list()
-        .where(
-          (entry) =>
-              entry is File &&
-              entry.path.startsWith('${original.path}.unreadable-'),
-        )
-        .cast<File>()
-        .toList();
-    expect(copies, hasLength(1));
-    expect(await copies.single.readAsBytes(), utf8.encode(raw));
+    final copies = recovery
+        .snapshot(original.parent)
+        .entries
+        .where((entry) => entry.key.startsWith('${original.path}.unreadable-'));
+    expect(copies.map((entry) => entry.value), [
+      utf8.encode(raw),
+    ], reason: original.path);
   }
 
   for (final suffix in ['', '.previous', '.pending']) {
-    for (final format in ['envelope', 'schema', 'tree']) {
-      test(
-        'future $format in active$suffix is preserved while known setup recovery proceeds',
-        () async {
-          final original = envelope(game());
-          await active.writeAsString(jsonEncode(original));
-          final future = format == 'envelope'
-              ? {...original, 'version': 99}
-              : envelope({
-                  ...game(),
-                  if (format == 'schema') 'schema': 99,
-                  if (format == 'tree') 'tree': {'version': 3},
-                });
-          final file = File('${active.path}$suffix');
-          final raw = jsonEncode(future);
-          await file.writeAsString(raw);
-          if (suffix.isEmpty) {
-            expect(await store.load(), isNull);
-          } else {
-            await expectLater(store.load(), recovery.releasedSetup);
-            expect((await store.recent()).single.data, game());
-          }
+    test(
+      'future active$suffix moves only when D58 actually releases the active slot',
+      () async {
+        final original = envelope(game());
+        await active.writeAsString(jsonEncode(original));
+        final file = File('${active.path}$suffix');
+        final raw = jsonEncode({...original, 'version': 99});
+        await file.writeAsString(raw);
+        final before = recovery.snapshot(root, recursive: true);
+        await store.recent();
+        expect(recovery.snapshot(root, recursive: true), before);
+        expect(store.takeUnreadableNotice(), true);
+        if (suffix.isEmpty) {
           expect(await store.load(), isNull);
-          expect(store.takeUnreadableNotice(), true);
-          await preserved(file, raw);
-          expect(store.takeUnreadableNotice(), false);
-        },
-      );
-    }
+          expect(recovery.snapshot(root, recursive: true), before);
+          await store.startNew();
+          await store.save(game(valid: true));
+          expect(await store.load(), game(valid: true));
+        } else {
+          await expectLater(store.load(), recovery.releasedSetup);
+          expect((await store.recent()).single.data, game());
+          expect(await store.load(), isNull);
+        }
+        await preserved(file, raw);
+        expect(store.takeUnreadableNotice(), false);
+      },
+    );
   }
 
   Map<String, dynamic> unknownRecord(String kind) {
@@ -291,28 +285,28 @@ void main() {
     final drills = EndgameDrillStore(
       repository: SessionRepository(file.parent),
     );
+    final before = recovery.snapshot(root, recursive: true);
     expect(await drills.load(), isNull);
     expect(await drills.takeUnreadableNotice(), true);
     expect(await drills.load(), isNull);
     expect(await drills.takeUnreadableNotice(), false);
-    await preserved(file, raw);
+    expect(recovery.snapshot(root, recursive: true), before);
+    expect(await file.readAsString(), raw);
     expect(prefs.getString('activeSessionV1'), normal);
   });
 
-  test(
-    'future archive destination is preserved before known active release',
-    () async {
-      await active.writeAsString(jsonEncode(envelope(game())));
-      final pending = File('${root.path}/games/selected-42.json.pending');
-      await pending.parent.create();
-      final raw = jsonEncode({...envelope(game()), 'version': 99});
-      await pending.writeAsString(raw);
-      await expectLater(store.load(), recovery.releasedSetup);
-      expect(await store.load(), isNull);
-      expect((await store.recent()).single.data, game());
-      await preserved(pending, raw);
-    },
-  );
+  test('unknown archive destination rejects D58 before releasing the original active slot', () async {
+    await active.writeAsString(jsonEncode(envelope(game())));
+    final pending = File('${root.path}/games/selected-42.json.pending');
+    await pending.parent.create();
+    await pending.writeAsString(
+      jsonEncode({...envelope(game()), 'version': 99}),
+    );
+    await held(store.load, recovery.unsupportedFormat);
+    expect(store.takeUnreadableNotice(), true);
+    await held(store.load, recovery.unsupportedFormat);
+    expect(store.takeUnreadableNotice(), false);
+  });
 
   test(
     'rejected archives stay listable but cannot replace a valid current game',
