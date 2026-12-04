@@ -529,5 +529,6 @@
   "menu": "Меню",
   "copied": "Скопировано.",
   "gameOver": "Партия окончена",
-  "play": "Игра"
+  "play": "Игра",
+  "clearAnalysisConfirmation": "Удалить все ходы и варианты?"
 }

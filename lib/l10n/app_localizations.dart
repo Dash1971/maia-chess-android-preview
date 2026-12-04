@@ -3297,6 +3297,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Play'**
   String get play;
+
+  /// Analysis confirmation before replacing a tree that contains moves, variations or analysis. Cancel preserves the entire tree.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all moves and variations?'**
+  String get clearAnalysisConfirmation;
 }
 
 class _AppLocalizationsDelegate

@@ -1799,4 +1799,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get play => '플레이';
+
+  @override
+  String get clearAnalysisConfirmation => '모든 수와 변화 수순을 지울까요?';
 }

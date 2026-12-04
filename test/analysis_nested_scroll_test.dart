@@ -5,11 +5,13 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:chessground/chessground.dart' as cg;
+import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
+import 'package:maia_chess/src/lichess/model/common/uci.dart';
 import 'package:maia_chess/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -159,6 +161,46 @@ void main() {
       image.dispose();
     });
   }
+
+  testWidgets('the deepest supported variation remains readable on a phone', (
+    tester,
+  ) async {
+    final tree = NativeTree.fromPgn('*');
+    var path = UciPath.empty;
+    const cycle = ['g1f3', 'g8f6', 'f3g1', 'f6g8'];
+    for (var depth = 0; depth < 64; depth++) {
+      final position = tree.root.nodeAt(path).position;
+      final move = dc.NormalMove.fromUci(cycle[depth % 4]);
+      tree.addMoveAt(
+        path,
+        standardLegalMoves(position).firstWhere((m) => m != move),
+      );
+      path = tree.addMoveAt(path, move).$1!;
+    }
+    tree.root.branchAt(path)!.comments = [
+      const dc.PgnComment(text: 'Deep line'),
+    ];
+    await mount(
+      tester,
+      const Size(393, 873),
+      replay: AnalysisSession.fromPgn(tree.export()),
+      initialPly: 0,
+    );
+    final comment = find.text('Deep line');
+    await tester.ensureVisible(comment);
+    await tester.pumpAndSettle();
+    final rect = tester.getRect(comment);
+    final window = tester.getRect(
+      find.descendant(
+        of: find.byKey(const ValueKey('analysis-move-list')),
+        matching: find.byType(SingleChildScrollView),
+      ),
+    );
+    expect(rect.left, lessThan(window.right - 100));
+    expect(rect.right, lessThanOrEqualTo(window.right));
+    expect(comment.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   Finder movesViewport() => find.descendant(
     of: find.byKey(const ValueKey('analysis-move-list')),

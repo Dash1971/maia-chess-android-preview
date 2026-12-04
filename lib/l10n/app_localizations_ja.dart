@@ -1792,4 +1792,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get play => '対局';
+
+  @override
+  String get clearAnalysisConfirmation => 'すべての指し手と変化を削除しますか？';
 }

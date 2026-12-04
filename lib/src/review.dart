@@ -110,6 +110,7 @@ class ReviewPage extends StatefulWidget {
     this.historyPrefix = const [],
     this.electronicBoardTransport,
     required this.onHome,
+    this.onBack,
     this.returnToGame = false,
     this.returnToPrevious = false,
     this.evaluator,
@@ -143,6 +144,7 @@ class ReviewPage extends StatefulWidget {
   final ElectronicBoardTransport? electronicBoardTransport;
   // False means the owner canceled leaving; preserve this route.
   final FutureOr<bool> Function() onHome;
+  final FutureOr<bool> Function()? onBack;
   final bool returnToGame;
   final bool returnToPrevious;
   final Future<StockfishReview> Function(String fen)? evaluator;
@@ -927,6 +929,15 @@ class _ReviewPageState extends State<ReviewPage>
       ),
     );
     if (!mounted || action == null) return;
+    if ((action == 'promote' || action == 'mainline') &&
+        !_tree.canPromote(
+          selectedPath,
+          toMainline: action == 'mainline',
+          editable: widget.editableMainline,
+        )) {
+      _showAnalysisSaveFailed();
+      return;
+    }
     final analysisMovesBefore = List<String>.of(_computerAnalysisLine.uciMoves);
     setState(() {
       switch (action) {
@@ -940,7 +951,9 @@ class _ReviewPageState extends State<ReviewPage>
           final deleted = line.pathAt(moveIndex);
           _tree.root.deleteAt(deleted);
           if (_tree.playedPath.contains(deleted)) {
-            _tree.playedPath = deleted.penultimate;
+            _tree.playedPath = widget.editableMainline
+                ? _tree.root.mainlinePath
+                : deleted.penultimate;
           }
           break;
         case 'promote':
@@ -1163,7 +1176,10 @@ class _ReviewPageState extends State<ReviewPage>
       uciMoves: line.uciMoves,
     ).classifications;
     setState(() {
-      _invalidateGraphAnalysisState();
+      _cancelClassificationJob();
+      _fullAnalysisGeneration++;
+      _pgnNeedsInitialScore = false;
+      _fullAnalysisClassifying = false;
       _graphLine = line;
       _graphClassifications = previousMarks;
       _pendingFullScores = [];
@@ -2268,8 +2284,16 @@ class _ReviewPageState extends State<ReviewPage>
     final branches = variation.branches;
     return Container(
       width: double.infinity,
-      margin: EdgeInsets.only(left: 34 + depth * 14.0),
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+      // Nested containers already contribute their parents' margins. Stop
+      // adding indentation after a few levels, as Lichess's PGN view does.
+      margin: EdgeInsets.only(
+        left: depth == 0
+            ? 34
+            : depth < 3
+            ? 14
+            : 0,
+      ),
+      padding: EdgeInsets.symmetric(horizontal: depth < 3 ? 4 : 0, vertical: 1),
       color: Theme.of(context).colorScheme.surfaceContainerLow,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2718,6 +2742,9 @@ class _ReviewPageState extends State<ReviewPage>
     setState(_syncBoardAfterNavigation);
     try {
       if (!await _prepareSourceExit(tree, restore)) return;
+      if (systemBack && widget.onBack != null && !await widget.onBack!()) {
+        return;
+      }
       if (!systemBack && !widget.returnToGame && !widget.returnToPrevious) {
         if (!await widget.onHome()) return;
       }
@@ -2808,6 +2835,7 @@ class _ReviewPageState extends State<ReviewPage>
             maiaPolicyEvaluator: widget.maiaPolicyEvaluator,
             electronicBoardTransport: widget.electronicBoardTransport,
           ),
+          startNew: false,
         ),
       ),
     ),
@@ -3110,11 +3138,20 @@ class _ReviewPageState extends State<ReviewPage>
               onSelected: _showMainPly,
             ),
             const SizedBox(height: 8),
-            if (_fullAnalysisClassifying) ...[
-              const LinearProgressIndicator(),
+            if (_fullAnalysisRunning) ...[
+              LinearProgressIndicator(
+                value: _fullAnalysisClassifying
+                    ? null
+                    : _fullAnalysisCompleted / line.positions.length,
+              ),
               const SizedBox(height: 8),
               Text(
-                l10n(context).graphReadyClassifying,
+                _fullAnalysisClassifying
+                    ? l10n(context).graphReadyClassifying
+                    : l10n(context).analysisProgress(
+                        _fullAnalysisCompleted,
+                        line.positions.length,
+                      ),
                 textAlign: TextAlign.center,
               ),
               TextButton.icon(
@@ -3504,7 +3541,8 @@ class _ReviewPageState extends State<ReviewPage>
     return PopScope<void>(
       canPop:
           _reviewExitAdmitted ||
-          (!_positionActionOpen &&
+          (widget.onBack == null &&
+              !_positionActionOpen &&
               !_checkpointRestorePending &&
               !_sessionDirty),
       onPopInvokedWithResult: (didPop, _) {

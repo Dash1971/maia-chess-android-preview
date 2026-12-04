@@ -115,6 +115,7 @@ Future<void> _pushChildAnalysis(
       initialSession: session,
       initialFlipped: flipped,
       returnToPrevious: true,
+      persistCheckpoint: false,
       onHome: onHome,
       maiaElo: maiaElo,
       secondMaiaElo: secondMaiaElo,
@@ -670,6 +671,7 @@ class AnalysisBoardPage extends StatefulWidget {
     this.initialPath,
     this.initialFlipped = false,
     this.returnToPrevious = false,
+    this.persistCheckpoint = true,
     this.onHome,
     this.gameAnalysisQuality = GameAnalysisQuality.fast,
     this.evaluator,
@@ -691,6 +693,7 @@ class AnalysisBoardPage extends StatefulWidget {
   final UciPath? initialPath;
   final bool initialFlipped;
   final bool returnToPrevious;
+  final bool persistCheckpoint;
   final FutureOr<bool> Function()? onHome;
   final GameAnalysisQuality gameAnalysisQuality;
   final Future<StockfishReview> Function(String fen)? evaluator;
@@ -753,12 +756,13 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
       'historyPrefix': _revision == 0 ? widget.historyPrefix : const <String>[],
       if (widget.secondMaiaElo != null) 'secondMaiaElo': widget.secondMaiaElo,
     };
-    return _checkpointSuspended
+    return _checkpointSuspended || !widget.persistCheckpoint
         ? Future<void>.value()
         : ActiveSessionStore.save(_checkpoint!);
   }
 
-  void _replace(AnalysisSession session, {bool flipped = false}) {
+  void _replace(AnalysisSession session) {
+    final flipped = _checkpoint?['flipped'] as bool? ?? _initialFlipped;
     setState(() {
       _session = session;
       _initialTree = NativeTree.fromPgn(session.pgn);
@@ -808,7 +812,8 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
     );
     if (value == null || value.trim().isEmpty) return;
     try {
-      _replace(AnalysisSession.fromFen(value));
+      final session = AnalysisSession.fromFen(value);
+      if (await _confirmReplace()) _replace(session);
     } catch (error) {
       _showError(error, fen: true);
     }
@@ -851,6 +856,10 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
     bool flipped = false,
   }) async {
     if (!mounted || ModalRoute.of(context)?.isActive != true) return;
+    if (widget.persistCheckpoint && _checkpoint != null) {
+      await ActiveSessionStore.save(_checkpoint!);
+    }
+    if (!mounted) return;
     await _pushChildAnalysis(
       context,
       session,
@@ -872,6 +881,7 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
     // Home removes the entire stack. A route that is leaving must never
     // resurrect its checkpoint after the Home tombstone has been written.
     if (mounted &&
+        widget.persistCheckpoint &&
         ModalRoute.of(context)?.isActive == true &&
         _checkpoint != null) {
       try {
@@ -888,7 +898,41 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
   }
 
   Future<void> _clearMoves() async {
-    _replace(AnalysisSession.fromFen(_session.positions.first));
+    if (await _confirmReplace()) {
+      _replace(AnalysisSession.fromFen(_session.positions.first));
+    }
+  }
+
+  Future<bool> _confirmReplace() async {
+    final tree = _checkpoint?['tree'] as Map?;
+    final hasMoves = tree == null
+        ? _initialTree.root.children.isNotEmpty
+        : NativeTree.fromJson(tree).root.children.isNotEmpty;
+    if (!hasMoves) return true;
+    return await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text(l10n(context).clearMoves),
+            content: Text(l10n(context).clearAnalysisConfirmation),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(l10n(context).cancel),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(l10n(context).clearMoves),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+  }
+
+  Future<bool> _goHome() async {
+    if (widget.onHome != null) return await widget.onHome!();
+    await ActiveSessionStore.clear();
+    return true;
   }
 
   @override
@@ -916,12 +960,8 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
       maiaEvaluator: widget.maiaEvaluator,
       maiaPolicyEvaluator: widget.maiaPolicyEvaluator,
       title: l10n(context).analysisBoard,
-      onHome:
-          widget.onHome ??
-          () async {
-            await ActiveSessionStore.clear();
-            return true;
-          },
+      onHome: _goHome,
+      onBack: widget.returnToPrevious ? null : _goHome,
       onLoadFen: _loadFen,
       onLoadPgn: _loadPgn,
       onLoadPgnFile: _loadPgnFile,

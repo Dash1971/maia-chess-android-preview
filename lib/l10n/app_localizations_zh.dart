@@ -1760,4 +1760,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get play => '对弈';
+
+  @override
+  String get clearAnalysisConfirmation => '清除所有着法和变着？';
 }

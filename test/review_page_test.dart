@@ -183,57 +183,79 @@ void main() {
     expect(invocation, 3);
   });
 
-  testWidgets('Clear moves replaces restored Analysis Board state', (
-    tester,
-  ) async {
-    setImmediateMaiaPreferences({});
-    const afterE4 =
-        'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
-    await reviewPump(
+  for (final action in ['Clear moves', 'Load a position from FEN']) {
+    testWidgets('$action confirms replacement and preserves orientation', (
       tester,
-      MaterialApp(
-        home: AnalysisBoardPage(
-          initialSession: AnalysisSession.start(),
-          maiaElo: 1600,
-          initialTree: TreeFixture.native(AnalysisSession.start().pgn, const [
-            LegacyVariation(
-              basePly: 0,
-              baseFen: dc.kInitialFEN,
-              sanMoves: ['e4'],
-            ),
-          ]),
-          initialCurrentFen: afterE4,
-          initialFlipped: true,
-          evaluator: (_) async => const StockfishReview(0, 'e2e4'),
+    ) async {
+      setImmediateMaiaPreferences({});
+      const afterE4 =
+          'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
+      await reviewPump(
+        tester,
+        MaterialApp(
+          home: AnalysisBoardPage(
+            initialSession: AnalysisSession.start(),
+            maiaElo: 1600,
+            initialTree: TreeFixture.native(AnalysisSession.start().pgn, const [
+              LegacyVariation(
+                basePly: 0,
+                baseFen: dc.kInitialFEN,
+                sanMoves: ['e4'],
+              ),
+            ]),
+            initialCurrentFen: afterE4,
+            initialFlipped: true,
+            evaluator: (_) async => const StockfishReview(0, 'e2e4'),
+          ),
         ),
-      ),
-    );
-    final moveList = find.byKey(const ValueKey('analysis-move-list'));
-    expect(
-      find.descendant(of: moveList, matching: find.text('e4')),
-      findsOneWidget,
-    );
+      );
+      final moveList = find.byKey(const ValueKey('analysis-move-list'));
+      expect(
+        find.descendant(of: moveList, matching: find.text('e4')),
+        findsOneWidget,
+      );
 
-    await reviewTap(
-      tester,
-      find.byKey(const ValueKey('analysis-actions-menu')),
-    );
-    await reviewTap(tester, find.text('Clear moves'));
+      Future<void> replace() async {
+        await reviewTap(
+          tester,
+          find.byKey(const ValueKey('analysis-actions-menu')),
+        );
+        await reviewTap(tester, find.text(action));
+        if (action != 'Clear moves') {
+          await tester.enterText(find.byType(TextField), dc.kInitialFEN);
+          await reviewTap(tester, find.widgetWithText(FilledButton, 'Load'));
+        }
+      }
 
-    final board = reviewBoard(tester);
-    expect(board.controller.fen, dc.kInitialFEN);
-    expect(board.settings.dragFeedbackScale, 2.0);
-    expect(board.settings.dragFeedbackOffset, const Offset(0.0, -1.0));
-    expect(board.settings.dragTargetKind, cg.DragTargetKind.circle);
-    expect(board.settings.animationDuration, const Duration(milliseconds: 150));
-    expect(
-      find.descendant(of: moveList, matching: find.text('e4')),
-      findsNothing,
-    );
-    final saved = await ActiveSessionStore.load();
-    expect(saved?['currentFen'], dc.kInitialFEN);
-    expect(NativeTree.fromJson(saved!['tree'] as Map).root.children, isEmpty);
-  });
+      final before = await ActiveSessionStore.load();
+      await replace();
+      expect(find.text('Clear all moves and variations?'), findsOneWidget);
+      await reviewTap(tester, find.widgetWithText(TextButton, 'Cancel'));
+      expect(await ActiveSessionStore.load(), before);
+      expect(reviewBoard(tester).controller.fen, afterE4);
+      await replace();
+      await reviewTap(tester, find.widgetWithText(FilledButton, 'Clear moves'));
+
+      final board = reviewBoard(tester);
+      expect(board.controller.fen, dc.kInitialFEN);
+      expect(board.orientation, dc.Side.black);
+      expect(board.settings.dragFeedbackScale, 2.0);
+      expect(board.settings.dragFeedbackOffset, const Offset(0.0, -1.0));
+      expect(board.settings.dragTargetKind, cg.DragTargetKind.circle);
+      expect(
+        board.settings.animationDuration,
+        const Duration(milliseconds: 150),
+      );
+      expect(
+        find.descendant(of: moveList, matching: find.text('e4')),
+        findsNothing,
+      );
+      final saved = await ActiveSessionStore.load();
+      expect(saved?['currentFen'], dc.kInitialFEN);
+      expect(saved?['flipped'], true);
+      expect(NativeTree.fromJson(saved!['tree'] as Map).root.children, isEmpty);
+    });
+  }
 
   testWidgets('board editor uses selected piece as a Lichess-style toggle', (
     tester,

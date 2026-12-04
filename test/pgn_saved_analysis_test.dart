@@ -587,6 +587,64 @@ void main() {
     );
   }
 
+  for (final stop in [true, false]) {
+    testWidgets('incomplete rerun retains the complete graph (Stop=$stop)', (
+      tester,
+    ) async {
+      final pending = Completer<StockfishReview>();
+      var hold = false;
+      await reviewPump(
+        tester,
+        reviewContract(
+          source: NativeTree.fromPgn(annotate(game)),
+          evaluator: (_) => hold
+              ? pending.future
+              : Future.value(const StockfishReview(900, '')),
+          maiaEvaluator: (_, _) async => null,
+        ),
+      );
+      await reviewTap(tester, find.byTooltip('Computer analysis'));
+      final before = tester
+          .widget<AnalysisGraph>(find.byType(AnalysisGraph))
+          .scores
+          .map((s) => s.evaluation)
+          .toList();
+      hold = true;
+      await tester.ensureVisible(find.text('Run computer analysis'));
+      await reviewTap(tester, find.text('Run computer analysis'));
+      expect(
+        tester
+            .widget<AnalysisGraph>(find.byType(AnalysisGraph))
+            .scores
+            .map((s) => s.evaluation),
+        before,
+      );
+      final interrupt = find.byKey(
+        ValueKey(stop ? 'cancel-computer-analysis' : 'analysis-engine-toggle'),
+      );
+      await tester.ensureVisible(interrupt);
+      await reviewTap(tester, interrupt);
+      pending.complete(const StockfishReview(1234, ''));
+      await tester.pumpAndSettle();
+      if (!stop) {
+        await reviewTap(
+          tester,
+          find.byKey(const ValueKey('analysis-engine-toggle')),
+        );
+        await reviewTap(tester, find.byTooltip('Computer analysis'));
+      }
+      expect(
+        tester
+            .widget<AnalysisGraph>(find.byType(AnalysisGraph))
+            .scores
+            .map((s) => s.evaluation),
+        before,
+      );
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+
   testWidgets(
     'old move markings survive Classifying and Stop until a completed replacement',
     (tester) async {

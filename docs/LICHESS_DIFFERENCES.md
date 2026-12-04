@@ -217,6 +217,20 @@ they do not exempt the underlying implementation from convergence.
 
 ## Maintenance, coverage and limits
 
+The Preview [Analysis repairs in #370](https://github.com/Dash1971/maia-chess-android-preview/issues/370)
+retain D01, D15, D48, D61, D63 and D64. Deleting an editable main-line move
+uses the surviving native mainline, as Lichess does. Clear/FEN replacement
+requires confirmation when moves exist and preserves orientation. Nested Analysis
+keeps its source checkpoint on disk; child edits live in memory, so restarting
+restores the source rather than a child without its parent. This implements
+D63 without introducing a saved navigation stack. Root Analysis Back clears its
+checkpoint just like Home. Interrupted reanalysis keeps the last complete graph
+and accuracy, and deeply nested notation caps its accumulated indentation.
+Move admission shares the parser's 64-level variation boundary and 2,000-ply
+line limit, preserving navigation of existing moves. These are parity and
+data-integrity repairs, not approval for a new screen layout or classification
+algorithm. The owning canonical suites are listed in `TEST_COVERAGE.md`.
+
 For a new difference, locate its exact decision source, scope, date and later
 supersession. Without one, record it unresolved. Add a retained choice after the
 owner chooses it; link its implementation/tests without mistaking them for the

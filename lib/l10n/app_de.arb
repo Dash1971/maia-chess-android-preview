@@ -529,5 +529,6 @@
   "menu": "Menü",
   "copied": "Kopiert.",
   "gameOver": "Partie beendet",
-  "play": "Spielen"
+  "play": "Spielen",
+  "clearAnalysisConfirmation": "Alle Züge und Varianten löschen?"
 }

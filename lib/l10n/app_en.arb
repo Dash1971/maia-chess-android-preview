@@ -2462,5 +2462,7 @@
   "play": "Play",
   "@play": {
     "description": "Play the configured game or continuation or start the selected drill. Preserve existing board setup prerequisites and separate Resume action."
-  }
+  },
+  "clearAnalysisConfirmation": "Clear all moves and variations?",
+  "@clearAnalysisConfirmation": {"description": "Analysis confirmation before replacing a tree that contains moves, variations or analysis. Cancel preserves the entire tree."}
 }

@@ -1957,4 +1957,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get play => 'Jogar';
+
+  @override
+  String get clearAnalysisConfirmation => 'Limpar todos os lances e variantes?';
 }

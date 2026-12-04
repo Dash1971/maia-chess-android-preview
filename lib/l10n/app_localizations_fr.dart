@@ -1947,4 +1947,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get play => 'Jouer';
+
+  @override
+  String get clearAnalysisConfirmation =>
+      'Effacer tous les coups et toutes les variantes ?';
 }

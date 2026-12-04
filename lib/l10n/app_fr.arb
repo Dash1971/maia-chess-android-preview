@@ -529,5 +529,6 @@
   "menu": "Menu",
   "copied": "Copié.",
   "gameOver": "Partie terminée",
-  "play": "Jouer"
+  "play": "Jouer",
+  "clearAnalysisConfirmation": "Effacer tous les coups et toutes les variantes ?"
 }

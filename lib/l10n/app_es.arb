@@ -529,5 +529,6 @@
   "menu": "Menú",
   "copied": "Copiado.",
   "gameOver": "Fin de la partida",
-  "play": "Jugar"
+  "play": "Jugar",
+  "clearAnalysisConfirmation": "¿Borrar todos los movimientos y variantes?"
 }

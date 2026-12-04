@@ -8,6 +8,15 @@ approved behavior; an existing test does not establish a design decision.
 
 ## Ownership rules
 
+The #370 Analysis repairs extend the existing families below: native admission
+boundaries in `native_tree_limits_test.dart`; deletion and surviving-mainline
+identity in `variation_editing_regressions_test.dart`; destructive replacement
+confirmation/orientation in `review_page_test.dart`; source checkpoint retention,
+restart and root Back/Home in `editor_analysis_navigation_test.dart`; interrupted
+rerun graph retention in `pgn_saved_analysis_test.dart`; and maximum-depth phone
+notation in `analysis_nested_scroll_test.dart`. No parallel Analysis suite is
+introduced.
+
 - Give each observable rule one canonical suite. Update that suite when the
   implementation changes. A refactor alone does not need another regression suite.
 - A suite may contain focused unit tests and a small integration/UI section.

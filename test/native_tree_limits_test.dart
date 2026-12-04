@@ -1,10 +1,81 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:dartchess/dartchess.dart' as dc;
 import 'package:maia_chess/main.dart';
 import 'package:maia_chess/src/lichess/model/common/node.dart' as nt;
 import 'package:maia_chess/src/lichess/model/common/san_move.dart';
 import 'package:maia_chess/src/lichess/model/common/uci.dart';
 
 void main() {
+  test(
+    'new moves stop at 2000 plies while existing moves remain navigable',
+    () {
+      const cycle = ['Nf3', 'Nf6', 'Ng1', 'Ng8'];
+      final tree = NativeTree.fromPgn(
+        List.generate(1999, (ply) => cycle[ply % 4]).join(' '),
+      );
+      final path = tree
+          .addMoveAt(tree.playedPath, dc.NormalMove.fromUci('f6g8'))
+          .$1!;
+      final before = tree.export();
+      final move = dc.NormalMove.fromUci('g1f3');
+      expect(tree.canAddMoveAt(path, move), false);
+      expect(() => tree.addMoveAt(path, move), throwsFormatException);
+      expect(tree.export(), before);
+      expect(
+        tree.canAddMoveAt(
+          path.penultimate,
+          tree.root.branchAt(path)!.sanMove.move,
+        ),
+        true,
+      );
+      expect(NativeTree.fromJson(tree.toJson()).export(), before);
+    },
+  );
+  test('new variations stop at the same depth that saved PGN can reopen', () {
+    final tree = NativeTree.fromPgn('*');
+    var path = UciPath.empty;
+    const cycle = ['g1f3', 'g8f6', 'f3g1', 'f6g8'];
+    for (var depth = 0; depth < 64; depth++) {
+      final position = tree.root.nodeAt(path).position;
+      final continuation = dc.NormalMove.fromUci(cycle[depth % 4]);
+      final other = standardLegalMoves(position)
+          .firstWhere((m) => m != continuation);
+      tree.addMoveAt(path, other);
+      path = tree.addMoveAt(path, continuation).$1!;
+    }
+    final legal = standardLegalMoves(tree.root.nodeAt(path).position);
+    tree.addMoveAt(path, legal.first); // A first child adds no RAV nesting.
+    final before = tree.export();
+    expect(tree.canAddMoveAt(path, legal[1]), false);
+    expect(() => tree.addMoveAt(path, legal[1]), throwsFormatException);
+    expect(tree.export(), before);
+    expect(tree.canAddMoveAt(path, legal.first), true);
+    expect(NativeTree.fromJson(tree.toJson()).export(), before);
+    // Reordering an ancestor can add nesting to its former first child too.
+    tree.promote(
+      UciPath.fromId(tree.root.children[1].id),
+      toMainline: true,
+      editable: true,
+    );
+    tree.addMoveAt(path, legal[1]);
+    final reordered = tree.export();
+    final sibling = UciPath.fromId(tree.root.children[1].id);
+    for (final mainline in [false, true]) {
+      expect(
+        tree.canPromote(sibling, toMainline: mainline, editable: true),
+        false,
+      );
+    }
+    expect(tree.export(), reordered);
+    expect(
+      tree.canPromote(
+        UciPath.fromId(tree.root.children.first.id),
+        toMainline: true,
+        editable: true,
+      ),
+      true,
+    );
+  });
   test(
     'node admission matches load/copy and permits existing moves at capacity',
     () {

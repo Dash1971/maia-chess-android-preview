@@ -1951,4 +1951,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get play => 'Spielen';
+
+  @override
+  String get clearAnalysisConfirmation => 'Alle Züge und Varianten löschen?';
 }

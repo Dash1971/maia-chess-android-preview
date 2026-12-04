@@ -529,5 +529,6 @@
   "menu": "菜单",
   "copied": "复制成功！",
   "gameOver": "对局结束",
-  "play": "对弈"
+  "play": "对弈",
+  "clearAnalysisConfirmation": "清除所有着法和变着？"
 }

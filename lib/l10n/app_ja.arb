@@ -529,5 +529,6 @@
   "menu": "メニュー",
   "copied": "コピーしました。",
   "gameOver": "終局",
-  "play": "対局"
+  "play": "対局",
+  "clearAnalysisConfirmation": "すべての指し手と変化を削除しますか？"
 }

@@ -213,6 +213,22 @@ class NativeTree {
     }
   }
 
+  /// Reordering can deepen a displaced line. Check its readable export first.
+  bool canPromote(
+    UciPath path, {
+    required bool toMainline,
+    required bool editable,
+  }) {
+    final probe = copy()
+      ..promote(path, toMainline: toMainline, editable: editable);
+    try {
+      pg.readPgnGame(probe.export());
+      return true;
+    } on FormatException {
+      return false;
+    }
+  }
+
   /// Editable promotion adopts the affected line; game Review keeps its
   /// recorded endpoint even when its visible variations are reordered.
   void promote(
@@ -237,7 +253,14 @@ class NativeTree {
     final normalized = root.normalizeMove(parent.position, move);
     final id = UciCharPair.fromMove(normalized);
     if (parent.children.any((child) => child.id.basePair == id)) return true;
-    return nodeCount < maxNodes;
+    // A new sibling adds one RAV level; extending its first-child line does not.
+    // Keep every admitted edit readable by the same PGN parser after saving.
+    final depth =
+        writePath(path).where((index) => index != 0).length +
+        (parent.children.isEmpty ? 0 : 1);
+    return path.size < pg.maxPgnPlies &&
+        depth <= pg.maxPgnDepth &&
+        nodeCount < maxNodes;
   }
 
   int get nodeCount {

@@ -1945,4 +1945,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get play => 'खेलें';
+
+  @override
+  String get clearAnalysisConfirmation => 'सभी चालें और विविधताएँ साफ़ करें?';
 }

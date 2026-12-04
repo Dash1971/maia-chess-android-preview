@@ -529,5 +529,6 @@
   "menu": "मेनू",
   "copied": "कॉपी हो गया",
   "gameOver": "खेल समाप्त",
-  "play": "खेलें"
+  "play": "खेलें",
+  "clearAnalysisConfirmation": "सभी चालें और विविधताएँ साफ़ करें?"
 }

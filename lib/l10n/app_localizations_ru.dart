@@ -1975,4 +1975,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get play => 'Игра';
+
+  @override
+  String get clearAnalysisConfirmation => 'Удалить все ходы и варианты?';
 }

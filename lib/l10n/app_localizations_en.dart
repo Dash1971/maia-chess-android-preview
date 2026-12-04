@@ -1921,4 +1921,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get play => 'Play';
+
+  @override
+  String get clearAnalysisConfirmation => 'Clear all moves and variations?';
 }

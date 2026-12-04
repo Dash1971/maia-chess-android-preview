@@ -4,6 +4,8 @@ import 'package:dartchess/dartchess.dart';
 
 const maxPgnBytes = 5 * 1024 * 1024;
 const maxPgnNodes = 20000;
+const maxPgnDepth = 64;
+const maxPgnPlies = 2000;
 typedef PgnReadGame = ({
   String raw,
   int endOffset,
@@ -42,7 +44,7 @@ PgnReadGame readPgnGame(String source) {
 }
 
 PgnReadGame _read(_RawGame record, {required bool parseMoves}) {
-  if (parseMoves && record.depth > 64) {
+  if (parseMoves && record.depth > maxPgnDepth) {
     throw const FormatException('PGN variations are too deeply nested.');
   }
   final game = parseMoves
