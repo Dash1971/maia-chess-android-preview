@@ -175,7 +175,8 @@ List<_RawGame> _rawGames(String source, {bool importing = false}) {
   int? headerStart;
   var headerEnd = 0;
   int? leadingComment;
-  var resultEnd = 0;
+  // Reuse the first newline across same-line results; never rescan a suffix.
+  var resultNewline = -1;
   String? result;
   final tags = <String>{};
   void annotation() {
@@ -214,7 +215,6 @@ List<_RawGame> _rawGames(String source, {bool importing = false}) {
     start = end;
     depth = maxDepth = 0;
     result = null;
-    resultEnd = 0;
     leadingComment = null;
     annotationCount = commentCopyWork = 0;
     movetext = false;
@@ -256,9 +256,7 @@ List<_RawGame> _rawGames(String source, {bool importing = false}) {
           throw const PgnAnnotationLimitException();
         }
       }
-      if (result != null &&
-          leadingComment == null &&
-          source.substring(resultEnd, i).contains(_newline)) {
+      if (result != null && leadingComment == null && resultNewline < i) {
         leadingComment = i;
       }
       brace = true;
@@ -296,7 +294,10 @@ List<_RawGame> _rawGames(String source, {bool importing = false}) {
       final ending = _result.matchAsPrefix(source, i);
       if (ending != null) {
         result = ending[0];
-        resultEnd = ending.end;
+        if (resultNewline < ending.end) {
+          final newline = source.indexOf(_newline, ending.end);
+          resultNewline = newline < 0 ? source.length : newline;
+        }
         i = ending.end;
         continue;
       }
