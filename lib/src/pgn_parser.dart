@@ -244,16 +244,17 @@ List<_RawGame> _rawGames(String source, {bool importing = false}) {
     }
     if (c == 123) {
       annotation();
-      if (commentLineEnd < i) {
-        commentLineEnd = source.indexOf(_newline, i);
-        if (commentLineEnd < 0) {
-          commentLineEnd = source.length;
+      if (importing) {
+        if (commentLineEnd < i) {
+          commentLineEnd = source.indexOf(_newline, i);
+          if (commentLineEnd < 0) {
+            commentLineEnd = source.length;
+          }
         }
-      }
-      if (importing &&
-          (commentCopyWork += 2 * (commentLineEnd - i)) >
-              maxPgnCommentCopyWork) {
-        throw const PgnAnnotationLimitException();
+        if ((commentCopyWork += 2 * (commentLineEnd - i)) >
+            maxPgnCommentCopyWork) {
+          throw const PgnAnnotationLimitException();
+        }
       }
       if (result != null &&
           leadingComment == null &&
