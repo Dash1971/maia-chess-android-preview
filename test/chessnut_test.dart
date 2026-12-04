@@ -458,7 +458,8 @@ void main() {
     expect((await ActiveSessionStore.load())!['timePreset'], 'unlimited');
 
     await tester.tapAndSettle(find.byKey(const ValueKey('game-home-button')));
-    await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Continue'));
+    expect(find.text('Leave current game?'), findsNothing);
+    expect(await ActiveSessionStore.recent(), isEmpty);
     await openHomeBoardSetup(tester);
     expect(find.widgetWithText(OutlinedButton, 'Disconnect'), findsOneWidget);
     expect(find.byKey(const ValueKey('time-preset-unlimited')), findsOneWidget);
@@ -685,7 +686,7 @@ void main() {
         expect(controller.statusCode, switch (ending) {
           'resign' => 'maiaWins',
           'agree' => 'drawByAgreement',
-          _ => 'drawResult',
+          _ => 'fiftyMoveRule',
         });
         expect(controller.result, ending == 'resign' ? '0-1' : '1/2-1/2');
         expect(controller.snapshot()['chessnutTakebackRestore'], isNull);

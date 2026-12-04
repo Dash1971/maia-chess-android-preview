@@ -120,6 +120,13 @@ extension _GameControllerBoard on GameController {
         _chessnutState = ElectronicBoardConnectionState.error;
         _chessnutMessage = _PlayMessage.chessnutAndroidOnly;
       });
+    } on TimeoutException catch (error, stackTrace) {
+      if (_disposed ||
+          generation != _chessnutConnectionGeneration ||
+          !_useChessnutGo) {
+        return;
+      }
+      _boardFailure(error, stackTrace);
     }
   }
 
@@ -290,8 +297,15 @@ extension _GameControllerBoard on GameController {
       );
     }
     _updateBoardUi(() {
+      final previousState = _chessnutState;
       _chessnutState = nextState;
-      _chessnutMessage = _PlayMessage.fromConnection(nextState);
+      if (nextState != ElectronicBoardConnectionState.error) {
+        _chessnutMessage = _PlayMessage.fromConnection(nextState);
+      } else if (event.errorCode case final code?) {
+        _chessnutMessage = _PlayMessage.fromPlatformError(code);
+      } else if (previousState != ElectronicBoardConnectionState.error) {
+        _chessnutMessage = _PlayMessage.chessnutConnectionError;
+      }
       _chessnutDeviceName = event.deviceName ?? _chessnutDeviceName;
       if (_chessnutGameActive &&
           (nextState == ElectronicBoardConnectionState.disconnected ||
@@ -876,9 +890,12 @@ extension _GameControllerBoard on GameController {
     _boardProblem = _boardKind == BoardKind.squareOff
         ? BoardProblem.motor
         : BoardProblem.generic;
+    final message = error is PlatformException
+        ? _PlayMessage.fromPlatformError(error.code)
+        : _PlayMessage.chessnutConnectionError;
     _updateBoardUi(() {
       _chessnutState = ElectronicBoardConnectionState.error;
-      _chessnutMessage = _PlayMessage.chessnutConnectionError;
+      _chessnutMessage = message;
     });
     unawaited(AppDiagnostics.record('electronic-board', error, stack));
   }

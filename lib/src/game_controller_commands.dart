@@ -566,6 +566,18 @@ extension GameControllerCommands on GameController {
     }
   }
 
+  bool get canDiscardEmptyGame =>
+      drill == null &&
+      _started &&
+      !finished &&
+      !importedPgn &&
+      startingFen == null &&
+      !returnToPrevious &&
+      ply == 0 &&
+      _tree.root.children.isEmpty &&
+      _tree.comments.isEmpty &&
+      !_tree.headers.containsKey('FEN');
+
   Future<bool> goHome() async {
     if (drill != null) return exitDrill(home: true);
     if (_startingGame || _clearingGameSession) {
@@ -580,9 +592,14 @@ extension GameControllerCommands on GameController {
       pause();
       savedAsIncomplete = !finished;
       updateSamplingGame();
-      final record = snapshot();
-      await ActiveSessionStore.save(record);
-      await ActiveSessionStore.clear();
+      // A fresh ordinary game has nothing to archive before its first move.
+      // Keep continuation/import/setup checkpoints and any retained branches or notes.
+      if (canDiscardEmptyGame) {
+        await ActiveSessionStore.discardActive(keepArchive: true);
+      } else {
+        await ActiveSessionStore.save(snapshot());
+        await ActiveSessionStore.clear();
+      }
       if (_disposed) return false;
       _generation++;
       inferenceScope.invalidate();

@@ -135,7 +135,9 @@ void main() {
       final f = DrillBoardFixture(white: true);
       await f.mount(tester, const Size(390, 844));
       await f.move(tester, 'd3d4');
+      await f.move(tester, 'd4d5'); // Queue a premove before opening Menu.
       await menu(tester);
+      expect(f.board(tester).controller.premove?.uci, 'd4d5');
       expect(f.controller.paused, true);
       f.maia.reply('a7a6');
       f.watches.first.millis = 90000;
@@ -148,7 +150,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(f.maia.requests, hasLength(2));
       await f.reply(tester, 'a7a6');
-      expect(f.controller.moves, ['d3d4', 'a7a6']);
+      expect(f.controller.moves, ['d3d4', 'a7a6', 'd4d5']);
       await f.close(tester);
     },
   );

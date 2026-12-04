@@ -798,9 +798,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get enCroissantProjectSource => 'En Croissant 项目与源代码';
 
   @override
-  String get licence => '查看许可';
-
-  @override
   String get mobileMaiaSource => 'Mobile Maia 源代码';
 
   @override
@@ -862,12 +859,17 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String analysisQualityDetails(
-    String depth,
-    String seconds,
-    String extraSeconds,
-  ) {
-    return '搜索深度 $depth · 每个局面最多分析 $seconds 秒，另用最多 $extraSeconds 秒复核出色着法。';
+  String analysisQualityDetails(String depth, num seconds, num extraSeconds) {
+    final intl.NumberFormat secondsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String secondsString = secondsNumberFormat.format(seconds);
+    final intl.NumberFormat extraSecondsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String extraSecondsString = extraSecondsNumberFormat.format(
+      extraSeconds,
+    );
+
+    return '搜索深度 $depth · 每个局面最多分析 $secondsString 秒，另用最多 $extraSecondsString 秒复核出色着法。';
   }
 
   @override
@@ -1595,7 +1597,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get drillMoveToStart => '走一步棋以开始';
 
   @override
-  String get drillClockSummary => '走出第一步后，双方开始计时 · Maia 额外获得 30 秒';
+  String get drillClockSummary => '走出第一步后，双方开始计时 · Maia 额外获得 30 秒';
 
   @override
   String get drillLeaveUnsaved => '最近的着法未能保存。仍要退出吗？';
@@ -1762,6 +1764,40 @@ class AppLocalizationsZh extends AppLocalizations {
   String get play => '对弈';
 
   @override
+  String get gameSaveFailed => '无法保存对局。如果应用关闭，最近的着法可能会丢失。';
+
+  @override
+  String get boardPermissionSettings =>
+      '请在 Android 应用设置中允许“附近的设备”或“位置信息”权限，然后重新连接棋盘。';
+
+  @override
+  String get openSettings => '打开设置';
+
+  @override
+  String get openSettingsFailed => '无法打开 Android 应用设置。';
+
+  @override
+  String get help => '帮助：';
+
+  @override
+  String get stalemate => '逼和';
+
+  @override
+  String get insufficientMaterial => '子力不足';
+
+  @override
+  String get seventyFiveMoveRule => '75 回合规则';
+
+  @override
+  String get fivefoldRepetition => '五次重复局面';
+
+  @override
+  String get noAppCanOpenLink => '没有可打开此链接的应用。';
+
+  @override
+  String get drillInitialTimeSeconds => '初始用时（秒）';
+
+  @override
   String get pgnTooManyMoves => 'PGN 着法过多（每条线路最多 2,000 个半回合）。';
 
   @override
@@ -1774,9 +1810,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get continuePlaying => '继续对局';
-
-  @override
-  String get gameSaveFailed => '无法保存对局。如果应用关闭，最近的着法可能会丢失。';
 
   @override
   String get clearAnalysisConfirmation => '清除所有着法和变着？';

@@ -120,7 +120,7 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (_setup && state != AppLifecycleState.resumed) c.cancelPreparation();
+    if (_setup && state == AppLifecycleState.paused) c.cancelPreparation();
   }
 
   Future<void> _load() async {
@@ -448,7 +448,9 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
                     TextField(
                       controller: _seconds,
                       keyboardType: TextInputType.number,
-                      decoration: InputDecoration(labelText: s.seconds),
+                      decoration: InputDecoration(
+                        labelText: s.drillInitialTimeSeconds,
+                      ),
                       onChanged: (_) => setState(() {}),
                     ),
                     const SizedBox(height: 12),

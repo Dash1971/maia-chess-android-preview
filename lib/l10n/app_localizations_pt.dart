@@ -896,9 +896,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get enCroissantProjectSource => 'Projeto En Croissant e código-fonte';
 
   @override
-  String get licence => 'Ver licenças';
-
-  @override
   String get mobileMaiaSource => 'Código-fonte do Mobile Maia';
 
   @override
@@ -963,12 +960,17 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String analysisQualityDetails(
-    String depth,
-    String seconds,
-    String extraSeconds,
-  ) {
-    return 'Profundidade $depth · até $seconds s por posição, mais até $extraSeconds s para verificar lances que se destacam.';
+  String analysisQualityDetails(String depth, num seconds, num extraSeconds) {
+    final intl.NumberFormat secondsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String secondsString = secondsNumberFormat.format(seconds);
+    final intl.NumberFormat extraSecondsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String extraSecondsString = extraSecondsNumberFormat.format(
+      extraSeconds,
+    );
+
+    return 'Profundidade $depth · até $secondsString s por posição, mais até $extraSecondsString s para verificar lances que se destacam.';
   }
 
   @override
@@ -1765,7 +1767,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get drillClockSummary =>
-      'Os relógios começam no seu primeiro lance · Maia tem 30 s a mais';
+      'Os relógios começam no seu primeiro lance · Maia tem 30 s a mais';
 
   @override
   String get drillLeaveUnsaved =>
@@ -1959,6 +1961,42 @@ class AppLocalizationsPt extends AppLocalizations {
   String get play => 'Jogar';
 
   @override
+  String get gameSaveFailed =>
+      'Não foi possível salvar a partida. Os últimos lances podem ser perdidos se o aplicativo for fechado.';
+
+  @override
+  String get boardPermissionSettings =>
+      'Nas configurações do app Android, permita Dispositivos por perto ou Localização e conecte o tabuleiro novamente.';
+
+  @override
+  String get openSettings => 'Abrir configurações';
+
+  @override
+  String get openSettingsFailed =>
+      'Não foi possível abrir as configurações do app Android.';
+
+  @override
+  String get help => 'Ajuda:';
+
+  @override
+  String get stalemate => 'Rei afogado';
+
+  @override
+  String get insufficientMaterial => 'Material insuficiente';
+
+  @override
+  String get seventyFiveMoveRule => 'Regra dos 75 lances';
+
+  @override
+  String get fivefoldRepetition => 'Repetição quíntupla';
+
+  @override
+  String get noAppCanOpenLink => 'Nenhum aplicativo pode abrir este link.';
+
+  @override
+  String get drillInitialTimeSeconds => 'Tempo inicial (segundos)';
+
+  @override
   String get pgnTooManyMoves =>
       'O PGN tem lances demais (máximo de 2.000 meios-lances por linha).';
 
@@ -1972,10 +2010,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get continuePlaying => 'Continuar jogando';
-
-  @override
-  String get gameSaveFailed =>
-      'Não foi possível salvar a partida. Os últimos lances podem ser perdidos se o aplicativo for fechado.';
 
   @override
   String get clearAnalysisConfirmation => 'Limpar todos os lances e variantes?';

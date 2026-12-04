@@ -218,21 +218,29 @@ void main() {
     },
   );
 
-  test(
-    'discarding the active game does not leave it in Recent games',
-    () async {
-      await store.save({'type': 'game', 'pgn': '1. d4 d5 *'});
-      final id = (await store.recent()).single.id;
-      await store.startNew();
-      await store.open(id);
+  for (final keepArchive in [false, true]) {
+    test(
+      'discard active preserves existing archives only when requested: $keepArchive',
+      () async {
+        await store.save({'type': 'game', 'pgn': '*'});
+        final id = (await store.recent()).single.id;
+        await store.startNew();
+        await store.open(id);
+        final archive = File('${directory.path}/games/$id.json');
+        final original = await archive.readAsBytes();
 
-      await store.discardActive();
+        await store.discardActive(keepArchive: keepArchive);
 
-      final restarted = SessionRepository(directory);
-      expect(await restarted.load(), isNull);
-      expect(await restarted.recent(), isEmpty);
-    },
-  );
+        final restarted = SessionRepository(directory);
+        expect(await restarted.load(), isNull);
+        expect(await restarted.recent(), keepArchive ? hasLength(1) : isEmpty);
+        if (keepArchive) {
+          expect(await archive.readAsBytes(), original);
+          expect((await restarted.recent()).single.id, id);
+        }
+      },
+    );
+  }
 
   test(
     'deleting an archived session removes every recovery generation',

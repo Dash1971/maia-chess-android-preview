@@ -1554,12 +1554,6 @@ abstract class AppLocalizations {
   /// **'En Croissant project and source code'**
   String get enCroissantProjectSource;
 
-  /// Open the app and dependency licenses page.
-  ///
-  /// In en, this message translates to:
-  /// **'View licenses'**
-  String get licence;
-
   /// Play screen: Mobile Maia source code
   ///
   /// In en, this message translates to:
@@ -1653,12 +1647,8 @@ abstract class AppLocalizations {
   /// Localized play label with numeric display values or canonical chess moves.
   ///
   /// In en, this message translates to:
-  /// **'Depth {depth} · up to {seconds} seconds per position, plus up to {extraSeconds} seconds checking standout moves.'**
-  String analysisQualityDetails(
-    String depth,
-    String seconds,
-    String extraSeconds,
-  );
+  /// **'Depth {depth} · up to {seconds, plural, one{{seconds} second} other{{seconds} seconds}} per position, plus up to {extraSeconds, plural, one{{extraSeconds} second} other{{extraSeconds} seconds}} checking standout moves.'**
+  String analysisQualityDetails(String depth, num seconds, num extraSeconds);
 
   /// Localized play label with numeric display values or canonical chess moves.
   ///
@@ -3001,7 +2991,7 @@ abstract class AppLocalizations {
   /// Muted caption under drill Time control, shown only for timed drills. Both clocks start on the first legal player move. Maia starts with 30 more seconds; increment is the same for both sides. App-specific combined message with no direct Lichess equivalent.
   ///
   /// In en, this message translates to:
-  /// **'Clocks start on your first move · Maia gets 30 s extra'**
+  /// **'Clocks start on your first move · Maia gets 30 s extra'**
   String get drillClockSummary;
 
   /// Drill-only confirmation when leaving for Home or leaving drill setup after a checkpoint write failed. Cancel keeps the in-memory attempt; continuing can lose unsaved moves. No direct Lichess equivalent; existing translated navigation/action labels are reused.
@@ -3298,6 +3288,72 @@ abstract class AppLocalizations {
   /// **'Play'**
   String get play;
 
+  /// Live game or route-handoff save failed. Warn that unsaved moves may be lost; the game remains playable and a later successful save clears the error episode.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the game. Your latest moves may be lost if the app closes.'**
+  String get gameSaveFailed;
+
+  /// Android app-permission recovery for supported electronic boards; platform-specific wording, not a chess term.
+  ///
+  /// In en, this message translates to:
+  /// **'In Android app settings, allow Nearby devices or Location, then reconnect your board.'**
+  String get boardPermissionSettings;
+
+  /// Android app-permission recovery for supported electronic boards; platform-specific wording, not a chess term.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get openSettings;
+
+  /// Android app-permission recovery for supported electronic boards; platform-specific wording, not a chess term.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open Android app settings.'**
+  String get openSettingsFailed;
+
+  /// Prefix for a setting help button, followed by the setting name. Lichess help label.
+  ///
+  /// In en, this message translates to:
+  /// **'Help:'**
+  String get help;
+
+  /// Natural draw reason, shared with Lichess.
+  ///
+  /// In en, this message translates to:
+  /// **'Stalemate'**
+  String get stalemate;
+
+  /// Natural draw reason, shared with Lichess.
+  ///
+  /// In en, this message translates to:
+  /// **'Insufficient material'**
+  String get insufficientMaterial;
+
+  /// Mandatory draw after 75 moves without a pawn move or capture.
+  ///
+  /// In en, this message translates to:
+  /// **'75-move rule'**
+  String get seventyFiveMoveRule;
+
+  /// Mandatory draw after the same position appears five times.
+  ///
+  /// In en, this message translates to:
+  /// **'Fivefold repetition'**
+  String get fivefoldRepetition;
+
+  /// Feedback when the operating system cannot open an external link.
+  ///
+  /// In en, this message translates to:
+  /// **'No app can open this link.'**
+  String get noAppCanOpenLink;
+
+  /// Capitalized label for the human initial clock time in custom drill settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Initial time (seconds)'**
+  String get drillInitialTimeSeconds;
+
   /// New PGN import exceeds the 2,000-ply per-line safety limit. Existing saved games retain their prior reader limits.
   ///
   /// In en, this message translates to:
@@ -3321,12 +3377,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Continue playing'**
   String get continuePlaying;
-
-  /// Live game or route-handoff save failed. Warn that unsaved moves may be lost; the game remains playable and a later successful save clears the error episode.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not save the game. Your latest moves may be lost if the app closes.'**
-  String get gameSaveFailed;
 
   /// Analysis confirmation before replacing a tree that contains moves, variations or analysis. Cancel preserves the entire tree.
   ///

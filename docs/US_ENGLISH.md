@@ -24,7 +24,7 @@ Retained exceptions are intentional source or compatibility records:
   First-party notice headings and explanatory prose use US spelling.
 - Pinned translation/reference snapshots and non-English messages remain intact;
   French `Licence` and German/French forms of analysis are not English errors.
-- Message IDs such as `licence` / `aboutLicence`, framework/enum names such as
+- Message IDs such as `aboutLicence`, framework/enum names such as
   `Colors.grey` / `BoardDesign.grey`, asset paths, URLs, public anchors and API
   error codes remain stable. These identifiers do not dictate displayed spelling.
 - Saved sampling values such as `cancelled-or-stale`, opaque fixture values and GitHub's

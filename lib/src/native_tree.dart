@@ -519,7 +519,22 @@ NativeTree _recoverLegacyTree(Map data, NativeTree tree) {
       if (represented.isEmpty) break;
     }
     if (represented.length > 1) {
-      throw const FormatException('Ambiguous saved variation continuation.');
+      // Released takebacks can repeat a played prefix as an unclocked RAV.
+      // Reuse only that unique copy, never a distinct timed or root context.
+      final copies = [
+        for (final candidate in represented)
+          if (!context.contains(candidate)) candidate,
+      ];
+      if (represented.length != 2 ||
+          copies.length != 1 ||
+          (base.isEmpty && represented.contains(context)) ||
+          tree.root
+              .branchesOn(copies.single)
+              .skip(base.size)
+              .any((node) => node.clock != null)) {
+        throw const FormatException('Ambiguous saved variation continuation.');
+      }
+      represented = copies;
     }
     final existing = represented.singleOrNull;
     final notes = descriptor['annotations'] as List? ?? const [];
@@ -569,11 +584,14 @@ NativeTree _recoverLegacyTree(Map data, NativeTree tree) {
             noteNode.startingComments,
             node.startingComments,
           );
-          noteNode.nags = noteNode.nags
+          final nags = noteNode.nags
               ?.where((nag) => nag < 1 || nag > 6)
               .toList();
+          noteNode.nags = nags?.isNotEmpty == true ? nags : null;
         }
-        noteNode.nags = {...?node.nags, ...?noteNode.nags}.toList();
+        if (node.nags != null || noteNode.nags != null) {
+          noteNode.nags = {...?node.nags, ...?noteNode.nags}.toList();
+        }
         node.merge(noteNode);
       }
     }

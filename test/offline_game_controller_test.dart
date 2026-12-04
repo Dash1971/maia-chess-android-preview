@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
@@ -6,8 +8,15 @@ import 'fixtures/immediate_maia_preferences.dart';
 
 import 'fixtures/clock.dart';
 
-GameController start({String fen = dc.kInitialFEN, int elapsed = 17}) {
-  final controller = GameController(clockFactory: () => TestClock(elapsed));
+GameController start({
+  String fen = dc.kInitialFEN,
+  int elapsed = 17,
+  bool continuation = false,
+}) {
+  final controller = GameController(
+    clockFactory: () => TestClock(elapsed),
+    startingFen: continuation ? fen : null,
+  );
   controller.startNewGame(
     initialPosition: dc.Chess.fromSetup(dc.Setup.parseFen(fen)),
     headers: {'Result': '*', if (fen != dc.kInitialFEN) 'FEN': fen},
@@ -22,6 +31,101 @@ GameController start({String fen = dc.kInitialFEN, int elapsed = 17}) {
 
 void main() {
   setUp(() => setImmediateMaiaPreferences({}));
+  for (final kind in [
+    'fresh',
+    'reopened empty',
+    'continuation',
+    'played',
+    'completed',
+    'takeback',
+    'custom setup',
+  ]) {
+    testWidgets(
+      'Home archives $kind only when it contains a game or source context',
+      (tester) async {
+        final controller = start(
+          continuation: kind == 'continuation',
+          fen: kind == 'custom setup'
+              ? '4k3/8/8/8/8/8/8/R3K3 w - - 0 1'
+              : dc.kInitialFEN,
+        );
+        if (kind == 'played' || kind == 'takeback') {
+          controller.clock.resume(controller.position.turn, activated: true);
+          expect(controller.makeMove(dc.Move.parse('e2e4')!), isTrue);
+          if (kind == 'takeback') controller.takeback(1);
+        }
+        if (kind == 'completed') controller.resign();
+        await controller
+            .saveGame(); // Include the real zero-move autosave before Home.
+        RecentSession? archived;
+        if (kind == 'reopened empty') {
+          await ActiveSessionStore.clear();
+          archived = (await ActiveSessionStore.recent()).single;
+          await ActiveSessionStore.open(archived.id);
+          await controller.restoreGameRecord(
+            (await ActiveSessionStore.load())!,
+          );
+        }
+        expect(await ActiveSessionStore.load(), isNotNull);
+        expect(await controller.goHome(), isTrue);
+        expect(await ActiveSessionStore.load(), isNull);
+        final recent = await ActiveSessionStore.recent();
+        expect(recent, kind == 'fresh' ? isEmpty : hasLength(1));
+        if (archived != null) {
+          expect(recent.single.id, archived.id);
+          expect(recent.single.data, archived.data);
+        }
+        if (kind == 'takeback') {
+          expect(recent.single.data['pgn'], contains('e4'));
+        }
+        controller.dispose();
+      },
+    );
+  }
+
+  for (final (pgn, termination, status) in [
+    ('[FEN "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1"]\n\n*', 'Stalemate', 'stalemate'),
+    (
+      '[FEN "7k/8/6K1/8/8/8/8/8 w - - 0 1"]\n\n*',
+      'Insufficient material',
+      'insufficientMaterial',
+    ),
+    (
+      '1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 Ng8 5. Nf3 Nf6 6. Ng1 Ng8 7. Nf3 Nf6 8. Ng1 Ng8 *',
+      'Fivefold repetition',
+      'fivefoldRepetition',
+    ),
+  ]) {
+    testWidgets('natural $termination is named and exported after restore', (
+      tester,
+    ) async {
+      final controller = start();
+      controller.loadGame(
+        tree: NativeTree.fromPgn(pgn),
+        clockHistory: null,
+        playerSide: dc.Side.white,
+        whiteMillis: 12345,
+        blackMillis: 23456,
+        incrementMillis: 0,
+        timed: true,
+        paused: false,
+        activated: true,
+        savedStatus: 'gameInProgress',
+      );
+      expect(controller.result, '1/2-1/2');
+      expect(controller.statusCode, status);
+      expect(controller.clock.paused, isTrue);
+      expect(controller.tree.headers['Termination'], termination);
+      expect(controller.exportPgn(), contains('[Termination "$termination"]'));
+      final saved = controller.snapshot();
+      await controller.restoreGameRecord(saved);
+      expect(controller.statusCode, status);
+      expect(controller.tree.headers['Termination'], termination);
+      expect(pair(controller.clock.value), [12345, 23456]);
+      controller.dispose();
+    });
+  }
+
   testWidgets(
     'active clock move records one native played node and paired increment',
     (tester) async {
@@ -93,6 +197,8 @@ void main() {
     expect(controller.makeMove(dc.Move.parse('a1a2')!), isTrue);
     expect(controller.result, '1/2-1/2');
     expect(controller.naturalGameOver, isTrue);
+    expect(controller.tree.headers['Termination'], '75-move rule');
+    expect(controller.statusCode, 'seventyFiveMoveRule');
     expect(controller.forcedResult, isNull);
     expect(pair(controller.clock.value), [61983, 60000]);
     expect(controller.clock.value.activeClock, isNull);
@@ -417,29 +523,57 @@ void main() {
     ('Black to move', '1. e4 *'),
     ('White to move', '1. e4 e5 *'),
     ('completed timeout', '1. e4 e5 0-1'),
+    ('legacy unfinished', 'incomplete_game.pgn'),
+    ('legacy checkmate', 'checkmate.pgn'),
+    ('legacy checkmate without recorded result', 'checkmate.pgn'),
   ]) {
     testWidgets('saved clock restore: $name', (tester) async {
-      final root = pgn == '*', completed = pgn.endsWith('0-1');
+      final legacy = pgn.endsWith('.pgn');
+      var source = legacy
+          ? File('tool/hardening/fixtures/$pgn').readAsStringSync()
+          : pgn;
+      final naturalMate = name == 'legacy checkmate without recorded result';
+      if (naturalMate) {
+        source = source
+            .replaceFirst('[Result "0-1"]', '[Result "*"]')
+            .replaceFirst(RegExp(r'0-1\s*$'), '*');
+      }
+      final root = source == '*', timeout = name == 'completed timeout';
+      final mate = name.startsWith('legacy checkmate');
+      final completed = timeout || mate;
       final watch = TestClock(0);
       final controller = GameController(clockFactory: () => watch);
       final tree = NativeTree.fromPgn(
-        root
-            ? pgn
-            : '[Date "2000.01.02"]\n${completed ? '[Termination "Time forfeit"]\n' : ''}\n$pgn',
+        root || legacy
+            ? source
+            : '[Date "2000.01.02"]\n${timeout ? '[Termination "Time forfeit"]\n' : ''}\n$source',
       );
-      final history = completed
+      final history = timeout
           ? [
               [60000, 60000],
               [58000, 60000],
               [0, 23456],
             ]
-          : List.generate(tree.playedPath.size + 1, (_) => [60000, 60000]);
-      final expected = [completed ? 0 : 12345, 23456];
+          : List.generate(
+              tree.playedPath.size + 1,
+              (ply) => legacy
+                  ? [60000 - ply * 137, 60000 - ply * 213]
+                  : [60000, 60000],
+            );
+      final expected = [timeout ? 0 : 12345, 23456];
       await controller.restoreGameRecord({
         'type': 'game',
-        'pgn': root ? tree.export() : tree.exportPlayed(),
-        if (!root) 'tree': tree.toJson(),
-        'timePreset': root ? 'custom' : 'blitz',
+        'pgn': legacy ? source : (root ? tree.export() : tree.exportPlayed()),
+        if (!root && !legacy) 'tree': tree.toJson(),
+        if (legacy) ...{
+          'schema': 1,
+          'positions': [for (final node in tree.playedNodes) node.position.fen],
+          'uciMoves': tree.uciMoves.toList(),
+          'recentState': completed ? 'completed' : 'incomplete',
+          'customMinutes': 15,
+          'customIncrement': 10,
+        },
+        'timePreset': root || legacy ? 'custom' : 'blitz',
         if (root) ...{'customMinutes': 1, 'customIncrement': 2},
         'playerIsWhite':
             completed ||
@@ -451,16 +585,23 @@ void main() {
         'savedAt': root ? '2001-01-01T00:00:00Z' : '2000-01-02T00:00:00Z',
         if (completed) ...{
           'forcedResult': '0-1',
-          'statusCode': 'whiteOutOfTime',
+          if (timeout) 'statusCode': 'whiteOutOfTime',
         },
       });
       expect(pair(controller.clock.value), expected);
       expect(controller.savedClockHistory, history);
-      if (!root) expect(controller.tree.headers['Date'], '2000.01.02');
+      if (!root && !legacy) {
+        expect(controller.tree.headers['Date'], '2000.01.02');
+      }
       if (completed) {
         expect(controller.result, '0-1');
-        expect(controller.statusCode, 'whiteOutOfTime');
-        expect(controller.tree.headers['Termination'], 'Time forfeit');
+        expect(controller.position.isCheckmate, mate);
+        expect(controller.naturalGameOver, naturalMate);
+        if (naturalMate) expect(controller.statusCode, 'checkmateMaiaWins');
+        if (timeout) {
+          expect(controller.statusCode, 'whiteOutOfTime');
+          expect(controller.tree.headers['Termination'], 'Time forfeit');
+        }
         expect(controller.clock.value.activeClock, isNull);
       } else {
         expect(controller.finished, false);

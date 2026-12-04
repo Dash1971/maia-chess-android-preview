@@ -377,6 +377,6 @@ class _DelayedStartRepository extends SessionRepository {
 class _FailingDiscardRepository extends SessionRepository {
   _FailingDiscardRepository(super.directory);
   @override
-  Future<void> discardActive() async =>
+  Future<void> discardActive({bool keepArchive = false}) async =>
       throw const FileSystemException('Deliberate test failure');
 }

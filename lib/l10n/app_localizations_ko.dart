@@ -806,9 +806,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get enCroissantProjectSource => 'En Croissant 프로젝트 및 소스 코드';
 
   @override
-  String get licence => '라이선스 보기';
-
-  @override
   String get mobileMaiaSource => 'Mobile Maia 소스 코드';
 
   @override
@@ -873,12 +870,17 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String analysisQualityDetails(
-    String depth,
-    String seconds,
-    String extraSeconds,
-  ) {
-    return '깊이 $depth · 포지션당 최대 $seconds초, 눈에 띄는 수 확인에 추가로 최대 $extraSeconds초.';
+  String analysisQualityDetails(String depth, num seconds, num extraSeconds) {
+    final intl.NumberFormat secondsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String secondsString = secondsNumberFormat.format(seconds);
+    final intl.NumberFormat extraSecondsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String extraSecondsString = extraSecondsNumberFormat.format(
+      extraSeconds,
+    );
+
+    return '깊이 $depth · 포지션당 최대 $secondsString초, 눈에 띄는 수 확인에 추가로 최대 $extraSecondsString초.';
   }
 
   @override
@@ -1801,6 +1803,40 @@ class AppLocalizationsKo extends AppLocalizations {
   String get play => '플레이';
 
   @override
+  String get gameSaveFailed => '대국을 저장하지 못했습니다. 앱이 닫히면 최근 수가 사라질 수 있습니다.';
+
+  @override
+  String get boardPermissionSettings =>
+      'Android 앱 설정에서 근처 기기 또는 위치 권한을 허용한 후 보드를 다시 연결하세요.';
+
+  @override
+  String get openSettings => '설정 열기';
+
+  @override
+  String get openSettingsFailed => 'Android 앱 설정을 열 수 없습니다.';
+
+  @override
+  String get help => '도움말:';
+
+  @override
+  String get stalemate => '스테일메이트';
+
+  @override
+  String get insufficientMaterial => '기물 부족';
+
+  @override
+  String get seventyFiveMoveRule => '75수 규칙';
+
+  @override
+  String get fivefoldRepetition => '다섯 번 동형반복';
+
+  @override
+  String get noAppCanOpenLink => '이 링크를 열 수 있는 앱이 없습니다.';
+
+  @override
+  String get drillInitialTimeSeconds => '초기 제한 시간(초)';
+
+  @override
   String get pgnTooManyMoves => 'PGN의 수가 너무 많습니다(각 라인 최대 2,000 반수).';
 
   @override
@@ -1813,9 +1849,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get continuePlaying => '계속 플레이';
-
-  @override
-  String get gameSaveFailed => '대국을 저장하지 못했습니다. 앱이 닫히면 최근 수가 사라질 수 있습니다.';
 
   @override
   String get clearAnalysisConfirmation => '모든 수와 변화 수순을 지울까요?';

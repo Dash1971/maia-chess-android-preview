@@ -888,9 +888,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'Proyecto y código fuente de En Croissant';
 
   @override
-  String get licence => 'Ver licencias';
-
-  @override
   String get mobileMaiaSource => 'Código fuente de Mobile Maia';
 
   @override
@@ -955,12 +952,29 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String analysisQualityDetails(
-    String depth,
-    String seconds,
-    String extraSeconds,
-  ) {
-    return 'Profundidad $depth · hasta $seconds segundos por posición y hasta $extraSeconds segundos adicionales para comprobar jugadas destacadas.';
+  String analysisQualityDetails(String depth, num seconds, num extraSeconds) {
+    final intl.NumberFormat secondsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String secondsString = secondsNumberFormat.format(seconds);
+    final intl.NumberFormat extraSecondsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String extraSecondsString = extraSecondsNumberFormat.format(
+      extraSeconds,
+    );
+
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: '$secondsString segundos',
+      one: '$secondsString segundo',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      extraSeconds,
+      locale: localeName,
+      other: '$extraSecondsString segundos adicionales',
+      one: '$extraSecondsString segundo adicional',
+    );
+    return 'Profundidad $depth · hasta $_temp0 por posición y hasta $_temp1 para comprobar jugadas destacadas.';
   }
 
   @override
@@ -1755,7 +1769,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get drillClockSummary =>
-      'Los relojes empiezan con tu primera jugada · Maia tiene 30 s más';
+      'Los relojes empiezan con tu primera jugada · Maia tiene 30 s más';
 
   @override
   String get drillLeaveUnsaved =>
@@ -1949,6 +1963,42 @@ class AppLocalizationsEs extends AppLocalizations {
   String get play => 'Jugar';
 
   @override
+  String get gameSaveFailed =>
+      'No se pudo guardar la partida. Las últimas jugadas podrían perderse si se cierra la aplicación.';
+
+  @override
+  String get boardPermissionSettings =>
+      'En los ajustes de la aplicación de Android, permite Dispositivos cercanos o Ubicación y vuelve a conectar el tablero.';
+
+  @override
+  String get openSettings => 'Abrir ajustes';
+
+  @override
+  String get openSettingsFailed =>
+      'No se pudieron abrir los ajustes de la aplicación de Android.';
+
+  @override
+  String get help => 'Ayuda:';
+
+  @override
+  String get stalemate => 'Ahogado';
+
+  @override
+  String get insufficientMaterial => 'Material insuficiente';
+
+  @override
+  String get seventyFiveMoveRule => 'Regla de los 75 movimientos';
+
+  @override
+  String get fivefoldRepetition => 'Quíntuple repetición';
+
+  @override
+  String get noAppCanOpenLink => 'Ninguna aplicación puede abrir este enlace.';
+
+  @override
+  String get drillInitialTimeSeconds => 'Tiempo inicial (segundos)';
+
+  @override
   String get pgnTooManyMoves =>
       'El PGN tiene demasiadas jugadas (máximo 2000 medias jugadas por línea).';
 
@@ -1962,10 +2012,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get continuePlaying => 'Seguir jugando';
-
-  @override
-  String get gameSaveFailed =>
-      'No se pudo guardar la partida. Las últimas jugadas podrían perderse si se cierra la aplicación.';
 
   @override
   String get clearAnalysisConfirmation =>

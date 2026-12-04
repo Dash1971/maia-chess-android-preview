@@ -1640,6 +1640,37 @@ class AnalysisGraphPainter extends CustomPainter {
         ..style = PaintingStyle.stroke,
     );
     final phases = GamePhaseDetector.detect(positions);
+    void phaseLabel(double x, String label) {
+      // Match Lichess AcplChart: rotate a whole single-line word clockwise.
+      // Keep terminal labels inside Maia's clipped, rounded plot.
+      final text = TextPainter(
+        text: TextSpan(
+          text: label,
+          style: const TextStyle(
+            color: Color(0xffd0d0d0),
+            fontSize: 10,
+            fontWeight: FontWeight.w600,
+            // Keep the label readable when it crosses the light score fill.
+            shadows: [Shadow(color: Colors.black, blurRadius: 2)],
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+        maxLines: 1,
+      )..layout();
+      canvas.save();
+      final rightAnchor = x + text.height;
+      canvas.translate(
+        rightAnchor <= size.width - 4
+            ? rightAnchor
+            : min(x - 1, size.width - 4),
+        4,
+      );
+      canvas.rotate(pi / 2);
+      text.paint(canvas, Offset.zero);
+      canvas.restore();
+      text.dispose();
+    }
+
     void phaseLine(int ply, String label) {
       if (scores.length < 2 || ply <= 0 || ply >= scores.length) return;
       final x = ply * size.width / (scores.length - 1);
@@ -1653,18 +1684,7 @@ class AnalysisGraphPainter extends CustomPainter {
           paint,
         );
       }
-      final text = TextPainter(
-        text: TextSpan(
-          text: label,
-          style: const TextStyle(
-            color: Color(0xffd0d0d0),
-            fontSize: 10,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout(maxWidth: max(0.0, size.width - x - 4));
-      text.paint(canvas, Offset(min(x + 4, size.width - text.width), 4));
+      phaseLabel(x, label);
     }
 
     final initialPhase = phases.endgamePly == 0
@@ -1672,18 +1692,7 @@ class AnalysisGraphPainter extends CustomPainter {
         : phases.middlegamePly == 0
         ? middlegameLabel
         : openingLabel;
-    final opening = TextPainter(
-      text: TextSpan(
-        text: initialPhase,
-        style: const TextStyle(
-          color: Color(0xffd0d0d0),
-          fontSize: 10,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    opening.paint(canvas, const Offset(5, 4));
+    phaseLabel(5, initialPhase);
     if (phases.middlegamePly != null) {
       phaseLine(phases.middlegamePly!, middlegameLabel);
     }

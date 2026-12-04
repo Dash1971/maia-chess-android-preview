@@ -154,9 +154,9 @@ class ActiveSessionStore {
     await _allowAutomaticRestore();
   }
 
-  static Future<void> discardActive() async {
+  static Future<void> discardActive({bool keepArchive = false}) async {
     await _validateLegacyCheckpoint();
-    await (await repository).discardActive();
+    await (await repository).discardActive(keepArchive: keepArchive);
     await _allowAutomaticRestore();
   }
 

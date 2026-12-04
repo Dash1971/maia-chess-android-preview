@@ -234,6 +234,7 @@ class _ContinueFromHereDialogState extends State<_ContinueFromHereDialog>
   ElectronicBoardConnectionState _state =
       ElectronicBoardConnectionState.disconnected;
   String? _error;
+  String? _errorCode;
   BuildContext? _chooserContext;
   List<BoardCandidate>? _pendingCandidates;
 
@@ -274,6 +275,7 @@ class _ContinueFromHereDialogState extends State<_ContinueFromHereDialog>
       _useBoard = enabled;
       _busy = true;
       _error = null;
+      _errorCode = null;
     });
     if (!enabled) {
       await _releaseBoard();
@@ -295,7 +297,7 @@ class _ContinueFromHereDialogState extends State<_ContinueFromHereDialog>
           if (mounted && identical(_lease, lease)) {
             setState(() {
               _state = ElectronicBoardConnectionState.error;
-              _error = l10n(context).boardConnectionError;
+              _connectionError(error is PlatformException ? error.code : null);
             });
             unawaited(
               AppDiagnostics.record('continuation-board', error, stack),
@@ -323,6 +325,13 @@ class _ContinueFromHereDialogState extends State<_ContinueFromHereDialog>
     if (mounted && epoch == _epoch) setState(() => _busy = false);
   }
 
+  void _connectionError(String? code) {
+    _errorCode = code;
+    _error = code == null
+        ? l10n(context).boardConnectionError
+        : _PlayMessage.fromPlatformError(code).text(context);
+  }
+
   Future<void> _connect() async {
     final lease = _lease;
     if (lease == null) return;
@@ -330,6 +339,7 @@ class _ContinueFromHereDialogState extends State<_ContinueFromHereDialog>
     setState(() {
       _state = ElectronicBoardConnectionState.scanning;
       _error = null;
+      _errorCode = null;
     });
     try {
       await lease.connect();
@@ -337,9 +347,7 @@ class _ContinueFromHereDialogState extends State<_ContinueFromHereDialog>
       if (!mounted || epoch != _epoch) return;
       setState(() {
         _state = ElectronicBoardConnectionState.error;
-        _error = error is PlatformException
-            ? _PlayMessage.fromPlatformError(error.code).text(context)
-            : l10n(context).boardConnectionError;
+        _connectionError(error is PlatformException ? error.code : null);
       });
       unawaited(
         AppDiagnostics.record('continuation-board-connect', error, stack),
@@ -361,7 +369,19 @@ class _ContinueFromHereDialogState extends State<_ContinueFromHereDialog>
         _state = supported
             ? event.connectionState!
             : ElectronicBoardConnectionState.error;
-        _error = supported ? null : l10n(context).continuationBoardUnsupported;
+        if (!supported) {
+          _errorCode = null;
+          _error = l10n(context).continuationBoardUnsupported;
+        } else if (_state == ElectronicBoardConnectionState.error) {
+          // The native error event may follow the failed method call. An
+          // unclassified trailing event must retain the specific explanation.
+          if (event.errorCode != null) {
+            _connectionError(event.errorCode);
+          }
+        } else {
+          _errorCode = null;
+          _error = null;
+        }
       });
       if (!supported &&
           !_borrowed &&
@@ -401,7 +421,7 @@ class _ContinueFromHereDialogState extends State<_ContinueFromHereDialog>
     if (supported.isEmpty) {
       setState(() {
         _state = ElectronicBoardConnectionState.error;
-        _error = l10n(context).boardNoResults;
+        _connectionError('no_results');
       });
       return;
     }
@@ -448,7 +468,7 @@ class _ContinueFromHereDialogState extends State<_ContinueFromHereDialog>
       if (!mounted || epoch != _epoch) return;
       setState(() {
         _state = ElectronicBoardConnectionState.error;
-        _error = l10n(context).boardConnectionError;
+        _connectionError(error is PlatformException ? error.code : null);
       });
       unawaited(
         AppDiagnostics.record('continuation-board-select', error, stack),
@@ -639,6 +659,10 @@ class _ContinueFromHereDialogState extends State<_ContinueFromHereDialog>
               l10n(context).continuationBoardUntimed,
               style: Theme.of(context).textTheme.bodySmall,
             ),
+            if (_offersBoardSettings(
+              _PlayMessage.fromPlatformError(_errorCode ?? ''),
+            ))
+              _boardSettingsButton(context),
             if (_state == ElectronicBoardConnectionState.error ||
                 _state == ElectronicBoardConnectionState.disconnected)
               TextButton(

@@ -484,7 +484,7 @@ void main() {
           final helpNode = tester.getSemantics(key('maia-history-help'));
           expect(
             helpNode.getSemanticsData().tooltip,
-            strings.maiaHistorySetting,
+            '${strings.help} ${strings.maiaHistorySetting}',
           );
           final switchNode = tester.getSemantics(
             find.descendant(

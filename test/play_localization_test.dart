@@ -226,6 +226,25 @@ void main() {
       await tester.tapAndSettle(find.byTooltip('About'));
       final english = await AppLocalizations.delegate.load(const Locale('en'));
       expect(find.text(english.aboutPoweredBy), findsOneWidget);
+      expect(
+        find.text(
+          MaterialLocalizations.of(tester.element(find.byType(AboutDialog)))
+              .viewLicensesButtonLabel,
+        ),
+        findsOneWidget,
+      );
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(maiaEngineChannel, (call) async {
+            if (call.method == 'openUrl') {
+              throw PlatformException(code: 'url_unavailable');
+            }
+            return null;
+          });
+      await tester.ensureVisible(find.text('Open Brilly Finder'));
+      await tester.tapAndSettle(find.text('Open Brilly Finder'));
+      expect(find.text(english.noAppCanOpenLink), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.tapAndSettle(find.text(english.close).last);
       locale.value = const Locale('es');
       await tester.pumpAndSettle();
       final spanish = await AppLocalizations.delegate.load(const Locale('es'));

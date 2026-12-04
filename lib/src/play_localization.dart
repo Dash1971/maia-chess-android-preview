@@ -4,6 +4,8 @@ part of '../main.dart';
 enum _PlayMessage {
   chessnutBluetoothUnavailable,
   chessnutPermissionPending,
+  boardPermissionSettings,
+  boardNoResults,
   chessnutBluetoothDisabled,
   chooseSettings,
   gameRestored,
@@ -33,6 +35,12 @@ enum _PlayMessage {
   checkmateMaiaWins,
   checkmateYouWin,
   drawResult,
+  stalemate,
+  insufficientMaterial,
+  fiftyMoveRule,
+  threefoldRepetition,
+  seventyFiveMoveRule,
+  fivefoldRepetition,
   drawByAgreement,
   youWin,
   maiaWins,
@@ -62,6 +70,9 @@ enum _PlayMessage {
       'Turn on Bluetooth, then reconnect Chessnut.',
     _PlayMessage.chessnutPermissionPending =>
       'Allow Bluetooth permissions, then reconnect Chessnut.',
+    _PlayMessage.boardPermissionSettings => 'In Android app settings, allow Nearby devices or Location, then reconnect your board.',
+    _PlayMessage.boardNoResults =>
+      'No supported board found. Wake your board and try again.',
     _PlayMessage.chessnutBluetoothUnavailable =>
       'Bluetooth is unavailable on this device.',
     _PlayMessage.chooseSettings => 'Choose your settings and start a game.',
@@ -97,6 +108,12 @@ enum _PlayMessage {
     _PlayMessage.makeMaiaLitMove => 'Make Maia’s lit move on Chessnut.',
     _PlayMessage.checkmateMaiaWins => 'Checkmate — Maia wins.',
     _PlayMessage.checkmateYouWin => 'Checkmate — you win!',
+    _PlayMessage.stalemate => 'Stalemate • Draw.',
+    _PlayMessage.insufficientMaterial => 'Insufficient material • Draw.',
+    _PlayMessage.fiftyMoveRule => '50-move rule • Draw.',
+    _PlayMessage.threefoldRepetition => 'Threefold repetition • Draw.',
+    _PlayMessage.seventyFiveMoveRule => '75-move rule • Draw.',
+    _PlayMessage.fivefoldRepetition => 'Fivefold repetition • Draw.',
     _PlayMessage.drawResult => 'Draw.',
     _PlayMessage.drawByAgreement => 'Draw by agreement.',
     _PlayMessage.youWin => 'You win.',
@@ -128,6 +145,10 @@ enum _PlayMessage {
     _PlayMessage.chessnutPermissionPending => l10n(
       context,
     ).chessnutPermissionPending,
+    _PlayMessage.boardPermissionSettings => l10n(
+      context,
+    ).boardPermissionSettings,
+    _PlayMessage.boardNoResults => l10n(context).boardNoResults,
     _PlayMessage.chessnutBluetoothUnavailable => l10n(
       context,
     ).chessnutBluetoothUnavailable,
@@ -173,6 +194,18 @@ enum _PlayMessage {
     _PlayMessage.makeMaiaLitMove => l10n(context).makeMaiaLitMove,
     _PlayMessage.checkmateMaiaWins => l10n(context).checkmateMaiaWins,
     _PlayMessage.checkmateYouWin => l10n(context).checkmateYouWin,
+    _PlayMessage.stalemate =>
+      '${l10n(context).stalemate} • ${l10n(context).drawResult}',
+    _PlayMessage.insufficientMaterial =>
+      '${l10n(context).insufficientMaterial} • ${l10n(context).drawResult}',
+    _PlayMessage.fiftyMoveRule =>
+      '${l10n(context).fiftyMovesWithoutProgress} • ${l10n(context).drawResult}',
+    _PlayMessage.threefoldRepetition =>
+      '${l10n(context).threefoldRepetition} • ${l10n(context).drawResult}',
+    _PlayMessage.seventyFiveMoveRule =>
+      '${l10n(context).seventyFiveMoveRule} • ${l10n(context).drawResult}',
+    _PlayMessage.fivefoldRepetition =>
+      '${l10n(context).fivefoldRepetition} • ${l10n(context).drawResult}',
     _PlayMessage.drawResult => l10n(context).drawResult,
     _PlayMessage.drawByAgreement => l10n(context).drawByAgreement,
     _PlayMessage.youWin => l10n(context).youWin,
@@ -194,7 +227,12 @@ enum _PlayMessage {
 
   static _PlayMessage fromPlatformError(String code) => switch (code) {
     'bluetooth_unavailable' => _PlayMessage.chessnutBluetoothUnavailable,
-    'permission_pending' => _PlayMessage.chessnutPermissionPending,
+    'permission_pending' ||
+    'permission_denied' ||
+    'bluetooth_permission_denied' ||
+    'permission_revoked' => _PlayMessage.chessnutPermissionPending,
+    'permission_denied_permanently' => _PlayMessage.boardPermissionSettings,
+    'no_results' => _PlayMessage.boardNoResults,
     'bluetooth_disabled' => _PlayMessage.chessnutBluetoothDisabled,
     _ => _PlayMessage.couldNotConnectChessnut,
   };
@@ -245,14 +283,10 @@ String localizedAnalysisQualityDescription(
   GameAnalysisQuality quality,
 ) => l10n(context).analysisQualityDetails(
   displayNumber(context, quality.depth),
-  displayNumber(
-    context,
-    quality.moveTimeMs / 1000,
-    decimalDigits: quality.moveTimeMs % 1000 == 0 ? 0 : 1,
-  ),
-  displayNumber(context, switch (quality) {
+  quality.moveTimeMs / 1000,
+  switch (quality) {
     GameAnalysisQuality.fast => 3,
     GameAnalysisQuality.balanced => 6,
     GameAnalysisQuality.thorough => 9,
-  }),
+  },
 );

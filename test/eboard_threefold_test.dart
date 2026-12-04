@@ -130,6 +130,13 @@ void main() {
           expect(savedGameMoves(saved), [..._cycle, ..._cycle]);
           expect(maia.requests, hasLength(4));
           expect(_ending, findsOneWidget);
+          expect(
+            find.descendant(
+              of: _ending,
+              matching: find.text('Threefold repetition • Draw.'),
+            ),
+            findsOneWidget,
+          );
           await disposeGame(tester);
           await board.controller.close();
         },

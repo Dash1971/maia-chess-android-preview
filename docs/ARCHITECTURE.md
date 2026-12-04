@@ -54,7 +54,11 @@ must be confirmed first. Mandatory fivefold/150 halfmoves ends play, with mate
 precedence and the existing side-specific timeout-material rule. Repetition uses
 actual surviving native positions, turn, castling and legal EP, excluding counters
 and Maia's neural-history prefix. A standalone FEN invents no earlier history.
-Existing Maia draw offers remain separate. The bounded old drill reader preserves
+The #373 source correction names stalemate, insufficient material, 75-move and
+fivefold endings in the status/result and PGN Termination header. It adds no draw
+condition or change to claims. Home discards only a fresh ordinary game without any moves, retained branches,
+notes or custom setup. Continuation/import/completed and recovery checkpoints
+retain their existing handling. Existing Maia draw offers remain separate. The bounded old drill reader preserves
 its recorded automatic endings and raw-EP identity; live games use D47/D59.
 
 Legal enumeration may change; exact policy ties use lexical standard-model UCI.

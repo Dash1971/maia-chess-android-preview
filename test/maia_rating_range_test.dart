@@ -340,7 +340,7 @@ void main() {
       600,
     );
     await tester.tapAndSettle(find.byKey(const ValueKey('game-home-button')));
-    await tester.tapAndSettle(find.text('Continue').last);
+    expect(find.text('Leave current game?'), findsNothing);
     expect(find.text('Maia rating · 600'), findsOneWidget);
     expectRange(tester.widget<Slider>(find.byType(Slider).first));
     expect(await ActiveSessionStore.load(), isNull);

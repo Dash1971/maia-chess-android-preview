@@ -805,9 +805,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get enCroissantProjectSource => 'En Croissantのプロジェクトとソースコード';
 
   @override
-  String get licence => 'ライセンスを表示';
-
-  @override
   String get mobileMaiaSource => 'Mobile Maiaのソースコード';
 
   @override
@@ -871,12 +868,17 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String analysisQualityDetails(
-    String depth,
-    String seconds,
-    String extraSeconds,
-  ) {
-    return '深さ$depth・1局面あたり最大$seconds秒、注目すべき手の確認にさらに最大$extraSeconds秒。';
+  String analysisQualityDetails(String depth, num seconds, num extraSeconds) {
+    final intl.NumberFormat secondsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String secondsString = secondsNumberFormat.format(seconds);
+    final intl.NumberFormat extraSecondsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String extraSecondsString = extraSecondsNumberFormat.format(
+      extraSeconds,
+    );
+
+    return '深さ$depth・1局面あたり最大$secondsString秒、注目すべき手の確認にさらに最大$extraSecondsString秒。';
   }
 
   @override
@@ -1794,6 +1796,41 @@ class AppLocalizationsJa extends AppLocalizations {
   String get play => '対局';
 
   @override
+  String get gameSaveFailed =>
+      '対局を保存できませんでした。アプリを閉じると、最後の保存以降の指し手が失われる可能性があります。';
+
+  @override
+  String get boardPermissionSettings =>
+      'Android のアプリ設定で「付近のデバイス」または「位置情報」を許可してから、ボードに再接続してください。';
+
+  @override
+  String get openSettings => '設定を開く';
+
+  @override
+  String get openSettingsFailed => 'Androidのアプリ設定を開けませんでした。';
+
+  @override
+  String get help => 'ヘルプ：';
+
+  @override
+  String get stalemate => 'ステイルメイト';
+
+  @override
+  String get insufficientMaterial => '戦力不足';
+
+  @override
+  String get seventyFiveMoveRule => '75手ルール';
+
+  @override
+  String get fivefoldRepetition => '5回同一局面';
+
+  @override
+  String get noAppCanOpenLink => 'このリンクを開けるアプリがありません。';
+
+  @override
+  String get drillInitialTimeSeconds => '持ち時間（秒）';
+
+  @override
   String get pgnTooManyMoves => 'PGN の指し手が多すぎます（各ラインの上限は2,000手）。';
 
   @override
@@ -1806,10 +1843,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get continuePlaying => '対局を続ける';
-
-  @override
-  String get gameSaveFailed =>
-      '対局を保存できませんでした。アプリを閉じると、最後の保存以降の指し手が失われる可能性があります。';
 
   @override
   String get clearAnalysisConfirmation => 'すべての指し手と変化を削除しますか？';
