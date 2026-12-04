@@ -986,7 +986,8 @@ class SessionRepository {
   /// Only an explicit completed annotation write updates an imported document.
   /// Opening, selecting positions, flipping and interactive evaluation are reads.
   Future<void> saveImportedAnnotations(String id, NativeTree tree) {
-    final pgn = tree.export();
+    final serializedTree = tree.toJson();
+    final pgn = serializedTree['pgn'] as String;
     AnalysisSession.fromPgn(pgn);
     return _serial(() async {
       final file = _archiveFile(id);
@@ -1000,7 +1001,7 @@ class SessionRepository {
         'data': {
           ...data,
           'schema': 2,
-          'tree': tree.toJson(),
+          'tree': serializedTree,
           'pgn': pgn,
           'importFingerprint':
               data['importFingerprint'] ?? _pgnFingerprint(original),

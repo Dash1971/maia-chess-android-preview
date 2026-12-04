@@ -586,13 +586,19 @@ void main() {
     expect((await store.load())!['pgn'], '1. d4 d5 *');
     final tree = NativeTree.fromPgn(selected['pgn'] as String);
     tree.comments = [dc.PgnComment.fromPgn('Explicit analysis note')];
-    await store.saveImportedAnnotations(game.id, tree);
+    final saving = store.saveImportedAnnotations(game.id, tree);
+    tree.comments = [dc.PgnComment.fromPgn('Later unsaved mutation')];
+    await saving;
     final after = (await store.recent()).single;
     expect(after.id, game.id);
     expect(after.updatedAt, game.updatedAt);
     expect(after.history.toJson(), game.history.toJson());
     expect(after.title, 'Alice — Maia-3 79M (2000)');
     expect(after.data['pgn'], contains('Explicit analysis note'));
+    expect(
+      NativeTree.fromJson(after.data['tree'] as Map).comments.single.text,
+      'Explicit analysis note',
+    );
     expect((await store.importCollection(collection)).duplicates, 1);
     expect((await store.load())!['pgn'], '1. d4 d5 *');
   });
