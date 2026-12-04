@@ -54,7 +54,7 @@ void main() {
 
   Future<File> write(Map value, {bool archive = false}) async {
     final file = File(
-      '${directory.path}/${archive ? 'games/original-42.json' : 'active.json'}',
+      '${directory.path}/${archive ? 'games/${value['id']}.json' : 'active.json'}',
     );
     await file.parent.create(recursive: true);
     await file.writeAsString(jsonEncode(value));
@@ -169,6 +169,143 @@ void main() {
       expect(convertLegacySessionTrees(converted), converted);
     },
   );
+
+  for (final name in [
+    'S10-promotion-takebacks-beta6.json',
+    'stable26-takeback-game.json',
+  ]) {
+    for (final archive in [false, true]) {
+      test(
+        'released $name opens from ${archive ? 'Recent' : 'active'} unchanged',
+        () async {
+          final bytes = await File('test/fixtures/legacy_real/$name')
+              .readAsBytes();
+          final original =
+              jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
+          final source = original['data'] as Map;
+          final expected = NativeTree.fromPgn(source['pgn'] as String);
+          final file = await write(original, archive: archive);
+          final repository = SessionRepository(directory);
+          final exported = await repository.readPgnForExport(
+            original['id'] as String,
+          );
+          expect(NativeTree.fromPgn(exported!).export(), expected.export());
+          expect(await file.readAsBytes(), bytes);
+          final converted = (await (archive
+              ? repository.open(original['id'] as String)
+              : repository.load()))!;
+          final tree = NativeTree.fromJson(converted['tree'] as Map);
+          expect(converted['schema'], 2);
+          expect(converted.containsKey('variations'), isFalse);
+          expect(tree.export(), expected.export());
+          expect(converted['pgn'], expected.export());
+          expect(tree.uciMoves, source['uciMoves']);
+          expect(tree.playedPath, tree.root.mainlinePath);
+          final branch = tree.root.nodeAt(
+            tree.playedPath.truncate(
+              ((source['variations'] as List).first as Map)['basePly'] as int,
+            ),
+          );
+          expect(branch.children, hasLength(4));
+          expect(branch.children.map((node) => node.id).toSet(), hasLength(4));
+          expect(
+            branch.children
+                .skip(1)
+                .expand((node) => [node, ...node.mainline])
+                .map((node) => node.clock),
+            everyElement(isNull),
+          );
+          for (final entry in source.entries) {
+            if (const ['schema', 'pgn', 'variations'].contains(entry.key)) {
+              continue;
+            }
+            expect(converted[entry.key], entry.value, reason: '${entry.key}');
+          }
+          final saved = await recovery.readJson(file);
+          for (final key in ['id', 'updatedAt', 'gameHistory']) {
+            expect(saved[key], original[key]);
+          }
+          expect(convertLegacySessionTrees(converted), converted);
+          final once = await file.readAsBytes();
+          final restarted = SessionRepository(directory);
+          expect(
+            await (archive
+                ? restarted.open(original['id'] as String)
+                : restarted.load()),
+            converted,
+          );
+          expect(await file.readAsBytes(), once);
+        },
+      );
+    }
+  }
+
+  test(
+    'a repeated takeback at the played endpoint reuses the unclocked copy',
+    () {
+      const pgn = '1. e4 e5 2. Nf3 {[%clk 0:00:05]} (2. Nf3) *';
+      final tree = NativeTree.fromJson(
+        convertLegacySessionTrees({
+              'schema': 1,
+              'type': 'game',
+              'pgn': pgn,
+              'variations': [
+                {
+                  'basePly': 2,
+                  'baseFen': AnalysisSession.fromPgn(pgn).positions[2],
+                  'sanMoves': ['Nf3'],
+                },
+              ],
+            })['tree']
+            as Map,
+      );
+      expect(tree.export(), NativeTree.fromPgn(pgn).export());
+      final children = tree.root.mainline.elementAt(1).children;
+      expect(children, hasLength(2));
+      expect(children.first.clock, const Duration(seconds: 5));
+      expect(children.last.clock, isNull);
+    },
+  );
+
+  for (final (pgn, basePly, sans) in [
+    ('1. e4 {[%clk 0:00:01]} (1. e4 c5) c5 *', 0, ['e4', 'c5']),
+    (
+      '1. e4 e5 2. Nf3 (2. Nf3 Nc6 {[%clk 0:00:09]}) Nc6 3. Bb5 *',
+      2,
+      ['Nf3', 'Nc6'],
+    ),
+    (
+      '1. e4 e5 2. Nf3 (2. Nf3 Nc6 {[%eval 0.1]}) (2. Nf3 Nc6 {[%eval 0.2]}) Nc6 3. Bb5 *',
+      2,
+      ['Nf3', 'Nc6'],
+    ),
+    (
+      '1. e4 e5 2. Bc4 (2. Nf3 Nc6 {[%eval 0.1]}) (2. Nf3 Nc6 {[%eval 0.2]}) Nc6 *',
+      2,
+      ['Nf3', 'Nc6'],
+    ),
+  ]) {
+    test('foreign takeback contexts stay ambiguous: $pgn', () {
+      final source = {
+        'schema': 1,
+        'type': 'game',
+        'pgn': pgn,
+        'variations': [
+          {
+            'basePly': basePly,
+            'baseFen': AnalysisSession.fromPgn(pgn).positions[basePly],
+            'sanMoves': sans,
+          },
+        ],
+      };
+      final original = jsonEncode(source);
+      expect(
+        () => convertLegacySessionTrees(source),
+        throwsA(isA<SavedTreeConversionException>()),
+      );
+      expect(jsonEncode(source), original);
+    });
+  }
 
   test('ambiguous existing legacy continuations are not guessed', () {
     expect(
