@@ -122,7 +122,7 @@ void main() {
     },
   );
   testWidgets(
-    'future inner schema shows persistent warning without changing preferences',
+    'future preference shows a dismissible notice and allows Play and Analysis',
     (tester) async {
       final future = jsonEncode({
         'schema': 3,
@@ -134,32 +134,18 @@ void main() {
       await tester.pumpAndSettle();
       final strings = await AppLocalizations.delegate.load(const Locale('en'));
       expect(find.text(strings.savedGameVersionUnsupported), findsOneWidget);
-      expect(
-        tester
-            .widget<FilledButton>(find.widgetWithText(FilledButton, 'Play'))
-            .onPressed,
-        isNull,
-      );
-      expect(
-        tester
-            .widget<OutlinedButton>(
-              find.widgetWithText(OutlinedButton, 'Analysis Board'),
-            )
-            .onPressed,
-        isNull,
-      );
-      expect(
-        (await SharedPreferences.getInstance()).getString('activeSessionV1'),
-        future,
-      );
-      await expectLater(
-        ActiveSessionStore.startNew(),
-        throwsA(isA<UnsupportedSessionFormatException>()),
-      );
-      await expectLater(
-        ActiveSessionStore.save({'type': 'game', 'pgn': '*'}),
-        throwsA(isA<UnsupportedSessionFormatException>()),
-      );
+      for (final key in ['home-start-game', 'home-analysis-board']) {
+        expect(
+          tester.widget<ButtonStyleButton>(find.byKey(ValueKey(key))).onPressed,
+          isNotNull,
+        );
+      }
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      expect(find.text(strings.savedGameVersionUnsupported), findsNothing);
+      await ActiveSessionStore.startNew();
+      await ActiveSessionStore.save({'type': 'game', 'pgn': '1. e4 *'});
+      expect((await ActiveSessionStore.load())!['pgn'], '1. e4 *');
       expect(
         (await SharedPreferences.getInstance()).getString('activeSessionV1'),
         future,
@@ -170,27 +156,32 @@ void main() {
     },
   );
 
-  test('future legacy preference blocks empty repository mutation', () async {
-    final directory = await Directory.systemTemp.createTemp(
-      'maia-future-legacy-',
-    );
-    ActiveSessionStore.setTestRepository(SessionRepository(directory));
-    addTearDown(() async {
-      ActiveSessionStore.setTestRepository(null);
-      await directory.delete(recursive: true);
-    });
-    final future = jsonEncode({'schema': 3, 'type': 'game', 'pgn': '1. e4 *'});
-    SharedPreferences.setMockInitialValues({'activeSessionV1': future});
-    await expectLater(
-      ActiveSessionStore.startNew(gameStartedAt: DateTime.now()),
-      throwsA(isA<UnsupportedSessionFormatException>()),
-    );
-    expect(await Directory(directory.path).list().isEmpty, isTrue);
-    expect(
-      (await SharedPreferences.getInstance()).getString('activeSessionV1'),
-      future,
-    );
-  });
+  test(
+    'future legacy preference is retained while a new game can be saved',
+    () async {
+      final directory = await Directory.systemTemp.createTemp(
+        'maia-future-legacy-',
+      );
+      ActiveSessionStore.setTestRepository(SessionRepository(directory));
+      addTearDown(() async {
+        ActiveSessionStore.setTestRepository(null);
+        await directory.delete(recursive: true);
+      });
+      final future = jsonEncode({
+        'schema': 3,
+        'type': 'game',
+        'pgn': '1. e4 *',
+      });
+      SharedPreferences.setMockInitialValues({'activeSessionV1': future});
+      await ActiveSessionStore.startNew(gameStartedAt: DateTime.now());
+      await ActiveSessionStore.save({'type': 'game', 'pgn': '1. d4 *'});
+      expect((await ActiveSessionStore.load())!['pgn'], '1. d4 *');
+      expect(
+        (await SharedPreferences.getInstance()).getString('activeSessionV1'),
+        future,
+      );
+    },
+  );
 
   testWidgets(
     'committed start survives lifecycle and a covering route without stale save',
@@ -386,6 +377,6 @@ class _DelayedStartRepository extends SessionRepository {
 class _FailingDiscardRepository extends SessionRepository {
   _FailingDiscardRepository(super.directory);
   @override
-  Future<void> discardActive() async =>
+  Future<void> discardActive({bool keepArchive = false}) async =>
       throw const FileSystemException('Deliberate test failure');
 }

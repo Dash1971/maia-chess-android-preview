@@ -88,7 +88,7 @@ class PgnDocuments(private val activity: Activity, private val received: () -> U
                 if (output.size() + count > MAX_BYTES) throw IOException("PGN exceeds 5 MB")
                 output.write(buffer, 0, count)
             }
-            output.toString("UTF-8").removePrefix("\uFEFF")
+            PgnDocumentText.decode(output.toByteArray())
         } ?: throw IOException("Could not read the selected file")
     }
 

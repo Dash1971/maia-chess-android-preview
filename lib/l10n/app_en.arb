@@ -1127,10 +1127,6 @@
   "@enCroissantProjectSource": {
     "description": "Play screen: En Croissant project and source code"
   },
-  "licence": "View licenses",
-  "@licence": {
-    "description": "Open the app and dependency licenses page."
-  },
   "mobileMaiaSource": "Mobile Maia source code",
   "@mobileMaiaSource": {
     "description": "Play screen: Mobile Maia source code"
@@ -1227,7 +1223,7 @@
       }
     }
   },
-  "analysisQualityDetails": "Depth {depth} · up to {seconds} seconds per position, plus up to {extraSeconds} seconds checking standout moves.",
+  "analysisQualityDetails": "Depth {depth} · up to {seconds, plural, one{{seconds} second} other{{seconds} seconds}} per position, plus up to {extraSeconds, plural, one{{extraSeconds} second} other{{extraSeconds} seconds}} checking standout moves.",
   "@analysisQualityDetails": {
     "description": "Localized play label with numeric display values or canonical chess moves.",
     "placeholders": {
@@ -1236,12 +1232,14 @@
         "example": "1"
       },
       "seconds": {
-        "type": "String",
-        "example": "1"
+        "type": "num",
+        "example": "1",
+        "format": "decimalPattern"
       },
       "extraSeconds": {
-        "type": "String",
-        "example": "1"
+        "type": "num",
+        "example": "1",
+        "format": "decimalPattern"
       }
     }
   },
@@ -1286,7 +1284,7 @@
   "savedGameVersionUnsupported": "This saved data uses an unsupported format. Update Mobile Maia to open it. This data has been preserved.",
   "gameStorageFailed": "Could not access saved-game storage. Please try again.",
   "@savedGameVersionUnsupported": {
-    "description": "Persistent warning when a saved session or its backup uses an unsupported format. Creation is blocked to protect the files; update the app, never delete or overwrite automatically."
+    "description": "Notice once per item per process when unsupported saved data is skipped without changing its path or bytes. Other games and new saves remain usable. Do not imply the unreadable item was converted or deleted."
   },
   "@gameStorageFailed": {
     "description": "Recoverable saved-game storage access/write failure. Do not promise the current game was written successfully; starting a new game is aborted."
@@ -2240,7 +2238,7 @@
   "@drillMoveToStart": {
     "description": "Shown with a frozen clock until the first legal move of a fresh drill. Retry and New position reset this state; pause/resume and takeback do not reset an already activated clock."
   },
-  "drillClockSummary": "Clocks start on your first move · Maia gets 30 s extra",
+  "drillClockSummary": "Clocks start on your first move · Maia gets 30 s extra",
   "@drillClockSummary": {
     "description": "Muted caption under drill Time control, shown only for timed drills. Both clocks start on the first legal player move. Maia starts with 30 more seconds; increment is the same for both sides. App-specific combined message with no direct Lichess equivalent."
   },
@@ -2462,5 +2460,74 @@
   "play": "Play",
   "@play": {
     "description": "Play the configured game or continuation or start the selected drill. Preserve existing board setup prerequisites and separate Resume action."
+  },
+  "gameSaveFailed": "Could not save the game. Your latest moves may be lost if the app closes.",
+  "@gameSaveFailed": {
+    "description": "Live game or route-handoff save failed. Warn that unsaved moves may be lost; the game remains playable and a later successful save clears the error episode."
+  },
+  "boardPermissionSettings": "In Android app settings, allow Nearby devices or Location, then reconnect your board.",
+  "@boardPermissionSettings": {
+    "description": "Android app-permission recovery for supported electronic boards; platform-specific wording, not a chess term."
+  },
+  "openSettings": "Open settings",
+  "@openSettings": {
+    "description": "Android app-permission recovery for supported electronic boards; platform-specific wording, not a chess term."
+  },
+  "openSettingsFailed": "Could not open Android app settings.",
+  "@openSettingsFailed": {
+    "description": "Android app-permission recovery for supported electronic boards; platform-specific wording, not a chess term."
+  },
+  "help": "Help:",
+  "stalemate": "Stalemate",
+  "insufficientMaterial": "Insufficient material",
+  "seventyFiveMoveRule": "75-move rule",
+  "fivefoldRepetition": "Fivefold repetition",
+  "noAppCanOpenLink": "No app can open this link.",
+  "drillInitialTimeSeconds": "Initial time (seconds)",
+  "@help": {
+    "description": "Prefix for a setting help button, followed by the setting name. Lichess help label."
+  },
+  "@stalemate": {
+    "description": "Natural draw reason, shared with Lichess."
+  },
+  "@insufficientMaterial": {
+    "description": "Natural draw reason, shared with Lichess."
+  },
+  "@seventyFiveMoveRule": {
+    "description": "Mandatory draw after 75 moves without a pawn move or capture."
+  },
+  "@fivefoldRepetition": {
+    "description": "Mandatory draw after the same position appears five times."
+  },
+  "@noAppCanOpenLink": {
+    "description": "Feedback when the operating system cannot open an external link."
+  },
+  "@drillInitialTimeSeconds": {
+    "description": "Capitalized label for the human initial clock time in custom drill settings."
+  },
+  "pgnTooManyMoves": "PGN has too many moves (maximum 2,000 plies per line).",
+  "confirmPgnImport": "{count, plural, one{Import {count} game into Recent games?} other{Import {count} games into Recent games?}}",
+  "importAction": "Import",
+  "continuePlaying": "Continue playing",
+  "@pgnTooManyMoves": {
+    "description": "New PGN import exceeds the 2,000-ply per-line safety limit. Existing saved games retain their prior reader limits."
+  },
+  "@confirmPgnImport": {
+    "description": "Confirmation before Recent games imports a picked collection containing multiple games. A single picked game imports directly; external VIEW/SEND opens Analysis without saving to Recent.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@importAction": {
+    "description": "Confirm importing PGN games into Recent games."
+  },
+  "@continuePlaying": {
+    "description": "Imported unfinished game Review: start a separate game at the recorded endpoint using the Continue from here settings."
+  },
+  "clearAnalysisConfirmation": "Clear all moves and variations?",
+  "@clearAnalysisConfirmation": {
+    "description": "Analysis confirmation before replacing a tree that contains moves, variations or analysis. Cancel preserves the entire tree."
   }
 }

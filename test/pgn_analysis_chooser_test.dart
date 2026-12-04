@@ -18,7 +18,13 @@ void main() {
             .setMockMethodCallHandler(
               maiaEngineChannel,
               (call) async => call.method == 'openPgnFile'
-                  ? '1. e4 e5 *${collection ? '\n\n1. d4 d5 *' : ''}'
+                  ? collection
+                        ? List.generate(
+                            12,
+                            (i) =>
+                                '[White "Game $i"]\n[Event "Needle"]\n\n${i == 11 ? '1. NotChess *' : '1. e4 e5 *'}',
+                          ).join('\n\n')
+                        : '1. e4 e5 *'
                   : null,
             );
         addTearDown(
@@ -27,6 +33,14 @@ void main() {
               .defaultBinaryMessenger
               .setMockMethodCallHandler(maiaEngineChannel, null),
         );
+        ScrollPosition chooserScroll() => tester
+            .state<ScrollableState>(
+              find.descendant(
+                of: find.byType(ListView),
+                matching: find.byType(Scrollable),
+              ),
+            )
+            .position;
         final navigator = GlobalKey<NavigatorState>();
         await tester.pumpWidget(
           MaterialApp(
@@ -62,7 +76,14 @@ void main() {
             tester,
             () => find.byType(PgnGamesPage).evaluate().isNotEmpty,
           );
-          await tester.tap(find.byKey(const ValueKey('pgn-game-0')));
+          await tester.enterText(
+            find.byKey(const ValueKey('pgn-games-search')),
+            'Needle',
+          );
+          await tester.pumpAndSettle();
+          chooserScroll().jumpTo(320);
+          await tester.pumpAndSettle();
+          await tester.tap(find.byKey(const ValueKey('pgn-game-6')));
         }
         await pumpUntil(
           tester,
@@ -81,13 +102,41 @@ void main() {
           findsNWidgets(2),
         );
         if (collection) {
+          await tester.pumpAndSettle();
+          await tester.tapAndSettle(find.byTooltip('Back').hitTestable());
+          expect(find.byType(PgnGamesPage), findsOneWidget);
+          expect(
+            tester
+                .widget<EditableText>(
+                  find.descendant(
+                    of: find.byKey(const ValueKey('pgn-games-search')),
+                    matching: find.byType(EditableText),
+                  ),
+                )
+                .controller
+                .text,
+            'Needle',
+          );
+          expect(chooserScroll().pixels, closeTo(320, 1));
+          expect(await ActiveSessionStore.load(), checkpoint);
+          await tester.tap(find.byKey(const ValueKey('pgn-game-6')));
+          await pumpUntil(
+            tester,
+            () =>
+                find
+                    .byType(AnalysisBoardPage, skipOffstage: false)
+                    .evaluate()
+                    .length ==
+                2,
+          );
           await ActiveSessionStore.clear();
           navigator.currentState!.popUntil((route) => route.isFirst);
           await tester.pumpAndSettle();
-          expect(find.text('Open analysis'), findsOneWidget);
+          expect(find.byType(AnalysisBoardPage), findsNothing);
           expect(await ActiveSessionStore.load(), isNull);
         } else {
-          await tester.tapAndSettle(find.byTooltip('Back'));
+          await tester.pumpAndSettle();
+          await tester.tapAndSettle(find.byTooltip('Back').hitTestable());
           expect(tester.state(find.byType(ReviewPage)), same(original));
           expect(await ActiveSessionStore.load(), checkpoint);
         }
@@ -117,7 +166,7 @@ void main() {
                   MaterialPageRoute(
                     builder: (_) => PgnGamesPage(
                       collection: collection,
-                      onAnalyze: (session) async {
+                      onAnalyze: (session, tree) async {
                         selected = session;
                       },
                     ),
@@ -158,7 +207,7 @@ void main() {
       expect(list.games, hasLength(3));
       expect(list.headers[0]['Event'], 'Good');
       expect(list.headers[1]['Event'], 'Illegal');
-      expect(list.headers[2], isEmpty);
+      expect(list.headers[2], {'Result': '*'});
       expect(AnalysisSession.fromPgn(list.games.first).sanMoves, ['e4', 'e5']);
       expect(
         () => AnalysisSession.fromPgn(list.games[1]),
@@ -189,7 +238,7 @@ void main() {
       MaterialApp(
         home: PgnGamesPage(
           collection: collection,
-          onAnalyze: (session) async {
+          onAnalyze: (session, tree) async {
             selected = session;
           },
         ),
@@ -233,7 +282,7 @@ void main() {
         navigatorKey: navigator,
         home: PgnGamesPage(
           collection: collection,
-          onAnalyze: (session) async {
+          onAnalyze: (session, tree) async {
             await navigator.currentState!.push<void>(
               MaterialPageRoute(
                 builder: (_) => Scaffold(

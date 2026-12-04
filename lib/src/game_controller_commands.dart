@@ -366,11 +366,7 @@ extension GameControllerCommands on GameController {
     );
     _changed();
     if (resumedNewGame) {
-      unawaited(
-        saveGame().catchError((Object error, StackTrace stackTrace) {
-          handleStorageFailure(error, stackTrace);
-        }),
-      );
+      unawaited(saveGame());
     }
     if (requestEngineMove && !isPlayerTurn && !finished) {
       unawaited(playMaiaMove());
@@ -440,7 +436,9 @@ extension GameControllerCommands on GameController {
     try {
       // A reset has already discarded its checkpoint. Saving it again here
       // would resurrect the discarded game before the new one starts.
-      if (archiveCurrent) await saveGame(allowDuringStart: true);
+      if (archiveCurrent) {
+        await saveGame(allowDuringStart: true, throwOnFailure: true);
+      }
       if (_disposed || generation != _generation) return;
       await ActiveSessionStore.startNew(gameStartedAt: gameStartedAt);
       // Storage has committed the new identity. Finish this transition even
@@ -538,7 +536,7 @@ extension GameControllerCommands on GameController {
             : _PlayMessage.gameInProgress;
       });
       presentation?.syncBoard(animate: false, resetPremove: true);
-      await saveGame(allowDuringStart: true);
+      await saveGame(allowDuringStart: true, throwOnFailure: true);
       if (!await _startSquareOffGame()) return;
     } catch (error, stackTrace) {
       handleStorageFailure(error, stackTrace);
@@ -568,6 +566,18 @@ extension GameControllerCommands on GameController {
     }
   }
 
+  bool get canDiscardEmptyGame =>
+      drill == null &&
+      _started &&
+      !finished &&
+      !importedPgn &&
+      startingFen == null &&
+      !returnToPrevious &&
+      ply == 0 &&
+      _tree.root.children.isEmpty &&
+      _tree.comments.isEmpty &&
+      !_tree.headers.containsKey('FEN');
+
   Future<bool> goHome() async {
     if (drill != null) return exitDrill(home: true);
     if (_startingGame || _clearingGameSession) {
@@ -582,9 +592,14 @@ extension GameControllerCommands on GameController {
       pause();
       savedAsIncomplete = !finished;
       updateSamplingGame();
-      final record = snapshot();
-      await ActiveSessionStore.save(record);
-      await ActiveSessionStore.clear();
+      // A fresh ordinary game has nothing to archive before its first move.
+      // Keep continuation/import/setup checkpoints and any retained branches or notes.
+      if (canDiscardEmptyGame) {
+        await ActiveSessionStore.discardActive(keepArchive: true);
+      } else {
+        await ActiveSessionStore.save(snapshot());
+        await ActiveSessionStore.clear();
+      }
       if (_disposed) return false;
       _generation++;
       inferenceScope.invalidate();
@@ -818,40 +833,17 @@ extension GameControllerCommands on GameController {
     _changed();
   }
 
-  Future<bool> leaveForImportedAnalysis() async {
-    if (_storageBlocked || _startingGame) return false;
-    final wasRunning = _started && !clock.paused && !finished;
-    pause();
-    try {
-      await saveGame();
-      await ActiveSessionStore.startNew();
-    } catch (error, stack) {
-      handleStorageFailure(error, stack);
-      if (wasRunning) resume();
-      return false;
-    }
-    if (_disposed) return false;
-    _reviewOpen = false;
-    clock.stop();
-    _started = false;
-    _settingsOpen = false;
-    _thinking = false;
-    presentation?.resetGameView(home: true);
-    _changed();
-    return true;
-  }
-
   NativeTree? beginReview() {
     if (_startingGame || _storageBlocked) return null;
     pause();
-    updateSamplingGame();
     _reviewOpen = true;
+    updateSamplingGame();
     return annotatedTree().copy();
   }
 
-  void endReview() {
+  void endReview({bool resumeClock = true}) {
     _reviewOpen = false;
-    resume();
+    if (resumeClock) resume();
     unawaited(saveGame());
   }
 

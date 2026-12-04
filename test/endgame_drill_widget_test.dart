@@ -144,6 +144,7 @@ void main() {
     tester.widget<DropdownButtonFormField<String>>(time).onChanged!('custom');
     await tester.pump();
     expect(find.text(s.drillClockSummary), findsOneWidget);
+    expect(find.text(s.drillInitialTimeSeconds), findsOneWidget);
     final start = find.byKey(const ValueKey('start-drill'));
     final before = tester.getRect(start);
     await tester.drag(
@@ -393,7 +394,9 @@ void main() {
     (tester) async {
       await mount(tester);
       expect(
-        find.text('Clocks start on your first move · Maia gets 30 s extra'),
+        find.text(
+          'Clocks start on your first move · Maia gets 30\u00a0s extra',
+        ),
         findsOneWidget,
       );
       tester
@@ -403,7 +406,9 @@ void main() {
           .onChanged!('0');
       await tester.pump();
       expect(
-        find.text('Clocks start on your first move · Maia gets 30 s extra'),
+        find.text(
+          'Clocks start on your first move · Maia gets 30\u00a0s extra',
+        ),
         findsNothing,
       );
       await start(tester);
@@ -690,6 +695,37 @@ void main() {
       await unmount(tester);
     },
   );
+  for (final state in [AppLifecycleState.inactive, AppLifecycleState.paused]) {
+    testWidgets('$state drill preparation respects the pause boundary', (
+      tester,
+    ) async {
+      final pending = Completer<Float32List?>();
+      controller.dispose();
+      controller = EndgameDrillController(
+        responseDelay: (_) async {},
+        store: store,
+        positions: FixedPositions(),
+        evaluator: (_, _) => pending.future,
+      );
+      await mount(tester);
+      await tester.tap(find.byKey(const ValueKey('start-drill')));
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(state);
+      await tester.pump();
+      pending.complete(policy());
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      final canceled = state == AppLifecycleState.paused;
+      expect(find.byType(GamePage), canceled ? findsNothing : findsOneWidget);
+      expect(controller.hasAttempt, !canceled);
+      expect(controller.problem, isNull);
+      if (canceled) {
+        expect(find.byKey(const ValueKey('start-drill')), findsOneWidget);
+      }
+      await unmount(tester);
+    });
+  }
+
   testWidgets('preparing indicator waits 300ms and Cancel keeps setup', (
     tester,
   ) async {

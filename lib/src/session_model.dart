@@ -38,11 +38,6 @@ class AnalysisSession {
     );
   }
 
-  // Keep the isolate closure out of widget methods: another closure in the
-  // same method can make it capture an unsendable State/BuildContext as well.
-  static Future<AnalysisSession> fromPgnAsync(String source) =>
-      Isolate.run(() => AnalysisSession.fromPgn(source));
-
   static dc.Position validateFen(String fen) {
     try {
       // Native Stockfish terminates the process on unsupported FENs. Validate
@@ -119,11 +114,9 @@ class AnalysisSession {
 
   factory AnalysisSession.start() => AnalysisSession.fromFen(dc.kInitialFEN);
 
-  factory AnalysisSession.fromPgn(String source) {
-    final game = pg.readPgnGame(source).game;
-    return AnalysisSession.fromTree(
-      NativeTree._fromParsedPgn(game),
-      pgn: game.makePgn().trim(),
-    );
+  factory AnalysisSession.fromPgn(String source, {bool importing = false}) {
+    final game = pg.readPgnGame(source, importing: importing).game;
+    final pgn = game.makePgn().trim();
+    return AnalysisSession.fromTree(NativeTree._fromParsedPgn(game), pgn: pgn);
   }
 }

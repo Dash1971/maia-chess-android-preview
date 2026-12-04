@@ -7,7 +7,10 @@ void main() {
     const original = 'k7/8/8/3pP3/8/8/8/4K3 w - d6 17 42';
     const scanned = 'k7/8/8/4P3/8/8/8/4K3';
     final draft = BoardEditorDraft(original)..load(scanned);
-    expect(draft.enPassant, 'd6'); // Preserve the reference's editor selection.
+    expect(
+      draft.enPassant,
+      '-',
+    ); // A changed placement invalidates the old move.
     // The direct Maia rules engine rejects a stale target even before handoff.
     final unsafe = dc.Chess.fromSetup(
       dc.Setup.parseFen('$scanned w - d6 17 42'),
@@ -15,8 +18,8 @@ void main() {
     expect(unsafe.parseSan('exd6'), isNull);
     expect(
       draft.fen,
-      '$scanned w - d6 17 42',
-    ); // Copy/Share match the raw editor.
+      '$scanned w - - 17 42',
+    ); // Copy/Share also omit stale metadata.
     expect(draft.validatedFen(), '$scanned w - - 17 42');
     expect(
       dc.Chess.fromSetup(dc.Setup.parseFen(draft.validatedFen()))

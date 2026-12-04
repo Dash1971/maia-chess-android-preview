@@ -907,9 +907,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get enCroissantProjectSource => 'Проект En Croissant и исходный код';
 
   @override
-  String get licence => 'Посмотреть лицензии';
-
-  @override
   String get mobileMaiaSource => 'Исходный код Mobile Maia';
 
   @override
@@ -974,12 +971,17 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String analysisQualityDetails(
-    String depth,
-    String seconds,
-    String extraSeconds,
-  ) {
-    return 'Глубина $depth · до $seconds с на позицию и ещё до $extraSeconds с на проверку выдающихся ходов.';
+  String analysisQualityDetails(String depth, num seconds, num extraSeconds) {
+    final intl.NumberFormat secondsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String secondsString = secondsNumberFormat.format(seconds);
+    final intl.NumberFormat extraSecondsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String extraSecondsString = extraSecondsNumberFormat.format(
+      extraSeconds,
+    );
+
+    return 'Глубина $depth · до $secondsString с на позицию и ещё до $extraSecondsString с на проверку выдающихся ходов.';
   }
 
   @override
@@ -1780,7 +1782,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get drillClockSummary =>
-      'Часы запускаются после вашего первого хода · У Maia на 30 с больше';
+      'Часы запускаются после вашего первого хода · У Maia на 30 с больше';
 
   @override
   String get drillLeaveUnsaved =>
@@ -1975,4 +1977,59 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get play => 'Игра';
+
+  @override
+  String get gameSaveFailed =>
+      'Не удалось сохранить партию. Последние ходы могут быть потеряны при закрытии приложения.';
+
+  @override
+  String get boardPermissionSettings =>
+      'В настройках приложения Android разрешите доступ к «Устройствам поблизости» или «Геолокации», затем подключите доску снова.';
+
+  @override
+  String get openSettings => 'Открыть настройки';
+
+  @override
+  String get openSettingsFailed =>
+      'Не удалось открыть настройки приложения Android.';
+
+  @override
+  String get help => 'Помощь:';
+
+  @override
+  String get stalemate => 'Пат';
+
+  @override
+  String get insufficientMaterial => 'Недостаточно материала для мата';
+
+  @override
+  String get seventyFiveMoveRule => 'Правило 75 ходов';
+
+  @override
+  String get fivefoldRepetition => 'Пятикратное повторение';
+
+  @override
+  String get noAppCanOpenLink =>
+      'Нет приложения, которое может открыть эту ссылку.';
+
+  @override
+  String get drillInitialTimeSeconds => 'Начальное время (секунды)';
+
+  @override
+  String get pgnTooManyMoves =>
+      'В PGN слишком много ходов (не более 2000 полуходов в линии).';
+
+  @override
+  String confirmPgnImport(int count) {
+    return 'Импортировать $count партий в недавние партии?';
+  }
+
+  @override
+  String get importAction => 'Импортировать';
+
+  @override
+  String get continuePlaying => 'Продолжить игру';
+
+  @override
+  String get clearAnalysisConfirmation => 'Удалить все ходы и варианты?';
 }

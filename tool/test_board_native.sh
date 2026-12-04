@@ -37,5 +37,7 @@ unzip -q "$task_dir/compiler.zip" -d "$task_dir/compiler"
   "$repo_root/android/native_test/SessionRecoveryPolicyTest.kt" \
   "$repo_root/android/app/src/main/kotlin/com/dash1971/maia_chess/DevTraceStore.kt" \
   "$repo_root/android/native_test/DevTraceStoreTest.kt" \
+  "$repo_root/android/app/src/main/kotlin/com/dash1971/maia_chess/PgnDocumentText.kt" \
+  "$repo_root/android/native_test/PgnDocumentTextTest.kt" \
   -include-runtime -d "$task_dir/native-checks.jar"
 java -jar "$task_dir/native-checks.jar"

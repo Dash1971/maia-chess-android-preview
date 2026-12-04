@@ -90,13 +90,24 @@ pending writes, previous-generation recovery, and authoritative tombstones.
 Returned game maps must not alias the cached checkpoint. New history metadata
 must not weaken delete/reset or interrupted-write recovery.
 
-An unsupported envelope, session schema, or history version is not corruption.
-Check the primary, previous, and pending generations before overwriting or
-deleting them. Refuse the operation instead of silently falling back and
-destroying newer-format data. Missing schema in legacy file payloads remains
-allowed. Preview native readers accept supported preference schemas 1/2 and
-preflight them even beside a current file/Home checkpoint before preference
-removal, conversion or writes.
+The December 4 owner policy in [#369](https://github.com/Dash1971/maia-chess-android-preview/issues/369)
+supersedes the earlier global future-format rejection. Reads skip an unsupported
+envelope, session, tree or history generation without changing its path or bytes.
+An unsupported primary is skipped as a whole item; a known malformed primary can
+still use its readable previous generation. Other Recent games remain available.
+Show one dismissible notice per newly encountered item in the process, including
+when Recent runs in a worker. Unknown legacy preference data stays unchanged in
+its original preference while new file checkpoints work normally.
+
+Only an actual active-slot write moves unsupported active generations to
+`.unreadable-<unique>` siblings, after the replacement has passed validation and
+JSON encoding. Unknown archive generations cannot be overwritten or deleted;
+archive mutation preflights reject before changing any selected game. Future
+readers adding support for those retained active formats must also inspect the
+`active.json*.unreadable-*` siblings; a preserved in-progress checkpoint is not
+automatically an ordinary Recent game. If preservation fails, report the error
+rather than overwrite the data. No manifest, ZIP export, second parser or saved
+data decoding service is added. This is draft source, not a published release.
 Corrupt JSON can still recover from a valid previous generation. A directory
 obstructing the pending path must fail writes without hiding the readable last
 checkpoint; other unreadable-file errors must not be treated as missing saves.
@@ -183,6 +194,15 @@ historical 396 + 82: 146 maintained and 36 generated lines removed.
 
 Beta.7 qualification additionally retained a 71-line iterative helper for duplicate complete PGN subtrees in legacy saves, alongside unique-context JSON continuation reuse. New imports and native contexts bypass normalization. The counts above describe their dated snapshots; retirement remains tracked in [#77](https://github.com/Dash1971/maia-chess-android-preview/issues/77).
 
+The Preview follow-up for [#368](https://github.com/Dash1971/maia-chess-android-preview/issues/368)
+also recognizes a released takeback descriptor matching both the recorded or
+parent line and one unclocked side-line copy. It reuses that copy without changing the
+recorded path, clocks or branch layout. Whole-line root copies, clocked copies,
+more than two matches, or two matches both outside the recorded/parent line
+remain ambiguous and reject. Empty or discarded quality-only JSON annotations
+do not introduce empty glyph lists or change portable PGN formatting. This is a
+bounded reader correction; the saved schema and D57/D58 recovery policy remain.
+
 That source CI does not qualify later coherent source or publication. D58's
 active-checkpoint follow-up is merged through #359; the completed beta.7 qualification is recorded with the release, separately from historical source CI for
 [#334](https://github.com/Dash1971/maia-chess-android-preview/pull/334) and
@@ -204,10 +224,10 @@ using existing Invalid position feedback rather than promising a readable recove
 PGN. No rights are sanitized and no Chess960 reader is added. All checkpoint operations use the same session repository; the old preference
 remains a supported migration input rather than an alternate storage backend.
 
-Future-format preflight still checks every generation before writes. Future formats
-and malformed source PGN remain outside these narrow recovery paths: no automatic
-release/reset or saved-data writes. An archive failure must not free the ordinary
-active slot or falsely report preservation.
+Future-format preflight still checks every generation before writes, preserving
+and skipping only unreadable generations under D65. Malformed source PGN remains
+outside D57/D58's narrow recovery paths. An archive failure must not free the
+ordinary active slot or falsely report preservation.
 
 Automatic recovery requires a recognized root checkpoint kind; unknown/missing
 root kinds retain blocking/no-write behavior. Present nested ordinary-game
@@ -243,4 +263,42 @@ The Preview beta.7 [rules migration](DARTCHESS_MIGRATION.md#standard-only-castli
 rejects selected records with retained nonstandard king/rook castling homes,
 including Recent reopening/export. D58 separately permits the active-checkpoint
 handling above so normal use continues; it does not treat the setup as valid,
-clear effective rights or add Chess960. Future-format guards still run first.
+clear effective rights or add Chess960. Future-format preservation still runs first.
+
+## Save failures and Android process exits — draft fixes
+
+Routine live-game autosaves report the first failed write in an episode without
+freezing play or erasing the last good save. A successful save resets that notice,
+so a later failure warns again. Explicit user actions, such as opening Analysis
+or drills, always report a failed save even during an already-warned episode.
+Destructive New game/reset transitions still
+require their checkpoint write to succeed; motor commands are not sent after a
+failed prerequisite save. A failed Game → Analysis save unwinds its temporary
+Review pause and preserves the prior clock pause state. D61 remains the exit rule.
+
+A normal Android background SIGKILL restores saved clock readings under D60;
+only a SIGNALED exit whose recorded importance is foreground/visible counts as a
+possible failed restore. Real crash/ANR/native/init failures still block. Package
+updates ignore stale restore markers, with the package's last-update timestamp
+supporting devices without the newer exit-reason value. A genuine existing block
+remains until the user chooses. Show the crash notice only on the launch creating
+the block and the D57/D58 recovery notice only when the recovery happens.
+The native boundary uses Android's documented [exit importance](https://developer.android.com/reference/android/app/ApplicationExitInfo#getImportance())
+and [package update timestamp](https://developer.android.com/reference/android/content/pm/PackageInfo#lastUpdateTime).
+
+
+## Child Analysis checkpoints (D67, deferred)
+
+Durable child Analysis/editor/chooser stacks are deferred to
+[#380](https://github.com/Dash1971/maia-chess-android-preview/issues/380), outside
+this bug-fix scope. The draft auxiliary writer, saved frames, visit metadata and
+route reconstruction are removed; they are not an active saved format.
+
+D63 keeps child navigation in memory. The current source checkpoint is saved
+before opening a child, and live Back returns to that source/editor/chooser.
+After process death, the ordinary source checkpoint restores by its existing
+rules; child edits, editor drafts and chooser search/scroll state are not rebuilt.
+Passive opening of an imported Review still writes no archive or new checkpoint.
+Continue-playing restart behavior is unchanged: the played game restores alone.
+See the historical [D67 decision](LICHESS_DIFFERENCES.md#saved-analysis-child-stacks)
+and the source-only restart and live-navigation canonical tests.

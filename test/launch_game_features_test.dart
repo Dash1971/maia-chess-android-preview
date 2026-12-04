@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
+import 'package:maia_chess/l10n/app_localizations.dart';
 
 import 'fixtures/saved_game.dart';
 import 'fixtures/launch_game.dart';
@@ -32,6 +33,37 @@ void main() {
     () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(maiaEngineChannel, null),
   );
+
+  testWidgets('Back cancels promotion before asking to leave the game', (
+    tester,
+  ) async {
+    await ActiveSessionStore.clear();
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: GamePage(
+          startingFen: '7k/P7/8/8/8/8/8/7K w - - 0 1',
+          startingSide: PlayerSide.white,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final fen = boardOf(tester).controller.fen;
+    await queueMove(tester, 'a7a8');
+    expect(boardOf(tester).controller.pendingPromotion, isNotNull);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(boardOf(tester).controller.pendingPromotion, isNull);
+    expect(boardOf(tester).controller.fen, fen);
+    expect(find.text('Leave current game?'), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Leave current game?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    await disposeGame(tester);
+  });
 
   for (final white in [false, true]) {
     for (final multiple in [false, true]) {

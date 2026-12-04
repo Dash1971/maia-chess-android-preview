@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import 'fixtures/launch_game.dart';
+import 'fixtures/pump_io.dart';
 
 Future<void> waitFor(WidgetTester tester, bool Function() ready) async {
   for (var i = 0; i < 400 && !ready(); i++) {
@@ -185,10 +186,19 @@ void main() {
           () => find.byType(AnalysisBoardPage).evaluate().isNotEmpty,
         );
         expect(pendingReads, greaterThanOrEqualTo(1));
-        final analysis = tester.widget<AnalysisBoardPage>(
-          find.byType(AnalysisBoardPage),
+        expect(find.text('Import 1 game into Recent games?'), findsNothing);
+        expect(
+          tester
+              .widget<AnalysisBoardPage>(find.byType(AnalysisBoardPage))
+              .initialSession
+              .sanMoves,
+          ['d4', 'd5'],
         );
-        expect(analysis.initialSession.sanMoves, ['d4', 'd5']);
+        final recent = await pumpIo(tester, repository.recent);
+        expect(
+          recent.where((game) => game.data['importedPgn'] == true),
+          isEmpty,
+        );
         final archived = jsonDecode(
           File('${directory.path}/games/incoming-original.json')
               .readAsStringSync(),

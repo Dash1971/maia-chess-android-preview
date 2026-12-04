@@ -5,8 +5,30 @@ Current test sources were inspected at `0f5a089`; existing tests are still sprea
 across files. The suites below define where each behavior belongs as cases are
 consolidated. The [owner decision register](LICHESS_DIFFERENCES.md) defines the
 approved behavior; an existing test does not establish a design decision.
+The release-fixture audit below was updated against published beta.7 source
+and subsequent main `7ae5e1e` on December 4, 2026.
 
 ## Ownership rules
+
+The #372 board recovery repairs extend `board_connection_wording_test.dart`
+with denied/permanent permissions, late status messages, settings actions and
+errors in all ten locales, plus a permission prompt left open beyond the command
+timeout. The existing native-event diagnostic and lease-handoff suites cover the
+error code crossing their boundaries; the existing timeout suite retains its
+stalled-write and stale-connection checks. Home mode/Play gating stays in
+`home_board_connection_flow_test.dart`. Actual Android permission dialogs and
+physical BLE connections remain platform/hardware checks.
+
+The #370 Analysis repairs extend the existing families below: native admission
+boundaries in `native_tree_limits_test.dart`; deletion and surviving-mainline
+identity in `variation_editing_regressions_test.dart`; destructive replacement
+confirmation/orientation in `review_page_test.dart`; source checkpoint retention,
+source-only restart and root Back/Home in `editor_analysis_navigation_test.dart`;
+ordinary selected-position restoration in `analysis_restore_test.dart`;
+live PGN child navigation and chooser search/scroll in
+`pgn_analysis_chooser_test.dart`; interrupted rerun graph retention in `pgn_saved_analysis_test.dart`; and maximum-depth phone
+notation in `analysis_nested_scroll_test.dart`. No parallel Analysis suite is
+introduced.
 
 - Give each observable rule one canonical suite. Update that suite when the
   implementation changes. A refactor alone does not need another regression suite.
@@ -59,9 +81,9 @@ copy of their tests.
 | 13 | **Variation editing and source identity.** Promote/delete/replay preserve intended lines, exact annotations, contexts and reopening. | [variation_editing_regressions_test.dart](../test/variation_editing_regressions_test.dart) | [native_node_identity_test.dart](../test/native_node_identity_test.dart)<br>[review_position_actions_test.dart](../test/review_position_actions_test.dart) | D01, D15, D42, D48, D50 |
 | 14 | **Imported comments and notation.** Readable prose, general NAGs, introductions and unplayed tails, including with assistance off. | [imported_pgn_notation_test.dart](../test/imported_pgn_notation_test.dart) | Within the canonical suite | D01, D02, D06, D15, D48, D54 |
 | 15 | **Analysis layout and scrolling.** Fixed board/engine/control regions, independent scrolling, selection reveal and rotation at large text. | [analysis_nested_scroll_test.dart](../test/analysis_nested_scroll_test.dart) | Within the canonical suite | D01, D02, D06, D15, D48, D54 |
-| 16 | **Board editor and Analysis handoff.** Piece editing, FEN metadata, orientation, validation and Back/Home preserve the correct source; failed checkpoint restoration blocks exit. | [board_editor_parity_test.dart](../test/board_editor_parity_test.dart) | [editor_analysis_navigation_test.dart](../test/editor_analysis_navigation_test.dart)<br>[review_position_actions_test.dart](../test/review_position_actions_test.dart) | D08, D14, D41, D42, D48, D56, D61, D63 |
+| 16 | **Board editor and Analysis handoff.** Piece editing, FEN metadata, orientation, validation and live Back/Home preserve the correct source; save errors report without trapping Back (D61), retries preserve later edits, and process death restores the source checkpoint only. | [board_editor_parity_test.dart](../test/board_editor_parity_test.dart) | [editor_analysis_navigation_test.dart](../test/editor_analysis_navigation_test.dart)<br>[review_position_actions_test.dart](../test/review_position_actions_test.dart) | D08, D14, D41, D42, D48, D56, D61, D63 |
 | 17 | **Continue from the selected position.** Correct branch/history, Home Play defaults, temporary overrides and separate source/child identities. | [review_position_actions_test.dart](../test/review_position_actions_test.dart) | [maia_history_review_test.dart](../test/maia_history_review_test.dart) | D14, D22, D28, D41, D48 |
-| 18 | **Open a PGN in Analysis.** File/paste chooser opens the selected game; cancel, search, Back and invalid selection remain usable. | [pgn_analysis_chooser_test.dart](../test/pgn_analysis_chooser_test.dart) | [pgn_import_destinations_test.dart](../test/pgn_import_destinations_test.dart) | D48, D56, D63 |
+| 18 | **Open a PGN in Analysis.** File/paste chooser opens the selected game; cancel, search, live Back and invalid selection remain usable. Durable child/editor/chooser restart is deferred under D67/#380. | [pgn_analysis_chooser_test.dart](../test/pgn_analysis_chooser_test.dart) | [pgn_import_destinations_test.dart](../test/pgn_import_destinations_test.dart) | D48, D56, D63 |
 | 19 | **Portable saved analysis.** Round-trip evaluations/grades, replace only approved annotations and export without changing stored data. Report save errors; Back may leave latest edits unsaved after original checkpoint restoration. | [pgn_saved_analysis_test.dart](../test/pgn_saved_analysis_test.dart) | [pgn_analysis_review_regressions_test.dart](../test/pgn_analysis_review_regressions_test.dart) | D06, D15, D17, D42, D48, D61, D64 |
 | 20 | **Full-game analysis and graph lifecycle.** Analyze the actual line at the selected quality; graph/classification, Stop and in-memory resume stay coherent. | [review_native_analysis_test.dart](../test/review_native_analysis_test.dart) | [review_page_test.dart](../test/review_page_test.dart)<br>[review_annotation_pipeline_test.dart](../test/review_annotation_pipeline_test.dart)<br>[mobile_reliability_test.dart](../test/mobile_reliability_test.dart) | D06, D15, D16, D17, D48 |
 | 21 | **Move quality and accuracy.** Side/mate-aware reference classification, Maia Brilliant evidence and correctly presented results. | [classification_reference_test.dart](../test/classification_reference_test.dart) | [classification_boundary_reference_test.dart](../test/classification_boundary_reference_test.dart)<br>[review_page_test.dart](../test/review_page_test.dart)<br>[review_annotation_pipeline_test.dart](../test/review_annotation_pipeline_test.dart) | D15, D17, D18 |
@@ -107,9 +129,70 @@ copy of their tests.
 | 46 | **Latest upstream review.** Build-time source-bound comparison with current chessground/dartchess/Lichess and explicit upgrade/deferral. | [review_chess_upstream_test.py](../tool/review_chess_upstream_test.py) | Within the canonical suite | D49 |
 | 47 | **Explicit computer board capture.** Selected-device-only bounded recording, relative timestamps, identifier privacy and disconnect cleanup. | [board_capture_test.py](../tool/board_capture_test.py) | Within the canonical suite | D36, D45 |
 
-## Known gaps and policy questions
+## Beta.7 small-fix follow-up in source
 
-The Review follow-up implements fixes for the following bugs; focused regressions pass and full qualification remains pending. The first four were
+[#373](https://github.com/Dash1971/maia-chess-android-preview/issues/373) extends
+existing ownership rather than introducing another suite: promotion Back in
+`launch_game_features_test`; fresh zero-move Home exit and retained continuation/setup/branch context in
+`offline_game_controller_test`, alongside natural ending/export/restore. System
+and predictive Back skip the leave confirmation for an empty game; reopening an
+existing empty Recent entry and leaving preserves its archive. The repository's
+existing discard case checks both archive-preserving Home cleanup and the
+default explicit erase. Draw-claim and e-board cases check the displayed claim
+reason, while the draw-restore case checks mandatory endings. `review_page_test` owns Black-start notation and the single
+About license action. Drill start/lifecycle, retained Menu premoves and repeated
+Home entry stay in their existing drill/Home suites. Editor/scan suites check
+cleared EP and retained remaining metadata. Existing settings, About/localization
+and drill-count cases cover distinct help names, failed links (including score
+and sampling research), plurals, fractional formatting and units in all ten
+locales. Drill preparation checks both transient inactive and actual paused
+states in its existing parameterized case.
+These are source regressions; no installed-device or release pass is implied.
+
+## Release fixture coverage
+
+Release inputs must exercise their portable behavior in the existing owning
+suite before final artifact qualification. Reference the actual fixture instead
+of copying it or creating another regression suite. The two boundaries for saved
+games are distinct: migration checks tree/data persistence; controller restoration
+checks the visible result and remaining clocks. Actual Android upgrades still
+verify the installed app and are not replaced by host checks.
+
+Audit of the beta.7 release inputs, December 4, 2026:
+
+| Release input | Canonical coverage |
+| --- | --- |
+| `tool/hardening/fixtures/duplicate_takebacks.pgn` | `native_tree_migration_test.dart`: merge equivalent complete lines and notes once, preserve headers/played moves/identity, persist and reopen active/archived records. The native save comes from the production controller restore/snapshot. Distinct timing contexts remain covered by existing cases. This PGN-only fixture does not cover JSON-only takeback descriptors; [#368](https://github.com/Dash1971/maia-chess-android-preview/issues/368) and its real-save regressions in [#374](https://github.com/Dash1971/maia-chess-android-preview/pull/374) remain a separate migration boundary until that fix lands. |
+| `tool/hardening/fixtures/incomplete_game.pgn` | `offline_game_controller_test.dart`'s saved-clock table restores the exact legacy file with its unfinished state and remaining readings; the existing native migration 0/1/3-ply cases own general save/reload. |
+| `tool/hardening/fixtures/checkmate.pgn` | The controller table restores the exact release seed's recorded result, custom timing and clocks. A second row replaces its recorded result with `*` and asserts natural mate and checkmate status despite the redundant forced-result marker; a completed game must not start its clock. |
+| Chess and variation oracle corpora | `chess_oracle_test.dart` and `variation_oracle_test.dart` consume the committed 256-position/32-tree data. The release's 3,000-position/512-tree expansion uses those same suites through their corpus environment variables. |
+| Recorded Stockfish/classification and Brilliant vectors | The classification reference/boundary and Brilliant parity suites consume the recorded inputs. Android's 83-position Byrne–Fischer fixture follows the same game already represented in those corpora; its distinct purpose is live native search. |
+| Sampling Qf5 vector and legacy traces | The existing capture/replay/report and sampling suites cover the recorded vector and old traces. No additional copy is needed. |
+| Navigation/takeback games, continuation EP history and unsafe editor FEN | Already consumed by the variation-navigation, takeback, continuation and unsafe-position suites. The reported long-game navigation also has host coverage. |
+| 27-case Grand Kingdom promotion qualification | This is the existing `square_off_promotion_test.dart` suite, including physical confirmation, failure/phone continuation, restart and locale cases. |
+
+The archived beta.7 operator drivers were also checked: their preference,
+annotated chooser, editor/EP/Back, draw-claim, large-import, interrupted-staging
+and sampling cases map to existing suites. Their additional installed-app checks
+exercise signed upgrades, process termination, document providers and real models.
+
+The four official Maia logit references stay in the real-model Android suite.
+Host encoding, vocabulary, history and sampling already have independent
+references; a simulated host inference check would not verify the packaged model.
+Live engines, native isolates/FFI, sound, plugin persistence, clipboard and APK
+contents likewise retain their platform/artifact checks. Release verification
+helpers are covered by the existing Python tool suites. No new suite, fixture
+copy, production behavior, release gate or Stable promotion is added here.
+
+Stable's current app has neither the native-tree migration nor this local
+GameController. These Preview-specific cases therefore have no direct Stable
+port before app promotion; shared build/verification helpers are unchanged.
+
+## Resolved review findings and policy boundaries
+
+The Review follow-up fixes below are merged and published in
+[Preview beta.7](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.7).
+The first four were
 [Review findings](https://github.com/Dash1971/maia-chess-android-preview/pull/345#issuecomment-7370149468):
 
 1. Displayed/analyzed mainline and saved/exported mainline can disagree after edits.
@@ -125,14 +208,14 @@ and saved-analysis families above. In particular, an existing assertion that
 truncated an editable promoted line was corrected; it was not approved policy.
 
 D60 resolves ordinary timed restoration after process death: resume the saved
-readings without closed-time deduction. Further clarification remains for
-standalone Analysis import/editor Back behavior and the UX of known
-descriptor-conversion failures under D57. D15 resolves Stop during Classifying:
+readings without closed-time deduction. D63 records child Analysis return
+behavior; D50/D57/D58 record the accepted legacy conversion/recovery limits.
+D15 resolves Stop during Classifying:
 retain prior move markings until replacement classification completes.
 D61 resolves save-error exit: allow Back after original checkpoint restoration,
 accepting loss of latest unsaved Analysis edits while preserving the saved game.
 Failed restoration remains blocking; Home keeps save/archive safeguards. Its
-implementation and regression qualification are pending.
+implementation is included in beta.7's qualified source.
 D58 already requires selected reopening to reject unsupported setups; it is not
 an unresolved policy. Compare the complete
 upstream flow and the existing owner decisions before adding tests that would

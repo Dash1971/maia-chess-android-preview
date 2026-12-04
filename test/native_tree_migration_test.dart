@@ -13,6 +13,7 @@ void main() {
   late Directory directory;
   late List<Map<String, dynamic>> cases;
   setUp(() async {
+    SharedPreferences.setMockInitialValues({});
     directory = await Directory.systemTemp.createTemp('maia-tree-migration-');
     cases = (jsonDecode(
       await File('test/fixtures/legacy-unplayed-cases.json').readAsString(),
@@ -54,7 +55,7 @@ void main() {
 
   Future<File> write(Map value, {bool archive = false}) async {
     final file = File(
-      '${directory.path}/${archive ? 'games/original-42.json' : 'active.json'}',
+      '${directory.path}/${archive ? 'games/${value['id']}.json' : 'active.json'}',
     );
     await file.parent.create(recursive: true);
     await file.writeAsString(jsonEncode(value));
@@ -170,6 +171,226 @@ void main() {
     },
   );
 
+  for (final name in [
+    'S10-promotion-takebacks-beta6.json',
+    'stable26-takeback-game.json',
+  ]) {
+    for (final archive in [false, true]) {
+      test(
+        'released $name opens from ${archive ? 'Recent' : 'active'} unchanged',
+        () async {
+          final bytes = await File('test/fixtures/legacy_real/$name')
+              .readAsBytes();
+          final original =
+              jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
+          final source = original['data'] as Map;
+          final expected = NativeTree.fromPgn(source['pgn'] as String);
+          final file = await write(original, archive: archive);
+          final repository = SessionRepository(directory);
+          final exported = await repository.readPgnForExport(
+            original['id'] as String,
+          );
+          expect(NativeTree.fromPgn(exported!).export(), expected.export());
+          expect(await file.readAsBytes(), bytes);
+          final converted = (await (archive
+              ? repository.open(original['id'] as String)
+              : repository.load()))!;
+          final tree = NativeTree.fromJson(converted['tree'] as Map);
+          expect(converted['schema'], 2);
+          expect(converted.containsKey('variations'), isFalse);
+          expect(tree.export(), expected.export());
+          expect(converted['pgn'], expected.export());
+          expect(tree.uciMoves, source['uciMoves']);
+          expect(tree.playedPath, tree.root.mainlinePath);
+          final branch = tree.root.nodeAt(
+            tree.playedPath.truncate(
+              ((source['variations'] as List).first as Map)['basePly'] as int,
+            ),
+          );
+          expect(branch.children, hasLength(4));
+          expect(branch.children.map((node) => node.id).toSet(), hasLength(4));
+          expect(
+            branch.children
+                .skip(1)
+                .expand((node) => [node, ...node.mainline])
+                .map((node) => node.clock),
+            everyElement(isNull),
+          );
+          for (final entry in source.entries) {
+            if (const ['schema', 'pgn', 'variations'].contains(entry.key)) {
+              continue;
+            }
+            expect(converted[entry.key], entry.value, reason: '${entry.key}');
+          }
+          final saved = await recovery.readJson(file);
+          for (final key in ['id', 'updatedAt', 'gameHistory']) {
+            expect(saved[key], original[key]);
+          }
+          expect(convertLegacySessionTrees(converted), converted);
+          final once = await file.readAsBytes();
+          final restarted = SessionRepository(directory);
+          expect(
+            await (archive
+                ? restarted.open(original['id'] as String)
+                : restarted.load()),
+            converted,
+          );
+          expect(await file.readAsBytes(), once);
+        },
+      );
+    }
+  }
+
+  for (final kind in ['review', 'analysis']) {
+    test(
+      '$kind nested descriptors reuse the parent copy without empty grades',
+      () async {
+        const pgn =
+            '1. e4 e5 2. Bc4 {[%clk 0:00:05]} '
+            '(2. Nf3 Nc6 3. Bc4 {Parent copy}) (2. Nf3 Nc6 {Child copy}) Nc6 *';
+        final session = AnalysisSession.fromPgn(pgn);
+        final base = session.positions[2];
+        final original = envelope({
+          'schema': 1,
+          'type': kind,
+          'session': session.toJson(),
+          'currentFen': session.positions.last,
+          'flipped': true,
+          if (kind == 'review')
+            'activeGame': {
+              'schema': 1,
+              'type': 'game',
+              'pgn': '1. d4 *',
+              'whiteMillis': 59001,
+              'blackMillis': 48002,
+            },
+          'variations': [
+            {
+              'basePly': 2,
+              'baseFen': base,
+              'sanMoves': ['Nf3', 'Nc6', 'Bc4'],
+              'annotations': [
+                {
+                  'nags': [1],
+                },
+                {},
+                {},
+              ],
+              'children': [
+                {
+                  'basePly': 2,
+                  'baseFen': base,
+                  'sanMoves': ['Nf3', 'Nc6'],
+                  'annotations': [
+                    {
+                      'comments': ['Nested JSON note'],
+                    },
+                    {},
+                  ],
+                },
+              ],
+            },
+          ],
+        });
+        final file = await write(original);
+        final converted = (await SessionRepository(directory).load())!;
+        final expected = NativeTree.fromPgn(
+          pgn.replaceFirst(
+            '(2. Nf3 Nc6 {Child copy})',
+            '(2. Nf3 {Nested JSON note} Nc6 {Child copy})',
+          ),
+        );
+        // Inspect the stored PGN too: reparsing alone could hide empty-NAG formatting.
+        expect((converted['tree'] as Map)['pgn'], expected.export());
+        final tree = NativeTree.fromJson(converted['tree'] as Map);
+        expect(tree.export(), expected.export());
+        expect(tree.uciMoves, session.uciMoves);
+        final copies = tree.root.mainline.elementAt(1).children;
+        expect(copies, hasLength(3));
+        expect(
+          copies[1].nags,
+          isNull,
+        ); // Stale JSON grade cannot create nags = [].
+        expect(copies[1].comments, isNull);
+        expect(copies[2].comments!.single.text, 'Nested JSON note');
+        expect(copies.first.clock, const Duration(seconds: 5));
+        for (final key in ['session', 'currentFen', 'flipped', 'activeGame']) {
+          expect(converted[key], (original['data'] as Map)[key], reason: key);
+        }
+        final once = await file.readAsBytes();
+        expect(await SessionRepository(directory).load(), converted);
+        expect(await file.readAsBytes(), once);
+      },
+    );
+  }
+
+  test(
+    'a repeated takeback at the played endpoint reuses the unclocked copy',
+    () {
+      const pgn = '1. e4 e5 2. Nf3 {[%clk 0:00:05]} (2. Nf3) *';
+      final tree = NativeTree.fromJson(
+        convertLegacySessionTrees({
+              'schema': 1,
+              'type': 'game',
+              'pgn': pgn,
+              'variations': [
+                {
+                  'basePly': 2,
+                  'baseFen': AnalysisSession.fromPgn(pgn).positions[2],
+                  'sanMoves': ['Nf3'],
+                },
+              ],
+            })['tree']
+            as Map,
+      );
+      expect(tree.export(), NativeTree.fromPgn(pgn).export());
+      final children = tree.root.mainline.elementAt(1).children;
+      expect(children, hasLength(2));
+      expect(children.first.clock, const Duration(seconds: 5));
+      expect(children.last.clock, isNull);
+    },
+  );
+
+  for (final (pgn, basePly, sans) in [
+    ('1. e4 {[%clk 0:00:01]} (1. e4 c5) c5 *', 0, ['e4', 'c5']),
+    (
+      '1. e4 e5 2. Nf3 (2. Nf3 Nc6 {[%clk 0:00:09]}) Nc6 3. Bb5 *',
+      2,
+      ['Nf3', 'Nc6'],
+    ),
+    (
+      '1. e4 e5 2. Nf3 (2. Nf3 Nc6 {[%eval 0.1]}) (2. Nf3 Nc6 {[%eval 0.2]}) Nc6 3. Bb5 *',
+      2,
+      ['Nf3', 'Nc6'],
+    ),
+    (
+      '1. e4 e5 2. Bc4 (2. Nf3 Nc6 {[%eval 0.1]}) (2. Nf3 Nc6 {[%eval 0.2]}) Nc6 *',
+      2,
+      ['Nf3', 'Nc6'],
+    ),
+  ]) {
+    test('foreign takeback contexts stay ambiguous: $pgn', () {
+      final source = {
+        'schema': 1,
+        'type': 'game',
+        'pgn': pgn,
+        'variations': [
+          {
+            'basePly': basePly,
+            'baseFen': AnalysisSession.fromPgn(pgn).positions[basePly],
+            'sanMoves': sans,
+          },
+        ],
+      };
+      final original = jsonEncode(source);
+      expect(
+        () => convertLegacySessionTrees(source),
+        throwsA(isA<SavedTreeConversionException>()),
+      );
+      expect(jsonEncode(source), original);
+    });
+  }
+
   test('ambiguous existing legacy continuations are not guessed', () {
     expect(
       () => convertLegacySessionTrees({
@@ -188,31 +409,81 @@ void main() {
     );
   });
 
-  test('released archive PGN duplicate lines merge notes once', () async {
-    final pgn = await File('tool/hardening/fixtures/duplicate_takebacks.pgn')
-        .readAsString();
-    final session = AnalysisSession.fromPgn(pgn);
-    final tree = readSessionTree({
-      'schema': 1,
-      'type': 'game',
-      'positions': session.positions,
-      'uciMoves': session.uciMoves,
-    }, pgn);
-    final leaves = <String>[];
-    void visit(nt.Node node, List<String> moves) {
-      if (node.children.isEmpty) leaves.add(moves.join(' '));
-      for (final child in node.children) {
-        visit(child, [...moves, child.sanMove.san]);
-      }
-    }
+  for (final archive in [false, true]) {
+    test(
+      'release duplicate_takebacks converts from ${archive ? 'archive' : 'active'} once',
+      () async {
+        final pgn = await File(
+          'tool/hardening/fixtures/duplicate_takebacks.pgn',
+        ).readAsString();
+        final session = AnalysisSession.fromPgn(pgn);
+        final original = envelope({
+          'schema': 1,
+          'type': 'game',
+          'pgn': pgn,
+          'positions': session.positions,
+          'uciMoves': session.uciMoves,
+          'recentState': 'completed',
+          'forcedResult': '1-0',
+        });
+        await write(original, archive: archive);
+        final repository = SessionRepository(directory);
+        final loaded = (await (archive
+            ? repository.open('original-42')
+            : repository.load()))!;
+        // Exercise production legacy restore and snapshot, not a hand-built
+        // schema-2 map: header/annotation loss in the app must fail this case.
+        final controller = GameController();
+        addTearDown(controller.dispose);
+        await controller.restoreGameRecord(loaded, paused: true);
+        final converted = controller.snapshot();
+        final tree = controller.tree;
+        await repository.save(converted);
+        if (archive) await repository.startNew();
+        final leaves = <String>[];
+        void visit(nt.Node node, List<String> moves) {
+          if (node.children.isEmpty) leaves.add(moves.join(' '));
+          for (final child in node.children) {
+            visit(child, [...moves, child.sanMove.san]);
+          }
+        }
 
-    visit(tree.root, []);
-    expect(leaves, hasLength(3));
-    expect(leaves.toSet(), hasLength(3));
-    expect(RegExp('Queen note').allMatches(tree.export()), hasLength(1));
-    expect(RegExp('Reply note').allMatches(tree.export()), hasLength(1));
-    expect(tree.uciMoves, session.uciMoves);
-  });
+        visit(tree.root, []);
+        expect(leaves, hasLength(3));
+        expect(leaves.toSet(), hasLength(3));
+        for (final note in ['Queen note', 'Reply note']) {
+          expect(RegExp(note).allMatches(tree.export()), hasLength(1));
+        }
+        expect(tree.uciMoves, session.uciMoves);
+        expect(
+          tree.headers,
+          containsPair('Event', 'Synthetic release upgrade regression'),
+        );
+        expect(tree.headers, containsPair('White', 'Test White'));
+        expect(tree.headers, containsPair('Black', 'Test Black'));
+        expect(tree.headers, containsPair('TimeControl', '900+10'));
+        expect(tree.headers['Result'], '1-0');
+        final persisted = File(
+          '${directory.path}/${archive ? 'games/original-42.json' : 'active.json'}',
+        );
+        final saved = await recovery.readJson(persisted);
+        for (final key in ['id', 'gameHistory']) {
+          expect(saved[key], original[key]);
+        }
+        final once = await persisted.readAsString();
+        final restarted = SessionRepository(directory);
+        final reopened = (await (archive
+            ? restarted.open('original-42')
+            : restarted.load()))!;
+        expect(reopened, converted);
+        expect(
+          NativeTree.fromJson(reopened['tree'] as Map).export(),
+          tree.export(),
+        );
+        expect(await persisted.readAsString(), once);
+      },
+    );
+  }
 
   test('legacy cleanup preserves distinct clocks and skips new imports', () {
     const pgn =

@@ -890,9 +890,6 @@ class AppLocalizationsDe extends AppLocalizations {
       'Projekt und Quellcode von En Croissant';
 
   @override
-  String get licence => 'Lizenzen anzeigen';
-
-  @override
   String get mobileMaiaSource => 'Quellcode von Mobile Maia';
 
   @override
@@ -957,12 +954,17 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String analysisQualityDetails(
-    String depth,
-    String seconds,
-    String extraSeconds,
-  ) {
-    return 'Tiefe $depth · bis zu $seconds s pro Stellung, zusätzlich bis zu $extraSeconds s zur Prüfung herausragender Züge.';
+  String analysisQualityDetails(String depth, num seconds, num extraSeconds) {
+    final intl.NumberFormat secondsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String secondsString = secondsNumberFormat.format(seconds);
+    final intl.NumberFormat extraSecondsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String extraSecondsString = extraSecondsNumberFormat.format(
+      extraSeconds,
+    );
+
+    return 'Tiefe $depth · bis zu $secondsString s pro Stellung, zusätzlich bis zu $extraSecondsString s zur Prüfung herausragender Züge.';
   }
 
   @override
@@ -1760,7 +1762,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get drillClockSummary =>
-      'Die Uhren starten mit deinem ersten Zug · Maia erhält 30 s zusätzlich';
+      'Die Uhren starten mit deinem ersten Zug · Maia erhält 30 s zusätzlich';
 
   @override
   String get drillLeaveUnsaved =>
@@ -1951,4 +1953,58 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get play => 'Spielen';
+
+  @override
+  String get gameSaveFailed =>
+      'Die Partie konnte nicht gespeichert werden. Die letzten Züge können verloren gehen, wenn die App geschlossen wird.';
+
+  @override
+  String get boardPermissionSettings =>
+      'Erlaube in den Android-App-Einstellungen „Geräte in der Nähe“ oder „Standort“ und verbinde dein Brett erneut.';
+
+  @override
+  String get openSettings => 'Einstellungen öffnen';
+
+  @override
+  String get openSettingsFailed =>
+      'Die Android-App-Einstellungen konnten nicht geöffnet werden.';
+
+  @override
+  String get help => 'Hilfe:';
+
+  @override
+  String get stalemate => 'Patt';
+
+  @override
+  String get insufficientMaterial => 'Ungenügendes Material';
+
+  @override
+  String get seventyFiveMoveRule => '75-Züge-Regel';
+
+  @override
+  String get fivefoldRepetition => 'Fünffache Stellungswiederholung';
+
+  @override
+  String get noAppCanOpenLink => 'Keine App kann diesen Link öffnen.';
+
+  @override
+  String get drillInitialTimeSeconds => 'Anfangszeit (Sekunden)';
+
+  @override
+  String get pgnTooManyMoves =>
+      'Die PGN enthält zu viele Züge (höchstens 2.000 Halbzüge pro Variante).';
+
+  @override
+  String confirmPgnImport(int count) {
+    return '$count Partien in die letzten Partien importieren?';
+  }
+
+  @override
+  String get importAction => 'Importieren';
+
+  @override
+  String get continuePlaying => 'Weiterspielen';
+
+  @override
+  String get clearAnalysisConfirmation => 'Alle Züge und Varianten löschen?';
 }

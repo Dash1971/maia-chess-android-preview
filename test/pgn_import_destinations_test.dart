@@ -81,6 +81,16 @@ void main() {
       await tester.tap(find.text('Import PGN'));
       await pumpUntil(
         tester,
+        () => find
+            .text('Import 3 games into Recent games?')
+            .evaluate()
+            .isNotEmpty,
+      );
+      expect(await pumpIo(tester, store.recent), isEmpty);
+      expect(await pumpIo(tester, store.load), active);
+      await tester.tap(find.widgetWithText(TextButton, 'Import'));
+      await pumpUntil(
+        tester,
         () => find.textContaining('2 games imported').evaluate().isNotEmpty,
       );
       await pumpUntil(
@@ -191,7 +201,7 @@ void main() {
                   onPressed: () async {
                     await PgnFiles.open(
                       context,
-                      onAnalyze: (session) async {
+                      onAnalyze: (session, tree) async {
                         expect(session.sanMoves, ['d4', 'd5']);
                         await Navigator.of(context).push<void>(
                           MaterialPageRoute(

@@ -110,8 +110,12 @@ class ReviewPage extends StatefulWidget {
     this.historyPrefix = const [],
     this.electronicBoardTransport,
     required this.onHome,
+    this.onBack,
+    this.onPrepareChildCheckpoint,
+    this.restoredCheckpoint = false,
     this.returnToGame = false,
     this.returnToPrevious = false,
+    this.continuePlaying = false,
     this.evaluator,
     this.stockfishAnalyzer,
     this.maiaEvaluator,
@@ -128,6 +132,7 @@ class ReviewPage extends StatefulWidget {
     this.initialFlipped = false,
     this.gameAnalysisQuality = GameAnalysisQuality.fast,
     required this.onSessionChanged,
+    this.onAnnotationsSaved,
     super.key,
   });
 
@@ -143,8 +148,13 @@ class ReviewPage extends StatefulWidget {
   final ElectronicBoardTransport? electronicBoardTransport;
   // False means the owner canceled leaving; preserve this route.
   final FutureOr<bool> Function() onHome;
+  final FutureOr<bool> Function()? onBack;
+  final Future<void> Function(NativeTree, UciPath, bool)?
+  onPrepareChildCheckpoint;
+  final bool restoredCheckpoint;
   final bool returnToGame;
   final bool returnToPrevious;
+  final bool continuePlaying;
   final Future<StockfishReview> Function(String fen)? evaluator;
 
   /// Injectable engine boundary; preserves the complete production pipeline.
@@ -171,6 +181,7 @@ class ReviewPage extends StatefulWidget {
     bool flipped,
   )
   onSessionChanged;
+  final Future<void> Function(NativeTree tree)? onAnnotationsSaved;
 
   @override
   State<ReviewPage> createState() => _ReviewPageState();
@@ -219,6 +230,7 @@ class _ReviewPageState extends State<ReviewPage>
   final Map<String, MaiaPositionAnalysis> _secondVariationMaiaCache = {};
   final Map<String, Future<MaiaPositionAnalysis?>> _pendingSecondVariationMaia =
       {};
+  bool _restoringInitialPosition = false;
   bool _sessionNotificationScheduled = false;
   bool _sessionDirty = false;
   bool _checkpointRestorePending = false;
@@ -396,10 +408,15 @@ class _ReviewPageState extends State<ReviewPage>
       final tree = _tree;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || !identical(tree, _tree)) return;
-        if (initialPath != null) {
-          _openNativePath(initialPath);
-        } else {
-          _restoreCurrentFen(initialFen!);
+        _restoringInitialPosition = widget.restoredCheckpoint;
+        try {
+          if (initialPath != null) {
+            _openNativePath(initialPath);
+          } else {
+            _restoreCurrentFen(initialFen!);
+          }
+        } finally {
+          _restoringInitialPosition = false;
         }
       });
     }
@@ -479,6 +496,7 @@ class _ReviewPageState extends State<ReviewPage>
   }
 
   void _notifySessionChanged() {
+    if (_restoringInitialPosition) return;
     _sessionDirty = true;
     if (_sessionNotificationScheduled ||
         _positionActionOpen ||
@@ -592,13 +610,21 @@ class _ReviewPageState extends State<ReviewPage>
   void _onAnalysisMove(dc.Move move, {bool? viaDragAndDrop}) {
     if (_positionActionOpen || !_boardPosition.isLegal(move)) return;
     final path = _selectedPath;
-    if (!_tree.canAddMoveAt(path, move)) {
+    if (!_tree.canAddMoveAt(
+      path,
+      move,
+      toMainline: widget.editableMainline && path == _tree.playedPath,
+    )) {
       _showAnalysisSaveFailed();
       return;
     }
     _cancelSelectedWork();
     final analysisMovesBefore = List<String>.of(_computerAnalysisLine.uciMoves);
-    final (newPath, _) = _tree.addMoveAt(path, move);
+    final (newPath, _) = _tree.addMoveAt(
+      path,
+      move,
+      toMainline: widget.editableMainline && path == _tree.playedPath,
+    );
     if (widget.editableMainline && path == _tree.playedPath) {
       _tree.playedPath = newPath!;
       _tree.root.promoteAt(newPath, toMainline: true);
@@ -927,6 +953,15 @@ class _ReviewPageState extends State<ReviewPage>
       ),
     );
     if (!mounted || action == null) return;
+    if ((action == 'promote' || action == 'mainline') &&
+        !_tree.canPromote(
+          selectedPath,
+          toMainline: action == 'mainline',
+          editable: widget.editableMainline,
+        )) {
+      _showAnalysisSaveFailed();
+      return;
+    }
     final analysisMovesBefore = List<String>.of(_computerAnalysisLine.uciMoves);
     setState(() {
       switch (action) {
@@ -940,7 +975,9 @@ class _ReviewPageState extends State<ReviewPage>
           final deleted = line.pathAt(moveIndex);
           _tree.root.deleteAt(deleted);
           if (_tree.playedPath.contains(deleted)) {
-            _tree.playedPath = deleted.penultimate;
+            _tree.playedPath = widget.editableMainline
+                ? _tree.root.mainlinePath
+                : deleted.penultimate;
           }
           break;
         case 'promote':
@@ -1145,6 +1182,17 @@ class _ReviewPageState extends State<ReviewPage>
         ),
       );
       _notifySessionChanged();
+      final save = widget.onAnnotationsSaved;
+      if (save != null) {
+        unawaited(
+          save(_tree).catchError((Object error, StackTrace stack) {
+            unawaited(
+              AppDiagnostics.record('imported-analysis-save', error, stack),
+            );
+            if (mounted) _showAnalysisSaveFailed();
+          }),
+        );
+      }
     } catch (_) {
       unawaited(AppDiagnostics.recordEvent('analysis-pgn-save-failed'));
       if (mounted) {
@@ -1163,7 +1211,10 @@ class _ReviewPageState extends State<ReviewPage>
       uciMoves: line.uciMoves,
     ).classifications;
     setState(() {
-      _invalidateGraphAnalysisState();
+      _cancelClassificationJob();
+      _fullAnalysisGeneration++;
+      _pgnNeedsInitialScore = false;
+      _fullAnalysisClassifying = false;
       _graphLine = line;
       _graphClassifications = previousMarks;
       _pendingFullScores = [];
@@ -2268,8 +2319,16 @@ class _ReviewPageState extends State<ReviewPage>
     final branches = variation.branches;
     return Container(
       width: double.infinity,
-      margin: EdgeInsets.only(left: 34 + depth * 14.0),
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+      // Nested containers already contribute their parents' margins. Stop
+      // adding indentation at Lichess's six-level cap.
+      margin: EdgeInsets.only(
+        left: depth == 0
+            ? 34
+            : depth < 6
+            ? 14
+            : 0,
+      ),
+      padding: EdgeInsets.symmetric(horizontal: depth < 6 ? 4 : 0, vertical: 1),
       color: Theme.of(context).colorScheme.surfaceContainerLow,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2379,7 +2438,7 @@ class _ReviewPageState extends State<ReviewPage>
         SizedBox(
           width: 34,
           child: Text(
-            '$number.',
+            '$number${white == null ? '...' : '.'}',
             textAlign: TextAlign.center,
             style: TextStyle(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -2406,7 +2465,7 @@ class _ReviewPageState extends State<ReviewPage>
     }
     for (
       var whiteIndex = _absolutePly(0).isOdd ? -1 : 0;
-      whiteIndex < mainlineLength;
+      mainlineLength > 0 && whiteIndex < mainlineLength;
       whiteIndex += 2
     ) {
       final number = (_absolutePly(whiteIndex) ~/ 2) + 1;
@@ -2601,9 +2660,6 @@ class _ReviewPageState extends State<ReviewPage>
   }) async {
     final tree = _tree;
     try {
-      // A failed return still owns its original checkpoint; do not capture the
-      // child's record as a replacement source on the next menu action.
-      if (identical(origin, context)) await _restorePositionCheckpoint?.call();
       if (!mounted || !identical(tree, _tree)) return;
       final restore = await ActiveSessionStore.preserveCheckpoint();
       if (!mounted ||
@@ -2642,7 +2698,10 @@ class _ReviewPageState extends State<ReviewPage>
     }
   }
 
-  Future<void> _withPositionAction(Future<void> Function() action) async {
+  Future<void> _withPositionAction(
+    Future<void> Function() action, {
+    bool checkpointChild = false,
+  }) async {
     if (_positionActionOpen) return;
     final tree = _tree;
     var restored = false;
@@ -2650,12 +2709,34 @@ class _ReviewPageState extends State<ReviewPage>
     _checkpointRestorePending = true;
     setState(_syncBoardAfterNavigation);
     try {
+      // Retry the original return before flushing later edits. Replaying this
+      // snapshot after the flush would overwrite those newer edits.
+      if (_restorePositionCheckpoint case final restore?) {
+        await restore();
+        if (!mounted || !identical(tree, _tree)) return;
+        _restorePositionCheckpoint = null;
+      }
+      if (checkpointChild) {
+        await widget.onPrepareChildCheckpoint?.call(
+          _tree,
+          _selectedPath,
+          _flipped,
+        );
+        if (!mounted) return;
+      }
+      if (_sessionDirty) {
+        await widget.onSessionChanged(_tree, _selectedPath, _flipped);
+        _sessionDirty = false;
+      }
+      if (!mounted) return;
       await _withChildCheckpoint(
         context,
         action,
         startNew: false,
         onRestored: () => restored = true,
       );
+    } catch (error, stack) {
+      _positionActionFailed(error, stack);
     } finally {
       if (mounted && identical(tree, _tree)) {
         _positionActionOpen = false;
@@ -2718,6 +2799,11 @@ class _ReviewPageState extends State<ReviewPage>
     setState(_syncBoardAfterNavigation);
     try {
       if (!await _prepareSourceExit(tree, restore)) return;
+      if ((systemBack || widget.returnToPrevious) &&
+          widget.onBack != null &&
+          !await widget.onBack!()) {
+        return;
+      }
       if (!systemBack && !widget.returnToGame && !widget.returnToPrevious) {
         if (!await widget.onHome()) return;
       }
@@ -2782,6 +2868,58 @@ class _ReviewPageState extends State<ReviewPage>
         reviewEvaluator: widget.evaluator,
       );
 
+  Future<void> _pushAnalysis(
+    AnalysisSession session, {
+    bool flipped = false,
+    NativeTree? initialTree,
+    BuildContext? origin,
+  }) => _pushChildAnalysis(
+    origin ?? context,
+    session,
+    flipped: flipped,
+    initialTree: initialTree,
+    onHome: _positionHome,
+    maiaElo: widget.maiaElo,
+    secondMaiaElo: widget.secondMaiaElo,
+    useMoveHistory: widget.useMoveHistory,
+    gameAnalysisQuality: widget.gameAnalysisQuality,
+    evaluator: widget.evaluator,
+    maiaEvaluator: widget.maiaEvaluator,
+    maiaPolicyEvaluator: widget.maiaPolicyEvaluator,
+    electronicBoardTransport: widget.electronicBoardTransport,
+  );
+
+  Future<void> _openChildAnalysis(
+    AnalysisSession session, {
+    bool flipped = false,
+    NativeTree? initialTree,
+  }) => _withPositionAction(
+    () => _pushAnalysis(session, flipped: flipped, initialTree: initialTree),
+    checkpointChild: true,
+  );
+
+  Future<void> _openPgnCollection(PgnCollection collection) =>
+      _withPositionAction(() async {
+        Future<void>? selecting;
+        await Navigator.of(context).push<void>(
+          MaterialPageRoute(
+            builder: (chooserContext) => PgnGamesPage(
+              collection: collection,
+              onAnalyze: (session, tree) => selecting = _withChildCheckpoint(
+                chooserContext,
+                () => _pushAnalysis(
+                  session,
+                  initialTree: tree,
+                  origin: chooserContext,
+                ),
+                startNew: false,
+              ),
+            ),
+          ),
+        );
+        await selecting;
+      }, checkpointChild: true);
+
   Future<void> _editBoard() => Navigator.of(context).push<void>(
     MaterialPageRoute(
       builder: (editorContext) => BoardEditorPage(
@@ -2808,6 +2946,7 @@ class _ReviewPageState extends State<ReviewPage>
             maiaPolicyEvaluator: widget.maiaPolicyEvaluator,
             electronicBoardTransport: widget.electronicBoardTransport,
           ),
+          startNew: false,
         ),
       ),
     ),
@@ -2911,7 +3050,7 @@ class _ReviewPageState extends State<ReviewPage>
       case 'clear':
         await widget.onClearMoves?.call();
       case 'edit':
-        await _withPositionAction(_editBoard);
+        await _withPositionAction(_editBoard, checkpointChild: true);
       case 'continue':
         await _withPositionAction(
           () => _continuePosition(
@@ -2946,6 +3085,19 @@ class _ReviewPageState extends State<ReviewPage>
           ? 84
           : 56,
       headerActions: [
+        if (widget.continuePlaying)
+          IconButton(
+            key: const ValueKey('continue-playing'),
+            tooltip: l10n(context).continuePlaying,
+            icon: const Icon(Icons.play_arrow),
+            onPressed: () => _withPositionAction(() {
+              final session = AnalysisSession.fromTree(widget.source);
+              return _continuePosition(
+                session.positions.last,
+                session.positions,
+              );
+            }),
+          ),
         if (withTabs) ...[
           _analysisTab(
             graph: false,
@@ -3110,11 +3262,20 @@ class _ReviewPageState extends State<ReviewPage>
               onSelected: _showMainPly,
             ),
             const SizedBox(height: 8),
-            if (_fullAnalysisClassifying) ...[
-              const LinearProgressIndicator(),
+            if (_fullAnalysisRunning) ...[
+              LinearProgressIndicator(
+                value: _fullAnalysisClassifying
+                    ? null
+                    : _fullAnalysisCompleted / line.positions.length,
+              ),
               const SizedBox(height: 8),
               Text(
-                l10n(context).graphReadyClassifying,
+                _fullAnalysisClassifying
+                    ? l10n(context).graphReadyClassifying
+                    : l10n(context).analysisProgress(
+                        _fullAnalysisCompleted,
+                        line.positions.length,
+                      ),
                 textAlign: TextAlign.center,
               ),
               TextButton.icon(
@@ -3391,7 +3552,8 @@ class _ReviewPageState extends State<ReviewPage>
                     MediaQuery.textScalerOf(context).scale(1) > 1.3
                     ? 84.0
                     : 56.0;
-                final actionCount = landscape ? 5 : 3;
+                final actionCount =
+                    (landscape ? 5 : 3) + (widget.continuePlaying ? 1 : 0);
                 final controlsHeight =
                     available.maxWidth >= actionWidth * actionCount + 152
                     ? 56.0
@@ -3504,7 +3666,8 @@ class _ReviewPageState extends State<ReviewPage>
     return PopScope<void>(
       canPop:
           _reviewExitAdmitted ||
-          (!_positionActionOpen &&
+          (widget.onBack == null &&
+              !_positionActionOpen &&
               !_checkpointRestorePending &&
               !_sessionDirty),
       onPopInvokedWithResult: (didPop, _) {

@@ -43,28 +43,44 @@ void main() {
     expect(recovery.snapshot(root, recursive: true), before);
   }
 
+  Future<void> preserved(File original, String raw) async {
+    final copies = recovery
+        .snapshot(original.parent)
+        .entries
+        .where((entry) => entry.key.startsWith('${original.path}.unreadable-'));
+    expect(copies.map((entry) => entry.value), [
+      utf8.encode(raw),
+    ], reason: original.path);
+  }
+
   for (final suffix in ['', '.previous', '.pending']) {
-    for (final format in ['envelope', 'schema', 'tree']) {
-      test(
-        'future $format in active$suffix never releases or rotates data',
-        () async {
-          final original = envelope(game());
-          await active.writeAsString(jsonEncode(original));
-          final future = format == 'envelope'
-              ? {...original, 'version': 99}
-              : envelope({
-                  ...game(),
-                  if (format == 'schema') 'schema': 99,
-                  if (format == 'tree') 'tree': {'version': 3},
-                });
-          await File('${active.path}$suffix').writeAsString(jsonEncode(future));
-          await held(
-            () => SessionRepository(root).load(),
-            recovery.unsupportedFormat,
-          );
-        },
-      );
-    }
+    test(
+      'future active$suffix moves only when D58 actually releases the active slot',
+      () async {
+        final original = envelope(game());
+        await active.writeAsString(jsonEncode(original));
+        final file = File('${active.path}$suffix');
+        final raw = jsonEncode({...original, 'version': 99});
+        await file.writeAsString(raw);
+        final before = recovery.snapshot(root, recursive: true);
+        await store.recent();
+        expect(recovery.snapshot(root, recursive: true), before);
+        expect(store.takeUnreadableNotice(), true);
+        if (suffix.isEmpty) {
+          expect(await store.load(), isNull);
+          expect(recovery.snapshot(root, recursive: true), before);
+          await store.startNew();
+          await store.save(game(valid: true));
+          expect(await store.load(), game(valid: true));
+        } else {
+          await expectLater(store.load(), recovery.releasedSetup);
+          expect((await store.recent()).single.data, game());
+          expect(await store.load(), isNull);
+        }
+        await preserved(file, raw);
+        expect(store.takeUnreadableNotice(), false);
+      },
+    );
   }
 
   Map<String, dynamic> unknownRecord(String kind) {
@@ -228,7 +244,7 @@ void main() {
 
   for (final futurePreference in [false, true]) {
     test(
-      'future ${futurePreference ? 'preference' : 'file'} takes precedence without clearing either source',
+      'future ${futurePreference ? 'preference' : 'file'} is preserved without blocking known setup recovery',
       () async {
         final prefs = await SharedPreferences.getInstance();
         final preference = jsonEncode({
@@ -236,20 +252,25 @@ void main() {
           if (futurePreference) 'schema': 99,
         });
         await prefs.setString('activeSessionV1', preference);
-        await active.writeAsString(
-          jsonEncode(
-            envelope({...game(), if (!futurePreference) 'schema': 99}),
-          ),
+        final raw = jsonEncode(
+          envelope({...game(), if (!futurePreference) 'schema': 99}),
         );
-        await held(
-          () => ActiveSessionStore.restoreOrMigrate(store, prefs),
-          recovery.unsupportedFormat,
+        await active.writeAsString(raw);
+        await expectLater(
+          ActiveSessionStore.restoreOrMigrate(store, prefs),
+          recovery.releasedSetup,
         );
-        expect(prefs.getString('activeSessionV1'), preference);
+        expect(
+          prefs.getString('activeSessionV1'),
+          futurePreference ? preference : isNull,
+        );
+        if (!futurePreference) await preserved(active, raw);
+        expect(await store.load(), isNull);
+        expect((await store.recent()).single.data, game());
       },
     );
   }
-  test('future drill file cannot clear either recovery slot', () async {
+  test('future drill file is preserved while the normal recovery slot stays intact', () async {
     final prefs = await SharedPreferences.getInstance();
     final normal = jsonEncode(game(valid: true));
     final original = {
@@ -257,19 +278,34 @@ void main() {
       'game': game(),
     };
     await prefs.setString('activeSessionV1', normal);
-    await seedDrillCheckpoint(original);
-    await expectLater(EndgameDrillStore().load(), recovery.unsupportedFormat);
+    final file = File('${root.path}/drills/active.json');
+    await file.parent.create();
+    final raw = jsonEncode(envelope(original));
+    await file.writeAsString(raw);
+    final drills = EndgameDrillStore(
+      repository: SessionRepository(file.parent),
+    );
+    final before = recovery.snapshot(root, recursive: true);
+    expect(await drills.load(), isNull);
+    expect(await drills.takeUnreadableNotice(), true);
+    expect(await drills.load(), isNull);
+    expect(await drills.takeUnreadableNotice(), false);
+    expect(recovery.snapshot(root, recursive: true), before);
+    expect(await file.readAsString(), raw);
     expect(prefs.getString('activeSessionV1'), normal);
   });
 
-  test('future archive destination prevents active release', () async {
+  test('unknown archive destination rejects D58 before releasing the original active slot', () async {
     await active.writeAsString(jsonEncode(envelope(game())));
     final pending = File('${root.path}/games/selected-42.json.pending');
     await pending.parent.create();
     await pending.writeAsString(
       jsonEncode({...envelope(game()), 'version': 99}),
     );
-    await held(() => store.load(), recovery.unsupportedFormat);
+    await held(store.load, recovery.unsupportedFormat);
+    expect(store.takeUnreadableNotice(), true);
+    await held(store.load, recovery.unsupportedFormat);
+    expect(store.takeUnreadableNotice(), false);
   });
 
   test(

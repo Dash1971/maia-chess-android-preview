@@ -15,6 +15,7 @@ class ElectronicBoardEvent {
     required this.type,
     this.connectionState,
     this.message,
+    this.errorCode,
     this.deviceName,
     this.position,
     this.batteryPercent,
@@ -30,6 +31,7 @@ class ElectronicBoardEvent {
   final String type;
   final ElectronicBoardConnectionState? connectionState;
   final String? message;
+  final String? errorCode;
   final String? deviceName;
   final Map<String, String>? position;
   final int? batteryPercent;
@@ -125,6 +127,9 @@ class ChessnutPlatformTransport implements DiscoverableBoardTransport {
   Stream<ElectronicBoardEvent> get events => _events;
 
   int _connectionGeneration = 0;
+
+  static Future<void> openAppSettings() =>
+      _methods.invokeMethod<void>('openAppSettings');
 
   @override
   Future<void> discoverBoards() {
@@ -399,6 +404,9 @@ class ChessnutEventDecoder {
       connectionSession: connectionSession,
       connectionState: state,
       message: event['message'] is String ? event['message'] as String : null,
+      errorCode: event['errorCode'] is String
+          ? event['errorCode'] as String
+          : null,
       deviceName: event['deviceName'] is String
           ? event['deviceName'] as String
           : null,

@@ -4,11 +4,20 @@ import 'package:dartchess/dartchess.dart';
 
 const maxPgnBytes = 5 * 1024 * 1024;
 const maxPgnNodes = 20000;
+const maxPgnPlies = 2000;
+const maxPgnDepth = 64;
+
+class PgnPlyLimitException extends FormatException {
+  const PgnPlyLimitException()
+    : super('PGN has too many moves (maximum 2,000 plies per line).');
+}
+
 typedef PgnReadGame = ({
   String raw,
   int endOffset,
   PgnGame<PgnNodeData> game,
   bool lossless,
+  bool hasContent,
 });
 typedef _RawGame = ({
   PgnLazyGame lazy,
@@ -23,50 +32,77 @@ void visitPgnGames(
   String source, {
   required void Function(PgnReadGame) onGame,
   bool parseMoves = true,
+  bool importing = false,
   void Function(int offset)? onProgress,
 }) {
-  for (final raw in _rawGames(source)) {
-    onGame(_read(raw, parseMoves: parseMoves));
+  for (final raw in _rawGames(source, importing: importing)) {
+    onGame(_read(raw, parseMoves: parseMoves, importing: importing));
     onProgress?.call(raw.end);
   }
   onProgress?.call(source.length);
 }
 
-PgnReadGame readPgnGame(String source) {
-  final records = _rawGames(source);
+PgnReadGame readPgnGame(String source, {bool importing = false}) {
+  final records = _rawGames(source, importing: importing);
   if (records.isEmpty) throw const FormatException('The PGN contains no game.');
   if (records.length != 1) {
     throw const FormatException('More than one game in a saved game record.');
   }
-  return _read(records.single, parseMoves: true);
+  return _read(records.single, parseMoves: true, importing: importing);
 }
 
-PgnReadGame _read(_RawGame record, {required bool parseMoves}) {
-  if (parseMoves && record.depth > 64) {
+PgnReadGame _read(
+  _RawGame record, {
+  required bool parseMoves,
+  required bool importing,
+}) {
+  if (parseMoves && record.depth > maxPgnDepth) {
     throw const FormatException('PGN variations are too deeply nested.');
   }
-  final game = parseMoves
+  // New headerless imports need native SAN recognition to distinguish a game from
+  // a footer/result-only file. This does not replay or validate legal moves.
+  final parsed = parseMoves || (importing && record.lazy.headers.isEmpty)
       ? PgnGame.parsePgn(
           _newlines(record.lazy.rawPgn),
           initHeaders: PgnGame.emptyHeaders,
         )
+      : null;
+  var hasRealMove = false;
+  final game = parseMoves
+      ? parsed!
       : PgnGame<PgnNodeData>(
           headers: Map.of(record.lazy.headers),
           moves: PgnNode(),
           comments: [],
         );
-  if (record.result == '1/2-1/2') game.headers['Result'] = '1/2-1/2';
-  if (parseMoves) {
+  if (record.result != null &&
+      (record.result == '1/2-1/2' ||
+          !record.lazy.headers.containsKey('Result'))) {
+    game.headers['Result'] = record.result!;
+  }
+  if (parsed != null) {
     // Bound native AST/position work independently of lenient PGN grammar.
-    var count = 0;
-    final pending = <PgnNode<PgnNodeData>>[game.moves];
+    var count = 0, longestLine = 0;
+    final pending = <(PgnNode<PgnNodeData>, int)>[(parsed.moves, 0)];
     while (pending.isNotEmpty) {
-      final node = pending.removeLast();
-      count += node.children.length;
-      if (count > maxPgnNodes) {
-        throw const FormatException('PGN has too many moves.');
+      final (node, ply) = pending.removeLast();
+      hasRealMove |= node.children.any((child) => child.data.san != '--');
+      if (!parseMoves && hasRealMove) {
+        break; // Only classify lazy headerless input.
       }
-      pending.addAll(node.children);
+      if (ply > longestLine) {
+        longestLine = ply;
+      }
+      count += node.children.length;
+      if (parseMoves) {
+        if (importing && longestLine > maxPgnPlies) {
+          throw const PgnPlyLimitException();
+        }
+        if (count > maxPgnNodes) {
+          throw const FormatException('PGN has too many moves.');
+        }
+      }
+      pending.addAll(node.children.map((child) => (child, ply + 1)));
     }
   }
   final declared = record.lazy.headers['Result'];
@@ -74,6 +110,7 @@ PgnReadGame _read(_RawGame record, {required bool parseMoves}) {
     raw: record.lazy.rawPgn,
     endOffset: record.end,
     game: game,
+    hasContent: record.lazy.headers.isNotEmpty || hasRealMove,
     // Preserve source-only notes/tags in duplicate identity, not a second lexer.
     lossless:
         record.lossless &&
@@ -97,7 +134,7 @@ final _newline = RegExp(r'[\r\n]');
 /// Temporary record-boundary repair for dartchess 0.15.0's lazy splitter and
 /// draw-result token. SAN, NAGs, comments and all move nodes remain native.
 /// Remove when the public API passes the recorded framing/result regressions.
-List<_RawGame> _rawGames(String source) {
+List<_RawGame> _rawGames(String source, {bool importing = false}) {
   if (source.length > maxPgnBytes || utf8.encode(source).length > maxPgnBytes) {
     throw const FormatException('PGN is too large.');
   }
@@ -121,6 +158,7 @@ List<_RawGame> _rawGames(String source) {
   void emit(int end) {
     final raw = source.substring(start, end).trim();
     if (raw.isNotEmpty) {
+      // Synthetic result-delimited records still need native headers (#64/#65).
       final lazy =
           byRaw[raw] ??
           PgnGame.parseMultiGameLazy(
@@ -147,7 +185,9 @@ List<_RawGame> _rawGames(String source) {
   for (var i = 0; i < source.length;) {
     final c = source.codeUnitAt(i);
     if (brace) {
-      if (c == 125) brace = false;
+      i = source.indexOf('}', i);
+      if (i < 0) break;
+      brace = false;
       i++;
       continue;
     }
@@ -170,9 +210,10 @@ List<_RawGame> _rawGames(String source) {
       continue;
     }
     final tag = c == 91 ? _tag.matchAsPrefix(source, i) : null;
-    if (depth == 0 &&
-        (boundaries.contains(i) ||
-            (result != null && _nextRecord.matchAsPrefix(source, i) != null))) {
+    if ((boundaries.contains(i) && (importing || depth == 0)) ||
+        (depth == 0 &&
+            result != null &&
+            _nextRecord.matchAsPrefix(source, i) != null)) {
       emit(i);
     }
     if (tag != null) {

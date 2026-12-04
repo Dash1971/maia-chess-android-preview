@@ -885,9 +885,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get enCroissantProjectSource => 'En Croissant परियोजना और स्रोत कोड';
 
   @override
-  String get licence => 'लाइसेंस';
-
-  @override
   String get mobileMaiaSource => 'Mobile Maia का स्रोत कोड';
 
   @override
@@ -952,12 +949,17 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String analysisQualityDetails(
-    String depth,
-    String seconds,
-    String extraSeconds,
-  ) {
-    return 'गहराई $depth · हर स्थिति पर अधिकतम $seconds सेकंड, और उल्लेखनीय चालें जाँचने के लिए अधिकतम $extraSeconds अतिरिक्त सेकंड।';
+  String analysisQualityDetails(String depth, num seconds, num extraSeconds) {
+    final intl.NumberFormat secondsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String secondsString = secondsNumberFormat.format(seconds);
+    final intl.NumberFormat extraSecondsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String extraSecondsString = extraSecondsNumberFormat.format(
+      extraSeconds,
+    );
+
+    return 'गहराई $depth · हर स्थिति पर अधिकतम $secondsString सेकंड, और उल्लेखनीय चालें जाँचने के लिए अधिकतम $extraSecondsString अतिरिक्त सेकंड।';
   }
 
   @override
@@ -1754,7 +1756,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get drillClockSummary =>
-      'आपकी पहली चाल से दोनों घड़ियाँ शुरू होती हैं · Maia को 30 सेकंड अतिरिक्त मिलते हैं';
+      'आपकी पहली चाल से दोनों घड़ियाँ शुरू होती हैं · Maia को 30 सेकंड अतिरिक्त मिलते हैं';
 
   @override
   String get drillLeaveUnsaved =>
@@ -1945,4 +1947,57 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get play => 'खेलें';
+
+  @override
+  String get gameSaveFailed =>
+      'खेल सहेजा नहीं जा सका। ऐप बंद होने पर आपकी हाल की चालें खो सकती हैं।';
+
+  @override
+  String get boardPermissionSettings =>
+      'Android की ऐप्लिकेशन सेटिंग में आस-पास मौजूद डिवाइस या जगह की अनुमति दें, फिर अपना बोर्ड दोबारा कनेक्ट करें।';
+
+  @override
+  String get openSettings => 'सेटिंग खोलें';
+
+  @override
+  String get openSettingsFailed => 'Android ऐप्लिकेशन की सेटिंग नहीं खुल सकीं।';
+
+  @override
+  String get help => 'सहायता';
+
+  @override
+  String get stalemate => 'गतिरोध (स्टेलमेट)';
+
+  @override
+  String get insufficientMaterial => 'मात के लिए  मोहरे  की अपर्याप्तता';
+
+  @override
+  String get seventyFiveMoveRule => '75 चालों का नियम';
+
+  @override
+  String get fivefoldRepetition => 'पाँच बार स्थिति की पुनरावृत्ति';
+
+  @override
+  String get noAppCanOpenLink => 'इस लिंक को खोलने वाला कोई ऐप नहीं है।';
+
+  @override
+  String get drillInitialTimeSeconds => 'शुरुआती समय (सेकंड)';
+
+  @override
+  String get pgnTooManyMoves =>
+      'PGN में बहुत अधिक चालें हैं (प्रति लाइन अधिकतम 2,000 अर्ध-चालें)।';
+
+  @override
+  String confirmPgnImport(int count) {
+    return 'हाल के खेलों में $count खेल आयात करें?';
+  }
+
+  @override
+  String get importAction => 'आयात करें';
+
+  @override
+  String get continuePlaying => 'खेलना जारी रखें';
+
+  @override
+  String get clearAnalysisConfirmation => 'सभी चालें और विविधताएँ साफ़ करें?';
 }

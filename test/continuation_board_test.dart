@@ -21,12 +21,12 @@ const before = 'r3k2r/pppp1ppp/2n5/4P3/8/8/PPP2PPP/R3K2R b KQkq - 0 11';
 const target = 'r3k2r/ppp2ppp/2n5/3pP3/8/8/PPP2PPP/R3K2R w KQkq d6 0 12';
 
 class PermissionBoard extends SimulatedElectronicBoard {
-  bool denied = true;
+  String? failure = 'permission_denied';
   @override
   Future<void> connect() async {
-    if (denied) {
+    if (failure case final code?) {
       connects++;
-      throw PlatformException(code: 'bluetooth_permission_denied');
+      throw PlatformException(code: code);
     }
     await super.connect();
   }
@@ -279,37 +279,86 @@ void main() {
     },
   );
 
-  testWidgets(
-    'permission failure retries without losing position or controls',
-    (tester) async {
-      await board.close();
-      board = PermissionBoard();
-      await screen(tester);
-      await open(tester);
-      await tapKey(tester, 'continuation-use-board');
-      expect(
-        tester
-            .widget<FilledButton>(
-              find.byKey(const ValueKey('continuation-start-game')),
-            )
-            .onPressed,
-        isNull,
-      );
-      (board as PermissionBoard).denied = false;
-      await tapKey(tester, 'continuation-board-retry');
-      expect(board.connects, 2);
-      expect(find.text('Chessnut connected'), findsOneWidget);
-      await tapKey(tester, 'continuation-start-game');
-      expect(
-        tester.widget<GamePage>(find.byType(GamePage)).startingFen,
-        target,
-      );
-      await tapKey(tester, 'chessnut-play-in-app');
-      expect((await ActiveSessionStore.load())!['electronicBoard'], isNull);
-      expect(predictions, 1);
-      await dispose(tester);
-    },
-  );
+  for (final failure in [
+    'permission_denied',
+    'permission_denied_permanently',
+    'bluetooth_disabled',
+  ]) {
+    testWidgets(
+      'Analysis $failure retains late error guidance and permits retry',
+      (tester) async {
+        await board.close();
+        board = PermissionBoard()..failure = failure;
+        var settingsCalls = 0;
+        const settingsChannel = MethodChannel('maia_chess/chessnut');
+        messenger.setMockMethodCallHandler(settingsChannel, (_) async {
+          settingsCalls++;
+          return null;
+        });
+        addTearDown(
+          () => messenger.setMockMethodCallHandler(settingsChannel, null),
+        );
+        await screen(tester);
+        await open(tester);
+        await tapKey(tester, 'continuation-use-board');
+        expect(
+          tester
+              .widget<FilledButton>(
+                find.byKey(const ValueKey('continuation-start-game')),
+              )
+              .onPressed,
+          isNull,
+        );
+        final strings = await AppLocalizations.delegate.load(
+          const Locale('en'),
+        );
+        final message = switch (failure) {
+          'permission_denied_permanently' => strings.boardPermissionSettings,
+          'bluetooth_disabled' => strings.chessnutBluetoothDisabled,
+          _ => strings.chessnutPermissionPending,
+        };
+        for (final code in [failure, null]) {
+          board.controller.add(
+            ElectronicBoardEvent(
+              type: 'status',
+              connectionState: ElectronicBoardConnectionState.error,
+              errorCode: code,
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            tester
+                .widget<Text>(
+                  find.byKey(const ValueKey('continuation-board-status')),
+                )
+                .data,
+            message,
+          );
+        }
+        final settings = find.byKey(const ValueKey('board-open-settings'));
+        if (failure == 'bluetooth_disabled') {
+          expect(settings, findsNothing);
+        } else {
+          await tester.ensureVisible(settings);
+          await tester.tapAndSettle(settings);
+          expect(settingsCalls, 1);
+        }
+        (board as PermissionBoard).failure = null;
+        await tapKey(tester, 'continuation-board-retry');
+        expect(board.connects, 2);
+        expect(find.text('Chessnut connected'), findsOneWidget);
+        await tapKey(tester, 'continuation-start-game');
+        expect(
+          tester.widget<GamePage>(find.byType(GamePage)).startingFen,
+          target,
+        );
+        await tapKey(tester, 'chessnut-play-in-app');
+        expect((await ActiveSessionStore.load())!['electronicBoard'], isNull);
+        expect(predictions, 1);
+        await dispose(tester);
+      },
+    );
+  }
 
   testWidgets('borrow discovery in progress without replacing candidate IDs', (
     tester,

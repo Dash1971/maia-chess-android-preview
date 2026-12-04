@@ -44,6 +44,75 @@ Map<String, Object> _nodes(String pgn) {
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
+  testWidgets(
+    'deleting an editable main-line move promotes the surviving sibling',
+    (tester) async {
+      var tree = NativeTree.fromPgn('1. e4 e5 2. Nf3 (2. Bc4 {Keep bishop}) *');
+      await tester.pumpWidgetAndSettle(
+        MaterialApp(
+          home: ReviewPage(
+            source: tree,
+            playerIsWhite: true,
+            onHome: () => true,
+            evaluator: (_) async => const StockfishReview(0, ''),
+            maiaEvaluator: (_, _) async => null,
+            onSessionChanged: (updated, _, _) async => tree = updated.copy(),
+          ),
+        ),
+      );
+      await tester.longPress(find.text('Nf3'));
+      await tester.pumpAndSettle();
+      await tester.tapAndSettle(find.text('Delete from here'));
+      expect(tree.mainline.sanMoves, ['e4', 'e5', 'Bc4']);
+      expect(AnalysisSession.fromPgn(tree.exportPlayed()).sanMoves, [
+        'e4',
+        'e5',
+        'Bc4',
+      ]);
+      expect(NativeTree.fromJson(tree.toJson()).mainline.sanMoves, [
+        'e4',
+        'e5',
+        'Bc4',
+      ]);
+      await tester.tapAndSettle(find.byKey(const ValueKey('next-move-button')));
+      expect(
+        tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).controller.fen,
+        tree.root.nodeAt(tree.playedPath).position.fen,
+      );
+      expect(tree.exportPlayed(), contains('Keep bishop'));
+      // The old Delete bug saved the parent as playedPath despite a surviving
+      // first-child continuation. Repair editable Analysis, never Game Review.
+      tree.playedPath = tree.playedPath.penultimate;
+      final damaged = NativeTree.fromJson(tree.toJson());
+      await tester.pumpWidgetAndSettle(const SizedBox.shrink());
+      await tester.pumpWidgetAndSettle(
+        MaterialApp(
+          home: AnalysisBoardPage(
+            initialSession: AnalysisSession.fromTree(damaged),
+            initialTree: damaged,
+            initialCurrentFen: damaged.root
+                .nodeAt(damaged.playedPath)
+                .position
+                .fen,
+            maiaElo: 1600,
+            evaluator: (_) async => const StockfishReview(0, ''),
+            maiaEvaluator: (_, _) async => null,
+          ),
+        ),
+      );
+      await tester.tapAndSettle(find.byKey(const ValueKey('next-move-button')));
+      final restored = NativeTree.fromJson(
+        (await ActiveSessionStore.load())!['tree'] as Map,
+      );
+      expect(restored.mainline.sanMoves, ['e4', 'e5', 'Bc4']);
+      expect(
+        tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).controller.fen,
+        restored.root.nodeAt(restored.playedPath).position.fen,
+      );
+      expect(restored.exportPlayed(), contains('Keep bishop'));
+    },
+  );
+
   for (final action in ['Make main line', 'Promote variation']) {
     testWidgets(
       '$action on nested line preserves notes through editing and reopen',

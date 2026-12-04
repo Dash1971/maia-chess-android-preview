@@ -161,6 +161,13 @@ Resume returns to free inspection. It preserves an activated attempt's remaining
 pair, rather than granting another inspection. Normal games retain their own
 upstream focus/clock behavior.
 
+The [#373 source corrections](https://github.com/Dash1971/maia-chess-android-preview/issues/373)
+keep queued premoves across Game menu open/close while retaining the clock pause.
+Transient `inactive` during setup preparation no longer cancels Play; actual
+backgrounding still cancels preparation and retains the explicit Resume policy.
+Repeated Home drill-entry taps open one setup route. These changes are implemented
+in source and are not yet published.
+
 Analysis uses the configured Analysis rating, second Maia and analysis quality.
 Returning resumes play when no background Resume requirement is pending; menu
 completion and Review return cannot clear that requirement. Foreground Retry/New

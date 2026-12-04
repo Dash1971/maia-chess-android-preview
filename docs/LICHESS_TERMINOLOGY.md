@@ -571,6 +571,28 @@ equivalent; they reuse the existing board, Bluetooth, PGN and size terminology.
 Generated catalogs, the review CSV and compact/large-text regression tests cover
 all ten languages. Translations remain provisional pending native-speaker review.
 
+## Android board-permission recovery (#372, Preview draft)
+
+`boardPermissionSettings`, `openSettings` and `openSettingsFailed` describe
+Android app-permission recovery, with no direct Lichess chess equivalent.
+The permission/settings terminology follows Google's official
+[Android permission guidance](https://support.google.com/android/answer/9431959),
+inspected on December 4 in [Japanese](https://support.google.com/android/answer/9431959?hl=ja),
+[Simplified Chinese](https://support.google.com/android/answer/9431959?hl=zh-Hans),
+[Korean](https://support.google.com/android/answer/9431959?hl=ko),
+[Spanish](https://support.google.com/android/answer/9431959?hl=es),
+[German](https://support.google.com/android/answer/9431959?hl=de),
+[French](https://support.google.com/android/answer/9431959?hl=fr),
+[Russian](https://support.google.com/android/answer/9431959?hl=ru),
+[Hindi](https://support.google.com/android/answer/9431959?hl=hi) and
+[Brazilian Portuguese](https://support.google.com/android/answer/9431959?hl=pt-BR).
+Each page loaded its requested language. These sentences are contextual
+translations for a board reconnect, not claims of verbatim Android labels or
+completed native-speaker review. The instruction names both Nearby devices and Location, using each page's
+localized permission-group labels, because BLE uses Nearby devices on Android
+12 and later and Location on older supported versions. The action opens this app's settings, not the
+Bluetooth device picker. Existing Bluetooth-off and no-board guidance is reused.
+
 ## Pegasus withdrawal — 22 November 2026
 
 The dedicated Pegasus lock message was removed from every catalog with the

@@ -1,9 +1,25 @@
+import 'dart:typed_data';
+import 'dart:io';
+
 import 'package:chessground/chessground.dart' as cg;
 import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'fixtures/pump_io.dart';
+
+class _CannotClearAnalysis extends SessionRepository {
+  _CannotClearAnalysis()
+    : super.forTesting(
+        Directory('/maia-widget-session-storage/analysis-clear-failure'),
+      );
+  @override
+  Future<void> startNew({DateTime? gameStartedAt}) async {
+    throw const FileSystemException('Test checkpoint clear failure');
+  }
+}
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -96,7 +112,7 @@ void main() {
             dc.NormalMove.fromUci('g1f3'),
           );
           await tester.pumpAndSettle();
-          expect(await ActiveSessionStore.load(), isNot(before));
+          expect(await ActiveSessionStore.load(), before);
           expect(
             find.byType(BoardEditorPage, skipOffstage: false),
             findsOneWidget,
@@ -146,6 +162,112 @@ void main() {
         },
       );
     }
+  }
+
+  testWidgets('a restart with child Analysis open restores the source tree', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AnalysisBoardPage(
+          initialSession: AnalysisSession.fromPgn(
+            '1. e4 {Source} e5 (1... c5 {Alternative}) *',
+          ),
+          maiaElo: 1600,
+          evaluator: (_) async => const StockfishReview(0, ''),
+          maiaEvaluator: (_, _) async => null,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final before = await ActiveSessionStore.load();
+    await openEditor(tester);
+    await tester.tap(find.byKey(const ValueKey('editor-analyze')));
+    await tester.pumpAndSettle();
+    tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).onMove!(
+      dc.NormalMove.fromUci('g1f3'),
+    );
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    expect(await ActiveSessionStore.load(), before);
+    final repository = await ActiveSessionStore.repository;
+    final checkpointFile = File('${repository.directory.path}/active.json');
+    final checkpointBytes = await checkpointFile.readAsBytes();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GamePage(
+          maiaEvaluator: (_, _) async => Float32List(4352),
+          reviewEvaluator: (_) async => const StockfishReview(0, ''),
+        ),
+      ),
+    );
+    await pumpUntil(
+      tester,
+      () => find.byType(AnalysisBoardPage).evaluate().isNotEmpty,
+    );
+    await tester.pumpAndSettle();
+    expect((await ActiveSessionStore.load())!['tree'], before!['tree']);
+    expect(await checkpointFile.readAsBytes(), checkpointBytes);
+    expect(find.text('Alternative'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  for (final (system, failClear) in [
+    (false, false),
+    (true, false),
+    (true, true),
+  ]) {
+    testWidgets(
+      'root Analysis exits (system=$system, clearFailure=$failClear)',
+      (tester) async {
+        if (failClear) {
+          ActiveSessionStore.setTestRepository(_CannotClearAnalysis());
+          addTearDown(() => ActiveSessionStore.setTestRepository(null));
+        }
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: TextButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => AnalysisBoardPage(
+                        initialSession: AnalysisSession.fromPgn('1. e4 *'),
+                        maiaElo: 1600,
+                        evaluator: (_) async => const StockfishReview(0, ''),
+                        maiaEvaluator: (_, _) async => null,
+                      ),
+                    ),
+                  ),
+                  child: const Text('Open analysis'),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('Open analysis'));
+        await tester.pumpAndSettle();
+        final before = await ActiveSessionStore.load();
+        expect(before, isNotNull);
+        if (system) {
+          await tester.binding.handlePopRoute();
+        } else {
+          await tester.tap(find.byTooltip('Home'));
+        }
+        await tester.pumpAndSettle();
+        expect(find.text('Open analysis'), findsOneWidget);
+        expect(await ActiveSessionStore.load(), failClear ? before : isNull);
+        if (failClear) {
+          expect(
+            find.text('Could not save analysis. The game is unchanged.'),
+            findsOneWidget,
+          );
+        }
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+    );
   }
 
   testWidgets('leaving the entire nested stack keeps the Home tombstone', (

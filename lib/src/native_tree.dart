@@ -12,7 +12,7 @@ class SavedTreeConversionException implements Exception {
 /// One upstream tree and the actual recorded path. A takeback can leave editable
 /// children beyond that path without turning those children into played moves.
 class NativeTree {
-  static const maxNodes = 20000;
+  static const maxNodes = pg.maxPgnNodes;
   NativeTree(this.root, this.headers, this.comments, this.playedPath);
   final nt.Root root;
   final Map<String, String> headers;
@@ -116,17 +116,45 @@ class NativeTree {
   }
 
   NativeTree copy() {
-    final clone = NativeTree.fromPgn(export());
+    List<dc.PgnComment>? copyComments(List<dc.PgnComment>? values) => values
+        ?.map(
+          (comment) => dc.PgnComment(
+            text: comment.text,
+            shapes: [...comment.shapes],
+            clock: comment.clock,
+            emt: comment.emt,
+            eval: comment.eval,
+            commands: [...comment.commands],
+          ),
+        )
+        .toList();
+    final clone = NativeTree(
+      nt.Root(position: root.position),
+      {...headers},
+      copyComments(comments)!,
+      playedPath,
+    );
     final pending = <(nt.Node, nt.Node)>[(root, clone.root)];
     while (pending.isNotEmpty) {
       final (from, to) = pending.removeLast();
       to.localClockCheckpoint = from.localClockCheckpoint;
-      for (var i = 0; i < from.children.length; i++) {
-        to.children[i].id = from.children[i].id;
-        pending.add((from.children[i], to.children[i]));
+      for (final branch in from.children) {
+        final child = nt.Branch(
+          position: branch.position,
+          sanMove: branch.sanMove,
+          id: branch.id,
+          isComputerVariation: branch.isComputerVariation,
+          isCollapsed: branch.isCollapsed,
+          isUserAdded: branch.isUserAdded,
+          lichessAnalysisComments: copyComments(branch.lichessAnalysisComments),
+          startingComments: copyComments(branch.startingComments),
+          comments: copyComments(branch.comments),
+          nags: branch.nags?.toList(),
+        );
+        to.children.add(child);
+        pending.add((branch, child));
       }
     }
-    clone.playedPath = clone.readPath(playedPath)!;
     return clone;
   }
 
@@ -180,38 +208,71 @@ class NativeTree {
 
   /// PGN has no terminal RAV without a played sibling. The complete editable
   /// tree lives in native PGN; the source game's PGN keeps the played endpoint.
-  String exportPlayed() {
-    // Rendering is synchronous. Restore the live child order even when export
-    // fails, without serializing and reparsing the entire editable tree.
-    final nodes = root.nodesOn(playedPath).toList();
-    final children = [
-      for (final node in nodes) List<nt.Branch>.of(node.children),
-    ];
+  String exportPlayed() => _withSavedOrder(playedPath, () {
+    root.promoteAt(playedPath, toMainline: true);
+    final generated = _unplayedDescription();
+    if (generated != null) root.nodeAt(playedPath).children.clear();
+    return root
+        .makePgn(
+          headers.lock,
+          [
+            ...comments,
+            if (generated != null &&
+                !comments.any((comment) => comment.makeComment() == generated))
+              dc.PgnComment(text: generated),
+          ].toIList(),
+        )
+        .trim();
+  });
+
+  // Native edits are synchronous. Preserve only affected child lists and the
+  // played boundary, without cloning positions or rendering/parsing PGN.
+  T _withSavedOrder<T>(UciPath path, T Function() action) {
+    final order = {
+      for (final node
+          in root.nodesOn(path).followedBy(root.nodesOn(playedPath)))
+        node: List<nt.Branch>.of(node.children),
+    };
+    final previous = playedPath;
     try {
-      root.promoteAt(playedPath, toMainline: true);
-      final generated = _unplayedDescription();
-      if (generated != null) nodes.last.children.clear();
-      return root
-          .makePgn(
-            headers.lock,
-            [
-              ...comments,
-              if (generated != null &&
-                  !comments.any(
-                    (comment) => comment.makeComment() == generated,
-                  ))
-                dc.PgnComment(text: generated),
-            ].toIList(),
-          )
-          .trim();
+      return action();
     } finally {
-      for (var i = 0; i < nodes.length; i++) {
-        nodes[i].children
+      playedPath = previous;
+      for (final MapEntry(key: node, value: children) in order.entries) {
+        node.children
           ..clear()
-          ..addAll(children[i]);
+          ..addAll(children);
       }
     }
   }
+
+  bool _withinDepth(nt.Node node, [int depth = 0]) {
+    while (node.children.isNotEmpty) {
+      for (final child in node.children.skip(1)) {
+        if (depth == pg.maxPgnDepth || !_withinDepth(child, depth + 1)) {
+          return false;
+        }
+      }
+      node = node.children.first; // Long mainlines do not consume stack frames.
+    }
+    return true;
+  }
+
+  bool _exportsWithinDepth() {
+    if (!_withinDepth(root)) return false;
+    root.promoteAt(playedPath, toMainline: true);
+    root.nodeAt(playedPath).children.clear();
+    return _withinDepth(root);
+  }
+
+  bool canPromote(
+    UciPath path, {
+    required bool toMainline,
+    required bool editable,
+  }) => _withSavedOrder(path, () {
+    promote(path, toMainline: toMainline, editable: editable);
+    return _exportsWithinDepth();
+  });
 
   /// Editable promotion adopts the affected line; game Review keeps its
   /// recorded endpoint even when its visible variations are reordered.
@@ -232,12 +293,18 @@ class NativeTree {
   }
 
   /// Follow an existing native child at capacity; admit no new unopenable node.
-  bool canAddMoveAt(UciPath path, dc.Move move) {
+  bool canAddMoveAt(UciPath path, dc.Move move, {bool toMainline = false}) {
     final parent = root.nodeAt(path);
     final normalized = root.normalizeMove(parent.position, move);
     final id = UciCharPair.fromMove(normalized);
-    if (parent.children.any((child) => child.id.basePair == id)) return true;
-    return nodeCount < maxNodes;
+    final exists = parent.children.any((child) => child.id.basePair == id);
+    if (exists && !toMainline) return true;
+    if (!exists && nodeCount >= maxNodes) return false;
+    return _withSavedOrder(path, () {
+      final target = root.addMoveAt(path, move).$1!;
+      if (toMainline) root.promoteAt(target, toMainline: true);
+      return toMainline ? _withinDepth(root) : _exportsWithinDepth();
+    });
   }
 
   int get nodeCount {
@@ -251,8 +318,12 @@ class NativeTree {
     return count;
   }
 
-  (UciPath?, bool) addMoveAt(UciPath path, dc.Move move) {
-    if (!canAddMoveAt(path, move)) {
+  (UciPath?, bool) addMoveAt(
+    UciPath path,
+    dc.Move move, {
+    bool toMainline = false,
+  }) {
+    if (!canAddMoveAt(path, move, toMainline: toMainline)) {
       throw const FormatException('PGN has too many moves.');
     }
     return root.addMoveAt(path, move);
@@ -467,7 +538,22 @@ NativeTree _recoverLegacyTree(Map data, NativeTree tree) {
       if (represented.isEmpty) break;
     }
     if (represented.length > 1) {
-      throw const FormatException('Ambiguous saved variation continuation.');
+      // Released takebacks can repeat a played prefix as an unclocked RAV.
+      // Reuse only that unique copy, never a distinct timed or root context.
+      final copies = [
+        for (final candidate in represented)
+          if (!context.contains(candidate)) candidate,
+      ];
+      if (represented.length != 2 ||
+          copies.length != 1 ||
+          (base.isEmpty && represented.contains(context)) ||
+          tree.root
+              .branchesOn(copies.single)
+              .skip(base.size)
+              .any((node) => node.clock != null)) {
+        throw const FormatException('Ambiguous saved variation continuation.');
+      }
+      represented = copies;
     }
     final existing = represented.singleOrNull;
     final notes = descriptor['annotations'] as List? ?? const [];
@@ -517,11 +603,14 @@ NativeTree _recoverLegacyTree(Map data, NativeTree tree) {
             noteNode.startingComments,
             node.startingComments,
           );
-          noteNode.nags = noteNode.nags
+          final nags = noteNode.nags
               ?.where((nag) => nag < 1 || nag > 6)
               .toList();
+          noteNode.nags = nags?.isNotEmpty == true ? nags : null;
         }
-        noteNode.nags = {...?node.nags, ...?noteNode.nags}.toList();
+        if (node.nags != null || noteNode.nags != null) {
+          noteNode.nags = {...?node.nags, ...?noteNode.nags}.toList();
+        }
         node.merge(noteNode);
       }
     }

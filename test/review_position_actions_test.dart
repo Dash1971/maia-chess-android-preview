@@ -1,3 +1,4 @@
+import 'fixtures/immediate_maia_preferences.dart';
 import 'fixtures/review_contract.dart';
 import 'fixtures/view.dart';
 import 'fixtures/pump_io.dart';
@@ -5,6 +6,7 @@ import 'fixtures/pump_io.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:chessground/chessground.dart' as cg;
 import 'package:dartchess/dartchess.dart' as dc;
@@ -68,7 +70,7 @@ void main() {
   late Directory directory;
   late SessionRepository repository;
   setUp(() async {
-    SharedPreferences.setMockInitialValues({
+    setImmediateMaiaPreferences({
       maiaPlaySidePreferenceKey: PlayerSide.black.name,
       maiaPlayEloPreferenceKey: 1800,
       maiaTimePresetPreferenceKey: TimePreset.custom.name,
@@ -115,6 +117,7 @@ void main() {
         home:
             page ??
             GamePage(
+              maiaEvaluator: (_, _) async => Float32List(4352),
               reviewEvaluator: (_) async => const StockfishReview(0, ''),
             ),
       ),
@@ -135,6 +138,14 @@ void main() {
       reason: 'handoff did not finish',
     );
     await settle(tester);
+  }
+
+  Future<void> analyzeEditor(WidgetTester tester) async {
+    await tap(tester, find.byKey(const ValueKey('editor-analyze')));
+    await waitFor(
+      tester,
+      () => find.byType(AnalysisBoardPage).evaluate().isNotEmpty,
+    );
   }
 
   Future<void> action(WidgetTester tester, String label) async {
@@ -282,7 +293,7 @@ void main() {
       final before = envelope();
       expectContext(before['data'] as Map);
       await action(tester, 'Board Editor');
-      await tap(tester, find.byKey(const ValueKey('editor-analyze')));
+      await analyzeEditor(tester);
       await tester.binding.handlePopRoute();
       await settle(tester);
       await tester.binding.handlePopRoute();
@@ -330,7 +341,7 @@ void main() {
       );
       await tap(tester, find.byKey(const ValueKey('board-editor-flip')));
       final editor = tester.state(find.byType(BoardEditorPage));
-      await tap(tester, find.byKey(const ValueKey('editor-analyze')));
+      await analyzeEditor(tester);
       final child = tester.widget<AnalysisBoardPage>(
         find.byType(AnalysisBoardPage),
       );
@@ -638,7 +649,7 @@ void main() {
           await tap(tester, find.text('Analysis Board'));
         }
         await action(tester, 'Board Editor');
-        await tap(tester, find.byKey(const ValueKey('editor-analyze')));
+        await analyzeEditor(tester);
         final analysis = tester.widget<AnalysisBoardPage>(
           find.byType(AnalysisBoardPage),
         );
@@ -679,7 +690,7 @@ void main() {
       await screen(tester, 'restored');
       final source = envelope();
       await action(tester, 'Board Editor');
-      await tap(tester, find.byKey(const ValueKey('editor-analyze')));
+      await analyzeEditor(tester);
       final child = envelope();
       final obstruction = Directory('${directory.path}/active.json.pending');
       obstruction.createSync();
@@ -691,11 +702,50 @@ void main() {
       );
       expect(envelope(), child);
       expect(tester.takeException(), isNull);
-      obstruction.deleteSync();
       await tester.binding.handlePopRoute();
       await settle(tester);
       expect(envelope(), source);
       expect(find.byType(ReviewPage), findsOneWidget);
+      reviewBoard(tester).onMove!(dc.NormalMove.fromUci('d7d6'));
+      await settle(tester);
+      final editedFen = reviewBoard(tester).controller.fen;
+      expect(editedFen, isNot(source['data']['currentFen']));
+      expect(
+        envelope(),
+        source,
+      ); // E1 is pending while the E0 return still fails.
+      obstruction.deleteSync();
+      ScaffoldMessenger.of(tester.element(find.byType(ReviewPage)))
+          .clearSnackBars();
+      await settle(tester);
+      await action(tester, 'Board Editor');
+      await analyzeEditor(tester);
+      final saved = await pumpIo(tester, ActiveSessionStore.load);
+      expect(saved!['currentFen'], editedFen);
+      final savedTree = NativeTree.fromJson(saved['tree'] as Map);
+      expect(
+        savedTree.root
+            .nodeAt(savedTree.readPath(saved['currentPath'])!)
+            .position
+            .fen,
+        editedFen,
+      );
+      await close(tester);
+      await mount(tester);
+      await waitFor(
+        tester,
+        () => find.byType(ReviewPage).evaluate().isNotEmpty,
+      );
+      expect(find.byType(AnalysisBoardPage), findsNothing);
+      final restoredSource = tester
+          .widgetList<ReviewPage>(find.byType(ReviewPage, skipOffstage: false))
+          .first;
+      expect(restoredSource.initialCurrentFen, editedFen);
+      expect(
+        (await pumpIo(tester, ActiveSessionStore.load))!['tree'],
+        saved['tree'],
+      );
+      expect(tester.takeException(), isNull);
       await close(tester);
     },
   );
@@ -733,20 +783,19 @@ void main() {
   }
 
   test(
-    'checkpoint restore rejects future formats without touching either game',
+    'checkpoint restore preserves an unreadable child and restores its source',
     () async {
       await repository.save({'type': 'game', 'pgn': _pgn});
       final restore = await repository.preserveCheckpoint();
       final future = jsonEncode({'version': 2, 'id': 'future', 'data': null});
       await File('${directory.path}/active.json').writeAsString(future);
-      await expectLater(
-        restore(),
-        throwsA(isA<UnsupportedSessionFormatException>()),
+      await restore();
+      expect((await repository.load())!['pgn'], _pgn);
+      final preserved = directory.listSync().whereType<File>().singleWhere(
+        (file) => file.path.contains('.unreadable-'),
       );
-      expect(
-        await File('${directory.path}/active.json').readAsString(),
-        future,
-      );
+      expect(await preserved.readAsString(), future);
+      expect(repository.takeUnreadableNotice(), true);
     },
   );
 

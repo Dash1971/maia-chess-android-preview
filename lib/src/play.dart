@@ -1,5 +1,25 @@
 part of '../main.dart';
 
+Future<void> _openExternalLink(BuildContext context, String url) async {
+  try {
+    await maiaEngineChannel.invokeMethod<void>('openUrl', {'url': url});
+  } on PlatformException {
+    if (!context.mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        content: Text(l10n(context).noAppCanOpenLink),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l10n(context).close),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 T _readValidatedPreference<T>(
   SharedPreferences preferences,
   String key, {
@@ -249,11 +269,18 @@ class _GamePageState extends State<GamePage>
       leaveDrill: (home) => widget.onDrillExit?.call(home),
       showMessage: (message) {
         if (mounted) {
-          if (message == _PlayMessage.premoveLimit) {
+          if (message == _PlayMessage.premoveLimit ||
+              message == _PlayMessage.gameSaveFailed) {
             ScaffoldMessenger.of(context).hideCurrentSnackBar();
           }
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(message.text(context))));
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(message.text(context)),
+              showCloseIcon:
+                  message == _PlayMessage.savedPositionRecoveryLimited ||
+                  message == _PlayMessage.gameSaveFailed,
+            ),
+          );
         }
       },
       cancelClaim: _cancelDrawClaimRoute,
@@ -380,6 +407,7 @@ class _GamePageState extends State<GamePage>
     Map<String, dynamic>? loaded;
     try {
       loaded = selected ?? await ActiveSessionStore.load();
+      if (mounted) await ActiveSessionStore.showUnreadableNotice(context);
     } catch (error, stackTrace) {
       _controller.handleStorageFailure(error, stackTrace);
       return;
@@ -388,8 +416,9 @@ class _GamePageState extends State<GamePage>
     if (!mounted || saved == null) return;
     if (selected == null) {
       try {
+        final alreadyBlocked = await ActiveSessionStore.automaticRestoreBlocked;
         if (!await ActiveSessionStore.beginAutomaticRestore()) {
-          _showSessionRecovery();
+          if (!alreadyBlocked) _showSessionRecovery();
           return;
         }
       } catch (error, stack) {
@@ -414,6 +443,9 @@ class _GamePageState extends State<GamePage>
           Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => AnalysisBoardPage(
+                restoredCheckpoint: true,
+                evaluator: widget.reviewEvaluator,
+                maiaPolicyEvaluator: widget.maiaEvaluator,
                 electronicBoardTransport: _controller._boardLease.rawTransport,
                 initialSession: session,
                 useMoveHistory: saved['maiaUseMoveHistory'] == true,
@@ -481,6 +513,8 @@ class _GamePageState extends State<GamePage>
               .push(
                 MaterialPageRoute<void>(
                   builder: (_) => ReviewPage(
+                    restoredCheckpoint: true,
+                    maiaPolicyEvaluator: widget.maiaEvaluator,
                     evaluator: widget.reviewEvaluator,
                     electronicBoardTransport:
                         _controller._boardLease.rawTransport,
@@ -1103,11 +1137,11 @@ class _GamePageState extends State<GamePage>
           Text(l10n(context).maiaHistoryHelp),
           TextButton.icon(
             key: const ValueKey('history-research-link'),
-            onPressed: () => maiaEngineChannel.invokeMethod<void>('openUrl', {
-              'url':
-                  'https://github.com/Dash1971/mobile-maia-research/blob/'
-                  'main/studies/move-history-2026-10-09/REPORT.md',
-            }),
+            onPressed: () => _openExternalLink(
+              context,
+              'https://github.com/Dash1971/mobile-maia-research/blob/'
+              'main/studies/move-history-2026-10-09/REPORT.md',
+            ),
             icon: const Icon(Icons.open_in_new),
             label: Text(l10n(context).maiaHistoryResearch),
           ),
@@ -1141,58 +1175,40 @@ class _GamePageState extends State<GamePage>
           Text(l10n(context).aboutOffline),
           const SizedBox(height: 8),
           TextButton.icon(
-            onPressed: () => maiaEngineChannel.invokeMethod<void>('openUrl', {
-              'url': maiaProjectUrl,
-            }),
+            onPressed: () => _openExternalLink(context, maiaProjectUrl),
             icon: const Icon(Icons.open_in_new),
             label: Text(l10n(context).maiaProjectSource),
           ),
           const SizedBox(height: 8),
           Text(l10n(context).aboutBoardCredits),
           TextButton.icon(
-            onPressed: () => maiaEngineChannel.invokeMethod<void>('openUrl', {
-              'url': lichessChessgroundUrl,
-            }),
+            onPressed: () => _openExternalLink(context, lichessChessgroundUrl),
             icon: const Icon(Icons.open_in_new),
             label: const Text('Lichess Flutter Chessground'),
           ),
           TextButton.icon(
-            onPressed: () => maiaEngineChannel.invokeMethod<void>('openUrl', {
-              'url': lichessMultistockfishUrl,
-            }),
+            onPressed: () =>
+                _openExternalLink(context, lichessMultistockfishUrl),
             icon: const Icon(Icons.open_in_new),
             label: const Text('Lichess multistockfish'),
           ),
           const SizedBox(height: 8),
           Text(l10n(context).aboutReviewCredits),
           TextButton.icon(
-            onPressed: () => maiaEngineChannel.invokeMethod<void>('openUrl', {
-              'url': enCroissantProjectUrl,
-            }),
+            onPressed: () => _openExternalLink(context, enCroissantProjectUrl),
             icon: const Icon(Icons.open_in_new),
             label: Text(l10n(context).enCroissantProjectSource),
           ),
           TextButton.icon(
-            onPressed: () => maiaEngineChannel.invokeMethod<void>('openUrl', {
-              'url': openBrillyFinderProjectUrl,
-            }),
+            onPressed: () =>
+                _openExternalLink(context, openBrillyFinderProjectUrl),
             icon: const Icon(Icons.open_in_new),
             label: const Text('Open Brilly Finder'),
           ),
           const SizedBox(height: 8),
           Text(l10n(context).aboutLicence),
           TextButton.icon(
-            onPressed: () => showLicensePage(
-              context: context,
-              applicationName: 'Mobile Maia Preview',
-            ),
-            icon: const Icon(Icons.description_outlined),
-            label: Text(l10n(context).licence),
-          ),
-          TextButton.icon(
-            onPressed: () => maiaEngineChannel.invokeMethod<void>('openUrl', {
-              'url': mobileMaiaSourceUrl,
-            }),
+            onPressed: () => _openExternalLink(context, mobileMaiaSourceUrl),
             icon: const Icon(Icons.code),
             label: Text(l10n(context).mobileMaiaSource),
           ),
@@ -1265,8 +1281,29 @@ class _GamePageState extends State<GamePage>
       );
       if (text != null && mounted) {
         consumed = true;
-        final session = await PgnFiles.importText(context, text);
-        if (mounted && session != null) await _openImportedSession(session);
+        await PgnFiles.importText(
+          context,
+          text,
+          destination: PgnDestination.analysis,
+          onAnalyze: (session, tree) => _pushChildAnalysis(
+            context,
+            session,
+            initialTree: tree,
+            maiaElo: _analysisElo,
+            secondMaiaElo: _secondMaiaEnabled ? _secondMaiaElo : null,
+            useMoveHistory: _controller.useMoveHistoryPreference,
+            gameAnalysisQuality: _gameAnalysisQuality,
+            evaluator: widget.reviewEvaluator,
+            maiaPolicyEvaluator: widget.maiaEvaluator,
+            electronicBoardTransport: _controller._boardLease.rawTransport,
+            onHome: _controller._started
+                ? _goHomeWithSource
+                : () async {
+                    await ActiveSessionStore.clear();
+                    return true;
+                  },
+          ),
+        );
       }
     } on MissingPluginException {
       /* No Android document bridge in host tests. */
@@ -1274,16 +1311,28 @@ class _GamePageState extends State<GamePage>
       unawaited(AppDiagnostics.record('pgn-import', error, stackTrace));
       consumed = error.code == 'pgn_read_failed';
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(l10n(context).couldNotOpenPgn)));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              error is pg.PgnPlyLimitException
+                  ? l10n(context).pgnTooManyMoves
+                  : l10n(context).couldNotOpenPgn,
+            ),
+          ),
+        );
       }
     } catch (error, stackTrace) {
       unawaited(AppDiagnostics.record('pgn-import', error, stackTrace));
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(l10n(context).couldNotOpenPgn)));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              error is pg.PgnPlyLimitException
+                  ? l10n(context).pgnTooManyMoves
+                  : l10n(context).couldNotOpenPgn,
+            ),
+          ),
+        );
       }
     } finally {
       _importing = false;
@@ -1295,38 +1344,54 @@ class _GamePageState extends State<GamePage>
     }
   }
 
-  Future<void> _openImportedSession(AnalysisSession session) async {
-    if (!await _controller.leaveForImportedAnalysis() || !mounted) return;
-    Navigator.of(context).popUntil((route) => route.isFirst);
-    unawaited(
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => AnalysisBoardPage(
-            electronicBoardTransport: _controller._boardLease.rawTransport,
-            initialSession: session,
-            useMoveHistory: _controller.useMoveHistoryPreference,
-            maiaElo: _analysisElo,
-            secondMaiaElo: _secondMaiaEnabled ? _secondMaiaElo : null,
-            gameAnalysisQuality: _gameAnalysisQuality,
-            maiaPolicyEvaluator: widget.maiaEvaluator,
-          ),
-        ),
-      ),
-    );
-  }
-
   Future<void> _showRecentGames({PageStorageBucket? position}) async {
     if (_controller._startingGame) return;
     final bucket = position ?? PageStorageBucket();
-    final selected = await Navigator.of(context).push<Map<String, dynamic>>(
-      MaterialPageRoute(
-        builder: (_) =>
-            PageStorage(bucket: bucket, child: const RecentGamesPage()),
-      ),
-    );
-    if (selected != null && mounted) {
+    final navigator = Navigator.of(context);
+    while (mounted) {
+      final selected = await navigator.push<Map<String, dynamic>>(
+        MaterialPageRoute(
+          builder: (_) =>
+              PageStorage(bucket: bucket, child: const RecentGamesPage()),
+        ),
+      );
+      if (selected == null || !mounted) return;
+      final importedId = selected['importedSessionId'];
+      if (importedId is String) {
+        final source = readSessionTree(selected, selected['pgn'] as String);
+        var returnToRecent = true;
+        await Navigator.of(context).push<void>(
+          MaterialPageRoute(
+            builder: (_) => ReviewPage(
+              source: source,
+              playerIsWhite: true,
+              title: l10n(context).gameReview,
+              returnToPrevious: true,
+              continuePlaying: true,
+              editableMainline: false,
+              maiaElo: _analysisElo,
+              secondMaiaElo: _secondMaiaEnabled ? _secondMaiaElo : null,
+              useMoveHistory: _controller.useMoveHistoryPreference,
+              gameAnalysisQuality: _gameAnalysisQuality,
+              electronicBoardTransport: _controller._boardLease.rawTransport,
+              evaluator: widget.reviewEvaluator,
+              maiaPolicyEvaluator: widget.maiaEvaluator,
+              onHome: () async {
+                returnToRecent = false;
+                return true;
+              },
+              onSessionChanged: (_, _, _) async {},
+              onAnnotationsSaved: (tree) =>
+                  ActiveSessionStore.saveImportedAnnotations(importedId, tree),
+            ),
+          ),
+        );
+        if (!returnToRecent) return;
+        continue;
+      }
       await _restoreActiveSession(selected);
       if (mounted && _controller._started) _recentGamesPosition = bucket;
+      return;
     }
   }
 
@@ -1404,9 +1469,13 @@ class _GamePageState extends State<GamePage>
     }
   }
 
+  bool _openingDrills = false;
+
   Future<void> _openHomeDrills() async {
+    if (_openingDrills) return;
+    _openingDrills = true;
     try {
-      await _controller.saveGame();
+      if (!await _controller.saveGame(userAction: true)) return;
       await ActiveSessionStore.startNew();
       if (!mounted) return;
       await Navigator.of(context).push(
@@ -1414,6 +1483,8 @@ class _GamePageState extends State<GamePage>
       );
     } catch (error, stack) {
       _controller.handleStorageFailure(error, stack);
+    } finally {
+      _openingDrills = false;
     }
   }
 
@@ -1546,6 +1617,8 @@ class _GamePageState extends State<GamePage>
                 : l10n(context).connectBoard,
           ),
         ),
+        if (_offersBoardSettings(_controller._chessnutMessage))
+          _boardSettingsButton(context),
         if (_controller._useChessnutGo && !_controller._chessnutReady)
           TextButton.icon(
             key: const ValueKey('home-board-play-in-app'),
@@ -1731,6 +1804,8 @@ class _GamePageState extends State<GamePage>
                         ),
                       ),
               ),
+              if (_offersBoardSettings(_controller._chessnutMessage))
+                _boardSettingsButton(context),
               if (!_controller._genericBoards ||
                   _controller._boardKind == BoardKind.chessnut)
                 SwitchListTile(
@@ -2178,7 +2253,7 @@ class _GamePageState extends State<GamePage>
     if (_controller._startingGame || _controller._leavingGame) return;
     _controller._leavingGame = true;
     try {
-      if (!_controller.finished) {
+      if (!_controller.finished && !_controller.canDiscardEmptyGame) {
         final confirmed = await _confirmEraseCurrentGame();
         if (!confirmed || !mounted) return;
       }
@@ -2295,7 +2370,7 @@ class _GamePageState extends State<GamePage>
     final resumeDrill = _drill != null && !_controller.clock.paused;
     final attempt = _controller.drillAttemptId;
     if (resumeDrill) {
-      _controller.pause();
+      _controller.pause(preservePremoves: true);
       unawaited(_controller.saveGame());
     }
     try {
@@ -2460,6 +2535,11 @@ class _GamePageState extends State<GamePage>
           '1/2-1/2' => l10n(context).theGameIsADraw,
           _ => l10n(context).gameOver,
         }),
+        content:
+            result == '1/2-1/2' &&
+                _controller.tree.headers['Termination'] != null
+            ? Text(_controller._resultText.text(context))
+            : null,
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, 'analysis'),
@@ -2487,51 +2567,59 @@ class _GamePageState extends State<GamePage>
   }
 
   Future<void> _analyzeGame() async {
-    final initialTree = _controller.beginReview();
-    if (initialTree == null) return;
-    final currentFen = initialTree.root
-        .nodeAt(initialTree.playedPath)
-        .position
-        .fen;
-    _reviewUseMoveHistory = _controller.useMoveHistory;
-    _reviewHistoryPrefix = _controller.historyPrefix;
-    await _saveReviewState(
-      _controller.playerIsWhite,
-      initialTree,
-      null,
-      false,
-      currentFen: currentFen,
-    );
-    if (!mounted) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (context) => ReviewPage(
-          evaluator: widget.reviewEvaluator,
-          electronicBoardTransport: _controller._boardLease.rawTransport,
-          source: initialTree,
-          useMoveHistory: _reviewUseMoveHistory,
-          historyPrefix: _reviewHistoryPrefix,
-          playerIsWhite: _controller.playerIsWhite,
-          editableMainline: false,
-          maiaElo: _analysisElo,
-          secondMaiaElo: _secondMaiaEnabled ? _secondMaiaElo : null,
-          gameAnalysisQuality: _gameAnalysisQuality,
-          initialCurrentFen: currentFen,
-          initialPath: initialTree.playedPath,
-          title: l10n(context).analysisBoard,
-          returnToGame: !_controller.finished,
-          onSessionChanged: (tree, path, flipped) =>
-              _handleReviewSessionChanged(
-                _controller.playerIsWhite,
-                tree,
-                path,
-                flipped,
-              ),
-          onHome: _goHomeWithSource,
+    final wasPaused = _controller.clock.paused;
+    try {
+      final initialTree = _controller.beginReview();
+      if (initialTree == null) return;
+      final currentFen = initialTree.root
+          .nodeAt(initialTree.playedPath)
+          .position
+          .fen;
+      _reviewUseMoveHistory = _controller.useMoveHistory;
+      _reviewHistoryPrefix = _controller.historyPrefix;
+      await _saveReviewState(
+        _controller.playerIsWhite,
+        initialTree,
+        null,
+        false,
+        currentFen: currentFen,
+      );
+      if (!mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (context) => ReviewPage(
+            evaluator: widget.reviewEvaluator,
+            electronicBoardTransport: _controller._boardLease.rawTransport,
+            source: initialTree,
+            useMoveHistory: _reviewUseMoveHistory,
+            historyPrefix: _reviewHistoryPrefix,
+            playerIsWhite: _controller.playerIsWhite,
+            editableMainline: false,
+            maiaElo: _analysisElo,
+            secondMaiaElo: _secondMaiaEnabled ? _secondMaiaElo : null,
+            gameAnalysisQuality: _gameAnalysisQuality,
+            initialCurrentFen: currentFen,
+            initialPath: initialTree.playedPath,
+            title: l10n(context).analysisBoard,
+            returnToGame: !_controller.finished,
+            onSessionChanged: (tree, path, flipped) =>
+                _handleReviewSessionChanged(
+                  _controller.playerIsWhite,
+                  tree,
+                  path,
+                  flipped,
+                ),
+            onHome: _goHomeWithSource,
+          ),
         ),
-      ),
-    );
-    _controller.endReview();
+      );
+    } catch (error, stack) {
+      _controller.reportSaveFailure(error, stack, userAction: true);
+    } finally {
+      if (mounted && _controller._reviewOpen) {
+        _controller.endReview(resumeClock: !wasPaused);
+      }
+    }
   }
 
   @override
@@ -3037,6 +3125,10 @@ class _GamePageState extends State<GamePage>
           if (widget.returnToPrevious) _controller._clearingGameSession = true;
           return;
         }
+        if (_gameBoardController.pendingPromotion != null) {
+          _gameBoardController.pendingPromotion = null;
+          return;
+        }
         if (starting) return;
         if (showingSettings) {
           setState(() => _controller._settingsOpen = false);
@@ -3289,6 +3381,7 @@ class _GamePageState extends State<GamePage>
     required IconData icon,
     required List<Widget> children,
     Widget? trailing,
+    bool excludeTitleSemantics = false,
   }) {
     return AdaptiveSettingsSection(
       title: title,
@@ -3301,7 +3394,8 @@ class _GamePageState extends State<GamePage>
             ListTile(
               leading: Icon(icon),
               title: Semantics(
-                header: true,
+                excludeSemantics: excludeTitleSemantics,
+                header: !excludeTitleSemantics,
                 child: Text(
                   title,
                   style: const TextStyle(fontWeight: FontWeight.w700),
@@ -3322,6 +3416,7 @@ class _GamePageState extends State<GamePage>
       if (AppLanguageSettings.maybeOf(context) case final language?) ...[
         _settingsSection(
           title: l10n(context).language,
+          excludeTitleSemantics: true,
           icon: Icons.language,
           children: [
             Padding(
@@ -3700,7 +3795,9 @@ class _GamePageState extends State<GamePage>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(l10n(context).gameAnalysisQuality),
+                ExcludeSemantics(
+                  child: Text(l10n(context).gameAnalysisQuality),
+                ),
                 const SizedBox(height: 8),
                 Semantics(
                   label: l10n(context).gameAnalysisQuality,

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -11,8 +12,10 @@ import 'unsafe_position_test.dart' show reportedBoard;
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   var previousCrash = false;
+  var previousUpdate = false;
   setUp(() {
     previousCrash = false;
+    previousUpdate = false;
     SharedPreferences.setMockInitialValues({
       maiaPlayEloPreferenceKey: 1700,
       'sentinelSetting': 'keep',
@@ -20,8 +23,11 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
           maiaEngineChannel,
-          (call) async =>
-              call.method == 'previousProcessFailed' ? previousCrash : null,
+          (call) async => switch (call.method) {
+            'previousProcessFailed' => previousCrash,
+            'previousProcessUpdated' => previousUpdate,
+            _ => null,
+          },
         );
   });
   tearDown(() {
@@ -47,6 +53,96 @@ void main() {
     await ActiveSessionStore.finishAutomaticRestore();
     expect(await ActiveSessionStore.beginAutomaticRestore(), isTrue);
   });
+
+  for (final (crash, update, blocked, missing, allowed) in [
+    (false, true, false, false, true),
+    (true, true, false, false, false),
+    (false, false, false, false, false),
+    (false, true, true, false, false),
+    (false, false, false, true, false),
+  ]) {
+    test(
+      'stale restore marker: crash=$crash update=$update blocked=$blocked missing=$missing',
+      () async {
+        final preferences = await SharedPreferences.getInstance();
+        await preferences.setString('sessionRestorePendingV1', 'old-process');
+        if (blocked) await ActiveSessionStore.blockAutomaticRestore();
+        previousCrash = crash;
+        previousUpdate = update;
+        if (missing) {
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .setMockMethodCallHandler(maiaEngineChannel, (call) async {
+                if (call.method == 'previousProcessUpdated') {
+                  throw MissingPluginException();
+                }
+                return false;
+              });
+        }
+        expect(await ActiveSessionStore.beginAutomaticRestore(), allowed);
+        expect(await ActiveSessionStore.automaticRestoreBlocked, !allowed);
+        if (allowed) {
+          await ActiveSessionStore.finishAutomaticRestore();
+          previousUpdate = false;
+          expect(await ActiveSessionStore.beginAutomaticRestore(), true);
+        }
+      },
+    );
+  }
+
+  test(
+    'update fallback receives the old marker time in milliseconds',
+    () async {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setString(
+        'sessionRestorePendingV1',
+        '1796083200123456:previous-process',
+      );
+      Object? arguments;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(maiaEngineChannel, (call) async {
+            if (call.method == 'previousProcessUpdated') {
+              arguments = call.arguments;
+              return true;
+            }
+            return false;
+          });
+      expect(await ActiveSessionStore.beginAutomaticRestore(), true);
+      expect(arguments, {'restoreStartedAtMs': 1796083200123});
+      expect(await ActiveSessionStore.automaticRestoreBlocked, false);
+    },
+  );
+
+  for (final alreadyBlocked in [false, true]) {
+    testWidgets('crash notice only on first blocking launch: $alreadyBlocked', (
+      tester,
+    ) async {
+      final directory = (await tester.runAsync(
+        () => Directory.systemTemp.createTemp('maia-crash-notice-'),
+      ))!;
+      addTearDown(() => directory.delete(recursive: true));
+      final store = SessionRepository.forTesting(directory);
+      ActiveSessionStore.setTestRepository(store);
+      await tester.runAsync(() async {
+        await store.save({'type': 'game', 'pgn': '1. e4 *'});
+        final preferences = await SharedPreferences.getInstance();
+        await preferences.setString('sessionRestorePendingV1', 'old-process');
+        if (alreadyBlocked) await ActiveSessionStore.blockAutomaticRestore();
+      });
+      await tester.pumpWidget(const MaiaChessApp());
+      for (var i = 0; i < 20; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump();
+      }
+      expect(
+        find.textContaining('Mobile Maia opened Home'),
+        alreadyBlocked ? findsNothing : findsOneWidget,
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    });
+  }
 
   for (final openAnotherGame in [false, true]) {
     test(

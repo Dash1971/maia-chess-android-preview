@@ -66,7 +66,7 @@ void main() {
           .getSemantics(key('opening-variety-help'))
           .getSemanticsData()
           .tooltip,
-      'Max variety in opening',
+      'Help: Max variety in opening',
     );
     expect(key('opening-variety-help').hitTestable(), findsOneWidget);
     await tester.tapAndSettle(key('opening-variety-help'));
@@ -222,7 +222,7 @@ void main() {
         expect(help.hitTestable(), findsOneWidget);
         expect(
           tester.getSemantics(help).getSemanticsData().tooltip,
-          strings.maxOpeningVariety,
+          '${strings.help} ${strings.maxOpeningVariety}',
         );
         expect(
           tester.getSemantics(help).id,

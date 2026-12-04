@@ -1,7 +1,11 @@
 import 'fixtures/view.dart';
+import 'fixtures/pump_io.dart';
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:dartchess/dartchess.dart' as dc;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -111,19 +115,181 @@ void main() {
       expect(unclosed.games, hasLength(2));
       expect(unclosed.games.last, endsWith('{ unclosed'));
       final trailing = await PgnCollection.parse('$incomplete\n\nnot a PGN');
-      expect(trailing.games, hasLength(2));
-      expect(trailing.games.last, 'not a PGN');
+      expect(trailing.games, [incomplete]);
       expect(await files(), isEmpty);
     },
   );
 
+  test(
+    'footer and junk filtering preserves genuine empty FEN games atomically',
+    () async {
+      final collection = await PgnCollection.parse(
+        '1. e4 *\n\nCopyright example.org\n------------------------------',
+      );
+      expect(collection.games, ['1. e4 *']);
+      expect((await store.importCollection(collection)).imported, 1);
+      final before = await files();
+      for (final junk in ['R' * 4096, '*', '1-0', '\u0000PNG']) {
+        await expectLater(PgnCollection.parse(junk), throwsFormatException);
+        expect(await files(), before);
+      }
+      const empty =
+          '[SetUp "1"]\n[FEN "8/8/8/8/8/5k2/8/7K w - - 0 1"]\n[Result "*"]\n*';
+      expect((await PgnCollection.parse(empty)).games, [empty]);
+    },
+  );
+  test(
+    'old long Recent games remain readable without creating unreadable files',
+    () async {
+      await store.save({
+        'type': 'game',
+        'recentState': 'active',
+        'pgn': '1. d4 d5 *',
+      });
+      final pgn = '${List.filled(500, 'Nf3 Nf6 Ng1 Ng8').join(' ')} Nf3 *';
+      final archive = File('${dir.path}/games/overlong-original.json');
+      await archive.parent.create(recursive: true);
+      await archive.writeAsString(
+        jsonEncode({
+          'version': 1,
+          'id': 'overlong-original',
+          'data': {
+            'schema': 1,
+            'type': 'game',
+            'recentState': 'incomplete',
+            'pgn': pgn,
+          },
+        }),
+      );
+      for (var attempt = 0; attempt < 2; attempt++) {
+        final opened = await store.open('overlong-original');
+        expect(
+          AnalysisSession.fromPgn(opened!['pgn'] as String).sanMoves,
+          hasLength(2001),
+        );
+        final tree = NativeTree.fromPgn(pgn).copy();
+        expect(tree.playedPath.size, 2001);
+        expect(
+          tree.canAddMoveAt(tree.playedPath, dc.Move.parse('g8f6')!),
+          isTrue,
+        );
+        expect(
+          (jsonDecode(await archive.readAsString()) as Map)['data']['pgn'],
+          pgn,
+        );
+        expect(
+          (await files()).keys.where((name) => name.contains('.unreadable-')),
+          isEmpty,
+        );
+      }
+      expect((await store.load())!['pgn'], pgn);
+    },
+  );
+  test(
+    '1,000 genuine comments survive import, normalization and native copy',
+    () async {
+      final notes = List.generate(
+        1000,
+        (i) => '{Genuine comment $i}',
+      ).join(' ');
+      final collection = await PgnCollection.parse('1. e4 $notes *');
+      final session = AnalysisSession.fromPgn(collection.games.single);
+      final tree = NativeTree.fromPgn(session.pgn).copy();
+      final comments = tree.root.children.single.comments!;
+      expect(comments, hasLength(1000));
+      expect(comments.first.text, 'Genuine comment 0');
+      expect(comments.last.text, 'Genuine comment 999');
+      await store.importCollection(collection);
+      expect(
+        (await store.recent()).single.data['pgn'],
+        collection.games.single,
+      );
+    },
+  );
+  testWidgets('2,000-ply legal input opens and navigates; 2,001 never imports', (
+    tester,
+  ) async {
+    final source = '${List.filled(500, 'Nf3 Nf6 Ng1 Ng8').join(' ')} *';
+    final collection = (await tester.runAsync(
+      () => PgnCollection.parse(source),
+    ))!;
+    final session = AnalysisSession.fromPgn(collection.games.single);
+    expect(session.sanMoves, hasLength(2000));
+    expect(AnalysisSession.fromPgn(session.pgn).sanMoves, hasLength(2000));
+    final before = (await tester.runAsync(files))!;
+    Object? failure;
+    await tester.runAsync(() async {
+      try {
+        await PgnCollection.parse(
+          '${source.substring(0, source.length - 1)}Nf3 *',
+        );
+      } catch (error) {
+        failure = error;
+      }
+    });
+    expect(failure, isA<FormatException>());
+    expect((await tester.runAsync(files))!, before);
+    ActiveSessionStore.setTestRepository(store);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(maiaEngineChannel, (_) async => null);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AnalysisBoardPage(
+          initialSession: session,
+          maiaElo: 1600,
+          evaluator: (_) async => const StockfishReview(0, ''),
+          maiaEvaluator: (_, _) async => null,
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(
+      tester
+          .widget<MoveHistoryNavigator>(
+            find.byKey(const ValueKey('analysis-controls')),
+          )
+          .canGoForward,
+      isTrue,
+    );
+    final elapsed = Stopwatch()..start();
+    await tester.longPress(find.byKey(const ValueKey('next-move-button')));
+    await tester.pump();
+    elapsed.stop();
+    expect(
+      tester
+          .widget<MoveHistoryNavigator>(
+            find.byKey(const ValueKey('analysis-controls')),
+          )
+          .canGoForward,
+      isFalse,
+    );
+    final step = Stopwatch()..start();
+    await tester.tap(find.byKey(const ValueKey('previous-move-button')));
+    await tester.pump();
+    step.stop();
+    expect(
+      tester
+          .widget<MoveHistoryNavigator>(
+            find.byKey(const ValueKey('analysis-controls')),
+          )
+          .canGoForward,
+      isTrue,
+    );
+    debugPrint(
+      '2,000-ply navigation: endpoint=${elapsed.elapsedMilliseconds}ms, step=${step.elapsedMilliseconds}ms',
+    );
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  });
   test('import and export accept the same 5 MiB UTF-8 boundary', () async {
     expect(AnalysisSession.maxPgnBytes, 5 * 1024 * 1024);
     expect(RecentGamesPgn.maxBytes, AnalysisSession.maxPgnBytes);
-    const prefix = '[Event "Large"]\n\n';
+    const prefix = '[Event "Large"]\n[Result "*"]\n\n{ ';
+    const suffix = ' }\n*';
     for (final delta in [0, 1]) {
       final text =
-          '$prefix{${'x' * (AnalysisSession.maxPgnBytes + delta - prefix.length - 4)}} *';
+          '$prefix${'x' * (AnalysisSession.maxPgnBytes + delta - prefix.length - suffix.length)}$suffix';
       expect(utf8.encode(text).length, AnalysisSession.maxPgnBytes + delta);
       if (delta == 0) {
         expect((await PgnCollection.parse(text)).games, hasLength(1));
@@ -284,7 +450,12 @@ void main() {
         expect(await tester.runAsync(files), originalFiles);
         if (selection == null) {
           await tester.binding.handlePopRoute();
-          await tester.pumpAndSettle();
+          await waitForCondition(
+            tester,
+            () =>
+                find.byType(ReviewPage).evaluate().length == 1 &&
+                identical(tester.state(find.byType(ReviewPage)), originalState),
+          );
           expect(tester.state(find.byType(ReviewPage)), same(originalState));
           expect(await readCheckpoint(tester), checkpoint);
           expect(await tester.runAsync(files), originalFiles);
@@ -342,11 +513,19 @@ void main() {
             expectAnnotated(NativeTree.fromPgn(page.source.export()));
           }
           await tester.binding.handlePopRoute();
-          await tester.pumpAndSettle();
+          await waitForCondition(
+            tester,
+            () => find.byType(PgnGamesPage).evaluate().isNotEmpty,
+          );
           expect(find.byType(PgnGamesPage), findsOneWidget);
           expect(await readCheckpoint(tester), checkpoint);
           await tester.binding.handlePopRoute();
-          await tester.pumpAndSettle();
+          await waitForCondition(
+            tester,
+            () =>
+                find.byType(ReviewPage).evaluate().length == 1 &&
+                identical(tester.state(find.byType(ReviewPage)), originalState),
+          );
           expect(tester.state(find.byType(ReviewPage)), same(originalState));
           expect(await readCheckpoint(tester), checkpoint);
         }
@@ -402,60 +581,198 @@ void main() {
     );
   }
 
-  testWidgets('opening then saving an imported game keeps its player names', (
-    tester,
-  ) async {
-    ActiveSessionStore.setTestRepository(store);
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(maiaEngineChannel, (_) async => null);
-    await tester.runAsync(() async {
-      store = SessionRepository(dir);
-      await store.importCollection(
-        await PgnCollection.parse(
-          '[White "Alice"]\n[Black "Maia-3 79M (2000)"]\n\n1. e4 *\n\n$incomplete',
-        ),
-      );
-      final game = (await store.recent()).firstWhere(
-        (g) => g.title.startsWith('Alice'),
-      );
-      await store.open(game.id);
+  test('opening an imported unfinished game is read-only and annotation saves retain identity', () async {
+    await store.save({
+      'type': 'game',
+      'recentState': 'active',
+      'pgn': '1. d4 d5 *',
     });
-    await tester.pumpWidget(const MaterialApp(home: GamePage()));
-    for (
-      var i = 0;
-      i < 150 &&
-          find.byKey(const ValueKey('game-home-button')).evaluate().isEmpty;
-      i++
-    ) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-    await tester.tap(find.byKey(const ValueKey('game-home-button')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
-    for (var i = 0; i < 50; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump(const Duration(milliseconds: 100));
-      if (find.byKey(const ValueKey('game-home-button')).evaluate().isEmpty) {
-        break;
-      }
-    }
-    final games = (await tester.runAsync(() => store.recent()))!;
-    expect(
-      games.where((g) => g.title == 'Alice — Maia-3 79M (2000)'),
-      hasLength(1),
+    final collection = await PgnCollection.parse(
+      '[White "Alice"]\n[Black "Maia-3 79M (2000)"]\n\n1. e4 *',
     );
-    expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpAndSettle();
+    await store.importCollection(collection);
+    final game = (await store.recent()).single;
+    final before = await files();
+    final selected = (await store.open(game.id))!;
+    expect(selected['importedSessionId'], game.id);
+    expect(await files(), before);
+    expect((await store.load())!['pgn'], '1. d4 d5 *');
+    final tree = NativeTree.fromPgn(selected['pgn'] as String);
+    tree.comments = [dc.PgnComment.fromPgn('Explicit analysis note')];
+    final saving = store.saveImportedAnnotations(game.id, tree);
+    tree.comments = [dc.PgnComment.fromPgn('Later unsaved mutation')];
+    await saving;
+    final after = (await store.recent()).single;
+    expect(after.id, game.id);
+    expect(after.updatedAt, game.updatedAt);
+    expect(after.history.toJson(), game.history.toJson());
+    expect(after.title, 'Alice — Maia-3 79M (2000)');
+    expect(after.data['pgn'], contains('Explicit analysis note'));
+    expect(
+      NativeTree.fromJson(after.data['tree'] as Map).comments.single.text,
+      'Explicit analysis note',
+    );
+    expect((await store.importCollection(collection)).duplicates, 1);
+    expect((await store.load())!['pgn'], '1. d4 d5 *');
   });
 
   testWidgets(
-    'a shared collection adds all games without replacing the active game or unblocking recovery',
+    'unfinished imported Review returns to Recent and Continue asks settings at its end',
+    (tester) async {
+      ActiveSessionStore.setTestRepository(store);
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(maiaEngineChannel, (_) async => null);
+      await tester.runAsync(
+        () async => store.importCollection(
+          await PgnCollection.parse(
+            '[White "Alice"]\n[Black "Bob"]\n[Result "*"]\n1. e4 e5 *',
+          ),
+        ),
+      );
+      final before = (await tester.runAsync(files))!;
+      Widget host() => MaterialApp(
+        home: GamePage(
+          maiaEvaluator: (_, _) async => Float32List(4352),
+          reviewEvaluator: (_) async => const StockfishReview(0, ''),
+        ),
+      );
+      await tester.pumpWidget(host());
+      await waitForCondition(
+        tester,
+        () =>
+            tester
+                .widget<OutlinedButton>(
+                  find.byKey(const ValueKey('home-recent-games')),
+                )
+                .onPressed !=
+            null,
+      );
+      await tester.tap(find.byKey(const ValueKey('home-recent-games')));
+      await waitForMessage(tester, 'Alice — Bob');
+      await tester.tap(find.text('Alice — Bob'));
+      await waitForCondition(
+        tester,
+        () => find.byType(ReviewPage).evaluate().isNotEmpty,
+      );
+      final review = tester.widget<ReviewPage>(find.byType(ReviewPage));
+      expect(review.editableMainline, isFalse);
+      expect(review.source.mainline.sanMoves, ['e4', 'e5']);
+      expect(review.source.headers['Result'], '*');
+      expect((await tester.runAsync(files))!, before);
+      await tester.tap(find.byKey(const ValueKey('continue-playing')));
+      await waitForCondition(
+        tester,
+        () => find.byType(AlertDialog).evaluate().isNotEmpty,
+      );
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('Side'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('Time control'),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+      await tester.pumpAndSettle();
+      // Canceling continuation leaves the import a document.
+      expect(
+        (await pumpIo(tester, store.recent)).single.data['pgn'],
+        contains('1. e4 e5 *'),
+      );
+      await tester.pageBack();
+      await waitForMessage(tester, 'Alice — Bob');
+      await tester.tap(find.text('Alice — Bob'));
+      await waitForCondition(
+        tester,
+        () => find
+            .byKey(const ValueKey('continue-playing'))
+            .hitTestable()
+            .evaluate()
+            .isNotEmpty,
+      );
+      await tester.tap(find.byKey(const ValueKey('continue-playing')));
+      await waitForCondition(
+        tester,
+        () => find
+            .byKey(const ValueKey('continuation-start-game'))
+            .evaluate()
+            .isNotEmpty,
+      );
+      await tester.tap(find.byKey(const ValueKey('continuation-start-game')));
+      await waitForCondition(
+        tester,
+        () =>
+            tester
+                .widgetList<GamePage>(
+                  find.byType(GamePage, skipOffstage: false),
+                )
+                .length ==
+            2,
+      );
+      final child = tester
+          .widgetList<GamePage>(find.byType(GamePage, skipOffstage: false))
+          .last;
+      expect(
+        child.startingFen,
+        review.source.root.nodeAt(review.source.playedPath).position.fen,
+      );
+      expect(
+        child.startingPositionHistory,
+        AnalysisSession.fromPgn('1. e4 e5 *').positions,
+      );
+      expect(child.startingSide, PlayerSide.white);
+      final entries = await pumpIo(tester, store.recent);
+      expect(
+        entries
+            .where((entry) => entry.data['importedPgn'] == true)
+            .single
+            .data['pgn'],
+        '[White "Alice"]\n[Black "Bob"]\n[Result "*"]\n1. e4 e5 *',
+      );
+      await waitForCondition(
+        tester,
+        () =>
+            find
+                .byKey(const ValueKey('game-home-button'))
+                .hitTestable()
+                .evaluate()
+                .isNotEmpty &&
+            tester
+                    .widget<IconButton>(
+                      find.byKey(const ValueKey('game-home-button')),
+                    )
+                    .onPressed !=
+                null,
+      );
+      await tester.tap(find.byKey(const ValueKey('game-home-button')));
+      await waitForCondition(
+        tester,
+        () =>
+            find.widgetWithText(FilledButton, 'Continue').evaluate().isNotEmpty,
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
+      await waitForCondition(
+        tester,
+        () =>
+            find.byType(ReviewPage).evaluate().isEmpty &&
+            find.byType(RecentGamesPage).evaluate().isEmpty &&
+            find.text('Play').evaluate().isNotEmpty,
+      );
+      expect(find.byType(RecentGamesPage), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    },
+  );
+
+  testWidgets(
+    'a shared collection opens Analysis without changing the game or unblocking recovery',
     (tester) async {
       ActiveSessionStore.setTestRepository(store);
       SharedPreferences.setMockInitialValues({'sessionRestoreBlockedV1': true});
@@ -477,31 +794,35 @@ void main() {
             return null;
           });
       await tester.pumpWidget(const MaterialApp(home: GamePage()));
-      for (
-        var i = 0;
-        i < 100 &&
-            find.text('2 games added to Recent games.').evaluate().isEmpty;
-        i++
-      ) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 20)),
-        );
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-      expect(
-        find.text('2 games added to Recent games.'),
-        findsOneWidget,
-        reason:
-            'pending=$pending; visible=${tester.widgetList<Text>(find.byType(Text)).map((w) => w.data).whereType<String>().toList()}',
+      await waitForCondition(
+        tester,
+        () => find.byType(PgnGamesPage).evaluate().isNotEmpty,
       );
-      expect(find.byType(ReviewPage), findsNothing);
+      expect((await tester.runAsync(files))!, before);
+      expect(find.text('Import 2 games into Recent games?'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('pgn-game-0')));
+      await waitForCondition(
+        tester,
+        () => find.byType(AnalysisBoardPage).evaluate().isNotEmpty,
+      );
+      expect((await tester.runAsync(files))!, before);
+      await tester.tap(find.byTooltip('Back').last);
+      await tester.pump();
+      await waitForCondition(
+        tester,
+        () => find.byType(PgnGamesPage).evaluate().isNotEmpty,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Back').last);
+      await tester.pump();
+      await tester.pumpAndSettle();
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getBool('sessionRestoreBlockedV1'), isTrue);
       final after = (await tester.runAsync(files))!;
       for (final entry in before.entries) {
         expect(after[entry.key], entry.value);
       }
-      expect((await tester.runAsync(() => store.recent()))!, hasLength(2));
+      expect((await tester.runAsync(() => store.recent()))!, isEmpty);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
     },

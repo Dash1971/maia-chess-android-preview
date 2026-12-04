@@ -27,10 +27,14 @@ At 320 px, palettes wrap to two rows to preserve 44 px targets. Landscape uses a
 large board beside the palettes/actions; the position controls are in a scrollable
 sheet, not a permanent form squeezing the board. Four independent castling rights,
 side to move, en-passant target and FEN counters remain editable. Counters and
-metadata survive movement/flip and full-FEN round trips. As upstream, exported
+the side/castling selections survive movement/flip and full-FEN round trips;
+the #373 source correction clears EP after a changed placement or turn. As upstream, exported
 castling rights are filtered to king/rook starting-square availability.
 
-Board-only FEN loading preserves metadata. Full FEN loading updates all six fields
+Board-only FEN loading preserves the side, castling selections and counters.
+The #373 source correction clears the old en-passant target when placement or
+side to move changes; unchanged placement and full-FEN initialization retain it.
+Full FEN loading updates all six fields
 atomically. Malformed/variant FEN is rejected without replacing the draft. Missing
 or duplicate kings remain editable, while Analysis and Continue validate through
 Dartchess and the existing AnalysisSession validator. Published versions through
@@ -78,11 +82,11 @@ These scanner/editor corrections were published in Preview beta.6 and carry forw
 
 
 In Preview beta.6 and later, **manual** view flips also carry into Analysis Board when no scan
-was used; this is accepted Lichess parity. Copy/Share preserve the raw editor
-metadata. Analysis/play instead normalize the en-passant field through the
+was used; this is accepted Lichess parity. Copy/Share preserve the current editor metadata, including the #373 clearing
+of invalidated en-passant history. Analysis/play instead normalize the en-passant field through the
 legal position, matching Lichess's PGN handoff. This prevents stale targets from
 creating phantom Maia captures while preserving valid en-passant captures and
-without resetting the user's selection in the editor.
+while full-FEN loading still accepts an explicit en-passant target in the editor.
 
 <a id="draft-analysis-navigation-correction"></a>
 
@@ -113,3 +117,16 @@ castling rights that require a nonstandard king or rook home. Native cleanup of
 impossible stale rights is preserved, and no-rights custom positions remain
 editable. A rejected load leaves the previous draft unchanged; it does not
 silently clear supported metadata. See [the exact boundary](DARTCHESS_MIGRATION.md#standard-only-castling-boundary).
+
+## Preview source correction after beta.7: stale en passant
+
+[#373](https://github.com/Dash1971/maia-chess-android-preview/issues/373) requests
+clearing the previous en-passant target after a changed scan/placement, manual
+piece edit or changed side to move. This is implemented in source, not yet
+published. Other selected metadata and viewing orientation remain intact.
+The [pinned Lichess controller](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/model/board_editor/board_editor_controller.dart)
+and [current upstream controller](https://github.com/lichess-org/mobile/blob/4249baa8954f0c75cbcbc7909f6e9d8b647d3c0f/lib/src/model/board_editor/board_editor_controller.dart) both
+recalculate possible targets while retaining the raw selection. Clearing the
+selection is therefore this issue-directed Maia correction, not a claim that
+upstream already clears it. It avoids exporting last-move metadata invalidated
+by editing; full-FEN loading and unchanged placement retain their explicit target.

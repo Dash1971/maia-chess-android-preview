@@ -138,7 +138,15 @@ void main() {
           }
           final drills = find.byKey(const ValueKey('home-endgame-drills'));
           await tester.ensureVisible(drills);
-          await tester.tap(drills);
+          if (size == const Size(390, 844) &&
+              locale.languageCode == 'en' &&
+              scale == 1) {
+            final press = tester.widget<OutlinedButton>(drills).onPressed!;
+            press();
+            press(); // Both taps arrive before save/navigation completes.
+          } else {
+            await tester.tap(drills);
+          }
           await tester.pumpAndSettle();
           expect(find.byType(EndgameDrillsPage), findsOneWidget);
           await tester.tap(find.byKey(const ValueKey('drill-setup-home')));
