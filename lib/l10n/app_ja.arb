@@ -544,6 +544,5 @@
   "confirmPgnImport": "最近の対局に{count}局をインポートしますか？",
   "importAction": "インポート",
   "continuePlaying": "対局を続ける",
-  "clearAnalysisConfirmation": "すべての指し手と変化を削除しますか？",
-  "childAnalysisRestoreFailed": "保存した解析の一部を復元できませんでした。元の対局や解析は変更されていません。"
+  "clearAnalysisConfirmation": "すべての指し手と変化を削除しますか？"
 }

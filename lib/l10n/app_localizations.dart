@@ -3360,7 +3360,7 @@ abstract class AppLocalizations {
   /// **'PGN has too many moves (maximum 2,000 plies per line).'**
   String get pgnTooManyMoves;
 
-  /// Confirmation before an external Android VIEW or SEND adds the parsed collection to Recent games.
+  /// Confirmation before Recent games imports a picked collection containing multiple games. A single picked game imports directly; external VIEW/SEND opens Analysis without saving to Recent.
   ///
   /// In en, this message translates to:
   /// **'{count, plural, one{Import {count} game into Recent games?} other{Import {count} games into Recent games?}}'**
@@ -3383,12 +3383,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Clear all moves and variations?'**
   String get clearAnalysisConfirmation;
-
-  /// An additional saved Analysis/editor navigation chain could not be restored, but its original game/Analysis source remains intact. App-specific recovery, not a chess term.
-  ///
-  /// In en, this message translates to:
-  /// **'Some saved analysis could not be restored. Your original game or analysis is unchanged.'**
-  String get childAnalysisRestoreFailed;
 }
 
 class _AppLocalizationsDelegate

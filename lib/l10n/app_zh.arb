@@ -544,6 +544,5 @@
   "confirmPgnImport": "将 {count} 局棋导入最近对局？",
   "importAction": "导入",
   "continuePlaying": "继续对局",
-  "clearAnalysisConfirmation": "清除所有着法和变着？",
-  "childAnalysisRestoreFailed": "无法恢复部分已保存的分析。原始对局或分析未被更改。"
+  "clearAnalysisConfirmation": "清除所有着法和变着？"
 }

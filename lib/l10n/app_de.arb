@@ -544,6 +544,5 @@
   "confirmPgnImport": "{count} Partien in die letzten Partien importieren?",
   "importAction": "Importieren",
   "continuePlaying": "Weiterspielen",
-  "clearAnalysisConfirmation": "Alle Züge und Varianten löschen?",
-  "childAnalysisRestoreFailed": "Ein Teil der gespeicherten Analyse konnte nicht wiederhergestellt werden. Deine ursprüngliche Partie oder Analyse bleibt unverändert."
+  "clearAnalysisConfirmation": "Alle Züge und Varianten löschen?"
 }

@@ -2013,8 +2013,4 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get clearAnalysisConfirmation => 'Limpar todos os lances e variantes?';
-
-  @override
-  String get childAnalysisRestoreFailed =>
-      'Não foi possível restaurar parte da análise salva. Sua partida ou análise original permanece inalterada.';
 }

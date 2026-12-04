@@ -544,6 +544,5 @@
   "confirmPgnImport": "Importar {count} partidas para Partidas recentes?",
   "importAction": "Importar",
   "continuePlaying": "Continuar jogando",
-  "clearAnalysisConfirmation": "Limpar todos os lances e variantes?",
-  "childAnalysisRestoreFailed": "Não foi possível restaurar parte da análise salva. Sua partida ou análise original permanece inalterada."
+  "clearAnalysisConfirmation": "Limpar todos os lances e variantes?"
 }

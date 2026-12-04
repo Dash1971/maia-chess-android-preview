@@ -112,10 +112,7 @@ class ReviewPage extends StatefulWidget {
     required this.onHome,
     this.onBack,
     this.onPrepareChildCheckpoint,
-    this.checkpointStack,
-    this.checkpointIndex,
-    this.restoreCheckpointChildren = false,
-    this.restoredSource,
+    this.restoredCheckpoint = false,
     this.returnToGame = false,
     this.returnToPrevious = false,
     this.continuePlaying = false,
@@ -154,10 +151,7 @@ class ReviewPage extends StatefulWidget {
   final FutureOr<bool> Function()? onBack;
   final Future<void> Function(NativeTree, UciPath, bool)?
   onPrepareChildCheckpoint;
-  final AnalysisChildCheckpoints? checkpointStack;
-  final int? checkpointIndex;
-  final bool restoreCheckpointChildren;
-  final Map<String, dynamic>? restoredSource;
+  final bool restoredCheckpoint;
   final bool returnToGame;
   final bool returnToPrevious;
   final bool continuePlaying;
@@ -307,9 +301,6 @@ class _ReviewPageState extends State<ReviewPage>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _appForeground = state == AppLifecycleState.resumed;
     _updateAnalysisActivity();
-    if (state == AppLifecycleState.paused && _checkpointVisibleChild != null) {
-      unawaited(_checkpointVisibleChild!().catchError(_positionActionFailed));
-    }
   }
 
   void _updateAnalysisActivity() {
@@ -417,8 +408,7 @@ class _ReviewPageState extends State<ReviewPage>
       final tree = _tree;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || !identical(tree, _tree)) return;
-        _restoringInitialPosition =
-            widget.restoredSource != null || widget.checkpointIndex != null;
+        _restoringInitialPosition = widget.restoredCheckpoint;
         try {
           if (initialPath != null) {
             _openNativePath(initialPath);
@@ -432,11 +422,6 @@ class _ReviewPageState extends State<ReviewPage>
     }
     _restorePgnAnalysis();
     unawaited(_analyzeVariation());
-    if (widget.restoreCheckpointChildren || widget.restoredSource != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) unawaited(_restoreChildCheckpoints());
-      });
-    }
   }
 
   @override
@@ -2335,15 +2320,15 @@ class _ReviewPageState extends State<ReviewPage>
     return Container(
       width: double.infinity,
       // Nested containers already contribute their parents' margins. Stop
-      // adding indentation after a few levels, as Lichess's PGN view does.
+      // adding indentation at Lichess's six-level cap.
       margin: EdgeInsets.only(
         left: depth == 0
             ? 34
-            : depth < 3
+            : depth < 6
             ? 14
             : 0,
       ),
-      padding: EdgeInsets.symmetric(horizontal: depth < 3 ? 4 : 0, vertical: 1),
+      padding: EdgeInsets.symmetric(horizontal: depth < 6 ? 4 : 0, vertical: 1),
       color: Theme.of(context).colorScheme.surfaceContainerLow,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2860,13 +2845,6 @@ class _ReviewPageState extends State<ReviewPage>
     try {
       if (!await _prepareSourceExit(tree, restore)) return false;
       final leave = await widget.onHome();
-      if (leave) {
-        try {
-          await _analysisCheckpoints?.truncate(0);
-        } catch (error, stack) {
-          _positionActionFailed(error, stack);
-        }
-      }
       // Canceling Home may still return through the original snapshot.
       if (!leave && dirty && mounted && identical(tree, _tree)) {
         _sessionDirty = true;
@@ -2890,45 +2868,20 @@ class _ReviewPageState extends State<ReviewPage>
         reviewEvaluator: widget.evaluator,
       );
 
-  Future<void> Function()? _checkpointVisibleChild;
-  late AnalysisChildCheckpoints? _analysisCheckpoints = widget.checkpointStack;
-  int get _nextChildIndex => (widget.checkpointIndex ?? -1) + 1;
-
-  Future<AnalysisChildCheckpoints> _childrenForNewRoute() async {
-    if (widget.checkpointStack case final stack?) return stack;
-    final source = await ActiveSessionStore.load();
-    if (source == null) {
-      throw const FileSystemException('Missing Analysis source checkpoint');
-    }
-    final stack = await AnalysisChildCheckpoints.create(source);
-    if (stack.hadUnreadable) _showChildRestoreWarning();
-    return _analysisCheckpoints = stack;
-  }
-
-  Future<void> _pushAnalysisFrame(
-    AnalysisChildCheckpoints stack,
-    int index,
+  Future<void> _pushAnalysis(
     AnalysisSession session, {
     bool flipped = false,
-    Map<String, dynamic>? checkpoint,
-    bool restoreChildren = false,
+    NativeTree? initialTree,
     BuildContext? origin,
   }) => _pushChildAnalysis(
     origin ?? context,
     session,
     flipped: flipped,
-    checkpointStack: stack,
-    checkpointIndex: index,
-    checkpoint: checkpoint,
-    restoreChildren: restoreChildren,
+    initialTree: initialTree,
     onHome: _positionHome,
-    maiaElo: _decodeMaiaRating(checkpoint?['maiaElo']) ?? widget.maiaElo,
-    secondMaiaElo: checkpoint == null
-        ? widget.secondMaiaElo
-        : _decodeMaiaRating(checkpoint['secondMaiaElo']),
-    useMoveHistory: checkpoint == null
-        ? widget.useMoveHistory
-        : checkpoint['maiaUseMoveHistory'] == true,
+    maiaElo: widget.maiaElo,
+    secondMaiaElo: widget.secondMaiaElo,
+    useMoveHistory: widget.useMoveHistory,
     gameAnalysisQuality: widget.gameAnalysisQuality,
     evaluator: widget.evaluator,
     maiaEvaluator: widget.maiaEvaluator,
@@ -2939,249 +2892,65 @@ class _ReviewPageState extends State<ReviewPage>
   Future<void> _openChildAnalysis(
     AnalysisSession session, {
     bool flipped = false,
-  }) => _withPositionAction(() async {
-    final stack = await _childrenForNewRoute();
-    await _pushAnalysisFrame(stack, _nextChildIndex, session, flipped: flipped);
-  }, checkpointChild: true);
+    NativeTree? initialTree,
+  }) => _withPositionAction(
+    () => _pushAnalysis(session, flipped: flipped, initialTree: initialTree),
+    checkpointChild: true,
+  );
 
   Future<void> _openPgnCollection(PgnCollection collection) =>
       _withPositionAction(() async {
-        final stack = await _childrenForNewRoute();
-        await _openChooserFrame(stack, _nextChildIndex, collection);
+        Future<void>? selecting;
+        await Navigator.of(context).push<void>(
+          MaterialPageRoute(
+            builder: (chooserContext) => PgnGamesPage(
+              collection: collection,
+              onAnalyze: (session, tree) => selecting = _withChildCheckpoint(
+                chooserContext,
+                () => _pushAnalysis(
+                  session,
+                  initialTree: tree,
+                  origin: chooserContext,
+                ),
+                startNew: false,
+              ),
+            ),
+          ),
+        );
+        await selecting;
       }, checkpointChild: true);
 
-  Future<void> _openChooserFrame(
-    AnalysisChildCheckpoints stack,
-    int index,
-    PgnCollection collection, {
-    Map<String, dynamic>? frame,
-  }) async {
-    final key = GlobalKey<_PgnGamesPageState>();
-    Future<void>? selecting;
-    Future<void> saveVisibleChooser() async {
-      final chooser = key.currentState;
-      if (chooser != null &&
-          ModalRoute.of(chooser.context)?.isCurrent == true) {
-        await stack.saveFrame(index, chooser.checkpoint);
-      }
-    }
-
-    _checkpointVisibleChild = saveVisibleChooser;
-    final closed = Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        builder: (_) => PgnGamesPage(
-          key: key,
-          collection: collection,
-          initialQuery: frame?['query'] as String? ?? '',
-          initialScrollOffset: (frame?['offset'] as num?)?.toDouble() ?? 0,
-          onAnalyze: (session) {
-            final chooser = key.currentState!;
-            return selecting = _withChildCheckpoint(chooser.context, () async {
-              await stack.saveFrame(index, chooser.checkpoint);
-              if (!chooser.mounted) return;
-              await _pushAnalysisFrame(
-                stack,
-                index + 1,
-                session,
-                origin: chooser.context,
-              );
-            }, startNew: false);
-          },
+  Future<void> _editBoard() => Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (editorContext) => BoardEditorPage(
+        initialFen: _currentFen,
+        initialFlipped: widget.playerIsWhite ? _flipped : !_flipped,
+        onContinue: (fen) => _withChildCheckpoint(
+          editorContext,
+          () => _continuePosition(fen, [fen]),
+          startNew: false,
         ),
-      ),
-    );
-    if (frame != null && stack.length > index + 1) {
-      await WidgetsBinding.instance.endOfFrame;
-      if (key.currentContext case final chooserContext?) {
-        if (chooserContext.mounted) {
-          await _restoreAnalysisFrame(stack, index + 1, origin: chooserContext);
-        }
-      }
-    }
-    await closed;
-    if (identical(_checkpointVisibleChild, saveVisibleChooser)) {
-      _checkpointVisibleChild = null;
-    }
-    await selecting;
-    if (mounted &&
-        ModalRoute.of(context)?.isActive == true &&
-        stack.length > index) {
-      await stack.truncate(index);
-    }
-  }
-
-  void _showChildRestoreWarning() {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(l10n(context).childAnalysisRestoreFailed)),
-    );
-  }
-
-  Future<void> _restoreChildCheckpoints() async {
-    try {
-      final stack =
-          widget.checkpointStack ??
-          await AnalysisChildCheckpoints.load(widget.restoredSource!);
-      if (!mounted ||
-          stack == null ||
-          ModalRoute.of(context)?.isCurrent != true ||
-          stack.length <= _nextChildIndex) {
-        return;
-      }
-      _analysisCheckpoints = stack;
-      if (stack.hadUnreadable && widget.checkpointStack == null) {
-        _showChildRestoreWarning();
-      }
-      final frame = stack.frameAt(_nextChildIndex);
-      final collection = frame['kind'] == 'chooser'
-          ? await PgnCollection.fromRecords(
-              List<String>.from(frame['games'] as List),
-            )
-          : null;
-      await _withPositionAction(
-        () => frame['kind'] == 'editor'
-            ? _editBoard(
-                checkpoints: stack,
-                editorIndex: _nextChildIndex,
-                restoredEditor: frame,
-              )
-            : collection != null
-            ? _openChooserFrame(
-                stack,
-                _nextChildIndex,
-                collection,
-                frame: frame,
-              )
-            : _restoreAnalysisFrame(stack, _nextChildIndex),
-      );
-    } catch (error, stack) {
-      unawaited(AppDiagnostics.record('analysis-child-restore', error, stack));
-      if (mounted && ModalRoute.of(context)?.isCurrent == true) {
-        _showChildRestoreWarning();
-      }
-    }
-  }
-
-  Future<void> _restoreAnalysisFrame(
-    AnalysisChildCheckpoints stack,
-    int index, {
-    BuildContext? origin,
-  }) async {
-    final checkpoint = Map<String, dynamic>.from(
-      stack.frameAt(index)['checkpoint'] as Map,
-    );
-    await _pushAnalysisFrame(
-      stack,
-      index,
-      AnalysisSession.fromTree(readSessionTree(checkpoint, null)),
-      flipped: checkpoint['flipped'] as bool? ?? false,
-      checkpoint: checkpoint,
-      restoreChildren: true,
-      origin: origin,
-    );
-  }
-
-  Future<void> _editBoard({
-    AnalysisChildCheckpoints? checkpoints,
-    int? editorIndex,
-    Map<String, dynamic>? restoredEditor,
-  }) async {
-    final key = GlobalKey<_BoardEditorPageState>();
-    var stack = checkpoints;
-    Future<void>? analyzing;
-    final index = editorIndex ?? _nextChildIndex;
-    Map<String, Object?> editorFrame(_BoardEditorPageState editor) => {
-      'kind': 'editor',
-      'fen': editor._draft.fen,
-      'flipped': editor._flipped,
-      'mode': editor._mode.name,
-      'placementSide': editor._placement?.color.name,
-      'placementRole': editor._placement?.role.name,
-    };
-    Future<void> saveVisibleEditor() async {
-      final editor = key.currentState;
-      if (editor == null || ModalRoute.of(editor.context)?.isCurrent != true) {
-        return;
-      }
-      stack ??= await _childrenForNewRoute();
-      if (!editor.mounted || ModalRoute.of(editor.context)?.isCurrent != true) {
-        return;
-      }
-      await stack!.saveFrame(index, editorFrame(editor));
-    }
-
-    _checkpointVisibleChild = saveVisibleEditor;
-    final closed = Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        builder: (editorContext) => BoardEditorPage(
-          key: key,
-          initialFen: restoredEditor?['fen'] as String? ?? _currentFen,
-          initialFlipped:
-              restoredEditor?['flipped'] as bool? ??
-              (widget.playerIsWhite ? _flipped : !_flipped),
-          onContinue: (fen) => _withChildCheckpoint(
-            editorContext,
-            () => _continuePosition(fen, [fen]),
-            startNew: false,
+        onAnalyze: (position) => _withChildCheckpoint(
+          editorContext,
+          () => _pushChildAnalysis(
+            context,
+            AnalysisSession.fromFen(position.fen),
+            flipped: position.flipped,
+            onHome: _positionHome,
+            maiaElo: widget.maiaElo,
+            secondMaiaElo: widget.secondMaiaElo,
+            useMoveHistory: widget.useMoveHistory,
+            gameAnalysisQuality: widget.gameAnalysisQuality,
+            evaluator: widget.evaluator,
+            maiaEvaluator: widget.maiaEvaluator,
+            maiaPolicyEvaluator: widget.maiaPolicyEvaluator,
+            electronicBoardTransport: widget.electronicBoardTransport,
           ),
-          onAnalyze: (position) =>
-              analyzing = _withChildCheckpoint(editorContext, () async {
-                stack ??= await _childrenForNewRoute();
-                if (!editorContext.mounted) return;
-                await stack!.saveFrame(index, editorFrame(key.currentState!));
-                if (!editorContext.mounted) return;
-                await _pushAnalysisFrame(
-                  stack!,
-                  index + 1,
-                  AnalysisSession.fromFen(position.fen),
-                  flipped: position.flipped,
-                  origin: editorContext,
-                );
-              }, startNew: false),
+          startNew: false,
         ),
       ),
-    );
-    if (restoredEditor != null) {
-      await WidgetsBinding.instance.endOfFrame;
-      final editor = key.currentState;
-      if (editor?.mounted == true) {
-        editor!._change(() {
-          editor._mode =
-              cg.EditorPointerMode.values
-                  .where((mode) => mode.name == restoredEditor['mode'])
-                  .firstOrNull ??
-              cg.EditorPointerMode.drag;
-          final side = dc.Side.values
-              .where((side) => side.name == restoredEditor['placementSide'])
-              .firstOrNull;
-          final role = dc.Role.values
-              .where((role) => role.name == restoredEditor['placementRole'])
-              .firstOrNull;
-          editor._placement = side == null || role == null
-              ? null
-              : dc.Piece(color: side, role: role);
-        });
-        if (stack!.length > index + 1) {
-          await _restoreAnalysisFrame(
-            stack!,
-            index + 1,
-            origin: editor.context,
-          );
-        }
-      }
-    }
-    await closed;
-    if (identical(_checkpointVisibleChild, saveVisibleEditor)) {
-      _checkpointVisibleChild = null;
-    }
-    await analyzing;
-    if (mounted &&
-        ModalRoute.of(context)?.isActive == true &&
-        stack != null &&
-        stack!.length > index) {
-      await stack!.truncate(index);
-    }
-  }
+    ),
+  );
 
   void _flipAnalysisBoard() {
     setState(() => _flipped = !_flipped);

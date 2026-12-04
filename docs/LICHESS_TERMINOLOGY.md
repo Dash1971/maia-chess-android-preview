@@ -724,14 +724,3 @@ when the user returns through Home before the previous read has released its
 image. The pinned Lichess catalogs have no equivalent. All ten catalogs use
 context-specific wording and no estimated finish time. Translations remain
 provisional pending native review.
-
-
-## Child Analysis recovery — December 4, 2026
-
-`childAnalysisRestoreFailed` reports saved child Analysis that could not be restored, including
-an unreadable extra checkpoint generation,
-while its original game or Analysis remains available. It has no direct pinned
-Lichess equivalent because it describes Maia's owner-approved D67 persistence.
-All ten catalogs use contextual native wording and the existing Analysis term;
-translations remain provisional pending native review. The existing
-`analysisSaveFailed` message still describes a write failure.

@@ -220,31 +220,19 @@ they do not exempt the underlying implementation from convergence.
 | ID / evidence | Retained choice and purpose | Source trail and verification anchors |
 | --- | --- | --- |
 | D65 — Direct owner policy in #369, 4 Dec; Preview draft | **Skip an unreadable future-format item, keep its path and bytes unchanged on reads, and let the app continue.** Do not let one archive or active checkpoint disable Recent, Play, Analysis or drills. Keep unknown legacy preference data unchanged while new file checkpoints work. Show a notice once per newly encountered item in the process. Only an actual active-slot write may move unsupported active generations aside after validating/encoding its replacement; unknown archive generations cannot be overwritten/deleted. Future-format readers must inspect retained active `.unreadable-*` siblings. Never overwrite an item whose preservation fails. This supersedes the global future-format rejection in D57/D58, without adding a decoder, generation manifest or ZIP recovery UI. | [#369 item 6](https://github.com/Dash1971/maia-chess-android-preview/issues/369) explicitly records the owner decision. Existing repository/storage/recovery suites own skipped item, generation, byte preservation and continued-use coverage; [storage contract](session-storage.md#durability-and-future-formats). App-specific disk recovery has no direct Lichess save-format equivalent. Preview-only repair; no Stable promotion or publication is implied. |
-| D66 — Direct owner response in this chat, 4 Dec; imports-only supersession, #371 draft | **Apply new safety limits only to new PGN imports; keep existing saved games readable under their prior limits.** New Recent/Analysis/paste/VIEW/SEND imports use the 2,000-ply per-line limit alongside the separate 20,000-node/64-level bounds. Existing saves retain the prior 5 MiB/20,000-node/depth-64 reader and long-game navigation behavior. No new old-save recovery path or compatibility reader is needed. | The owner first selected [“Use the same limit for old saves”](https://github.com/Dash1971/maia-chess-android-preview/pull/378#issuecomment-7400328130), then explicitly replaced that choice in the current chat with **“SWITCH TO IMPORTS-ONLY LIMITS (Recommended)”** after the smaller import-boundary alternative was explained. [#371](https://github.com/Dash1971/maia-chess-android-preview/issues/371) owns the import admission; this supersession removes new old-save cap/recovery complexity. Numeric technical work budgets remain implementation safeguards, not a claim of Lichess parity. Preserve supported annotations and approved hold-arrow navigation. |
+| D66 — Direct owner response in this chat, 4 Dec; imports-only supersession, #371 draft | **Apply new safety limits only to new PGN imports; keep existing saved games readable under their prior limits.** New Recent/Analysis/paste/VIEW/SEND imports use the 2,000-ply per-line limit alongside the separate 20,000-node/64-level bounds. Existing saves retain the prior 5 MiB/20,000-node/depth-64 reader and long-game navigation behavior. No new old-save recovery path or compatibility reader is needed. | The owner first selected [“Use the same limit for old saves”](https://github.com/Dash1971/maia-chess-android-preview/pull/378#issuecomment-7400328130), then explicitly replaced that choice in the current chat with **“SWITCH TO IMPORTS-ONLY LIMITS (Recommended)”** after the smaller import-boundary alternative was explained. [#371](https://github.com/Dash1971/maia-chess-android-preview/issues/371) owns the import admission; this supersession removes new old-save cap/recovery complexity. Comment-specific quotas are removed in favor of cancelable worker parsing, matching the later owner choice. Preserve supported annotations and approved hold-arrow navigation. |
+
+## PGN document decoding
+
+| ID / evidence | Retained choice and purpose | Source trail and verification anchors |
+| --- | --- | --- |
+| D68 — Direct owner decision, December 4; Preview draft | **Keep strict PGN decoding with Windows-1252 fallback.** Honor UTF-8/UTF-16 BOMs first; otherwise try strict UTF-8, then Windows-1252. Reject binary input. Preserve Dart's binary/NUL check for pasted PGN too. | [Owner decision](https://github.com/Dash1971/maia-chess-android-preview/pull/378#issuecomment-7404019176). Pinned Lichess [import screen](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/view/more/import_pgn_screen.dart) uses forgiving UTF-8. The owner explicitly retains the small interoperability difference for ANSI PGN files instead of replacing accented names. No Stable promotion or published release is implied. |
 
 ## Saved Analysis child stacks
 
 | ID / evidence | Retained choice and purpose | Source trail and verification anchors |
 | --- | --- | --- |
-| D67 — Direct, December 4; Preview draft | **Preserve both the source and work in child Analysis across process death.** Keep the source checkpoint intact and save the child's tree, annotations, selected position and orientation separately. Restore the source first, then its Analysis/editor child chain, preserving Back destinations and editor drafts. Back removes the departing child checkpoint; Home clears the saved child chain when leaving the stack. Child-save errors report the failure without overwriting the source, and D61 still permits Back. Reuse the existing checkpoint writer; no independent recovery framework or per-route storage directories. | The owner selected “Preserve the child and original Analysis” after the concrete process-death trade-off was raised. [The requested behavior and regression paths](https://github.com/Dash1971/maia-chess-android-preview/pull/375#issuecomment-7399725314) cover Open PGN, the board editor, Game Review's editor and nested children. This supersedes the first #370 draft's memory-only child policy; it is not yet a published release. |
-
-Children belong to one source-screen visit, so reopening the same recorded game
-after playing does not revive abandoned children. Pending source-return writes
-finish before newer source edits are saved. Clear/FEN replacement retains its
-ancestors while discarding only its own descendants.
-
-The chain also preserves the multi-game PGN chooser's raw game records, search
-and scroll position. These ancestor snapshots are saved at the Analysis handoff
-and, while that editor or chooser is current, best-effort when Android pauses
-the app. Standalone editors outside this chain keep their existing behavior.
-An unfinished imported Review stays read-only during passive opening/navigation.
-An explicit child-screen action establishes its own Review checkpoint after
-archiving any other ordinary active game; it leaves the imported archive intact.
-After cold restoration, Back from that imported Review returns to Recent games.
-The owner explicitly kept the existing Continue-playing
-behavior for this fix: after process death, that played game restores on its
-own. D67 does not rebuild its earlier Analysis/editor parents or extend clock
-and electronic-board session recovery into a general saved navigation system.
+| D67 — Withdrawn from the current fix, December 4; deferred to #380 | **Keep child Analysis/editor/chooser navigation in memory under D63; do not add durable child stacks in this bug-fix PR.** Preserve the ordinary source checkpoint before opening a child. After process death, the existing source checkpoint can restore; child edits, editor drafts and chooser navigation are not rebuilt. | The earlier owner request to preserve both source and child across restart was implemented in a draft, then withdrawn from the current scope after the owner reconsidered its maintenance cost. The durable-stack proposal is deferred to [#380](https://github.com/Dash1971/maia-chess-android-preview/issues/380). Pinned Lichess [Analysis](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/view/analysis/analysis_screen.dart) and [editor](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/view/board_editor/board_editor_screen.dart) route handoffs are the in-memory reference; no durable route-chain parity is claimed. D67 is a historical/deferred decision, not an active feature or published schema. |
 
 ## Maintenance, coverage and limits
 
@@ -266,8 +254,8 @@ The Preview [Analysis repairs in #370](https://github.com/Dash1971/maia-chess-an
 retain D01, D15, D48, D61, D63 and D64. Deleting an editable main-line move
 uses the surviving native mainline, as Lichess does. Clear/FEN replacement
 requires confirmation when moves exist and preserves orientation. Nested Analysis
-keeps its source checkpoint on disk; D67 separately preserves child edits and
-their Analysis/editor Back chain across restart. Root Analysis Back clears its
+keeps its source checkpoint on disk; child Analysis/editor/chooser routes remain
+in memory, and restart restores the source only. Root Analysis Back clears its
 checkpoint just like Home. Interrupted reanalysis keeps the last complete graph
 and accuracy, and deeply nested notation caps its accumulated indentation.
 Move admission shares the saved reader's 64-level variation boundary and
@@ -301,8 +289,8 @@ on migration PRs; app paths contain existing adapted code and are not an
 assertion of authorship. New feature additions and like-for-like replacements
 must remain distinguishable when evaluating reduction.
 
-The shared decisions through D61 are recorded in both repositories. D62–D64 and D66
-are recorded here for the current Preview-only merge preparation; this does
+The shared decisions through D61 are recorded in both repositories. D62–D64, D66
+and D68 are recorded here for the current Preview-only merge preparation; this does
 not update Stable source or claim that its register is identical. Each channel's own documents still
 own publication/support/version status. The [Mute Chess decision-record pattern][mute]
 is the organizational reference; its product decisions do not transfer here.

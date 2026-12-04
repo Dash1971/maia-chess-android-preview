@@ -1846,8 +1846,4 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get clearAnalysisConfirmation => 'すべての指し手と変化を削除しますか？';
-
-  @override
-  String get childAnalysisRestoreFailed =>
-      '保存した解析の一部を復元できませんでした。元の対局や解析は変更されていません。';
 }

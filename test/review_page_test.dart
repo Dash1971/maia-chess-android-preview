@@ -4,7 +4,6 @@ import 'fixtures/pump_io.dart';
 import 'support/legacy_tree_fixture.dart';
 
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 import 'dart:math' show pi;
 import 'dart:typed_data';
@@ -442,8 +441,6 @@ void main() {
       final before = await pumpIo(tester, ActiveSessionStore.load);
       final repository = await ActiveSessionStore.repository;
       final active = File('${repository.directory.path}/active.json');
-      final visit =
-          (jsonDecode(await active.readAsString()) as Map)['analysisVisit'];
       await replace();
       expect(find.text('Clear all moves and variations?'), findsOneWidget);
       await reviewTap(tester, find.widgetWithText(TextButton, 'Cancel'));
@@ -491,10 +488,6 @@ void main() {
         () => find.byType(BoardEditorPage).evaluate().isNotEmpty,
       );
       final saved = await pumpIo(tester, ActiveSessionStore.load);
-      expect(
-        (jsonDecode(await active.readAsString()) as Map)['analysisVisit'],
-        isNot(visit),
-      );
       expect(saved?['currentFen'], dc.kInitialFEN);
       expect(saved?['flipped'], true);
       expect(NativeTree.fromJson(saved!['tree'] as Map).root.children, isEmpty);

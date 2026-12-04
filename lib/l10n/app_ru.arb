@@ -544,6 +544,5 @@
   "confirmPgnImport": "Импортировать {count} партий в недавние партии?",
   "importAction": "Импортировать",
   "continuePlaying": "Продолжить игру",
-  "clearAnalysisConfirmation": "Удалить все ходы и варианты?",
-  "childAnalysisRestoreFailed": "Не удалось восстановить часть сохранённого анализа. Исходная партия или анализ не изменены."
+  "clearAnalysisConfirmation": "Удалить все ходы и варианты?"
 }

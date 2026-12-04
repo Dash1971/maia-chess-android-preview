@@ -2000,8 +2000,4 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get clearAnalysisConfirmation => 'सभी चालें और विविधताएँ साफ़ करें?';
-
-  @override
-  String get childAnalysisRestoreFailed =>
-      'सहेजे गए कुछ विश्लेषण को बहाल नहीं किया जा सका। आपकी मूल बाज़ी या विश्लेषण में कोई बदलाव नहीं हुआ है।';
 }

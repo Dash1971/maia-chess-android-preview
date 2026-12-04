@@ -2016,8 +2016,4 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get clearAnalysisConfirmation =>
       '¿Borrar todos los movimientos y variantes?';
-
-  @override
-  String get childAnalysisRestoreFailed =>
-      'No se pudo restaurar parte del análisis guardado. La partida o el análisis original no ha cambiado.';
 }

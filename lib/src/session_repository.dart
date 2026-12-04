@@ -191,17 +191,13 @@ String _recentGameDate(BuildContext context, DateTime? date) => date == null
 /// App-private, transactional files. Each successful write retains the previous
 /// readable checkpoint. Archived games are separate files, not rewritten per move.
 class SessionRepository {
-  SessionRepository(this.directory, {this.readByteLimit}) : _inWorker = false;
-  SessionRepository._worker(this.directory, {this.readByteLimit})
-    : _inWorker = true;
+  SessionRepository(this.directory) : _inWorker = false;
+  SessionRepository._worker(this.directory) : _inWorker = true;
 
   /// Exercise the same file transactions without spawning widget-test isolates.
   @visibleForTesting
-  SessionRepository.forTesting(this.directory, {this.readByteLimit})
-    : _inWorker = true;
+  SessionRepository.forTesting(this.directory) : _inWorker = true;
   final bool _inWorker;
-  // Only auxiliary Analysis records opt in; ordinary save readers are unchanged.
-  final int? readByteLimit;
   bool _cleanedImports = false;
   static final _activeImports = <String>{};
   final Directory directory;
@@ -210,7 +206,7 @@ class SessionRepository {
   Map<String, dynamic>? _activeEnvelope;
   bool _activeLoaded = false;
   bool _unreadableNotice = false;
-  final _unsupportedFiles = <String, Exception>{};
+  final _unsupportedFiles = <String, UnsupportedSessionFormatException>{};
   final _noticedUnreadable = <String>{};
 
   void _noteUnreadable(Iterable<String> paths) {
@@ -303,13 +299,6 @@ class SessionRepository {
   Future<Map<String, dynamic>?> _readFile(File file) async {
     _unsupportedFiles.remove(file.path);
     try {
-      if (readByteLimit case final limit? when await file.length() > limit) {
-        _unsupportedFiles[file.path] = const FormatException(
-          'Saved checkpoint exceeds the read limit.',
-        );
-        _noteUnreadable([file.path]);
-        return null;
-      }
       // A pending write can end halfway through a UTF-8 character. Decode
       // its bytes explicitly so it follows the malformed-JSON recovery path.
       final source = file.path.endsWith('.pending')
@@ -441,8 +430,7 @@ class SessionRepository {
     );
     validateSessionSchema(envelope['data'], checkSetup: checkSetup);
     await file.parent.create(recursive: true);
-    final payload = {...envelope};
-    if (!_isAnalysisSource(payload['data'])) payload.remove('analysisVisit');
+    final payload = envelope;
     final encoded = _inWorker
         ? jsonEncode(payload)
         : await Isolate.run(() => jsonEncode(payload));
@@ -462,7 +450,7 @@ class SessionRepository {
       await file.rename('${file.path}.previous');
     }
     await temporary.rename(file.path);
-    if (file.path == _active.path) _rememberActive(payload);
+    if (file.path == _active.path) _rememberActive(envelope);
   }
 
   File get _active => File('${directory.path}/active.json');
@@ -686,16 +674,7 @@ class SessionRepository {
     _ => value,
   };
 
-  static bool _isAnalysisSource(Object? data) =>
-      data is Map && const ['analysis', 'review'].contains(data['type']);
-
-  static String _newAnalysisVisit() =>
-      '${DateTime.now().microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 32)}';
-
-  Future<void> save(
-    Map<String, Object?> data, {
-    bool newAnalysisVisit = false,
-  }) => _save(data, newAnalysisVisit: newAnalysisVisit);
+  Future<void> save(Map<String, Object?> data) => _save(data);
 
   Future<Map<String, dynamic>> migrateLegacyCheckpoint(
     Map<String, dynamic> original,
@@ -729,7 +708,6 @@ class SessionRepository {
     Map<String, Object?> data, {
     GameHistory? originalHistory,
     bool checkSetup = true,
-    bool newAnalysisVisit = false,
   }) {
     final snapshot = Map<String, Object?>.from(_detach(data) as Map);
     return _serial(() async {
@@ -747,13 +725,6 @@ class SessionRepository {
           'id': id,
           'updatedAt': now.toUtc().toIso8601String(),
           'data': snapshot,
-          if (_isAnalysisSource(snapshot))
-            'analysisVisit':
-                !newAnalysisVisit &&
-                    (previous?['data'] as Map?)?['type'] == snapshot['type'] &&
-                    previous?['analysisVisit'] is String
-                ? previous!['analysisVisit']
-                : _newAnalysisVisit(),
           if (originalHistory != null) 'gameHistory': originalHistory.toJson(),
         }),
         checkSetup: checkSetup,

@@ -1813,7 +1813,4 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get clearAnalysisConfirmation => '清除所有着法和变着？';
-
-  @override
-  String get childAnalysisRestoreFailed => '无法恢复部分已保存的分析。原始对局或分析未被更改。';
 }

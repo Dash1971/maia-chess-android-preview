@@ -1852,8 +1852,4 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get clearAnalysisConfirmation => '모든 수와 변화 수순을 지울까요?';
-
-  @override
-  String get childAnalysisRestoreFailed =>
-      '저장된 분석의 일부를 복원할 수 없습니다. 원래 대국이나 분석은 변경되지 않았습니다.';
 }

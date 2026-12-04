@@ -544,6 +544,5 @@
   "confirmPgnImport": "हाल के खेलों में {count} खेल आयात करें?",
   "importAction": "आयात करें",
   "continuePlaying": "खेलना जारी रखें",
-  "clearAnalysisConfirmation": "सभी चालें और विविधताएँ साफ़ करें?",
-  "childAnalysisRestoreFailed": "सहेजे गए कुछ विश्लेषण को बहाल नहीं किया जा सका। आपकी मूल बाज़ी या विश्लेषण में कोई बदलाव नहीं हुआ है।"
+  "clearAnalysisConfirmation": "सभी चालें और विविधताएँ साफ़ करें?"
 }

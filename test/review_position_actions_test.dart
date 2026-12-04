@@ -56,15 +56,12 @@ class _HeldContinuationRepository extends SessionRepository {
   }
 
   @override
-  Future<void> save(
-    Map<String, dynamic> data, {
-    bool newAnalysisVisit = false,
-  }) async {
+  Future<void> save(Map<String, dynamic> data) async {
     if (data['type'] == 'game') gameSaves++;
     if (armed && stage == _StartupStage.saving && data['type'] == 'game') {
       await hold();
     }
-    await super.save(data, newAnalysisVisit: newAnalysisVisit);
+    await super.save(data);
   }
 }
 
@@ -320,7 +317,7 @@ void main() {
       final review = tester.state(find.byType(ReviewPage));
       final board = reviewBoard(tester);
       final fen = board.controller.fen;
-      var source = envelope();
+      final source = envelope();
       await action(tester, 'Board Editor');
       // An old board gesture/promotion callback must not edit the covered source.
       board.onMove!(dc.NormalMove.fromUci('d7d6'));
@@ -366,39 +363,12 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await settle(tester);
-      if (mode == 'restored') {
-        final childFen = reviewBoard(tester).controller.fen;
-        await close(tester);
-        await mount(tester);
-        await waitFor(
-          tester,
-          () => find.byType(AnalysisBoardPage).evaluate().isNotEmpty,
-        );
-        expect(reviewBoard(tester).controller.fen, childFen);
-        expect(reviewBoard(tester).orientation, dc.Side.white);
-        final restored = envelope();
-        expect(restored['id'], source['id']);
-        expect(restored['gameHistory'], source['gameHistory']);
-        expect(restored['data']['tree'], source['data']['tree']);
-        expect(
-          restored['data']['activeGame']['tree'],
-          source['data']['activeGame']['tree'],
-        );
-        // Restoring the normal game refreshes its status/save timestamp.
-        source = restored;
-      }
       await tap(tester, find.byTooltip('Back'));
-      expect(
-        tester.state(find.byType(BoardEditorPage)),
-        mode == 'restored' ? isNot(same(editor)) : same(editor),
-      );
+      expect(tester.state(find.byType(BoardEditorPage)), same(editor));
       expect(envelope(), source);
       await tester.binding.handlePopRoute();
       await settle(tester);
-      expect(
-        tester.state(find.byType(ReviewPage)),
-        mode == 'restored' ? isNot(same(review)) : same(review),
-      );
+      expect(tester.state(find.byType(ReviewPage)), same(review));
       expect(reviewBoard(tester).controller.fen, fen);
       expect(envelope(), source);
       expect(
@@ -744,13 +714,9 @@ void main() {
         source,
       ); // E1 is pending while the E0 return still fails.
       obstruction.deleteSync();
-      if (find.byType(SnackBar).hitTestable().evaluate().isNotEmpty) {
-        await tester.drag(
-          find.byType(SnackBar).hitTestable().last,
-          const Offset(0, 120),
-        );
-        await settle(tester);
-      }
+      ScaffoldMessenger.of(tester.element(find.byType(ReviewPage)))
+          .clearSnackBars();
+      await settle(tester);
       await action(tester, 'Board Editor');
       await analyzeEditor(tester);
       final saved = await pumpIo(tester, ActiveSessionStore.load);
@@ -767,8 +733,9 @@ void main() {
       await mount(tester);
       await waitFor(
         tester,
-        () => find.byType(AnalysisBoardPage).evaluate().isNotEmpty,
+        () => find.byType(ReviewPage).evaluate().isNotEmpty,
       );
+      expect(find.byType(AnalysisBoardPage), findsNothing);
       final restoredSource = tester
           .widgetList<ReviewPage>(find.byType(ReviewPage, skipOffstage: false))
           .first;
