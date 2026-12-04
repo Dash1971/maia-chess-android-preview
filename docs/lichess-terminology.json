@@ -3914,6 +3914,120 @@
         "pt": "Cole a notação FEN aqui"
       },
       "adaptations": {}
+    },
+    "importAction": {
+      "upstream_key": "importGame",
+      "upstream": {
+        "en": "Import game",
+        "ja": "棋譜をインポート",
+        "zh": "导入对局",
+        "ko": "대국 불러오기",
+        "es": "Importar partida",
+        "de": "Partie importieren",
+        "fr": "Importer une partie",
+        "ru": "Импортировать партию",
+        "hi": "खेल आयात (इम्पोर्ट) करे",
+        "pt": "Importar partida"
+      },
+      "adaptations": {
+        "en": {
+          "value": "Import",
+          "reason": "This confirmation already names the counted games and imports the whole collection into local Recent games. Use the concise verb without upstream's singular game noun; no public Lichess upload is implied."
+        },
+        "ja": {
+          "value": "インポート",
+          "reason": "This confirmation already names the counted games and imports the whole collection into local Recent games. Use the concise verb without upstream's singular game noun; no public Lichess upload is implied."
+        },
+        "zh": {
+          "value": "导入",
+          "reason": "This confirmation already names the counted games and imports the whole collection into local Recent games. Use the concise verb without upstream's singular game noun; no public Lichess upload is implied."
+        },
+        "ko": {
+          "value": "가져오기",
+          "reason": "This confirmation already names the counted games and imports the whole collection into local Recent games. Use the concise verb without upstream's singular game noun; no public Lichess upload is implied."
+        },
+        "es": {
+          "value": "Importar",
+          "reason": "This confirmation already names the counted games and imports the whole collection into local Recent games. Use the concise verb without upstream's singular game noun; no public Lichess upload is implied."
+        },
+        "de": {
+          "value": "Importieren",
+          "reason": "This confirmation already names the counted games and imports the whole collection into local Recent games. Use the concise verb without upstream's singular game noun; no public Lichess upload is implied."
+        },
+        "fr": {
+          "value": "Importer",
+          "reason": "This confirmation already names the counted games and imports the whole collection into local Recent games. Use the concise verb without upstream's singular game noun; no public Lichess upload is implied."
+        },
+        "ru": {
+          "value": "Импортировать",
+          "reason": "This confirmation already names the counted games and imports the whole collection into local Recent games. Use the concise verb without upstream's singular game noun; no public Lichess upload is implied."
+        },
+        "hi": {
+          "value": "आयात करें",
+          "reason": "This confirmation already names the counted games and imports the whole collection into local Recent games. Use the concise verb without upstream's singular game noun; no public Lichess upload is implied."
+        },
+        "pt": {
+          "value": "Importar",
+          "reason": "This confirmation already names the counted games and imports the whole collection into local Recent games. Use the concise verb without upstream's singular game noun; no public Lichess upload is implied."
+        }
+      }
+    },
+    "continuePlaying": {
+      "upstream_key": "continueFromHere",
+      "upstream": {
+        "en": "Continue from here",
+        "ja": "この局面から対局",
+        "zh": "从此处继续",
+        "ko": "여기서부터 시작",
+        "es": "Continuar desde aquí",
+        "de": "Von hier aus weiterspielen",
+        "fr": "Continuer depuis cette position",
+        "ru": "Продолжить с этой позиции",
+        "hi": "यहाँ से जारी करें",
+        "pt": "Continuar daqui"
+      },
+      "adaptations": {
+        "en": {
+          "value": "Continue playing",
+          "reason": "This header action always starts a separate game at the imported game's recorded endpoint, even when another variation is selected. Name continuation of playing rather than suggesting the currently selected position; it opens the existing Continue from here settings."
+        },
+        "ja": {
+          "value": "対局を続ける",
+          "reason": "This header action always starts a separate game at the imported game's recorded endpoint, even when another variation is selected. Name continuation of playing rather than suggesting the currently selected position; it opens the existing Continue from here settings."
+        },
+        "zh": {
+          "value": "继续对局",
+          "reason": "This header action always starts a separate game at the imported game's recorded endpoint, even when another variation is selected. Name continuation of playing rather than suggesting the currently selected position; it opens the existing Continue from here settings."
+        },
+        "ko": {
+          "value": "계속 플레이",
+          "reason": "This header action always starts a separate game at the imported game's recorded endpoint, even when another variation is selected. Name continuation of playing rather than suggesting the currently selected position; it opens the existing Continue from here settings."
+        },
+        "es": {
+          "value": "Seguir jugando",
+          "reason": "This header action always starts a separate game at the imported game's recorded endpoint, even when another variation is selected. Name continuation of playing rather than suggesting the currently selected position; it opens the existing Continue from here settings."
+        },
+        "de": {
+          "value": "Weiterspielen",
+          "reason": "This header action always starts a separate game at the imported game's recorded endpoint, even when another variation is selected. Name continuation of playing rather than suggesting the currently selected position; it opens the existing Continue from here settings."
+        },
+        "fr": {
+          "value": "Continuer à jouer",
+          "reason": "This header action always starts a separate game at the imported game's recorded endpoint, even when another variation is selected. Name continuation of playing rather than suggesting the currently selected position; it opens the existing Continue from here settings."
+        },
+        "ru": {
+          "value": "Продолжить игру",
+          "reason": "This header action always starts a separate game at the imported game's recorded endpoint, even when another variation is selected. Name continuation of playing rather than suggesting the currently selected position; it opens the existing Continue from here settings."
+        },
+        "hi": {
+          "value": "खेलना जारी रखें",
+          "reason": "This header action always starts a separate game at the imported game's recorded endpoint, even when another variation is selected. Name continuation of playing rather than suggesting the currently selected position; it opens the existing Continue from here settings."
+        },
+        "pt": {
+          "value": "Continuar jogando",
+          "reason": "This header action always starts a separate game at the imported game's recorded endpoint, even when another variation is selected. Name continuation of playing rather than suggesting the currently selected position; it opens the existing Continue from here settings."
+        }
+      }
     }
   },
   "reviewed_on": "2026-12-02",
