@@ -240,7 +240,6 @@
   "unknownVersion": "Versão desconhecida",
   "maiaProjectSource": "Projeto Maia-3 e código-fonte",
   "enCroissantProjectSource": "Projeto En Croissant e código-fonte",
-  "licence": "Ver licenças",
   "mobileMaiaSource": "Código-fonte do Mobile Maia",
   "aboutPoweredBy": "Utiliza o Maia-3, o motor de xadrez que joga como humanos, desenvolvido pelo Laboratório de Ciências Sociais Computacionais da University of Toronto.",
   "aboutOffline": "O Maia-3 funciona inteiramente no seu celular. Não é necessário ter uma conta ou conexão à internet.",
@@ -480,7 +479,7 @@
   "drillPawnWin": "Finais de peões: vencer",
   "drillPawnDraw": "Finais de peões: manter o empate",
   "drillMoveToStart": "Mova para começar",
-  "drillClockSummary": "Os relógios começam no seu primeiro lance · Maia tem 30 s a mais",
+  "drillClockSummary": "Os relógios começam no seu primeiro lance · Maia tem 30 s a mais",
   "drillLeaveUnsaved": "Não foi possível salvar os últimos lances. Sair mesmo assim?",
   "drillQueenPieces": "Rei e dama com peças extras",
   "drillTwoQueensPieces": "Duas damas com peças extras",
@@ -529,5 +528,12 @@
   "menu": "Menu",
   "copied": "Copiado.",
   "gameOver": "Fim da partida",
-  "play": "Jogar"
+  "play": "Jogar",
+  "help": "Ajuda:",
+  "stalemate": "Rei afogado",
+  "insufficientMaterial": "Material insuficiente",
+  "seventyFiveMoveRule": "Regra dos 75 lances",
+  "fivefoldRepetition": "Repetição quíntupla",
+  "noAppCanOpenLink": "Nenhum aplicativo pode abrir este link.",
+  "drillInitialTimeSeconds": "Tempo inicial (segundos)"
 }

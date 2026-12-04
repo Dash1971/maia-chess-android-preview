@@ -240,7 +240,6 @@
   "unknownVersion": "संस्करण अज्ञात",
   "maiaProjectSource": "Maia-3 परियोजना और स्रोत कोड",
   "enCroissantProjectSource": "En Croissant परियोजना और स्रोत कोड",
-  "licence": "लाइसेंस",
   "mobileMaiaSource": "Mobile Maia का स्रोत कोड",
   "aboutPoweredBy": "Maia-3 पर आधारित, इंसानों की तरह खेलने वाला शतरंज इंजन जिसे University of Toronto Computational Social Science Lab ने विकसित किया है।",
   "aboutOffline": "Maia-3 पूरी तरह आपके फ़ोन पर चलता है। किसी खाते या नेटवर्क कनेक्शन की ज़रूरत नहीं है।",
@@ -529,5 +528,12 @@
   "menu": "मेनू",
   "copied": "कॉपी हो गया",
   "gameOver": "खेल समाप्त",
-  "play": "खेलें"
+  "play": "खेलें",
+  "help": "सहायता",
+  "stalemate": "गतिरोध (स्टेलमेट)",
+  "insufficientMaterial": "मात के लिए  मोहरे  की अपर्याप्तता",
+  "seventyFiveMoveRule": "75 चालों का नियम",
+  "fivefoldRepetition": "पाँच बार स्थिति की पुनरावृत्ति",
+  "noAppCanOpenLink": "इस लिंक को खोलने वाला कोई ऐप नहीं है।",
+  "drillInitialTimeSeconds": "शुरुआती समय (सेकंड)"
 }

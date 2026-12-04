@@ -582,9 +582,22 @@ extension GameControllerCommands on GameController {
       pause();
       savedAsIncomplete = !finished;
       updateSamplingGame();
-      final record = snapshot();
-      await ActiveSessionStore.save(record);
-      await ActiveSessionStore.clear();
+      // A fresh ordinary game has nothing to archive before its first move.
+      // Keep continuation/import/setup checkpoints and any retained branches or notes.
+      if (_started &&
+          !finished &&
+          !importedPgn &&
+          startingFen == null &&
+          !returnToPrevious &&
+          ply == 0 &&
+          _tree.root.children.isEmpty &&
+          _tree.comments.isEmpty &&
+          !_tree.headers.containsKey('FEN')) {
+        await ActiveSessionStore.discardActive();
+      } else {
+        await ActiveSessionStore.save(snapshot());
+        await ActiveSessionStore.clear();
+      }
       if (_disposed) return false;
       _generation++;
       inferenceScope.invalidate();

@@ -1103,11 +1103,10 @@ class _GamePageState extends State<GamePage>
           Text(l10n(context).maiaHistoryHelp),
           TextButton.icon(
             key: const ValueKey('history-research-link'),
-            onPressed: () => maiaEngineChannel.invokeMethod<void>('openUrl', {
-              'url':
-                  'https://github.com/Dash1971/mobile-maia-research/blob/'
-                  'main/studies/move-history-2026-10-09/REPORT.md',
-            }),
+            onPressed: () => _openExternalLink(
+              'https://github.com/Dash1971/mobile-maia-research/blob/'
+              'main/studies/move-history-2026-10-09/REPORT.md',
+            ),
             icon: const Icon(Icons.open_in_new),
             label: Text(l10n(context).maiaHistoryResearch),
           ),
@@ -1121,6 +1120,26 @@ class _GamePageState extends State<GamePage>
       ],
     ),
   );
+
+  Future<void> _openExternalLink(String url) async {
+    try {
+      await maiaEngineChannel.invokeMethod<void>('openUrl', {'url': url});
+    } on PlatformException {
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          content: Text(l10n(context).noAppCanOpenLink),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(l10n(context).close),
+            ),
+          ],
+        ),
+      );
+    }
+  }
 
   Future<void> _showAbout() async {
     String? version;
@@ -1141,58 +1160,38 @@ class _GamePageState extends State<GamePage>
           Text(l10n(context).aboutOffline),
           const SizedBox(height: 8),
           TextButton.icon(
-            onPressed: () => maiaEngineChannel.invokeMethod<void>('openUrl', {
-              'url': maiaProjectUrl,
-            }),
+            onPressed: () => _openExternalLink(maiaProjectUrl),
             icon: const Icon(Icons.open_in_new),
             label: Text(l10n(context).maiaProjectSource),
           ),
           const SizedBox(height: 8),
           Text(l10n(context).aboutBoardCredits),
           TextButton.icon(
-            onPressed: () => maiaEngineChannel.invokeMethod<void>('openUrl', {
-              'url': lichessChessgroundUrl,
-            }),
+            onPressed: () => _openExternalLink(lichessChessgroundUrl),
             icon: const Icon(Icons.open_in_new),
             label: const Text('Lichess Flutter Chessground'),
           ),
           TextButton.icon(
-            onPressed: () => maiaEngineChannel.invokeMethod<void>('openUrl', {
-              'url': lichessMultistockfishUrl,
-            }),
+            onPressed: () => _openExternalLink(lichessMultistockfishUrl),
             icon: const Icon(Icons.open_in_new),
             label: const Text('Lichess multistockfish'),
           ),
           const SizedBox(height: 8),
           Text(l10n(context).aboutReviewCredits),
           TextButton.icon(
-            onPressed: () => maiaEngineChannel.invokeMethod<void>('openUrl', {
-              'url': enCroissantProjectUrl,
-            }),
+            onPressed: () => _openExternalLink(enCroissantProjectUrl),
             icon: const Icon(Icons.open_in_new),
             label: Text(l10n(context).enCroissantProjectSource),
           ),
           TextButton.icon(
-            onPressed: () => maiaEngineChannel.invokeMethod<void>('openUrl', {
-              'url': openBrillyFinderProjectUrl,
-            }),
+            onPressed: () => _openExternalLink(openBrillyFinderProjectUrl),
             icon: const Icon(Icons.open_in_new),
             label: const Text('Open Brilly Finder'),
           ),
           const SizedBox(height: 8),
           Text(l10n(context).aboutLicence),
           TextButton.icon(
-            onPressed: () => showLicensePage(
-              context: context,
-              applicationName: 'Mobile Maia Preview',
-            ),
-            icon: const Icon(Icons.description_outlined),
-            label: Text(l10n(context).licence),
-          ),
-          TextButton.icon(
-            onPressed: () => maiaEngineChannel.invokeMethod<void>('openUrl', {
-              'url': mobileMaiaSourceUrl,
-            }),
+            onPressed: () => _openExternalLink(mobileMaiaSourceUrl),
             icon: const Icon(Icons.code),
             label: Text(l10n(context).mobileMaiaSource),
           ),
@@ -1404,7 +1403,11 @@ class _GamePageState extends State<GamePage>
     }
   }
 
+  bool _openingDrills = false;
+
   Future<void> _openHomeDrills() async {
+    if (_openingDrills) return;
+    _openingDrills = true;
     try {
       await _controller.saveGame();
       await ActiveSessionStore.startNew();
@@ -1414,6 +1417,8 @@ class _GamePageState extends State<GamePage>
       );
     } catch (error, stack) {
       _controller.handleStorageFailure(error, stack);
+    } finally {
+      _openingDrills = false;
     }
   }
 
@@ -2295,7 +2300,7 @@ class _GamePageState extends State<GamePage>
     final resumeDrill = _drill != null && !_controller.clock.paused;
     final attempt = _controller.drillAttemptId;
     if (resumeDrill) {
-      _controller.pause();
+      _controller.pause(preservePremoves: true);
       unawaited(_controller.saveGame());
     }
     try {
@@ -2460,6 +2465,11 @@ class _GamePageState extends State<GamePage>
           '1/2-1/2' => l10n(context).theGameIsADraw,
           _ => l10n(context).gameOver,
         }),
+        content:
+            result == '1/2-1/2' &&
+                _controller.tree.headers['Termination'] != null
+            ? Text(_controller._resultText.text(context))
+            : null,
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, 'analysis'),
@@ -3037,6 +3047,10 @@ class _GamePageState extends State<GamePage>
           if (widget.returnToPrevious) _controller._clearingGameSession = true;
           return;
         }
+        if (_gameBoardController.pendingPromotion != null) {
+          _gameBoardController.pendingPromotion = null;
+          return;
+        }
         if (starting) return;
         if (showingSettings) {
           setState(() => _controller._settingsOpen = false);
@@ -3289,6 +3303,7 @@ class _GamePageState extends State<GamePage>
     required IconData icon,
     required List<Widget> children,
     Widget? trailing,
+    bool excludeTitleSemantics = false,
   }) {
     return AdaptiveSettingsSection(
       title: title,
@@ -3301,7 +3316,8 @@ class _GamePageState extends State<GamePage>
             ListTile(
               leading: Icon(icon),
               title: Semantics(
-                header: true,
+                excludeSemantics: excludeTitleSemantics,
+                header: !excludeTitleSemantics,
                 child: Text(
                   title,
                   style: const TextStyle(fontWeight: FontWeight.w700),
@@ -3322,6 +3338,7 @@ class _GamePageState extends State<GamePage>
       if (AppLanguageSettings.maybeOf(context) case final language?) ...[
         _settingsSection(
           title: l10n(context).language,
+          excludeTitleSemantics: true,
           icon: Icons.language,
           children: [
             Padding(
@@ -3700,7 +3717,9 @@ class _GamePageState extends State<GamePage>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(l10n(context).gameAnalysisQuality),
+                ExcludeSemantics(
+                  child: Text(l10n(context).gameAnalysisQuality),
+                ),
                 const SizedBox(height: 8),
                 Semantics(
                   label: l10n(context).gameAnalysisQuality,

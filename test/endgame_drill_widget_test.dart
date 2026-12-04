@@ -144,6 +144,7 @@ void main() {
     tester.widget<DropdownButtonFormField<String>>(time).onChanged!('custom');
     await tester.pump();
     expect(find.text(s.drillClockSummary), findsOneWidget);
+    expect(find.text(s.drillInitialTimeSeconds), findsOneWidget);
     final start = find.byKey(const ValueKey('start-drill'));
     final before = tester.getRect(start);
     await tester.drag(
@@ -393,7 +394,9 @@ void main() {
     (tester) async {
       await mount(tester);
       expect(
-        find.text('Clocks start on your first move · Maia gets 30 s extra'),
+        find.text(
+          'Clocks start on your first move · Maia gets 30\u00a0s extra',
+        ),
         findsOneWidget,
       );
       tester
@@ -403,7 +406,9 @@ void main() {
           .onChanged!('0');
       await tester.pump();
       expect(
-        find.text('Clocks start on your first move · Maia gets 30 s extra'),
+        find.text(
+          'Clocks start on your first move · Maia gets 30\u00a0s extra',
+        ),
         findsNothing,
       );
       await start(tester);
@@ -690,6 +695,31 @@ void main() {
       await unmount(tester);
     },
   );
+  testWidgets('transient inactive does not cancel drill preparation', (
+    tester,
+  ) async {
+    final pending = Completer<Float32List?>();
+    controller.dispose();
+    controller = EndgameDrillController(
+      responseDelay: (_) async {},
+      store: store,
+      positions: FixedPositions(),
+      evaluator: (_, _) => pending.future,
+    );
+    await mount(tester);
+    await tester.tap(find.byKey(const ValueKey('start-drill')));
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    pending.complete(policy());
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.byType(GamePage), findsOneWidget);
+    expect(controller.hasAttempt, true);
+    expect(controller.problem, isNull);
+    await unmount(tester);
+  });
+
   testWidgets('preparing indicator waits 300ms and Cancel keeps setup', (
     tester,
   ) async {

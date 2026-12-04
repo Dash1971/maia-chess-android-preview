@@ -107,6 +107,19 @@ copy of their tests.
 | 46 | **Latest upstream review.** Build-time source-bound comparison with current chessground/dartchess/Lichess and explicit upgrade/deferral. | [review_chess_upstream_test.py](../tool/review_chess_upstream_test.py) | Within the canonical suite | D49 |
 | 47 | **Explicit computer board capture.** Selected-device-only bounded recording, relative timestamps, identifier privacy and disconnect cleanup. | [board_capture_test.py](../tool/board_capture_test.py) | Within the canonical suite | D36, D45 |
 
+## Beta.7 small-fix follow-up in source
+
+[#373](https://github.com/Dash1971/maia-chess-android-preview/issues/373) extends
+existing ownership rather than introducing another suite: promotion Back in
+`launch_game_features_test`; fresh zero-move Home exit and retained continuation/setup/branch context in
+`offline_game_controller_test`, alongside natural ending/export/restore, with the existing draw-restore UI case checking
+its displayed reason. `review_page_test` owns Black-start notation and the single
+About license action. Drill start/lifecycle, retained Menu premoves and repeated
+Home entry stay in their existing drill/Home suites. Editor/scan suites check
+cleared EP and retained remaining metadata. Existing settings, About/localization
+and drill-count cases cover distinct help names, failed links, plurals and units.
+These are source regressions; no installed-device or release pass is implied.
+
 ## Known gaps and policy questions
 
 The Review follow-up implements fixes for the following bugs; focused regressions pass and full qualification remains pending. The first four were

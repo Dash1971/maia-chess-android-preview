@@ -805,9 +805,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get enCroissantProjectSource => 'En Croissantのプロジェクトとソースコード';
 
   @override
-  String get licence => 'ライセンスを表示';
-
-  @override
   String get mobileMaiaSource => 'Mobile Maiaのソースコード';
 
   @override
@@ -871,12 +868,17 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String analysisQualityDetails(
-    String depth,
-    String seconds,
-    String extraSeconds,
-  ) {
-    return '深さ$depth・1局面あたり最大$seconds秒、注目すべき手の確認にさらに最大$extraSeconds秒。';
+  String analysisQualityDetails(String depth, num seconds, num extraSeconds) {
+    final intl.NumberFormat secondsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String secondsString = secondsNumberFormat.format(seconds);
+    final intl.NumberFormat extraSecondsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String extraSecondsString = extraSecondsNumberFormat.format(
+      extraSeconds,
+    );
+
+    return '深さ$depth・1局面あたり最大$secondsString秒、注目すべき手の確認にさらに最大$extraSecondsString秒。';
   }
 
   @override
@@ -1792,4 +1794,25 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get play => '対局';
+
+  @override
+  String get help => 'ヘルプ：';
+
+  @override
+  String get stalemate => 'ステイルメイト';
+
+  @override
+  String get insufficientMaterial => '戦力不足';
+
+  @override
+  String get seventyFiveMoveRule => '75手ルール';
+
+  @override
+  String get fivefoldRepetition => '5回同一局面';
+
+  @override
+  String get noAppCanOpenLink => 'このリンクを開けるアプリがありません。';
+
+  @override
+  String get drillInitialTimeSeconds => '持ち時間（秒）';
 }

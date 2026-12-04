@@ -42,10 +42,17 @@ class BoardEditorDraft {
       halfmoves = setup.halfmoves;
       fullmoves = setup.fullmoves;
     }
+    if (fields.length == 1 && !mapEquals(pieces, next)) enPassant = '-';
     pieces = Map.of(next);
   }
 
+  void setTurn(dc.Side side) {
+    if (turn != side) enPassant = '-';
+    turn = side;
+  }
+
   void edit(dc.Square square, dc.Piece? piece) {
+    enPassant = '-';
     if (piece == null || pieces[square] == piece) {
       pieces.remove(square);
     } else {
@@ -55,6 +62,7 @@ class BoardEditorDraft {
 
   void move(dc.Square? origin, dc.Square destination, dc.Piece piece) {
     if (origin == destination) return;
+    enPassant = '-';
     if (origin != null) pieces.remove(origin);
     pieces[destination] = piece;
   }
@@ -484,7 +492,7 @@ class _BoardEditorPageState extends State<BoardEditorPage> {
                           onChanged: (side) {
                             if (side != null) {
                               update(() {
-                                _draft.turn = side;
+                                _draft.setTurn(side);
                               });
                             }
                           },

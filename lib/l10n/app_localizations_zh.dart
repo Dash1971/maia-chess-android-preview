@@ -798,9 +798,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get enCroissantProjectSource => 'En Croissant 项目与源代码';
 
   @override
-  String get licence => '查看许可';
-
-  @override
   String get mobileMaiaSource => 'Mobile Maia 源代码';
 
   @override
@@ -862,12 +859,17 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String analysisQualityDetails(
-    String depth,
-    String seconds,
-    String extraSeconds,
-  ) {
-    return '搜索深度 $depth · 每个局面最多分析 $seconds 秒，另用最多 $extraSeconds 秒复核出色着法。';
+  String analysisQualityDetails(String depth, num seconds, num extraSeconds) {
+    final intl.NumberFormat secondsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String secondsString = secondsNumberFormat.format(seconds);
+    final intl.NumberFormat extraSecondsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String extraSecondsString = extraSecondsNumberFormat.format(
+      extraSeconds,
+    );
+
+    return '搜索深度 $depth · 每个局面最多分析 $secondsString 秒，另用最多 $extraSecondsString 秒复核出色着法。';
   }
 
   @override
@@ -1760,4 +1762,25 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get play => '对弈';
+
+  @override
+  String get help => '帮助：';
+
+  @override
+  String get stalemate => '逼和';
+
+  @override
+  String get insufficientMaterial => '子力不足';
+
+  @override
+  String get seventyFiveMoveRule => '75 回合规则';
+
+  @override
+  String get fivefoldRepetition => '五次重复局面';
+
+  @override
+  String get noAppCanOpenLink => '没有可打开此链接的应用。';
+
+  @override
+  String get drillInitialTimeSeconds => '初始用时（秒）';
 }

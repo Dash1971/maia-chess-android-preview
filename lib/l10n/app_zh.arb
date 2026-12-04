@@ -240,7 +240,6 @@
   "unknownVersion": "版本未知",
   "maiaProjectSource": "Maia-3 项目与源代码",
   "enCroissantProjectSource": "En Croissant 项目与源代码",
-  "licence": "查看许可",
   "mobileMaiaSource": "Mobile Maia 源代码",
   "aboutPoweredBy": "由多伦多大学计算社会科学实验室开发、模仿人类棋风的国际象棋引擎 Maia-3 提供支持。",
   "aboutOffline": "Maia-3 完全在手机上运行，无需账户或网络连接。",
@@ -529,5 +528,12 @@
   "menu": "菜单",
   "copied": "复制成功！",
   "gameOver": "对局结束",
-  "play": "对弈"
+  "play": "对弈",
+  "help": "帮助：",
+  "stalemate": "逼和",
+  "insufficientMaterial": "子力不足",
+  "seventyFiveMoveRule": "75 回合规则",
+  "fivefoldRepetition": "五次重复局面",
+  "noAppCanOpenLink": "没有可打开此链接的应用。",
+  "drillInitialTimeSeconds": "初始用时（秒）"
 }

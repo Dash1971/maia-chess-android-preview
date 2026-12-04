@@ -299,9 +299,11 @@ void main() {
         expect(capture.records, 1);
         expect(capture.clearCalls, 0);
         await tester.ensureVisible(
-          find.byTooltip(strings.saveMaiaSamplingData),
+          find.byTooltip('${strings.help} ${strings.saveMaiaSamplingData}'),
         );
-        await tester.tapAndSettle(find.byTooltip(strings.saveMaiaSamplingData));
+        await tester.tapAndSettle(
+          find.byTooltip('${strings.help} ${strings.saveMaiaSamplingData}'),
+        );
         expect(find.text(strings.samplingDataHelp), findsOneWidget);
         expect(tester.takeException(), isNull);
         await tester.tapAndSettle(find.text(strings.close));

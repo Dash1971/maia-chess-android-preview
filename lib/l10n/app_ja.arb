@@ -240,7 +240,6 @@
   "unknownVersion": "バージョン不明",
   "maiaProjectSource": "Maia-3のプロジェクトとソースコード",
   "enCroissantProjectSource": "En Croissantのプロジェクトとソースコード",
-  "licence": "ライセンスを表示",
   "mobileMaiaSource": "Mobile Maiaのソースコード",
   "aboutPoweredBy": "トロント大学の計算社会科学研究室が開発した、人間らしく指すチェスエンジンMaia-3を使用しています。",
   "aboutOffline": "Maia-3はスマートフォン上で完結して動作します。アカウントやネットワーク接続は不要です。",
@@ -529,5 +528,12 @@
   "menu": "メニュー",
   "copied": "コピーしました。",
   "gameOver": "終局",
-  "play": "対局"
+  "play": "対局",
+  "help": "ヘルプ：",
+  "stalemate": "ステイルメイト",
+  "insufficientMaterial": "戦力不足",
+  "seventyFiveMoveRule": "75手ルール",
+  "fivefoldRepetition": "5回同一局面",
+  "noAppCanOpenLink": "このリンクを開けるアプリがありません。",
+  "drillInitialTimeSeconds": "持ち時間（秒）"
 }

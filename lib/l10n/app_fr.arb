@@ -240,7 +240,6 @@
   "unknownVersion": "Version inconnue",
   "maiaProjectSource": "Projet Maia-3 et code source",
   "enCroissantProjectSource": "Projet En Croissant et code source",
-  "licence": "Voir les licences",
   "mobileMaiaSource": "Code source de Mobile Maia",
   "aboutPoweredBy": "Propulsé par Maia-3, un moteur d’échecs développé par le Computational Social Science Lab de l’Université de Toronto pour imiter le jeu humain.",
   "aboutOffline": "Maia-3 fonctionne entièrement sur votre téléphone. Aucun compte ni connexion réseau n’est nécessaire.",
@@ -480,7 +479,7 @@
   "drillPawnWin": "Finale de pions : gagner",
   "drillPawnDraw": "Finale de pions : tenir la nulle",
   "drillMoveToStart": "Jouez un coup pour commencer",
-  "drillClockSummary": "Les pendules démarrent à votre premier coup · Maia a 30 s de plus",
+  "drillClockSummary": "Les pendules démarrent à votre premier coup · Maia a 30 s de plus",
   "drillLeaveUnsaved": "Les derniers coups n’ont pas pu être enregistrés. Quitter quand même ?",
   "drillQueenPieces": "Roi et dame avec d’autres pièces",
   "drillTwoQueensPieces": "Deux dames avec d’autres pièces",
@@ -529,5 +528,12 @@
   "menu": "Menu",
   "copied": "Copié.",
   "gameOver": "Partie terminée",
-  "play": "Jouer"
+  "play": "Jouer",
+  "help": "Aide :",
+  "stalemate": "Pat",
+  "insufficientMaterial": "Matériel insuffisant",
+  "seventyFiveMoveRule": "Règle des 75 coups",
+  "fivefoldRepetition": "Quintuple répétition",
+  "noAppCanOpenLink": "Aucune application ne peut ouvrir ce lien.",
+  "drillInitialTimeSeconds": "Temps initial (secondes)"
 }

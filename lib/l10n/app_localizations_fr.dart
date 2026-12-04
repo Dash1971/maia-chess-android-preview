@@ -883,9 +883,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get enCroissantProjectSource => 'Projet En Croissant et code source';
 
   @override
-  String get licence => 'Voir les licences';
-
-  @override
   String get mobileMaiaSource => 'Code source de Mobile Maia';
 
   @override
@@ -950,12 +947,17 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String analysisQualityDetails(
-    String depth,
-    String seconds,
-    String extraSeconds,
-  ) {
-    return 'Profondeur $depth · jusqu’à $seconds s par position, plus jusqu’à $extraSeconds s pour vérifier les coups remarquables.';
+  String analysisQualityDetails(String depth, num seconds, num extraSeconds) {
+    final intl.NumberFormat secondsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String secondsString = secondsNumberFormat.format(seconds);
+    final intl.NumberFormat extraSecondsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String extraSecondsString = extraSecondsNumberFormat.format(
+      extraSeconds,
+    );
+
+    return 'Profondeur $depth · jusqu’à $secondsString s par position, plus jusqu’à $extraSecondsString s pour vérifier les coups remarquables.';
   }
 
   @override
@@ -1755,7 +1757,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get drillClockSummary =>
-      'Les pendules démarrent à votre premier coup · Maia a 30 s de plus';
+      'Les pendules démarrent à votre premier coup · Maia a 30 s de plus';
 
   @override
   String get drillLeaveUnsaved =>
@@ -1947,4 +1949,25 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get play => 'Jouer';
+
+  @override
+  String get help => 'Aide :';
+
+  @override
+  String get stalemate => 'Pat';
+
+  @override
+  String get insufficientMaterial => 'Matériel insuffisant';
+
+  @override
+  String get seventyFiveMoveRule => 'Règle des 75 coups';
+
+  @override
+  String get fivefoldRepetition => 'Quintuple répétition';
+
+  @override
+  String get noAppCanOpenLink => 'Aucune application ne peut ouvrir ce lien.';
+
+  @override
+  String get drillInitialTimeSeconds => 'Temps initial (secondes)';
 }

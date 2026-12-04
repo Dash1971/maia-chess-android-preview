@@ -8,6 +8,17 @@ The corrections below are implemented in merged **Preview PR #305**, following
 [#304](https://github.com/Dash1971/maia-chess-android-preview/pull/304).
 Published in [Preview 2.7.0-beta.6](releases/preview-2.7.0-beta.6.md) after exact-source qualification. Stable promotion remains separate; beta.5 retains its older behavior.
 
+## Source follow-up after beta.7
+
+The [#373 correction](BOARD_EDITOR.md#preview-source-correction-after-beta7-stale-en-passant)
+clears the previous en-passant target when a scan or placement edit changes the
+pieces, or the side to move changes. Other metadata and orientation stay intact.
+Full-FEN initialization and unchanged placement retain an explicit target.
+This is implemented in Preview source and is not yet published. The historical
+comparison below describes beta.6/7: the pinned Lichess controller and current
+`4249baa` still retain the raw target while recalculating possible targets.
+The requested clearing is a Maia correction, not upstream behavior.
+
 ## What was studied
 
 The review follows the whole source path rather than just the camera button:
@@ -36,7 +47,7 @@ The review follows the whole source path rather than just the camera button:
 | Gallery | The locked Android plugin uses Photo Picker on API 36+, default image `ACTION_GET_CONTENT` below it. | Fixed: replaced document-only `ACTION_OPEN_DOCUMENT` with that gallery policy. A missing/broken Photo Picker falls back to image providers. Single selected URI, temporary read access and no new permissions. |
 | Canonical placement and viewing side | Reader returns both; editor loads placement and sets the returned orientation. | Fixed: native `whiteAtBottom` now crosses the bridge and selects White/Black at the bottom. It changes the view, not FEN square coordinates, colors, or side to move. The old bridge discarded this result. |
 | Editor → analysis | Passes editor orientation along with the position. | Fixed: both Home-scanner and analysis-editor returns carry FEN plus viewing side into Analysis Board. No second 180° placement transformation is applied. This includes manual flips without scanning, explicitly accepted by the owner on December 2, 2026. |
-| Placement-only metadata | Keeps side to move, castling selections, en-passant target and counters; analysis uses `position.fen` rather than the raw editor FEN. | Scanning replaces pieces only. Copy/Share keep selected metadata. Analysis/play normalize the en-passant field through the legal position, matching the upstream PGN handoff and preventing phantom captures in Maia. Explicitly disabled castling rights remain disabled. |
+| Placement-only metadata | Keeps side to move, castling selections, en-passant target and counters; analysis uses `position.fen` rather than the raw editor FEN. | Published beta.6/7 replace pieces only and retain raw EP. The #373 source correction clears the old target after changed placement/turn while preserving other metadata. Analysis/play still normalize EP through the legal position, matching the upstream PGN handoff. Explicitly disabled castling rights remain disabled. |
 | Full-FEN castling initialization | Derives selected rights with `Castles.fromSetup`, dropping rights for absent rooks while allowing illegal drafts. | Fixed in this audit: use the same constructor. Otherwise an impossible selected right could reappear when a later scan supplied the rook. A dedicated regression mirrors upstream's missing-rook/illegal-draft cases. |
 | Editing and validation | Reads directly into the existing editor; incomplete/illegal positions can be corrected; analysis requires a usable position. | Same scan acceptance/handoff contract for standard chess. No added review checkbox, confirmation step, automatic side-to-move inference or auto-play. Maia's existing engine limits remain. See the adjacent editor UI differences below. |
 | Recognition errors | Keeps photo and error in the dialog until Close or Back. | Fixed: errors no longer disappear into a short snackbar. Existing localized no-board/size/read messages remain more specific than upstream's generic read error. |
@@ -63,8 +74,8 @@ UI parity:
   exercise that feedback path.
 - Lichess uses castling choice chips and derives possible en-passant choices
   from pieces/side to move. Maia uses castling checkboxes and an explicit
-  advanced FEN panel with en-passant targets and move counters. The scan preserves
-  those selections. As in Lichess's PGN handoff, analysis/play use a normalized
+  advanced FEN panel with en-passant targets and move counters. The scan preserves side, castling selections and counters; the #373 source
+  correction clears the previous EP target when placement changes. As in Lichess's PGN handoff, analysis/play use a normalized
   en-passant field; the raw Copy/Share FEN does not establish last-move history.
 - Maia's Share FEN / Copy FEN sheet, extra position-rotation correction, standard
   chess scope and Maia/electronic-board continuation destinations remain its

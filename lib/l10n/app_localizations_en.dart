@@ -871,9 +871,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get enCroissantProjectSource => 'En Croissant project and source code';
 
   @override
-  String get licence => 'View licenses';
-
-  @override
   String get mobileMaiaSource => 'Mobile Maia source code';
 
   @override
@@ -938,12 +935,29 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String analysisQualityDetails(
-    String depth,
-    String seconds,
-    String extraSeconds,
-  ) {
-    return 'Depth $depth · up to $seconds seconds per position, plus up to $extraSeconds seconds checking standout moves.';
+  String analysisQualityDetails(String depth, num seconds, num extraSeconds) {
+    final intl.NumberFormat secondsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String secondsString = secondsNumberFormat.format(seconds);
+    final intl.NumberFormat extraSecondsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String extraSecondsString = extraSecondsNumberFormat.format(
+      extraSeconds,
+    );
+
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: '$secondsString seconds',
+      one: '$secondsString second',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      extraSeconds,
+      locale: localeName,
+      other: '$extraSecondsString seconds',
+      one: '$extraSecondsString second',
+    );
+    return 'Depth $depth · up to $_temp0 per position, plus up to $_temp1 checking standout moves.';
   }
 
   @override
@@ -1731,7 +1745,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get drillClockSummary =>
-      'Clocks start on your first move · Maia gets 30 s extra';
+      'Clocks start on your first move · Maia gets 30 s extra';
 
   @override
   String get drillLeaveUnsaved =>
@@ -1921,4 +1935,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get play => 'Play';
+
+  @override
+  String get help => 'Help:';
+
+  @override
+  String get stalemate => 'Stalemate';
+
+  @override
+  String get insufficientMaterial => 'Insufficient material';
+
+  @override
+  String get seventyFiveMoveRule => '75-move rule';
+
+  @override
+  String get fivefoldRepetition => 'Fivefold repetition';
+
+  @override
+  String get noAppCanOpenLink => 'No app can open this link.';
+
+  @override
+  String get drillInitialTimeSeconds => 'Initial time (seconds)';
 }

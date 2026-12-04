@@ -2379,7 +2379,7 @@ class _ReviewPageState extends State<ReviewPage>
         SizedBox(
           width: 34,
           child: Text(
-            '$number.',
+            '$number${white == null ? '...' : '.'}',
             textAlign: TextAlign.center,
             style: TextStyle(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -2406,7 +2406,7 @@ class _ReviewPageState extends State<ReviewPage>
     }
     for (
       var whiteIndex = _absolutePly(0).isOdd ? -1 : 0;
-      whiteIndex < mainlineLength;
+      mainlineLength > 0 && whiteIndex < mainlineLength;
       whiteIndex += 2
     ) {
       final number = (_absolutePly(whiteIndex) ~/ 2) + 1;

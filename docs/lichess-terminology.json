@@ -3835,31 +3835,6 @@
       },
       "adaptations": {}
     },
-    "licence": {
-      "upstream_key": "mobileViewLicenses",
-      "upstream": {
-        "en": "View licences",
-        "ja": "ライセンスを表示",
-        "zh": "查看许可",
-        "ko": "라이선스 보기",
-        "es": "Ver licencias",
-        "de": "Lizenzen anzeigen",
-        "fr": "Voir les licences",
-        "ru": "Посмотреть лицензии",
-        "hi": null,
-        "pt": "Ver licenças"
-      },
-      "adaptations": {
-        "en": {
-          "value": "View licenses",
-          "reason": "US English spelling for the existing action that opens the application and dependency licenses."
-        },
-        "hi": {
-          "value": "लाइसेंस",
-          "reason": "No translation for this key in the pinned upstream catalog; retain native Mobile Maia wording."
-        }
-      }
-    },
     "play": {
       "upstream_key": "play",
       "upstream": {
@@ -3912,6 +3887,59 @@
         "ru": "Вставьте строку в формате FEN",
         "hi": "FEN को यहा रखें (paste)",
         "pt": "Cole a notação FEN aqui"
+      },
+      "adaptations": {}
+    },
+    "help": {
+      "upstream_key": "help",
+      "upstream": {
+        "en": "Help:",
+        "ja": "ヘルプ：",
+        "zh": "帮助：",
+        "ko": "힌트:",
+        "es": "Ayuda:",
+        "de": "Hilfe:",
+        "fr": "Aide :",
+        "ru": "Помощь:",
+        "hi": "सहायता",
+        "pt": "Ajuda:"
+      },
+      "adaptations": {
+        "ko": {
+          "value": "도움말:",
+          "reason": "Settings help explains a control, rather than giving a chess hint. Use 도움말 as in the same pinned catalog’s preferencesHoverOverSettingLabelsForHelp and showHelpDialog; 힌트 would imply a move hint."
+        }
+      }
+    },
+    "stalemate": {
+      "upstream_key": "stalemate",
+      "upstream": {
+        "en": "Stalemate",
+        "ja": "ステイルメイト",
+        "zh": "逼和",
+        "ko": "스테일메이트",
+        "es": "Ahogado",
+        "de": "Patt",
+        "fr": "Pat",
+        "ru": "Пат",
+        "hi": "गतिरोध (स्टेलमेट)",
+        "pt": "Rei afogado"
+      },
+      "adaptations": {}
+    },
+    "insufficientMaterial": {
+      "upstream_key": "insufficientMaterial",
+      "upstream": {
+        "en": "Insufficient material",
+        "ja": "戦力不足",
+        "zh": "子力不足",
+        "ko": "기물 부족",
+        "es": "Material insuficiente",
+        "de": "Ungenügendes Material",
+        "fr": "Matériel insuffisant",
+        "ru": "Недостаточно материала для мата",
+        "hi": "मात के लिए  मोहरे  की अपर्याप्तता",
+        "pt": "Material insuficiente"
       },
       "adaptations": {}
     }

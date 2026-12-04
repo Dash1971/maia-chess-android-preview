@@ -20,6 +20,38 @@ import 'fixtures/immediate_maia_preferences.dart';
 void main() {
   setUpAll(OpeningNames.load);
 
+  testWidgets(
+    'Black-to-move notation starts on its real move without an empty row',
+    (tester) async {
+      const fen = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 12';
+      for (final moves in ['*', '12... e5 *']) {
+        await reviewPump(
+          tester,
+          reviewContract(
+            key: UniqueKey(),
+            source: NativeTree.fromPgn('[FEN "$fen"]\n\n$moves'),
+            evaluator: (_) async => const StockfishReview(0, 'e7e5'),
+            maiaEvaluator: (_, _) async => null,
+          ),
+        );
+        final list = find.byKey(const ValueKey('analysis-move-list'));
+        expect(
+          find.descendant(of: list, matching: find.text('12.')),
+          findsNothing,
+        );
+        expect(
+          find.descendant(of: list, matching: find.text('12...')),
+          moves == '*' ? findsNothing : findsOneWidget,
+        );
+        expect(
+          find.descendant(of: list, matching: find.text('e5')),
+          moves == '*' ? findsNothing : findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      }
+    },
+  );
+
   test('analysis session loads FEN and preserves setup headers', () {
     const fen = '8/8/8/8/8/4k3/8/4K3 w - - 0 1';
     final session = AnalysisSession.fromFen(fen);
@@ -413,13 +445,7 @@ void main() {
     expect(find.text('1.6.6'), findsOneWidget);
     expect(find.text('1.6.4'), findsNothing);
     expect(find.text('Copy diagnostics'), findsNothing);
-    expect(
-      find.descendant(
-        of: find.widgetWithIcon(TextButton, Icons.description_outlined),
-        matching: find.text('View licenses'),
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('View licenses'), findsOneWidget);
     expect(find.text('Mobile Maia source code'), findsOneWidget);
     expect(find.textContaining('runs entirely on your phone'), findsOneWidget);
     expect(find.textContaining('AGPL-3.0-only'), findsOneWidget);

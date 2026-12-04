@@ -33,6 +33,10 @@ enum _PlayMessage {
   checkmateMaiaWins,
   checkmateYouWin,
   drawResult,
+  stalemate,
+  insufficientMaterial,
+  seventyFiveMoveRule,
+  fivefoldRepetition,
   drawByAgreement,
   youWin,
   maiaWins,
@@ -92,6 +96,10 @@ enum _PlayMessage {
     _PlayMessage.makeMaiaLitMove => 'Make Maia’s lit move on Chessnut.',
     _PlayMessage.checkmateMaiaWins => 'Checkmate — Maia wins.',
     _PlayMessage.checkmateYouWin => 'Checkmate — you win!',
+    _PlayMessage.stalemate => 'Stalemate • Draw.',
+    _PlayMessage.insufficientMaterial => 'Insufficient material • Draw.',
+    _PlayMessage.seventyFiveMoveRule => '75-move rule • Draw.',
+    _PlayMessage.fivefoldRepetition => 'Fivefold repetition • Draw.',
     _PlayMessage.drawResult => 'Draw.',
     _PlayMessage.drawByAgreement => 'Draw by agreement.',
     _PlayMessage.youWin => 'You win.',
@@ -164,6 +172,14 @@ enum _PlayMessage {
     _PlayMessage.makeMaiaLitMove => l10n(context).makeMaiaLitMove,
     _PlayMessage.checkmateMaiaWins => l10n(context).checkmateMaiaWins,
     _PlayMessage.checkmateYouWin => l10n(context).checkmateYouWin,
+    _PlayMessage.stalemate =>
+      '${l10n(context).stalemate} • ${l10n(context).drawResult}',
+    _PlayMessage.insufficientMaterial =>
+      '${l10n(context).insufficientMaterial} • ${l10n(context).drawResult}',
+    _PlayMessage.seventyFiveMoveRule =>
+      '${l10n(context).seventyFiveMoveRule} • ${l10n(context).drawResult}',
+    _PlayMessage.fivefoldRepetition =>
+      '${l10n(context).fivefoldRepetition} • ${l10n(context).drawResult}',
     _PlayMessage.drawResult => l10n(context).drawResult,
     _PlayMessage.drawByAgreement => l10n(context).drawByAgreement,
     _PlayMessage.youWin => l10n(context).youWin,
@@ -236,14 +252,10 @@ String localizedAnalysisQualityDescription(
   GameAnalysisQuality quality,
 ) => l10n(context).analysisQualityDetails(
   displayNumber(context, quality.depth),
-  displayNumber(
-    context,
-    quality.moveTimeMs / 1000,
-    decimalDigits: quality.moveTimeMs % 1000 == 0 ? 0 : 1,
-  ),
-  displayNumber(context, switch (quality) {
+  quality.moveTimeMs / 1000,
+  switch (quality) {
     GameAnalysisQuality.fast => 3,
     GameAnalysisQuality.balanced => 6,
     GameAnalysisQuality.thorough => 9,
-  }),
+  },
 );

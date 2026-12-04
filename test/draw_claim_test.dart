@@ -231,6 +231,16 @@ void main() {
         expect(saved!['whiteMillis'], 5000);
         expect(saved['blackMillis'], 5000);
         expect(saved['pgn'], contains('[Result "1/2-1/2"]'));
+        if (mandatory) {
+          expect(saved['pgn'], contains('[Termination "75-move rule"]'));
+          expect(
+            find.descendant(
+              of: find.byKey(const ValueKey('game-conclusion-dialog')),
+              matching: find.text('75-move rule • Draw.'),
+            ),
+            findsOneWidget,
+          );
+        }
         expect(maia.requests, isEmpty);
         await disposeGame(tester);
       },

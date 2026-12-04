@@ -6,8 +6,15 @@ import 'fixtures/immediate_maia_preferences.dart';
 
 import 'fixtures/clock.dart';
 
-GameController start({String fen = dc.kInitialFEN, int elapsed = 17}) {
-  final controller = GameController(clockFactory: () => TestClock(elapsed));
+GameController start({
+  String fen = dc.kInitialFEN,
+  int elapsed = 17,
+  bool continuation = false,
+}) {
+  final controller = GameController(
+    clockFactory: () => TestClock(elapsed),
+    startingFen: continuation ? fen : null,
+  );
   controller.startNewGame(
     initialPosition: dc.Chess.fromSetup(dc.Setup.parseFen(fen)),
     headers: {'Result': '*', if (fen != dc.kInitialFEN) 'FEN': fen},
@@ -22,6 +29,87 @@ GameController start({String fen = dc.kInitialFEN, int elapsed = 17}) {
 
 void main() {
   setUp(() => setImmediateMaiaPreferences({}));
+  for (final kind in [
+    'fresh',
+    'continuation',
+    'played',
+    'completed',
+    'takeback',
+    'custom setup',
+  ]) {
+    testWidgets(
+      'Home archives $kind only when it contains a game or source context',
+      (tester) async {
+        final controller = start(
+          continuation: kind == 'continuation',
+          fen: kind == 'custom setup'
+              ? '4k3/8/8/8/8/8/8/R3K3 w - - 0 1'
+              : dc.kInitialFEN,
+        );
+        if (kind == 'played' || kind == 'takeback') {
+          controller.clock.resume(controller.position.turn, activated: true);
+          expect(controller.makeMove(dc.Move.parse('e2e4')!), isTrue);
+          if (kind == 'takeback') controller.takeback(1);
+        }
+        if (kind == 'completed') controller.resign();
+        await controller
+            .saveGame(); // Include the real zero-move autosave before Home.
+        expect(await ActiveSessionStore.load(), isNotNull);
+        expect(await controller.goHome(), isTrue);
+        expect(await ActiveSessionStore.load(), isNull);
+        final recent = await ActiveSessionStore.recent();
+        expect(recent, kind == 'fresh' ? isEmpty : hasLength(1));
+        if (kind == 'takeback') {
+          expect(recent.single.data['pgn'], contains('e4'));
+        }
+        controller.dispose();
+      },
+    );
+  }
+
+  for (final (pgn, termination, status) in [
+    ('[FEN "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1"]\n\n*', 'Stalemate', 'stalemate'),
+    (
+      '[FEN "7k/8/6K1/8/8/8/8/8 w - - 0 1"]\n\n*',
+      'Insufficient material',
+      'insufficientMaterial',
+    ),
+    (
+      '1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 Ng8 5. Nf3 Nf6 6. Ng1 Ng8 7. Nf3 Nf6 8. Ng1 Ng8 *',
+      'Fivefold repetition',
+      'fivefoldRepetition',
+    ),
+  ]) {
+    testWidgets('natural $termination is named and exported after restore', (
+      tester,
+    ) async {
+      final controller = start();
+      controller.loadGame(
+        tree: NativeTree.fromPgn(pgn),
+        clockHistory: null,
+        playerSide: dc.Side.white,
+        whiteMillis: 12345,
+        blackMillis: 23456,
+        incrementMillis: 0,
+        timed: true,
+        paused: false,
+        activated: true,
+        savedStatus: 'gameInProgress',
+      );
+      expect(controller.result, '1/2-1/2');
+      expect(controller.statusCode, status);
+      expect(controller.clock.paused, isTrue);
+      expect(controller.tree.headers['Termination'], termination);
+      expect(controller.exportPgn(), contains('[Termination "$termination"]'));
+      final saved = controller.snapshot();
+      await controller.restoreGameRecord(saved);
+      expect(controller.statusCode, status);
+      expect(controller.tree.headers['Termination'], termination);
+      expect(pair(controller.clock.value), [12345, 23456]);
+      controller.dispose();
+    });
+  }
+
   testWidgets(
     'active clock move records one native played node and paired increment',
     (tester) async {
@@ -93,6 +181,8 @@ void main() {
     expect(controller.makeMove(dc.Move.parse('a1a2')!), isTrue);
     expect(controller.result, '1/2-1/2');
     expect(controller.naturalGameOver, isTrue);
+    expect(controller.tree.headers['Termination'], '75-move rule');
+    expect(controller.statusCode, 'seventyFiveMoveRule');
     expect(controller.forcedResult, isNull);
     expect(pair(controller.clock.value), [61983, 60000]);
     expect(controller.clock.value.activeClock, isNull);

@@ -806,9 +806,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get enCroissantProjectSource => 'En Croissant 프로젝트 및 소스 코드';
 
   @override
-  String get licence => '라이선스 보기';
-
-  @override
   String get mobileMaiaSource => 'Mobile Maia 소스 코드';
 
   @override
@@ -873,12 +870,17 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String analysisQualityDetails(
-    String depth,
-    String seconds,
-    String extraSeconds,
-  ) {
-    return '깊이 $depth · 포지션당 최대 $seconds초, 눈에 띄는 수 확인에 추가로 최대 $extraSeconds초.';
+  String analysisQualityDetails(String depth, num seconds, num extraSeconds) {
+    final intl.NumberFormat secondsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String secondsString = secondsNumberFormat.format(seconds);
+    final intl.NumberFormat extraSecondsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String extraSecondsString = extraSecondsNumberFormat.format(
+      extraSeconds,
+    );
+
+    return '깊이 $depth · 포지션당 최대 $secondsString초, 눈에 띄는 수 확인에 추가로 최대 $extraSecondsString초.';
   }
 
   @override
@@ -1799,4 +1801,25 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get play => '플레이';
+
+  @override
+  String get help => '도움말:';
+
+  @override
+  String get stalemate => '스테일메이트';
+
+  @override
+  String get insufficientMaterial => '기물 부족';
+
+  @override
+  String get seventyFiveMoveRule => '75수 규칙';
+
+  @override
+  String get fivefoldRepetition => '다섯 번 동형반복';
+
+  @override
+  String get noAppCanOpenLink => '이 링크를 열 수 있는 앱이 없습니다.';
+
+  @override
+  String get drillInitialTimeSeconds => '초기 제한 시간(초)';
 }

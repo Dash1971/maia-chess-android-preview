@@ -1127,10 +1127,6 @@
   "@enCroissantProjectSource": {
     "description": "Play screen: En Croissant project and source code"
   },
-  "licence": "View licenses",
-  "@licence": {
-    "description": "Open the app and dependency licenses page."
-  },
   "mobileMaiaSource": "Mobile Maia source code",
   "@mobileMaiaSource": {
     "description": "Play screen: Mobile Maia source code"
@@ -1227,7 +1223,7 @@
       }
     }
   },
-  "analysisQualityDetails": "Depth {depth} · up to {seconds} seconds per position, plus up to {extraSeconds} seconds checking standout moves.",
+  "analysisQualityDetails": "Depth {depth} · up to {seconds, plural, one{{seconds} second} other{{seconds} seconds}} per position, plus up to {extraSeconds, plural, one{{extraSeconds} second} other{{extraSeconds} seconds}} checking standout moves.",
   "@analysisQualityDetails": {
     "description": "Localized play label with numeric display values or canonical chess moves.",
     "placeholders": {
@@ -1236,12 +1232,14 @@
         "example": "1"
       },
       "seconds": {
-        "type": "String",
-        "example": "1"
+        "type": "num",
+        "example": "1",
+        "format": "decimalPattern"
       },
       "extraSeconds": {
-        "type": "String",
-        "example": "1"
+        "type": "num",
+        "example": "1",
+        "format": "decimalPattern"
       }
     }
   },
@@ -2240,7 +2238,7 @@
   "@drillMoveToStart": {
     "description": "Shown with a frozen clock until the first legal move of a fresh drill. Retry and New position reset this state; pause/resume and takeback do not reset an already activated clock."
   },
-  "drillClockSummary": "Clocks start on your first move · Maia gets 30 s extra",
+  "drillClockSummary": "Clocks start on your first move · Maia gets 30 s extra",
   "@drillClockSummary": {
     "description": "Muted caption under drill Time control, shown only for timed drills. Both clocks start on the first legal player move. Maia starts with 30 more seconds; increment is the same for both sides. App-specific combined message with no direct Lichess equivalent."
   },
@@ -2462,5 +2460,33 @@
   "play": "Play",
   "@play": {
     "description": "Play the configured game or continuation or start the selected drill. Preserve existing board setup prerequisites and separate Resume action."
+  },
+  "help": "Help:",
+  "stalemate": "Stalemate",
+  "insufficientMaterial": "Insufficient material",
+  "seventyFiveMoveRule": "75-move rule",
+  "fivefoldRepetition": "Fivefold repetition",
+  "noAppCanOpenLink": "No app can open this link.",
+  "drillInitialTimeSeconds": "Initial time (seconds)",
+  "@help": {
+    "description": "Prefix for a setting help button, followed by the setting name. Lichess help label."
+  },
+  "@stalemate": {
+    "description": "Natural draw reason, shared with Lichess."
+  },
+  "@insufficientMaterial": {
+    "description": "Natural draw reason, shared with Lichess."
+  },
+  "@seventyFiveMoveRule": {
+    "description": "Mandatory draw after 75 moves without a pawn move or capture."
+  },
+  "@fivefoldRepetition": {
+    "description": "Mandatory draw after the same position appears five times."
+  },
+  "@noAppCanOpenLink": {
+    "description": "Feedback when the operating system cannot open an external link."
+  },
+  "@drillInitialTimeSeconds": {
+    "description": "Capitalized label for the human initial clock time in custom drill settings."
   }
 }

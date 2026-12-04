@@ -240,7 +240,6 @@
   "unknownVersion": "Unbekannte Version",
   "maiaProjectSource": "Maia-3-Projekt und Quellcode",
   "enCroissantProjectSource": "Projekt und Quellcode von En Croissant",
-  "licence": "Lizenzen anzeigen",
   "mobileMaiaSource": "Quellcode von Mobile Maia",
   "aboutPoweredBy": "Basiert auf Maia-3, der menschenähnlichen Schachengine des Computational Social Science Lab der University of Toronto.",
   "aboutOffline": "Maia-3 läuft vollständig auf deinem Smartphone. Ein Konto oder eine Netzwerkverbindung ist nicht erforderlich.",
@@ -480,7 +479,7 @@
   "drillPawnWin": "Bauernendspiele: gewinnen",
   "drillPawnDraw": "Bauernendspiele: Remis halten",
   "drillMoveToStart": "Ziehe, um zu beginnen",
-  "drillClockSummary": "Die Uhren starten mit deinem ersten Zug · Maia erhält 30 s zusätzlich",
+  "drillClockSummary": "Die Uhren starten mit deinem ersten Zug · Maia erhält 30 s zusätzlich",
   "drillLeaveUnsaved": "Die letzten Züge konnten nicht gespeichert werden. Trotzdem verlassen?",
   "drillQueenPieces": "König und Dame mit Zusatzfiguren",
   "drillTwoQueensPieces": "Zwei Damen mit Zusatzfiguren",
@@ -529,5 +528,12 @@
   "menu": "Menü",
   "copied": "Kopiert.",
   "gameOver": "Partie beendet",
-  "play": "Spielen"
+  "play": "Spielen",
+  "help": "Hilfe:",
+  "stalemate": "Patt",
+  "insufficientMaterial": "Ungenügendes Material",
+  "seventyFiveMoveRule": "75-Züge-Regel",
+  "fivefoldRepetition": "Fünffache Stellungswiederholung",
+  "noAppCanOpenLink": "Keine App kann diesen Link öffnen.",
+  "drillInitialTimeSeconds": "Anfangszeit (Sekunden)"
 }
