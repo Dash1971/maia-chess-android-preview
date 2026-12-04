@@ -8,6 +8,7 @@ import 'package:maia_chess/main.dart';
 
 import 'endgame_drill_controller_test.dart' show MemoryDrillStore, policy;
 import 'fixtures/saved_game.dart';
+import 'fixtures/review_contract.dart' show flushReviewContent;
 import 'fixtures/immediate_maia_preferences.dart';
 import 'fixtures/launch_game.dart' show ControlledMaia;
 import 'fixtures/widget_actions.dart';
@@ -135,6 +136,8 @@ void main() {
                 );
                 expect(board(tester).controller.fen, expected.fen);
                 if (flow == 'review') {
+                  expect(reviewPgn, isNull);
+                  await flushReviewContent(tester);
                   final tree = TreeFixture.parseTree(reviewPgn!);
                   expect(tree, hasLength(2));
                   expect(tree.first.sanMoves, ['Rb${white ? '1' : '8'}']);
