@@ -48,9 +48,19 @@ Future<void> mount(
           : ReviewPage(
               source: initialTree ?? NativeTree.fromPgn(pgn),
               playerIsWhite: true,
+              editableMainline: false,
               evaluator: (_) => pending.future,
               maiaEvaluator: (_, _) async => null,
-              onSessionChanged: (_, _, _) async {},
+              onSessionChanged: (tree, _, _) async {
+                if (initialTree != null) {
+                  await ActiveSessionStore.save({
+                    'schema': 2,
+                    'type': 'game',
+                    'tree': tree.toJson(),
+                    'pgn': tree.exportPlayed(),
+                  });
+                }
+              },
               onHome: () => true,
             ),
     ),
@@ -214,7 +224,7 @@ void main() {
     const pgn = '1. e4 e5 \$14 {Unplayed explanation} *';
     final tree = NativeTree.fromPgn(pgn);
     tree.playedPath = tree.playedPath.truncate(1);
-    await mount(tester, pgn, standalone: true, initialTree: tree);
+    await mount(tester, pgn, initialTree: tree);
     expect(find.text('Unplayed explanation'), findsOneWidget);
     await tester.ensureVisible(find.text('e5⩲'));
     await tester.pumpAndSettle();
@@ -247,7 +257,7 @@ void main() {
     final tree = NativeTree.fromPgn(pgn);
     tree.playedPath = tree.playedPath.truncate(0);
     expect(tree.comments, isEmpty);
-    await mount(tester, pgn, standalone: true, initialTree: tree);
+    await mount(tester, pgn, initialTree: tree);
     await tester.ensureVisible(find.text('e5'));
     await tester.pumpAndSettle();
     await tester.tapAndSettle(find.text('e5'));
