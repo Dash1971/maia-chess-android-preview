@@ -60,6 +60,7 @@ void main() {
               ),
             ),
           );
+          if (scenario.$1 == 'fivefold') await tester.openRecentGame();
           await pumpUntil(
             tester,
             () =>

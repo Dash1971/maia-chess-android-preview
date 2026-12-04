@@ -1,3 +1,4 @@
+import 'fixtures/widget_actions.dart';
 import 'support/legacy_tree_fixture.dart';
 
 import 'dart:typed_data';
@@ -160,6 +161,7 @@ void main() {
               ),
             );
             await tester.pumpAndSettle();
+            await tester.openRecentGame();
             expect(maia.requests.length, 1);
             await queueMove(tester, 'g8f6');
             if (multiple) await queueMove(tester, 'f6g4');
@@ -209,6 +211,7 @@ void main() {
           MaterialApp(home: GamePage(maiaEvaluator: maia.call)),
         );
         await tester.pumpAndSettle();
+        await tester.openRecentGame();
         final origin = playerWhite ? 'g1' : 'g8';
         final intermediate = playerWhite ? 'f3' : 'f6';
         final destination = playerWhite ? 'g5' : 'g4';
@@ -304,6 +307,7 @@ void main() {
       MaterialApp(home: GamePage(maiaEvaluator: maia.call)),
     );
     await tester.pumpAndSettle();
+    await tester.openRecentGame();
     await queueMove(tester, 'e2e4');
     await queueMove(tester, 'e4e5');
     maia.reply('d8h4');
@@ -344,6 +348,7 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
+          await tester.openRecentGame();
           await queueMove(tester, playerWhite ? 'g1f3' : 'g8f6');
           maia.reply(playerWhite ? 'e7e5' : 'e2e4');
           await tester.pumpAndSettle();
@@ -388,6 +393,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await tester.openRecentGame();
       await queueMove(tester, 'b1c3');
       await queueMove(tester, 'c3d5');
       maia.reply('d3b1');
@@ -419,6 +425,7 @@ void main() {
           MaterialApp(home: GamePage(maiaEvaluator: maia.call)),
         );
         await tester.pumpAndSettle();
+        await tester.openRecentGame();
         await queueMove(tester, 'g8f6');
         if (multiple) {
           await queueMove(tester, 'f6g4');
@@ -468,6 +475,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await tester.openRecentGame();
       if (completed) {
         Navigator.of(tester.element(find.byType(AlertDialog))).pop();
         await tester.pumpAndSettle();
@@ -546,6 +554,7 @@ void main() {
       );
       await tester.pumpWidget(const MaterialApp(home: GamePage()));
       await tester.pumpAndSettle();
+      await tester.openRecentGame();
       Navigator.of(tester.element(find.byType(AlertDialog))).pop();
       await tester.pumpAndSettle();
       await tester.longPress(
@@ -602,6 +611,7 @@ void main() {
         MaterialApp(home: GamePage(maiaEvaluator: maia.call)),
       );
       await tester.pumpAndSettle();
+      await tester.openRecentGame();
       expect(boardOf(tester).settings.enablePremoves, false);
       await queueMove(tester, 'g8f6');
       maia.reply('e2e4');
@@ -630,6 +640,7 @@ void main() {
         );
         await tester.pumpWidget(const MaterialApp(home: GamePage()));
         await tester.pumpAndSettle();
+        await tester.openRecentGame();
         Navigator.of(tester.element(find.byType(AlertDialog))).pop();
         await tester.pumpAndSettle();
         final before = await loadActiveSession();
@@ -686,6 +697,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await tester.openRecentGame();
       await queueMove(tester, 'g1f3');
       await queueMove(tester, 'f3g5');
       if (action == 'cancel') {
@@ -704,6 +716,7 @@ void main() {
             ),
           ),
         );
+        await tester.openRecentGame();
       } else if (action == 'takeback') {
         await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
         await tester.pumpAndSettle();
@@ -755,6 +768,7 @@ void main() {
           MaterialApp(home: GamePage(maiaEvaluator: maia.call)),
         );
         await tester.pumpAndSettle();
+        await tester.openRecentGame();
         expect(boardOf(tester).controller.fen, dc.kInitialFEN);
       }
       await disposeGame(tester);
@@ -788,6 +802,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        await tester.openRecentGame();
         if (scenario.$1 == 'underpromotion') {
           boardOf(tester).controller.premove = dc.NormalMove.fromUci(
             scenario.$4,
@@ -830,6 +845,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        await tester.openRecentGame();
         clock.milliseconds = 1234;
         if (draw) {
           await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
@@ -939,6 +955,7 @@ void main() {
       );
       await tester.pumpWidget(const MaterialApp(home: GamePage()));
       await tester.pumpAndSettle();
+      await tester.openRecentGame();
       await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Takeback'));
@@ -969,6 +986,7 @@ void main() {
       await disposeGame(tester);
       await tester.pumpWidget(const MaterialApp(home: GamePage()));
       await tester.pumpAndSettle();
+      await tester.openRecentGame();
       expect(
         boardOf(tester).controller.fen,
         AnalysisSession.fromPgn('1. e4 e5 *').positions.last,
@@ -979,6 +997,7 @@ void main() {
         MaterialApp(home: GamePage(maiaEvaluator: maia.call)),
       );
       await tester.pumpAndSettle();
+      await tester.openRecentGame();
       boardOf(tester).onMove!(dc.NormalMove.fromUci('f1c4'));
       await tester.pumpAndSettle();
       final continued = (await loadActiveSession())!['pgn'] as String;
@@ -1016,6 +1035,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await tester.openRecentGame();
       await queueMove(tester, 'e2e1');
       await queueMove(tester, 'e1e2');
       maia.reply('a2a3');
@@ -1049,6 +1069,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await tester.openRecentGame();
       await queueMove(tester, 'g8f6');
       maia.reply('e2e4');
       await tester.pumpAndSettle();
@@ -1074,6 +1095,7 @@ void main() {
       MaterialApp(home: GamePage(maiaEvaluator: maia.call)),
     );
     await tester.pumpAndSettle();
+    await tester.openRecentGame();
     await queueMove(tester, 'e1h1');
     maia.reply('a7a6');
     await tester.pumpAndSettle();
@@ -1102,6 +1124,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await tester.openRecentGame();
       Navigator.of(tester.element(find.byType(AlertDialog))).pop();
       await tester.pumpAndSettle();
       await tester.longPress(
@@ -1128,6 +1151,7 @@ void main() {
         MaterialApp(home: GamePage(electronicBoardTransport: transport)),
       );
       await tester.pumpAndSettle();
+      await tester.openRecentGame();
       expect(boardOf(tester).controller.interactive, false);
       boardOf(tester).controller.premove = dc.NormalMove.fromUci('g1f3');
       await flush(tester);
@@ -1149,6 +1173,7 @@ void main() {
         MaterialApp(home: GamePage(maiaEvaluator: maia.call)),
       );
       await tester.pumpAndSettle();
+      await tester.openRecentGame();
       final boardSize = tester.getSize(
         find.byKey(const ValueKey('game-board')),
       );

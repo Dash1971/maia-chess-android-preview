@@ -54,6 +54,7 @@ void main() {
         ),
       ),
     );
+    await tester.openRecentGame();
     expect(find.text('Chessnut未接続'), findsOneWidget);
     await tester.tapAndSettle(
       find.byKey(const ValueKey('chessnut-inline-reconnect')),
@@ -162,6 +163,7 @@ void main() {
           ),
         ),
       );
+      await tester.openRecentGame();
       expect(
         tester
             .widget<Text>(

@@ -402,7 +402,7 @@ void main() {
             required positions,
             required uciMoves,
           }) => jobs[runs++].future,
-          onSessionChanged: (tree, _, _) async => saved = tree.export(),
+          onContentSaved: (tree) async => saved = tree.export(),
         ),
       );
       await reviewTap(tester, find.byTooltip('Computer analysis'));
@@ -431,10 +431,10 @@ void main() {
             .classifications,
         hasLength(6),
       );
-      expect(pgn_fixture.read(saved!).classifications, hasLength(6));
       final stop = find.byKey(const ValueKey('cancel-computer-analysis'));
       await tester.ensureVisible(stop);
       await reviewTap(tester, stop);
+      await flushReviewContent(tester);
       final stopped = saved;
       jobs[0].complete(const [
         ClassifiedMove(ply: 1, classification: MoveClassification.blunder),
@@ -453,6 +453,7 @@ void main() {
         ClassifiedMove(ply: 1, classification: MoveClassification.blunder),
       ]);
       await tester.pumpAndSettle();
+      await flushReviewContent(tester);
       expect(
         pgn_fixture.read(saved!).classifications.single.classification,
         MoveClassification.blunder,
@@ -466,6 +467,7 @@ void main() {
       await start(3);
       jobs[2].complete(const []);
       await tester.pumpAndSettle();
+      await flushReviewContent(tester);
       expect(pgn_fixture.read(saved!).classifications, isEmpty);
       expect(
         tester
@@ -478,73 +480,99 @@ void main() {
     },
   );
 
-  testWidgets('Game Review saves changed content in its game record', (
-    tester,
-  ) async {
-    final dir = (await tester.runAsync(
-      () => Directory.systemTemp.createTemp('maia-annotated-storage-'),
-    ))!;
-    final repo = SessionRepository(dir);
-    ActiveSessionStore.setTestRepository(repo);
-    addTearDown(() async {
-      ActiveSessionStore.setTestRepository(null);
-      await dir.delete(recursive: true);
-    });
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(maiaEngineChannel, (_) async => null);
-    const original = '1. f3 e5 2. g4 Qh4# 0-1';
-    await tester.runAsync(
-      () => repo.save({
-        'type': 'game',
-        'pgn': original,
-        'recentState': 'completed',
-        'playerIsWhite': true,
-        'timePreset': 'unlimited',
-        'clockPaused': true,
-      }),
+  for (final imported in [false, true]) {
+    testWidgets(
+      'Review batches real content edits until ${imported ? "background" : "Back"} (imported=$imported)',
+      (tester) async {
+        final dir = (await tester.runAsync(
+          () => Directory.systemTemp.createTemp('maia-annotated-storage-'),
+        ))!;
+        final repo = SessionRepository(dir);
+        ActiveSessionStore.setTestRepository(repo);
+        addTearDown(() async {
+          ActiveSessionStore.setTestRepository(null);
+          await dir.delete(recursive: true);
+        });
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(maiaEngineChannel, (_) async => null);
+        const original = '1. f3 e5 2. g4 Qh4# 0-1';
+        if (imported) {
+          await tester.runAsync(
+            () async =>
+                repo.importCollection(await PgnCollection.parse(original)),
+          );
+        } else {
+          await tester.runAsync(
+            () => repo.save({
+              'type': 'game',
+              'pgn': original,
+              'recentState': 'completed',
+              'playerIsWhite': true,
+              'timePreset': 'unlimited',
+              'clockPaused': true,
+            }),
+          );
+        }
+        Future<Map<String, dynamic>> stored() async =>
+            imported ? (await repo.recent()).single.data : (await repo.load())!;
+        await tester.pumpWidgetAndSettle(const MaiaChessApp());
+        await tester.openRecentGame();
+        if (!imported) {
+          await tester.tapAndSettle(
+            find.widgetWithText(TextButton, 'Analysis Board'),
+          );
+        }
+        final before = await pumpIo(tester, stored);
+        await tester.longPress(
+          find.byKey(const ValueKey('previous-move-button')),
+        );
+        await tester.pumpAndSettle();
+        reviewBoard(tester).onMove!(dc.NormalMove.fromUci('d2d4'));
+        await tester.pumpAndSettle();
+        reviewBoard(tester).onMove!(dc.NormalMove.fromUci('d7d5'));
+        await tester.pumpAndSettle();
+        expect(await pumpIo(tester, stored), before);
+        if (imported) {
+          await flushReviewContent(tester);
+          expect((await pumpIo(tester, stored))['pgn'], contains('d4 d5'));
+          reviewBoard(tester).onMove!(dc.NormalMove.fromUci('g1f3'));
+          await tester.pumpAndSettle();
+          await tester.tapAndSettle(
+            find.byKey(const ValueKey('analysis-actions-menu')),
+          );
+          await tester.tap(find.text('Board Editor'));
+          await pumpUntil(
+            tester,
+            () => find.byType(BoardEditorPage).evaluate().isNotEmpty,
+          );
+          expect((await pumpIo(tester, stored))['pgn'], contains('Nf3'));
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+        }
+        await tester.binding.handlePopRoute();
+        await pumpUntil(
+          tester,
+          () =>
+              find.byType(ReviewPage).evaluate().isEmpty &&
+              find.byType(CircularProgressIndicator).evaluate().isEmpty,
+        );
+        await tester.pumpAndSettle();
+        final saved = await pumpIo(tester, stored);
+        expect(saved['type'], 'game');
+        expect(saved.containsKey('activeGame'), isFalse);
+        expect(saved['pgn'], contains('d4 d5'));
+        await reviewPump(tester, const SizedBox.shrink());
+        await pumpIo(tester, repo.startNew);
+        final recent = (await pumpIo(tester, repo.recent)).single;
+        final exported = (await pumpIo(
+          tester,
+          () => repo.readPgnForExport(recent.id),
+        ))!;
+        expect(exported, contains('d4 d5'));
+        expect(exported, contains('Qh4#'));
+      },
     );
-    await tester.pumpWidgetAndSettle(const MaiaChessApp());
-    await tester.openRecentGame();
-    await tester.tapAndSettle(
-      find.widgetWithText(TextButton, 'Analysis Board'),
-    );
-    final page = tester.widget<ReviewPage>(find.byType(ReviewPage));
-    final before = (await pumpIo(tester, repo.load))!;
-    await tester.tapAndSettle(
-      find.byKey(const ValueKey('previous-move-button')),
-    );
-    await tester.tapAndSettle(
-      find.byKey(const ValueKey('analysis-flip-button')),
-    );
-    expect((await pumpIo(tester, repo.load))!, before);
-    await tester.longPress(find.byKey(const ValueKey('previous-move-button')));
-    await tester.pumpAndSettle();
-    reviewBoard(tester).onMove!(dc.NormalMove.fromUci('d2d4'));
-    await tester.pump();
-    final branched = (await pumpIo(tester, repo.load))!;
-    expect(branched['pgn'], contains('d4'));
-    final tree = NativeTree.fromPgn(annotate(branched['pgn'] as String));
-    await pumpIo(
-      tester,
-      () => page.onSessionChanged(tree, tree.playedPath, false),
-    );
-    final saved = (await pumpIo(tester, repo.load))!;
-    expect(saved['type'], 'game');
-    expect(saved.containsKey('activeGame'), isFalse);
-    expect(
-      pgn_fixture.read(saved['pgn'] as String).classifications,
-      isNotEmpty,
-    );
-    await reviewPump(tester, const SizedBox.shrink());
-    await pumpIo(tester, repo.startNew);
-    final recent = (await pumpIo(tester, repo.recent)).single;
-    final exported = (await pumpIo(
-      tester,
-      () => repo.readPgnForExport(recent.id),
-    ))!;
-    expect(pgn_fixture.read(exported).scores, hasLength(5));
-    expect(pgn_fixture.read(exported).classifications, isNotEmpty);
-  });
+  }
 
   for (final share in [false, true]) {
     for (final extend in [false, true]) {
@@ -556,7 +584,6 @@ void main() {
           source.playedPath =
               source.playedPath.truncate(1) +
               source.root.children.first.children[1].id;
-          NativeTree? changed;
           String? sent;
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
               .setMockMethodCallHandler(maiaEngineChannel, (call) async {
@@ -571,7 +598,6 @@ void main() {
             reviewContract(
               source: source,
               initialPath: source.playedPath,
-              onSessionChanged: (tree, _, _) async => changed = tree.copy(),
               evaluator: (_) async => const StockfishReview(0, ''),
               maiaEvaluator: (_, _) async => null,
             ),
@@ -579,11 +605,6 @@ void main() {
           if (extend) {
             reviewBoard(tester).onMove!(dc.NormalMove.fromUci('g1f3'));
             await tester.pumpAndSettle();
-            expect(changed!.root.mainline.map((n) => n.sanMove.san), [
-              'e4',
-              'c5',
-              'Nf3',
-            ]);
           }
           await reviewTap(tester, find.byType(PopupMenuButton<String>));
           await reviewTap(
@@ -687,12 +708,22 @@ void main() {
             required positions,
             required uciMoves,
           }) async => [],
-          onSessionChanged: (_, _, _) async =>
+          onContentSaved: (_) async =>
               throw const FileSystemException('test write failed'),
         ),
       );
       await reviewTap(tester, find.byTooltip('Computer analysis'));
       await tester.tap(find.byKey(const ValueKey('run-computer-analysis')));
+      await pumpUntil(
+        tester,
+        () =>
+            find.byType(AnalysisGraph).evaluate().isNotEmpty &&
+            find
+                .byKey(const ValueKey('cancel-computer-analysis'))
+                .evaluate()
+                .isEmpty,
+      );
+      await flushReviewContent(tester);
       await pumpUntil(
         tester,
         () => find

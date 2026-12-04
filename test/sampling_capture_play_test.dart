@@ -143,6 +143,7 @@ void main() {
       expectSync(DateTime.parse(startedAt as String).isUtc, true);
       await tester.pumpWidgetAndSettle(const SizedBox());
       await tester.pumpWidgetAndSettle(const MaterialApp(home: GamePage()));
+      await tester.openRecentGame();
       final resumed = (await loadActiveSession())!;
       expectSync(resumed['samplingGameId'], id);
       expectSync(resumed['samplingStartedAt'], startedAt);
@@ -214,6 +215,7 @@ void main() {
           await prefs.setDouble('topPV2', 0.95);
           await prefs.setBool('maxOpeningVarietyV1', false);
           await tester.pumpWidgetAndSettle(const MaterialApp(home: GamePage()));
+          await tester.openRecentGame();
           expect(
             (await loadActiveSession())!['maiaSampling'],
             saved['maiaSampling'],
@@ -249,6 +251,7 @@ void main() {
               ).toJson(),
           });
           await tester.pumpWidgetAndSettle(const MaterialApp(home: GamePage()));
+          await tester.openRecentGame();
           for (var i = 0; i < 50 && calls == 0; i++) {
             await tester.runAsync(
               () => Future<void>.delayed(const Duration(milliseconds: 20)),
@@ -403,14 +406,7 @@ void main() {
           ),
         ),
       );
-      for (var i = 0; i < 50; i++) {
-        if ((await loadActiveSession())?['clockPaused'] == false) break;
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
-        await tester.pump();
-      }
-      expectSync((await loadActiveSession())?['clockPaused'], false);
+      await waitForGameBoard(tester);
       boardOf(tester).onMove!(dc.NormalMove.fromUci('e2e4'));
       await tester.pumpAndSettle();
       for (var i = 0; i < 50 && calls < 1; i++) {

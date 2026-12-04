@@ -119,7 +119,6 @@ void main() {
                 source: source,
                 playerIsWhite: true,
                 onHome: () => true,
-                onSessionChanged: (_, _, _) async {},
                 evaluator: (_) async => reviews.first,
                 maiaEvaluator: (_, _) async => null,
               ),

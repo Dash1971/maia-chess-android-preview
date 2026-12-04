@@ -18,6 +18,7 @@ import 'package:maia_chess/main.dart';
 
 import 'fixtures/immediate_maia_preferences.dart';
 import 'fixtures/widget_actions.dart';
+import 'fixtures/launch_game.dart' show ControlledMaia;
 
 class ManualStopwatch extends Stopwatch {
   int milliseconds = 0;
@@ -114,7 +115,8 @@ void main() {
     tester,
   ) async {
     final clock = ManualStopwatch();
-    final session = AnalysisSession.fromPgn('1. e4 e5 *');
+    final maia = ControlledMaia();
+    final session = AnalysisSession.fromPgn('1. e4 *');
     await ActiveSessionStore.save({
       'type': 'game',
       'pgn': session.pgn,
@@ -127,9 +129,14 @@ void main() {
       'playerIsWhite': true,
     });
     await tester.pumpWidgetAndSettle(
-      MaterialApp(home: GamePage(clockFactory: () => clock)),
+      MaterialApp(
+        home: GamePage(clockFactory: () => clock, maiaEvaluator: maia.call),
+      ),
     );
     await tester.openRecentGame();
+    maia.reply('e7e5');
+    await tester.pumpAndSettle();
+    expect(clock.isRunning, isTrue);
     clock.milliseconds = 51;
     tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).onMove!(
       dc.NormalMove.fromUci('g1f3'),
@@ -146,12 +153,13 @@ void main() {
       '${whiteFlags ? 'White' : 'Black'} flagging against a bare king draws',
       (tester) async {
         final clock = ManualStopwatch();
+        final maia = ControlledMaia();
         final root = whiteFlags
             ? '7k/8/8/8/8/8/P7/K7 w - - 0 1'
             : '7k/7p/8/8/8/8/8/K7 b - - 0 1';
         final session = AnalysisSession.fromPgn(
           '[SetUp "1"]\n[FEN "$root"]\n\n'
-          '${whiteFlags ? '1. Kb1 Kg8' : '1... Kg8 2. Kb1'} *',
+          '${whiteFlags ? '1. Kb1' : '1... Kg8'} *',
         );
         await ActiveSessionStore.save({
           'type': 'game',
@@ -163,9 +171,14 @@ void main() {
           'playerIsWhite': whiteFlags,
         });
         await tester.pumpWidgetAndSettle(
-          MaterialApp(home: GamePage(clockFactory: () => clock)),
+          MaterialApp(
+            home: GamePage(clockFactory: () => clock, maiaEvaluator: maia.call),
+          ),
         );
         await tester.openRecentGame();
+        maia.reply(whiteFlags ? 'h8g8' : 'a1b1');
+        await tester.pumpAndSettle();
+        expect(clock.isRunning, isTrue);
         clock.milliseconds = 51;
         await tester.pump(const Duration(milliseconds: 200));
         await tester.pumpAndSettle();
@@ -275,7 +288,7 @@ void main() {
           home: ReviewPage(
             source: NativeTree.fromPgn(session.pgn),
             playerIsWhite: true,
-            onSessionChanged: (_, _, _) async {},
+
             onHome: () => true,
             classifier: ({
               required scores,
@@ -353,7 +366,7 @@ void main() {
                   ? ReviewPage(
                       source: NativeTree.fromPgn(session.pgn),
                       playerIsWhite: true,
-                      onSessionChanged: (_, _, _) async {},
+
                       onHome: () => true,
                       evaluator: (_) async => const StockfishReview(
                         23,

@@ -418,6 +418,7 @@ extension _GameControllerBoard on GameController {
             : _PlayMessage.maiaIsThinking;
       });
       resume();
+      unawaited(saveGame());
       return;
     }
     if (_chessnutTakebackRestoreActive && !finished) {

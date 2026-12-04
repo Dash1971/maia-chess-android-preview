@@ -341,28 +341,24 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _controller._traceGrandKingdom('lifecycle-${state.name}');
-    if (state == AppLifecycleState.resumed) {
-      _controller._resumeBoardInput();
-    } else {
+    if (state != AppLifecycleState.resumed) {
       _controller._cancelBoardInteractions();
     }
     _updateScreenWakeLock(state);
   }
 
-  Future<bool> _restoreGame(
-    Map<String, dynamic> saved, {
-    bool paused = false,
-  }) async {
+  Future<bool> _restoreGame(Map<String, dynamic> saved) async {
     try {
-      await _controller.restoreGameRecord(saved, paused: paused);
+      await _controller.restoreGameRecord(saved);
       return true;
     } catch (error, stackTrace) {
-      if (_drill == null) {
-        await AppDiagnostics.record('game-session-restore', error, stackTrace);
-        _controller.handleStorageFailure(error, stackTrace);
-      } else {
-        await _drill!._failedRestore(error, stackTrace);
-        _controller.handleStorageFailure(error, stackTrace);
+      unawaited(
+        AppDiagnostics.record('game-session-restore', error, stackTrace),
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n(context).recentOpenFailed)));
       }
       return false;
     }
@@ -1042,8 +1038,7 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
                 returnToRecent = false;
                 return true;
               },
-              onSessionChanged: (_, _, _) async {},
-              onAnnotationsSaved: (tree) =>
+              onContentSaved: (tree) =>
                   ActiveSessionStore.saveImportedAnnotations(importedId, tree),
             ),
           ),
@@ -2210,6 +2205,8 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
 
   Future<void> _analyzeGame() async {
     try {
+      await _controller.saveGame(userAction: true);
+      if (!mounted) return;
       final initialTree = _controller.beginReview();
       if (initialTree == null) return;
       final currentFen = initialTree.root
@@ -2236,7 +2233,7 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
             initialPath: initialTree.playedPath,
             title: l10n(context).analysisBoard,
             returnToGame: !_controller.finished,
-            onSessionChanged: (tree, _, _) => _saveReviewContent(tree),
+            onContentSaved: _saveReviewContent,
             onHome: _goHomeWithSource,
           ),
         ),

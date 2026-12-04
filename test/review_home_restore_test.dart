@@ -34,6 +34,7 @@ void main() {
       });
       await tester.pumpWidgetAndSettle(const MaiaChessApp());
       await tester.openRecentGame();
+      await tester.pumpAndSettle();
       await tester.tapAndSettle(
         find.widgetWithText(TextButton, 'Analysis Board'),
       );
@@ -55,7 +56,7 @@ void main() {
           expect(await loadActiveSession(), checkpoint);
         }
       }
-      if (mode == 'background-resume' || mode == 'restored-session') {
+      if (mode == 'background-resume') {
         tester.binding.handleAppLifecycleStateChanged(
           AppLifecycleState.inactive,
         );

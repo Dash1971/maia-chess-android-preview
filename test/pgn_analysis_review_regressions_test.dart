@@ -31,7 +31,7 @@ ReviewPage review(
     initialCurrentFen: initialCurrentFen,
     source: NativeTree.fromPgn(pgn),
     playerIsWhite: true,
-    onSessionChanged: (_, _, _) async {},
+
     onHome: () => true,
     evaluator: evaluate,
     maiaEvaluator: (_, _) async => null,

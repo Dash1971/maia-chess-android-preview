@@ -1,11 +1,5 @@
 part of '../main.dart';
 
-Future<void> _ignoreReviewChanges(
-  NativeTree tree,
-  UciPath path,
-  bool flipped,
-) async {}
-
 enum _ReviewAnalysisStatus { failed, stopped }
 
 const primaryMaiaAnalysisColor = Color(0xffe89b3c);
@@ -116,7 +110,6 @@ class ReviewPage extends StatefulWidget {
     this.historyPrefix = const [],
     this.electronicBoardTransport,
     required this.onHome,
-    this.onBack,
     this.returnToGame = false,
     this.returnToPrevious = false,
     this.continuePlaying = false,
@@ -135,8 +128,7 @@ class ReviewPage extends StatefulWidget {
     this.initialPath,
     this.initialFlipped = false,
     this.gameAnalysisQuality = GameAnalysisQuality.fast,
-    this.onSessionChanged = _ignoreReviewChanges,
-    this.onAnnotationsSaved,
+    this.onContentSaved,
     super.key,
   });
 
@@ -152,7 +144,6 @@ class ReviewPage extends StatefulWidget {
   final ElectronicBoardTransport? electronicBoardTransport;
   // False means the owner canceled leaving; preserve this route.
   final FutureOr<bool> Function() onHome;
-  final FutureOr<bool> Function()? onBack;
   final bool returnToGame;
   final bool returnToPrevious;
   final bool continuePlaying;
@@ -176,13 +167,7 @@ class ReviewPage extends StatefulWidget {
   final UciPath? initialPath;
   final bool initialFlipped;
   final GameAnalysisQuality gameAnalysisQuality;
-  final Future<void> Function(
-    NativeTree tree,
-    UciPath currentPath,
-    bool flipped,
-  )
-  onSessionChanged;
-  final Future<void> Function(NativeTree tree)? onAnnotationsSaved;
+  final Future<void> Function(NativeTree tree)? onContentSaved;
 
   @override
   State<ReviewPage> createState() => _ReviewPageState();
@@ -462,6 +447,7 @@ class _ReviewPageState extends State<ReviewPage>
       _variationReview = null;
       _analysisError = null;
       if (sourceChanged) {
+        _contentChanged = false;
         _tree = widget.source.copy();
         _collapsedVariationKeys.clear();
         _positionActionOpen = false;
@@ -483,19 +469,24 @@ class _ReviewPageState extends State<ReviewPage>
     }
   }
 
-  // Only semantic content changes reach this boundary; cursor/view changes do not.
-  void _notifySessionChanged() {
-    final tree = _tree;
-    unawaited(
-      Future.sync(() async {
-        await widget.onSessionChanged(tree, _selectedPath, _flipped);
-        await widget.onAnnotationsSaved?.call(tree);
-      }).catchError((Object error, StackTrace stack) {
-        unawaited(AppDiagnostics.record('review-content-save', error, stack));
-        if (mounted) _showAnalysisSaveFailed();
-      }),
-    );
-  }
+  bool _contentChanged = false;
+  Future<void> _contentSave = Future<void>.value();
+
+  // Editing only marks the live tree. Serialize once when leaving/backgrounding.
+  void _markContentChanged() => _contentChanged = true;
+
+  Future<void> _saveChangedContent() =>
+      _contentSave = _contentSave.then((_) async {
+        if (!_contentChanged || widget.onContentSaved == null) return;
+        _contentChanged = false;
+        try {
+          await widget.onContentSaved!(_tree);
+        } catch (error, stack) {
+          _contentChanged = true;
+          unawaited(AppDiagnostics.record('review-content-save', error, stack));
+          if (mounted) _showAnalysisSaveFailed();
+        }
+      });
 
   @override
   void dispose() {
@@ -595,7 +586,7 @@ class _ReviewPageState extends State<ReviewPage>
     setState(() => _invalidateGraphAnalysisIfLineChanged(analysisMovesBefore));
     if (added ||
         !listEquals(analysisMovesBefore, _computerAnalysisLine.uciMoves)) {
-      _notifySessionChanged();
+      _markContentChanged();
     }
     return;
   }
@@ -970,7 +961,7 @@ class _ReviewPageState extends State<ReviewPage>
     } else if (action == 'promote' || action == 'mainline') {
       _openNativePath(selectedPath);
     }
-    if (action != 'collapse') _notifySessionChanged();
+    if (action != 'collapse') _markContentChanged();
   }
 
   void _openVariation(
@@ -1146,7 +1137,7 @@ class _ReviewPageState extends State<ReviewPage>
           classifications: marks,
         ),
       );
-      _notifySessionChanged();
+      _markContentChanged();
     } catch (_) {
       unawaited(AppDiagnostics.recordEvent('analysis-pgn-save-failed'));
       if (mounted) {
@@ -2608,6 +2599,8 @@ class _ReviewPageState extends State<ReviewPage>
     _positionActionOpen = true;
     setState(_syncBoardAfterNavigation);
     try {
+      await _saveChangedContent();
+      if (!mounted) return;
       await action();
     } catch (error, stack) {
       _positionActionFailed(error, stack);
@@ -2629,11 +2622,7 @@ class _ReviewPageState extends State<ReviewPage>
     _positionActionOpen = true;
     setState(_syncBoardAfterNavigation);
     try {
-      if ((systemBack || widget.returnToPrevious) &&
-          widget.onBack != null &&
-          !await widget.onBack!()) {
-        return;
-      }
+      await _saveChangedContent();
       if (!systemBack && !widget.returnToGame && !widget.returnToPrevious) {
         if (!await widget.onHome()) return;
       }
@@ -3447,14 +3436,15 @@ class _ReviewPageState extends State<ReviewPage>
         ),
       ),
     );
-    return PopScope<void>(
-      canPop:
-          _reviewExitAdmitted ||
-          (widget.onBack == null && !_positionActionOpen),
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) unawaited(_leaveReview(systemBack: true));
-      },
-      child: scaffold,
+    return FocusDetector(
+      onForegroundLost: () => unawaited(_saveChangedContent()),
+      child: PopScope<void>(
+        canPop: _reviewExitAdmitted,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) unawaited(_leaveReview(systemBack: true));
+        },
+        child: scaffold,
+      ),
     );
   }
 }

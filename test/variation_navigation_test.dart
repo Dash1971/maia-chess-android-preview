@@ -62,11 +62,11 @@ Future<void> _open(
   WidgetTester tester,
   AnalysisSession session,
   String fen, {
-  bool persistent = true,
+  bool analysisBoard = true,
 }) async {
   await tester.pumpWidgetAndSettle(
     MaterialApp(
-      home: persistent
+      home: analysisBoard
           ? AnalysisBoardPage(
               initialSession: session,
               initialCurrentFen: fen,
@@ -79,7 +79,7 @@ Future<void> _open(
               editableMainline: false,
               playerIsWhite: true,
               initialCurrentFen: fen,
-              onSessionChanged: (_, _, _) async {},
+
               onHome: () => true,
               evaluator: (_) async => const StockfishReview(0, ''),
               maiaEvaluator: (_, _) async => null,
@@ -92,14 +92,19 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  for (final persistent in [true, false]) {
+  for (final analysisBoard in [true, false]) {
     testWidgets(
-      'move 16 Back returns to highlighted main line (Analysis Board=$persistent)',
+      'move 16 Back returns to highlighted main line (Analysis Board=$analysisBoard)',
       (tester) async {
         final session = AnalysisSession.fromPgn(variationNavigationPgn);
         final root = TreeFixture.parseTree(session.pgn).single;
         final line = root.children.singleWhere((v) => v.basePly == 30);
-        await _open(tester, session, _fen(line, 2), persistent: persistent);
+        await _open(
+          tester,
+          session,
+          _fen(line, 2),
+          analysisBoard: analysisBoard,
+        );
         _expectSelection(tester, _move('Qf6'), _fen(line, 2));
         await _tap(tester, _back);
         _expectSelection(tester, _move('Qc3'), _fen(line, 1));
@@ -215,27 +220,6 @@ void main() {
     );
   });
 
-  testWidgets('main-line cursor and flip remain in memory only', (
-    tester,
-  ) async {
-    final session = AnalysisSession.fromPgn(variationNavigationPgn);
-    final root = TreeFixture.parseTree(session.pgn).single;
-    final branch = root.children.singleWhere((v) => v.basePly == 30);
-    await _open(tester, session, _fen(branch, 1));
-    await _tap(tester, _back);
-    await _tap(tester, find.byTooltip('Flip board'));
-    _expectSelection(
-      tester,
-      find.byKey(const ValueKey('mainline-move-29')),
-      session.positions[30],
-    );
-    expect(
-      tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).orientation,
-      dc.Side.black,
-    );
-    expect(await loadActiveSession(), isNull);
-  });
-
   testWidgets(
     'all main-line moves remain navigable through underpromotion and mate',
     (tester) async {
@@ -343,16 +327,16 @@ void main() {
     },
   );
 
-  for (final persistent in [true, false]) {
+  for (final analysisBoard in [true, false]) {
     testWidgets(
-      'rapid taps advance each ply without waiting for a frame (Analysis Board=$persistent)',
+      'rapid taps advance each ply without waiting for a frame (Analysis Board=$analysisBoard)',
       (tester) async {
         final session = AnalysisSession.fromPgn(variationNavigationPgn);
         await _open(
           tester,
           session,
           session.positions.first,
-          persistent: persistent,
+          analysisBoard: analysisBoard,
         );
         for (var ply = 1; ply <= 24; ply++) {
           await tester.tap(_next);
@@ -388,11 +372,11 @@ void main() {
     );
   }
 
-  for (final persistent in [true, false]) {
+  for (final analysisBoard in [true, false]) {
     for (final nested in [true, false]) {
       for (final control in [_back, _next]) {
         testWidgets(
-          'hold ${control == _back ? "Left" : "Right"} returns ${nested ? "nested" : "top-level"} branch to main line (Analysis Board=$persistent)',
+          'hold ${control == _back ? "Left" : "Right"} returns ${nested ? "nested" : "top-level"} branch to main line (Analysis Board=$analysisBoard)',
           (tester) async {
             final session = AnalysisSession.fromPgn(
               '1. e4 e5 (1... c5 2. Nf3 (2. Nc3 Nc6) d6) 2. Bc4 Nf6 *',
@@ -404,7 +388,7 @@ void main() {
               tester,
               session,
               _fen(branch, branch.sanMoves.length),
-              persistent: persistent,
+              analysisBoard: analysisBoard,
             );
             expect(
               tester.widget<InkResponse>(_next).onTap,
@@ -559,7 +543,12 @@ void main() {
     'holding Right from a continuation beyond the game stops at the final main-line position',
     (tester) async {
       final session = AnalysisSession.fromPgn('1. e4 e5 2. Nf3 *');
-      await _open(tester, session, session.positions.last, persistent: false);
+      await _open(
+        tester,
+        session,
+        session.positions.last,
+        analysisBoard: false,
+      );
       tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).onMove!(
         dc.NormalMove.fromUci('b8c6'),
       );
@@ -579,11 +568,11 @@ void main() {
     },
   );
 
-  for (final persistent in [true, false]) {
+  for (final analysisBoard in [true, false]) {
     for (final whiteBranch in [true, false]) {
       for (final longVariation in [false, true]) {
         testWidgets(
-          'Hold Right advances one main-line move independent of variation length (saved=$persistent, white=$whiteBranch, long=$longVariation)',
+          'Hold Right advances one main-line move independent of variation length (Analysis Board=$analysisBoard, white=$whiteBranch, long=$longVariation)',
           (tester) async {
             final moves = whiteBranch
                 ? (longVariation ? 'Bc4 Bc5 3. d3 d6' : 'Bc4')
@@ -598,7 +587,7 @@ void main() {
               tester,
               session,
               _fen(branch, branch.sanMoves.length),
-              persistent: persistent,
+              analysisBoard: analysisBoard,
             );
             await tester.longPress(_next);
             await tester.pumpAndSettle();

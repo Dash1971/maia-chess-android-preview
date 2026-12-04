@@ -219,7 +219,7 @@ void main() {
               source: NativeTree.fromPgn(session.pgn),
               playerIsWhite: true,
               initialCurrentFen: session.positions[40],
-              onSessionChanged: (_, _, _) async {},
+
               onHome: () => true,
               evaluator: (_) async => const StockfishReview(0, 'e5b8'),
               maiaEvaluator: (_, _) async => null,

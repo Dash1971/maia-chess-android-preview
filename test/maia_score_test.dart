@@ -177,7 +177,7 @@ void main() {
             ? source
             : NativeTree.fromPgn(positionSession.pgn),
         playerIsWhite: true,
-        onSessionChanged: (_, _, _) async {},
+
         onHome: () => true,
         maiaElo: elo,
         secondMaiaElo: second,

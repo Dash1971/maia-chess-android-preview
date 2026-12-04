@@ -10,7 +10,7 @@ Widget reviewContract({
   required NativeTree source,
   Key? key,
   bool host = true,
-  Future<void> Function(NativeTree, UciPath, bool)? onSessionChanged,
+  Future<void> Function(NativeTree)? onContentSaved,
   Future<StockfishReview> Function(String)? evaluator,
   Future<String?> Function(List<String>, int)? maiaEvaluator,
   Future<List<double>?> Function(List<String>, int)? maiaPolicyEvaluator,
@@ -25,7 +25,7 @@ Widget reviewContract({
     source: source,
     playerIsWhite: true,
     onHome: () => true,
-    onSessionChanged: onSessionChanged ?? (_, _, _) async {},
+    onContentSaved: onContentSaved,
     evaluator: evaluator,
     maiaEvaluator: maiaEvaluator,
     maiaPolicyEvaluator: maiaPolicyEvaluator,
@@ -62,4 +62,13 @@ List<double> certainReviewPolicy(String uci, bool black) {
   final values = List<double>.filled(4352, -20);
   values[MaiaEncoding.moveIndex(uci, black)] = 20;
   return values;
+}
+
+// Exercise the same foreground-loss save boundary as Android backgrounding.
+Future<void> flushReviewContent(WidgetTester tester) async {
+  await tester.pumpAndSettle();
+  tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+  await tester.pumpAndSettle();
+  tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+  await tester.pumpAndSettle();
 }

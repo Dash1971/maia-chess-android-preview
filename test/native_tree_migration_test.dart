@@ -244,7 +244,7 @@ void main() {
     }
   }
 
-  for (final kind in ['review', 'analysis']) {
+  for (final kind in ['review', 'game']) {
     test(
       '$kind nested descriptors reuse the parent copy without empty grades',
       () async {
@@ -256,7 +256,10 @@ void main() {
         final original = envelope({
           'schema': 1,
           'type': kind,
-          'session': session.toJson(),
+          if (kind == 'game')
+            'pgn': session.pgn
+          else
+            'session': session.toJson(),
           'currentFen': session.positions.last,
           'flipped': true,
           if (kind == 'review')
@@ -516,9 +519,9 @@ void main() {
       () async {
         final original = envelope({
           'schema': 1,
-          'type': 'analysis',
+          'type': 'game',
           'treeIsAuthoritative': authoritative,
-          'session': {'pgn': '1. e4 *'},
+          'pgn': '1. e4 *',
           'variations': [
             {
               'basePly': 0,

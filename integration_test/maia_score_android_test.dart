@@ -71,7 +71,7 @@ void main() {
                 AnalysisSession.fromFen(session.positions.first).pgn,
               ),
               playerIsWhite: true,
-              onSessionChanged: (_, _, _) async {},
+
               onHome: () => true,
               title: 'Analysis Board',
               maiaElo: 1500,

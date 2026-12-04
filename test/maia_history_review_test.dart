@@ -45,7 +45,7 @@ void main() {
           playerIsWhite: true,
           maiaElo: 600,
           secondMaiaElo: 700,
-          onSessionChanged: (_, _, _) async {},
+
           onHome: () => true,
           evaluator: (_) async => const StockfishReview(0, 'e7e5'),
           maiaPolicyEvaluator: evaluate,
@@ -103,7 +103,7 @@ void main() {
             source: NativeTree.fromPgn('*'),
             playerIsWhite: true,
             useMoveHistory: true,
-            onSessionChanged: (_, _, _) async {},
+
             onHome: () => true,
             evaluator: (_) async => const StockfishReview(0, ''),
             maiaEvaluator: (positions, _) async {

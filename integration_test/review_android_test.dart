@@ -254,7 +254,7 @@ void main() {
         home: ReviewPage(
           source: NativeTree.fromPgn('1. f3 e5 2. g4 Qh4#'),
           playerIsWhite: true,
-          onSessionChanged: (_, _, _) async {},
+
           onHome: () => true,
           maiaEvaluator: (_, _) async => null,
         ),
@@ -277,7 +277,7 @@ void main() {
         home: ReviewPage(
           source: NativeTree.fromPgn('1. f3 e5 2. g4 Qh4#'),
           playerIsWhite: true,
-          onSessionChanged: (_, _, _) async {},
+
           onHome: () => true,
           maiaEvaluator: (_, _) async => null,
         ),
@@ -356,7 +356,7 @@ void main() {
         home: ReviewPage(
           source: NativeTree.fromPgn(pgn),
           playerIsWhite: true,
-          onSessionChanged: (_, _, _) async {},
+
           onHome: () => true,
           evaluator: (_) async => const StockfishReview(0, 'e2e4'),
         ),
@@ -397,7 +397,7 @@ void main() {
         home: ReviewPage(
           source: NativeTree.fromPgn('1. f3 e5 2. g4 Qh4#'),
           playerIsWhite: true,
-          onSessionChanged: (_, _, _) async {},
+
           onHome: () => true,
           evaluator: (fen) async => fen == checkmate
               ? const StockfishReview(0, '(none)', mate: -1)

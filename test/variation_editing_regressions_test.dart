@@ -8,6 +8,7 @@ import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fixtures/widget_actions.dart';
+import 'fixtures/review_contract.dart';
 
 const _pgn = '''
 [Result "*"]
@@ -56,13 +57,14 @@ void main() {
             onHome: () => true,
             evaluator: (_) async => const StockfishReview(0, ''),
             maiaEvaluator: (_, _) async => null,
-            onSessionChanged: (updated, _, _) async => tree = updated.copy(),
+            onContentSaved: (updated) async => tree = updated.copy(),
           ),
         ),
       );
       await tester.longPress(find.text('Nf3'));
       await tester.pumpAndSettle();
       await tester.tapAndSettle(find.text('Delete from here'));
+      await flushReviewContent(tester);
       expect(tree.mainline.sanMoves, ['e4', 'e5', 'Bc4']);
       expect(AnalysisSession.fromPgn(tree.exportPlayed()).sanMoves, [
         'e4',
@@ -89,7 +91,7 @@ void main() {
       (tester) async {
         final original = AnalysisSession.fromPgn(_pgn);
         var tree = NativeTree.fromPgn(_pgn);
-        var currentPath = tree.playedPath.truncate(0);
+        var currentFen = dc.kInitialFEN;
         var revision = 0;
 
         Future<void> open() async {
@@ -100,12 +102,11 @@ void main() {
                 source: tree,
                 playerIsWhite: true,
 
-                initialPath: currentPath,
+                initialCurrentFen: currentFen,
                 onHome: () => true,
                 evaluator: (_) async => const StockfishReview(0, ''),
                 maiaEvaluator: (_, _) async => null,
-                onSessionChanged: (variations, path, _) async {
-                  currentPath = path;
+                onContentSaved: (variations) async {
                   tree = variations.copy();
                 },
               ),
@@ -123,6 +124,7 @@ void main() {
           await tester.longPress(move(san));
           await tester.pumpAndSettle();
           await tester.tapAndSettle(find.text(choice));
+          await flushReviewContent(tester);
           expect(tester.takeException(), isNull);
         }
 
@@ -155,7 +157,11 @@ void main() {
         await edit('a6?!', 'Delete from here');
         final expected = _nodes(_pgn)..remove('e4 c5 Nc3 a6');
         expect(_nodes(export()), expected);
-        final selected = tree.root.nodeAt(currentPath).position.fen;
+        final selected = tester
+            .widget<cg.Chessboard>(find.byType(cg.Chessboard))
+            .controller
+            .fen;
+        currentFen = selected;
         expect(
           tester
               .widget<cg.Chessboard>(find.byType(cg.Chessboard))
@@ -165,13 +171,11 @@ void main() {
         );
         final finalPgn = export();
         for (var reopen = 0; reopen < 4; reopen++) {
-          final selectedWire = tree.writePath(currentPath);
           tree = NativeTree.fromJson(
             Map<String, dynamic>.from(
               jsonDecode(jsonEncode(tree.toJson())) as Map,
             ),
           );
-          currentPath = tree.readPath(selectedWire)!;
           await open();
           expect(export(), finalPgn);
           expect(

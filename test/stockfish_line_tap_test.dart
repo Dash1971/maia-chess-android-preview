@@ -73,7 +73,7 @@ void main() {
               host: false,
               source: original,
               initialCurrentFen: black ? session.positions[1] : null,
-              onSessionChanged: (tree, _, _) async {
+              onContentSaved: (tree) async {
                 exported = tree.export();
               },
               evaluator: (_) async => black
@@ -106,6 +106,7 @@ void main() {
         expect(board(tester).controller.fen, expected.fen);
         expect(tester.getSize(sfRow()), size);
         expect(original.export(), untouched);
+        await flushReviewContent(tester);
         if (black) {
           expect(exported, isNull); // An existing variation is navigation only.
           expect(original.export(), contains('Keep this note'));
@@ -164,7 +165,7 @@ void main() {
         ) => reviewContract(
           key: const ValueKey('same-state'),
           source: NativeTree.fromPgn('[Event "$event"]\n\n*'),
-          onSessionChanged: (tree, _, _) async {
+          onContentSaved: (tree) async {
             saved = tree.export();
           },
           evaluator: evaluator,
@@ -198,6 +199,7 @@ void main() {
           board(tester).controller.fen,
           playSan(dc.Chess.initial, 'd4').fen,
         );
+        await flushReviewContent(tester);
         expect(saved, contains('[Event "New"]'));
         expect(saved, isNot(contains('[Event "Old"]')));
         expect(tester.takeException(), isNull);
@@ -213,15 +215,11 @@ void main() {
       final first = tree.mainline.end;
       final second = tree.lines[1].end;
       expect(first, isNot(second));
-      UciPath? saved;
       Future<StockfishReview> evaluate(String _) async => pv(['e7e5']);
       Widget page(UciPath path) => reviewContract(
         source: tree,
         initialPath: path,
         initialCurrentFen: dc.kInitialFEN,
-        onSessionChanged: (_, path, _) async {
-          saved = path;
-        },
         evaluator: evaluate,
       );
       await reviewPump(tester, page(first));
@@ -230,11 +228,9 @@ void main() {
       final stale = sfAction(tester).onTap!;
       await reviewPump(tester, page(second));
       expect(tester.state(find.byType(ReviewPage)), same(state));
-      expect(saved, isNull);
       expect(board(tester).controller.fen, fen);
       stale();
       await tester.pumpAndSettle();
-      expect(saved, isNull);
       expect(board(tester).controller.fen, fen);
       await reviewTap(tester, sfRow());
       expect(board(tester).controller.fen, isNot(fen));
@@ -310,7 +306,7 @@ void main() {
     }
   });
 
-  testWidgets('child line tap and Back preserve source analysis checkpoint', (
+  testWidgets('child line tap and Back preserve source analysis in memory', (
     tester,
   ) async {
     final session = AnalysisSession.fromPgn(

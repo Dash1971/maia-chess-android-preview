@@ -480,6 +480,8 @@ void main() {
       'clockPaused': true,
     });
     await launch(tester);
+    await tester.openRecentGame();
+    await tester.pumpAndSettle();
     await tester.tapAndSettle(
       find.byKey(const ValueKey('chessnut-inline-reconnect')),
     );
@@ -500,6 +502,8 @@ void main() {
         'clockPaused': true,
       });
       await launch(tester);
+      await tester.openRecentGame();
+      await tester.pumpAndSettle();
       await tester.tapAndSettle(
         find.byKey(const ValueKey('chessnut-inline-reconnect')),
       );
@@ -530,6 +534,8 @@ void main() {
       'playerIsWhite': true,
     });
     await launch(tester);
+    await tester.openRecentGame();
+    await tester.pumpAndSettle();
     expect(board.reconnects, isEmpty);
     expect(board.discoveries, 0);
     expect(find.byKey(const ValueKey('chessnut-status-banner')), findsNothing);
@@ -668,6 +674,7 @@ void main() {
             home: GamePage(electronicBoardTransport: board),
           ),
         );
+        await tester.openRecentGame();
         board.status(BoardKind.chessnut);
         board.controller.add(
           const ElectronicBoardEvent(

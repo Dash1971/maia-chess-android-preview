@@ -80,7 +80,7 @@ void main() {
         home: ReviewPage(
           source: NativeTree.fromPgn('*'),
           playerIsWhite: true,
-          onSessionChanged: (_, _, _) async {},
+
           onHome: () => true,
           maiaElo: 2600,
           secondMaiaElo: 2600,

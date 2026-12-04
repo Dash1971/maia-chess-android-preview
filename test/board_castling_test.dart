@@ -80,7 +80,7 @@ void main() {
                     evaluator: (_) async => const StockfishReview(0, ''),
                     maiaEvaluator: (_, _) async => null,
                     onHome: () => true,
-                    onSessionChanged: (tree, _, _) async {
+                    onContentSaved: (tree) async {
                       reviewPgn = tree.export();
                     },
                   );

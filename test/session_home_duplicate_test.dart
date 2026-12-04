@@ -1,3 +1,5 @@
+import 'fixtures/widget_actions.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -58,6 +60,7 @@ void main() {
       );
       final original = (await tester.runAsync(store.recent))!.single.id;
       await tester.pumpWidget(const MaiaChessApp());
+      await tester.openRecentGame(id: original);
       for (var i = 0; i < 100; i++) {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 10)),

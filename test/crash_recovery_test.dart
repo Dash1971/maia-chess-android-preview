@@ -1,5 +1,7 @@
 import 'fixtures/saved_game.dart';
+
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:chessground/chessground.dart' as cg;
 import 'package:flutter/material.dart';
@@ -108,4 +110,134 @@ void main() {
       await tester.pumpWidgetAndSettle(const SizedBox.shrink());
     },
   );
+  for (final (name, pgn, tree, variations) in [
+    ('bare', '*', null, null),
+    ('note', '{Keep this note} *', null, null),
+    ('semicolon note', ';Keep this explanation\n*', null, null),
+    (
+      'unplayed branch',
+      '*',
+      {'version': 2, 'pgn': '1. e4 *', 'playedPath': <int>[]},
+      null,
+    ),
+    (
+      'legacy branch',
+      '*',
+      null,
+      [
+        {
+          'basePly': 0,
+          'baseFen': 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+          'sanMoves': ['e4'],
+        },
+      ],
+    ),
+    (
+      'custom position',
+      '[SetUp "1"]\n[FEN "7k/8/8/8/8/3Q4/8/4K3 w - - 0 1"]\n\n*',
+      null,
+      null,
+    ),
+  ]) {
+    testWidgets('startup archives an unplayed ordinary game: $name', (
+      tester,
+    ) async {
+      await ActiveSessionStore.save({
+        ...gameRecord(pgn: pgn),
+        'tree': ?tree,
+        'variations': ?variations,
+      });
+      await tester.pumpWidgetAndSettle(const MaiaChessApp());
+      expect(await loadActiveSession(), isNull);
+      final saved = (await ActiveSessionStore.recent()).single;
+      expect(saved.isIncomplete, isTrue);
+      expect(saved.data['pgn'], pgn);
+      if (tree != null) expect(saved.data['tree'], tree);
+      if (variations != null) expect(saved.data['variations'], variations);
+      expect(find.byKey(const ValueKey('home-start-game')), findsOneWidget);
+      await tester.pumpWidgetAndSettle(const SizedBox.shrink());
+    });
+  }
+
+  testWidgets('an initial-position continuation remains in Recent', (
+    tester,
+  ) async {
+    await ActiveSessionStore.save({
+      ...gameRecord(),
+      'startingFen': 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+    });
+    await tester.pumpWidgetAndSettle(const MaiaChessApp());
+    expect(await ActiveSessionStore.recent(), hasLength(1));
+    await tester.pumpWidgetAndSettle(const SizedBox.shrink());
+  });
+
+  testWidgets(
+    'failed startup archive keeps the original until the next launch',
+    (tester) async {
+      await ActiveSessionStore.save(
+        gameRecord(pgn: '1. e4 e5 *', white: 61000, black: 52000),
+      );
+      final store = await ActiveSessionStore.repository;
+      final active = File('${store.directory.path}/active.json');
+      final before = await active.readAsBytes();
+      final id = (jsonDecode(await active.readAsString()) as Map)['id'];
+      final obstruction = Directory(
+        '${store.directory.path}/games/$id.json.pending',
+      );
+      await obstruction.create(recursive: true);
+      await tester.pumpWidgetAndSettle(const MaiaChessApp());
+      expect(
+        find.text('Could not access saved-game storage. Please try again.'),
+        findsOneWidget,
+      );
+      expect(find.text('Retry'), findsOneWidget);
+      expect(await active.readAsBytes(), before);
+      expect(find.byType(cg.Chessboard), findsNothing);
+      await tester.pumpWidgetAndSettle(const SizedBox.shrink());
+      await obstruction.delete();
+      ActiveSessionStore.setTestRepository(
+        SessionRepository.forTesting(store.directory),
+      );
+      await tester.pumpWidgetAndSettle(const MaiaChessApp());
+      expect(await loadActiveSession(), isNull);
+      final game = (await ActiveSessionStore.recent()).single;
+      expect(game.id, id);
+      expect(game.data['whiteMillis'], 61000);
+      expect(game.data['blackMillis'], 52000);
+      expect(
+        find.text('Could not access saved-game storage. Please try again.'),
+        findsNothing,
+      );
+      await tester.pumpWidgetAndSettle(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets('an invalid selected game reports a simple open error', (
+    tester,
+  ) async {
+    await ActiveSessionStore.save({
+      ...gameRecord(pgn: '1. e4 e5 *'),
+      'whiteMillis': 'invalid',
+    });
+    final id = (await ActiveSessionStore.recent()).single.id;
+    await tester.pumpWidgetAndSettle(const MaiaChessApp());
+    await tester.ensureVisible(find.byKey(const ValueKey('home-recent-games')));
+    await tester.tapAndSettle(find.byKey(const ValueKey('home-recent-games')));
+    await tester.tapAndSettle(find.byKey(ValueKey('recent-game-$id')));
+    expect(
+      find.text('Could not open saved game. Please try again.'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Could not access saved-game storage. Please try again.'),
+      findsNothing,
+    );
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const ValueKey('home-start-game')))
+          .onPressed,
+      isNotNull,
+    );
+    await tester.pumpWidgetAndSettle(const SizedBox.shrink());
+  });
 }

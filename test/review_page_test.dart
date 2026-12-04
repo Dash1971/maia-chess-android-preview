@@ -1686,7 +1686,7 @@ void main() {
     await tester.pumpWidget(
       reviewContract(
         source: NativeTree.fromPgn('[Result "*"]\n\n1. e4 e5 *'),
-        onSessionChanged: (variations, _, _) async {
+        onContentSaved: (variations) async {
           savedTree = fixtureLines(variations);
         },
         evaluator: (_) async => const StockfishReview(0, 'g1f3'),
@@ -1699,6 +1699,7 @@ void main() {
     board.onMove!(dc.NormalMove.fromUci('c7c5'));
     await tester.pump(const Duration(seconds: 1));
 
+    await flushReviewContent(tester);
     expect(savedTree, hasLength(1));
     expect(savedTree.single.children.single.sanMoves, ['c5']);
     final copied = TreeFixture.export(
@@ -2261,7 +2262,7 @@ void main() {
         tester,
         reviewContract(
           source: NativeTree.fromPgn('[Result "*"]\n\n*'),
-          onSessionChanged: (variations, _, _) async {
+          onContentSaved: (variations) async {
             saved = fixtureLines(variations);
           },
           evaluator: (_) async => const StockfishReview(0, 'a2a3'),
@@ -2280,6 +2281,7 @@ void main() {
       board.onMove!(dc.NormalMove.fromUci('d2d4'));
       await tester.pumpAndSettle();
 
+      await flushReviewContent(tester);
       expect(saved, hasLength(1));
       expect(saved.single.sanMoves, ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5']);
       expect(saved.single.children, hasLength(1));
@@ -2338,7 +2340,7 @@ void main() {
           '[Event "Analysis"]\n[Result "*"]\n\n1. e4 e5 (1... c5 2. Nf3) 2. Nf3 *',
         ),
         evaluator: (_) async => const StockfishReview(0, 'a2a3'),
-        onSessionChanged: (variations, _, _) async {
+        onContentSaved: (variations) async {
           saved = fixtureLines(variations);
         },
       ),
@@ -2352,6 +2354,7 @@ void main() {
     expect(find.text('Delete from here'), findsOneWidget);
     await reviewTap(tester, find.text('Promote variation'));
 
+    await flushReviewContent(tester);
     expect(saved.first.sanMoves, ['e4', 'c5', 'Nf3']);
     expect(saved.first.children.single.sanMoves, ['e5', 'Nf3']);
     final exported = TreeFixture.export(session.pgn, const [], saved);
@@ -2370,7 +2373,7 @@ void main() {
       reviewContract(
         source: NativeTree.fromPgn(session.pgn),
         evaluator: (_) async => const StockfishReview(0, 'a2a3'),
-        onSessionChanged: (variations, _, _) async {
+        onContentSaved: (variations) async {
           saved = fixtureLines(variations);
         },
       ),
@@ -2380,6 +2383,7 @@ void main() {
     await tester.pumpAndSettle();
     await reviewTap(tester, find.text('Delete from here'));
 
+    await flushReviewContent(tester);
     expect(saved.single.sanMoves, ['e4']);
     expect(find.text('e5'), findsNothing);
     expect(find.text('Nf3'), findsNothing);

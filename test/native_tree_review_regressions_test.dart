@@ -5,6 +5,7 @@ import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fixtures/widget_actions.dart';
+import 'fixtures/review_contract.dart' show flushReviewContent;
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -24,7 +25,7 @@ void main() {
                 editableMainline: editable,
                 onHome: () => true,
                 evaluator: (_) async => const StockfishReview(0, 'a2a3'),
-                onSessionChanged: (value, _, _) async {
+                onContentSaved: (value) async {
                   saved = value.copy();
                 },
               ),
@@ -34,6 +35,7 @@ void main() {
           await tester.longPress(find.text('d4').hitTestable());
           await tester.pumpAndSettle();
           await tester.tapAndSettle(find.text(action));
+          await flushReviewContent(tester);
           expect(saved, isNotNull);
           expect(saved!.playedPath.size, editable ? 2 : 1);
           expect(saved!.mainline.sanMoves, editable ? ['d4', 'd5'] : ['e4']);

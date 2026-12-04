@@ -1,15 +1,19 @@
+import 'fixtures/widget_actions.dart';
+import 'fixtures/pump_io.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:dartchess/dartchess.dart' as dc;
 import 'package:maia_chess/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fixtures/saved_game.dart';
-import 'fixtures/launch_game.dart' show TestClock;
+import 'fixtures/launch_game.dart' show TestClock, ControlledMaia, boardOf;
 
 String _dateTag(DateTime date) =>
     '${date.year.toString().padLeft(4, '0')}.'
@@ -38,7 +42,9 @@ void main() {
     tester,
   ) async {
     final beforeStart = DateTime.now();
-    await tester.pumpWidget(const MaterialApp(home: GamePage()));
+    await tester.pumpWidget(
+      MaterialApp(home: GamePage(maiaEvaluator: ControlledMaia().call)),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Play'));
     await tester.pumpAndSettle();
@@ -47,10 +53,13 @@ void main() {
       dateOf(saved),
       isIn([_dateTag(beforeStart), _dateTag(DateTime.now())]),
     );
+    boardOf(tester).onMove!(dc.NormalMove.fromUci('e2e4'));
+    await tester.pumpAndSettle();
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
     await tester.pumpWidget(const MaterialApp(home: GamePage()));
     await tester.pumpAndSettle();
+    await tester.openRecentGame();
     expect(dateOf((await loadActiveSession())!), dateOf(saved));
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
@@ -67,6 +76,7 @@ void main() {
       });
       await tester.pumpWidget(const MaterialApp(home: GamePage()));
       await tester.pumpAndSettle();
+      await tester.openRecentGame();
       expect(dateOf((await loadActiveSession())!), '2001.02.03');
       await tester.tap(find.byKey(const ValueKey('new-game-button')));
       await tester.pumpAndSettle();
@@ -232,6 +242,7 @@ void main() {
           home: const GamePage(),
         ),
       );
+      await tester.openRecentGame();
       await flushIo(
         until: () =>
             find.byKey(const ValueKey('new-game-button')).evaluate().isNotEmpty,
@@ -297,9 +308,11 @@ void main() {
       }),
     );
     final clocks = <TestClock>[];
+    final maia = ControlledMaia();
     await tester.pumpWidget(
       MaterialApp(
         home: GamePage(
+          maiaEvaluator: maia.call,
           clockFactory: () {
             final clock = TestClock(0);
             clocks.add(clock);
@@ -322,11 +335,16 @@ void main() {
       );
     }
 
+    await tester.openRecentGame();
     await until(
       () => find.byKey(const ValueKey('new-game-button')).evaluate().isNotEmpty,
     );
-    expect(clocks.last.isRunning, isTrue);
-    final initialClocks = clocks.length;
+    boardOf(tester).onMove!(dc.NormalMove.fromUci('g1f3'));
+    await until(() => maia.requests.isNotEmpty);
+    final beforeReset = (await pumpIo(tester, store.load))!;
+    expect(savedGameMoves(beforeReset), ['e2e4', 'e7e5', 'g1f3']);
+    final gameClock = clocks.first;
+    expect(gameClock.isRunning, isTrue);
     await tester.tap(find.byKey(const ValueKey('new-game-button')));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Reset'));
@@ -334,8 +352,7 @@ void main() {
     await until(
       () => find.text(strings.gameStorageFailed).evaluate().isNotEmpty,
     );
-    expect(clocks.length, initialClocks);
-    expect(clocks.last.isRunning, isTrue);
+    expect(gameClock.isRunning, isTrue);
     expect(find.text('e4'), findsOneWidget);
     expect(find.text('e5'), findsOneWidget);
     final retained = (await tester.runAsync(
@@ -343,6 +360,8 @@ void main() {
     ))!;
     expect(dateOf(retained), '2001.02.03');
     expect(retained['pgn'], contains('1. e4 e5'));
+    expect(savedGameMoves(retained), ['e2e4', 'e7e5', 'g1f3']);
+    expect([retained['whiteMillis'], retained['blackMillis']], [5000, 5000]);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();

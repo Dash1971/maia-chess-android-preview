@@ -583,7 +583,7 @@ void main() {
         );
         final release = Completer<void>();
         final callback = release.future.then(
-          (_) => review.onSessionChanged(lateTree, lateTree.playedPath, true),
+          (_) => review.onContentSaved!(lateTree),
         );
         if (home) {
           await tap(tester, find.byTooltip('Home'));

@@ -81,7 +81,7 @@ Future<void> _mount(
       home: ReviewPage(
         source: source,
         playerIsWhite: true,
-        onSessionChanged: (_, _, _) async {},
+
         onHome: () => true,
         stockfishAnalyzer: analyzer,
         maiaEvaluator: (_, _) async => null,

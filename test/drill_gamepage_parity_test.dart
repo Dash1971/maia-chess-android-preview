@@ -122,7 +122,6 @@ void main() {
     expect(clockText(tester, 'white'), '0:28');
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text('Resume'), findsNothing);
     expect(f.controller.paused, false);
     await f.close(tester);
   });
@@ -226,7 +225,6 @@ void main() {
       f.watches.first.millis = 1200;
       await tester.pump(const Duration(milliseconds: 200));
       expect(clockText(tester, 'white'), '0:28');
-      expect(find.text('Resume'), findsNothing);
       await f.close(tester);
       expect(wake.last, false);
     },
@@ -292,7 +290,6 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(_inactiveClocks(tester), isFalse);
-      expect(find.text('Resume'), findsNothing);
       expect(f.controller.pgn, contains('[%clk '));
       await f.close(tester);
     },

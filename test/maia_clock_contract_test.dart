@@ -1,4 +1,5 @@
 import 'fixtures/saved_game.dart';
+
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -189,7 +190,6 @@ void _kernelCases() {
   });
 }
 
-final resumeDrill = find.byKey(const ValueKey('drill-resume-clock'));
 Duration whiteTime(WidgetTester tester) => tester
     .widget<Clock>(
       find.descendant(
@@ -271,6 +271,20 @@ void _lifecycleCases() {
     );
   }
 
+  testWidgets('opening mid-game Analysis saves elapsed thinking time', (
+    tester,
+  ) async {
+    final watch = await _ordinaryGame(tester, routes: true);
+    watch.milliseconds = 1200;
+    await tester.pump(const Duration(milliseconds: 100));
+    await menu(tester);
+    await tester.tap(find.text('Analysis Board'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ReviewPage), findsOneWidget);
+    expect((await loadActiveSession())!['whiteMillis'], 3800);
+    await disposeGame(tester);
+  });
+
   testWidgets(
     'ordinary popup menu and Flip keep billing the same active turn',
     (tester) async {
@@ -340,7 +354,6 @@ void _lifecycleCases() {
         }
         f.watches.first.millis = 1200;
         await _backgroundAndReturn(tester);
-        expect(resumeDrill, findsNothing);
         expect(noActiveClock(tester), !played);
         expect(f.controller.clockActivated, played);
         expect(f.controller.remainingMillis, played ? 28800 : 30000);

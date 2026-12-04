@@ -47,7 +47,7 @@ Future<void> _mount(
         initialCurrentFen: initialFen,
         playerIsWhite: true,
         onHome: () => true,
-        onSessionChanged: (_, _, _) async {},
+
         stockfishAnalyzer: analyzer,
         evaluator: analyzer == null
             ? (_) async => const StockfishReview(0, '')

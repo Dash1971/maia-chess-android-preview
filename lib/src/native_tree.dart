@@ -665,7 +665,7 @@ Map<String, dynamic> convertLegacySessionTrees(Map<String, dynamic> data) {
       }
     }
   }
-  if (['game', 'review', 'analysis'].contains(data['type']) &&
+  if (['game', 'review'].contains(data['type']) &&
       data.containsKey('variations')) {
     final session = data['session'];
     final pgn = data['pgn'] ?? (session is Map ? session['pgn'] : null);

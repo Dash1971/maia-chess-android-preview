@@ -395,10 +395,9 @@ void main() {
             AppLifecycleState.resumed,
           );
           await tester.pumpAndSettle();
-          expect(
-            find.byKey(const ValueKey('drill-resume-clock')),
-            findsOneWidget,
-          );
+          expect(f.controller.clockActivated, true);
+          expect(f.watches.first.isRunning, true);
+          expect(f.maia.requests, hasLength(2));
           expect(highlights(tester), isEmpty);
           expect(f.board(tester).controller.premove, isNull);
           expect(f.board(tester).controller.fen, f.controller.fen);
