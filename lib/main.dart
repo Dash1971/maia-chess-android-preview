@@ -54,6 +54,7 @@ part 'src/engine_queue.dart';
 part 'src/session_repository.dart';
 part 'src/session_history.dart';
 part 'src/pgn_files.dart';
+part 'src/pgn_viewer.dart';
 part 'src/pgn_analysis.dart';
 
 part 'src/maia_queue.dart';
@@ -106,8 +107,17 @@ part 'src/app_appearance.dart';
 part 'src/board_preferences.dart';
 part 'src/board_styles.dart';
 
+// Fixed from the creating Android intent before any session or preferences load.
+// Each Activity owns a separate Dart isolate; the launcher never enters this mode.
+bool pgnViewerMode = false;
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (Platform.isAndroid) {
+    pgnViewerMode =
+        await maiaEngineChannel.invokeMethod<String>('getLaunchMode') ==
+        'pgnViewer';
+  }
   // Keep Flutter's overlay regions consistent with Android's edge-to-edge layout.
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   LicenseRegistry.addLicense(() async* {
@@ -247,12 +257,14 @@ class _MaiaChessAppState extends State<MaiaChessApp>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
-      unawaited(
-        StockfishAnalyzer.instance.close().catchError(
-          (Object error, StackTrace stackTrace) =>
-              AppDiagnostics.record('stockfish-close', error, stackTrace),
-        ),
-      );
+      if (!pgnViewerMode) {
+        unawaited(
+          StockfishAnalyzer.instance.close().catchError(
+            (Object error, StackTrace stackTrace) =>
+                AppDiagnostics.record('stockfish-close', error, stackTrace),
+          ),
+        );
+      }
       _maiaReleaseTimer?.cancel();
       _maiaReleaseTimer = Timer(const Duration(seconds: 30), _releaseMaia);
     } else if (state == AppLifecycleState.resumed) {
@@ -267,6 +279,7 @@ class _MaiaChessAppState extends State<MaiaChessApp>
   }
 
   void _releaseMaia() {
+    if (pgnViewerMode) return;
     unawaited(
       maiaEngineChannel
           .invokeMethod<void>('release')
@@ -355,7 +368,9 @@ class _MaiaChessAppState extends State<MaiaChessApp>
               selectedCode: _language.selectedCode,
               persistenceFailed: _language.persistenceFailed,
               onChanged: _setLanguage,
-              child: const GamePage(),
+              child: pgnViewerMode
+                  ? const ExternalPgnViewer()
+                  : const GamePage(),
             ),
           ),
         ),

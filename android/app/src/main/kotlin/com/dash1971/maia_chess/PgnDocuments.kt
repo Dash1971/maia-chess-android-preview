@@ -1,6 +1,7 @@
 package com.dash1971.maia_chess
 
 import android.app.Activity
+import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
 import androidx.core.content.FileProvider
@@ -100,8 +101,8 @@ class PgnDocuments(private val activity: Activity, private val received: () -> U
                 ?: intent?.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
         val text = if (uri == null) intent?.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString() else null
         if (uri == null && text == null) return
-        // Clear the consumed payload so reopening the activity does not import twice.
-        intent?.action = Intent.ACTION_MAIN
+        // The viewer consumes its creating intent once per Activity, keeping it
+        // intact so Android can recreate that same viewer after process death.
         io.execute {
             try {
                 val pgn = (uri?.let(::read) ?: text!!).removePrefix("\uFEFF")
@@ -139,7 +140,10 @@ class PgnDocuments(private val activity: Activity, private val received: () -> U
                     // Sharing must not re-import into this app when it is the
                     // only receiver: Android may auto-launch a sole target.
                     val chooser = Intent.createChooser(intent, chooserTitle).apply {
-                        putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(activity.componentName))
+                        putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(
+                            ComponentName(activity, MainActivity::class.java),
+                            ComponentName(activity, PgnViewerActivity::class.java),
+                        ))
                     }
                     try { activity.startActivity(chooser); reply.success(null) }
                     catch (error: Exception) { reply.error("share_failed", error.message, null) }

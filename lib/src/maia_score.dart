@@ -67,6 +67,7 @@ class MaiaScoreController extends ChangeNotifier {
   }
 
   static Future<void> writePreference(bool value) async {
+    if (pgnViewerMode) return;
     if (!await (await SharedPreferences.getInstance()).setBool(
       maiaScorePreferenceKey,
       value,

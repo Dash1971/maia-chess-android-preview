@@ -789,6 +789,7 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
     String? currentFen,
     bool persist = true,
   }) {
+    if (pgnViewerMode) return Future<void>.value();
     if (currentPath == null && currentFen == tree.root.position.fen) {
       currentPath = UciPath.empty;
     }

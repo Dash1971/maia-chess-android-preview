@@ -1,7 +1,8 @@
 import 'dart:io';
-import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:chessground/chessground.dart' as cg;
+import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,7 +21,7 @@ Future<void> _waitForImport(WidgetTester tester) async {
     );
     await tester.pump(const Duration(milliseconds: 100));
     final pages = tester.widgetList<ReviewPage>(find.byType(ReviewPage));
-    final menu = find.byKey(const ValueKey('analysis-actions-menu'));
+    final menu = find.byKey(const ValueKey('analysis-flip-button'));
     if (pages.any(
           (page) => page.source.mainline.sanMoves.lastOrNull == 'Ra4#',
         ) &&
@@ -40,217 +41,176 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
   tearDown(() {
+    pgnViewerMode = false;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(maiaEngineChannel, null);
   });
 
   for (final collection in [false, true]) {
     testWidgets(
-      'external ${collection ? 'collection over Analysis' : 'single game over editor'} keeps source on Back and clears on Home',
+      'external ${collection ? 'collection' : 'single game'} is an isolated viewer',
       (tester) async {
         final store = (await tester.runAsync(() async {
-          final dir = await Directory.systemTemp.createTemp('maia-import-');
-          final repo = SessionRepository(dir);
-          if (!collection) {
-            await repo.save({
-              'type': 'game',
-              'recentState': 'active',
-              'pgn': '1. d4 d5 *',
-            });
-          }
-          return repo;
+          final dir = await Directory.systemTemp.createTemp('maia-viewer-');
+          final repository = SessionRepository.forTesting(dir);
+          await repository.save({'type': 'game', 'pgn': '1. c4 c5 *'});
+          await repository.startNew();
+          await repository.save({'type': 'game', 'pgn': '1. d4 d5 *'});
+          return repository;
         }))!;
         ActiveSessionStore.setTestRepository(store);
         addTearDown(() async {
           ActiveSessionStore.setTestRepository(null);
           await store.directory.delete(recursive: true);
         });
-        var pending = false, ready = false;
+        Map<String, List<int>> files() => {
+          for (final file
+              in store.directory.listSync(recursive: true).whereType<File>())
+            file.path: file.readAsBytesSync(),
+        };
+        final originalFiles = files();
+        SharedPreferences.setMockInitialValues({
+          appLanguagePreferenceKey: 'unsupported-locale',
+          'analysisElo': 500,
+          'secondMaiaEloV1': 500,
+          'gameAnalysisQualityV1': 'unsupported-quality',
+          'diagnosticEntriesV1': <String>['keep diagnostic'],
+        });
+        final preferences = await SharedPreferences.getInstance();
+        Map<String, Object?> prefs() => {
+          for (final key in preferences.getKeys()) key: preferences.get(key),
+        };
+        final originalPrefs = prefs();
+        final calls = <String>[];
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(maiaEngineChannel, (call) async {
+              calls.add(call.method);
+              if (call.method == 'getPendingPgn') {
+                return '$variationNavigationPgn${collection ? '\n\n[Event "Second"]\n1. e4 e5 *' : ''}';
+              }
+              if (call.method == 'predict') return Float32List(4352);
+              return null;
+            });
+        var exits = 0;
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+              if (call.method == 'SystemNavigator.pop') exits++;
+              return null;
+            });
+        addTearDown(
+          () => TestDefaultBinaryMessengerBinding
+              .instance
+              .defaultBinaryMessenger
+              .setMockMethodCallHandler(SystemChannels.platform, null),
+        );
+        pgnViewerMode = true;
+        MaiaInferenceQueue.resetForTesting();
+        await tester.pumpWidget(const MaiaChessApp());
+        if (collection) {
+          await pumpUntil(
+            tester,
+            () => find.byType(PgnGamesPage).evaluate().isNotEmpty,
+          );
+          expect(find.byType(GamePage, skipOffstage: false), findsNothing);
+          await tester.tap(find.byKey(const ValueKey('pgn-game-0')));
+        }
+        await _waitForImport(tester);
+        expect(find.byType(GamePage, skipOffstage: false), findsNothing);
+        expect(find.byIcon(Icons.home_outlined), findsNothing);
+        expect(find.byKey(const ValueKey('continue-playing')), findsNothing);
+        expect(
+          find.byKey(const ValueKey('run-computer-analysis')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey('analysis-actions-menu')),
+          findsNothing,
+        );
+        // Explore a new side line using the same board as ordinary Analysis.
+        tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).onMove!(
+          dc.NormalMove.fromUci('d2d4'),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<cg.Chessboard>(find.byType(cg.Chessboard))
+              .controller
+              .game
+              .fen,
+          AnalysisSession.fromPgn('1. d4 *').positions.last,
+        );
+        await tester.tapAndSettle(
+          find.byKey(const ValueKey('analysis-flip-button')),
+        );
+        expect(calls, contains('predict'));
+        expect(
+          calls.where(
+            (name) => [
+              'dataDirectory',
+              'release',
+              'savePgnFile',
+              'samplingMetadata',
+            ].contains(name),
+          ),
+          isEmpty,
+        );
+        await tester.tap(find.byTooltip('Back').last);
+        if (collection) {
+          await pumpUntil(
+            tester,
+            () => find.byType(PgnGamesPage).evaluate().isNotEmpty,
+          );
+          expect(find.byType(PgnGamesPage), findsOneWidget);
+          expect(exits, 0);
+          await tester.binding.handlePopRoute();
+        }
+        await pumpUntil(tester, () => exits == 1);
+        expect(exits, 1);
+        expect(files(), originalFiles);
+        expect(prefs(), originalPrefs);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidgetAndSettle(const SizedBox.shrink());
+      },
+    );
+  }
+
+  for (final nativeFailure in [false, true]) {
+    testWidgets(
+      'viewer ${nativeFailure ? 'read' : 'parse'} error can return to sender',
+      (tester) async {
+        pgnViewerMode = true;
+        var exits = 0;
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(maiaEngineChannel, (call) async {
               if (call.method == 'getPendingPgn') {
-                ready = true;
-                if (pending) {
-                  pending = false;
-                  return '$variationNavigationPgn${collection ? '\n\n[Event "Second"]\n1. e4 e5 *' : ''}';
+                if (nativeFailure) {
+                  throw PlatformException(code: 'pgn_read_failed');
                 }
+                return '1. e5 *';
               }
               return null;
             });
-        await tester.pumpWidget(
-          MaterialApp(
-            navigatorObservers: [maiaRouteObserver],
-            home: GamePage(
-              reviewEvaluator: (_) async => const StockfishReview(0, ''),
-              maiaEvaluator: (_, _) async => Float32List(4352),
-            ),
-          ),
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+              if (call.method == 'SystemNavigator.pop') exits++;
+              return null;
+            });
+        addTearDown(
+          () => TestDefaultBinaryMessengerBinding
+              .instance
+              .defaultBinaryMessenger
+              .setMockMethodCallHandler(SystemChannels.platform, null),
         );
-        Future<void> waitFor(bool Function() ready) async {
-          for (var i = 0; i < 150 && !ready(); i++) {
-            await tester.runAsync(
-              () => Future<void>.delayed(const Duration(milliseconds: 20)),
-            );
-            await tester.pump(const Duration(milliseconds: 20));
-          }
-          expect(ready(), true);
-        }
-
-        await waitFor(() => ready);
-        final navigator = tester.state<NavigatorState>(
-          find.byType(Navigator).first,
+        await tester.pumpWidget(const MaiaChessApp());
+        await pumpUntil(
+          tester,
+          () => find.text('Could not open PGN.').evaluate().isNotEmpty,
         );
-        navigator.push(
-          MaterialPageRoute<void>(
-            builder: (_) => collection
-                ? AnalysisBoardPage(
-                    initialSession: AnalysisSession.fromPgn(
-                      '1. c4 {Source} c5 *',
-                    ),
-                    initialFlipped: true,
-                    maiaElo: 1600,
-                    evaluator: (_) async => const StockfishReview(0, ''),
-                    maiaEvaluator: (_, _) async => null,
-                  )
-                : BoardEditorPage(
-                    initialFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
-                    onAnalyze: (_) async {},
-                  ),
-          ),
-        );
-        await tester.pumpAndSettle();
-        final parentType = collection ? AnalysisBoardPage : BoardEditorPage;
-        final parent = tester.state(find.byType(parentType));
-        await pumpIo(tester, ActiveSessionStore.load);
-        final before = (await tester.runAsync(
-          () => File('${store.directory.path}/active.json').readAsBytes(),
-        ))!;
-        Future<void> openExternal() async {
-          pending = true;
-          unawaited(
-            tester.binding.defaultBinaryMessenger.handlePlatformMessage(
-              maiaEngineChannel.name,
-              maiaEngineChannel.codec.encodeMethodCall(
-                const MethodCall('pgnReceived'),
-              ),
-              (_) {},
-            ),
-          );
-          if (collection) {
-            await waitFor(
-              () =>
-                  find.byType(PgnGamesPage).evaluate().length == 1 &&
-                  ModalRoute.of(tester.element(find.byType(PgnGamesPage)))
-                          ?.isCurrent ==
-                      true &&
-                  find
-                      .byKey(const ValueKey('pgn-game-0'))
-                      .hitTestable()
-                      .evaluate()
-                      .isNotEmpty,
-            );
-            expect(
-              find.text('Import 2 games into Recent games?'),
-              findsNothing,
-            );
-            await tester.tap(find.byKey(const ValueKey('pgn-game-0')));
-          }
-          await _waitForImport(tester);
-          expect(await pumpIo(tester, store.recent), isEmpty);
-          expect(find.text('Import 1 game into Recent games?'), findsNothing);
-        }
-
-        await openExternal();
-        expect(
-          (await tester.runAsync(
-            () => File('${store.directory.path}/active.json').readAsBytes(),
-          ))!,
-          before,
-        );
-        await tester.tap(find.byTooltip('Back').last);
-        await tester.pump();
-        if (collection) {
-          await waitFor(
-            () =>
-                find.byType(PgnGamesPage).evaluate().isNotEmpty &&
-                find.byType(AnalysisBoardPage).evaluate().isEmpty,
-          );
-          await tester.tap(find.byTooltip('Back').last);
-          await tester.pump();
-        }
-        await waitFor(
-          () =>
-              find.byType(parentType).evaluate().length == 1 &&
-              ModalRoute.of(tester.element(find.byType(parentType)))
-                      ?.isCurrent ==
-                  true &&
-              (collection || find.byType(AnalysisBoardPage).evaluate().isEmpty),
-        );
-        expect(tester.state(find.byType(parentType)), same(parent));
-        expect(
-          (await tester.runAsync(
-            () => File('${store.directory.path}/active.json').readAsBytes(),
-          ))!,
-          before,
-        );
-        if (collection) {
-          expect(
-            tester
-                .widget<ReviewPage>(find.byType(ReviewPage))
-                .source
-                .mainline
-                .sanMoves,
-            ['c4', 'c5'],
-          );
-        }
-        await openExternal();
-        // Continue from the playable position before the fixture's final mate.
-        await tester.tapAndSettle(
-          find.byKey(const ValueKey('previous-move-button')),
-        );
-        await tester.tapAndSettle(
-          find.byKey(const ValueKey('analysis-actions-menu')),
-        );
-        await tester.ensureVisible(find.text('Continue from here'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Continue from here'));
-        await waitFor(
-          () => find
-              .byKey(const ValueKey('continuation-start-game'))
-              .evaluate()
-              .isNotEmpty,
-        );
-        await tester.tap(find.byKey(const ValueKey('continuation-start-game')));
-        await waitFor(() {
-          final home = find.byKey(const ValueKey('game-home-button'));
-          return home.evaluate().length == 1 &&
-              home.hitTestable().evaluate().isNotEmpty &&
-              tester.widget<IconButton>(home).onPressed != null &&
-              ModalRoute.of(tester.element(home))?.isCurrent == true;
-        });
-        await tester.tapAndSettle(
-          find.byKey(const ValueKey('game-home-button')),
-        );
-        await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
-        await pumpIo(tester, ActiveSessionStore.load);
-        await tester.pumpAndSettle();
-        await waitFor(
-          () => find
-              .byType(AnalysisBoardPage, skipOffstage: false)
-              .evaluate()
-              .isEmpty,
-        );
+        expect(find.byType(GamePage, skipOffstage: false), findsNothing);
         expect(find.byType(AnalysisBoardPage), findsNothing);
-        expect(find.byType(BoardEditorPage), findsNothing);
-        expect(find.byType(PgnGamesPage), findsNothing);
-        expect(await pumpIo(tester, store.load), isNull);
-        expect(
-          (await pumpIo(
-            tester,
-            store.recent,
-          )).where((game) => game.data['importedPgn'] == true),
-          isEmpty,
-        );
+        await tester.tap(find.byTooltip('Back'));
+        await pumpUntil(tester, () => exits == 1);
+        expect((await SharedPreferences.getInstance()).getKeys(), isEmpty);
         expect(tester.takeException(), isNull);
         await tester.pumpWidgetAndSettle(const SizedBox.shrink());
       },

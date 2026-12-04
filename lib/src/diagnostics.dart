@@ -26,6 +26,7 @@ class AppDiagnostics {
   }
 
   static Future<void> _append(String entry) async {
+    if (pgnViewerMode) return;
     _writeQueue = _writeQueue.then((_) => _writeEntry(entry));
     await _writeQueue;
   }
@@ -182,7 +183,7 @@ class AppDiagnostics {
       preferences.getStringList(_key) ?? const <String>[],
       DateTime.now().toUtc(),
     );
-    await preferences.setStringList(_key, entries);
+    if (!pgnViewerMode) await preferences.setStringList(_key, entries);
     final platform = await _platformReport();
     final analysisQuality = GameAnalysisQuality.fromStoredName(
       preferences.getString(gameAnalysisQualityPreferenceKey),

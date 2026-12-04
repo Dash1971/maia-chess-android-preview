@@ -56,9 +56,13 @@ typedef StockfishEngineFactory = Future<StockfishEngineHandle> Function();
 
 class StockfishAnalyzer {
   StockfishAnalyzer._()
-    : this.withFactory(
-        () async => _MultistockfishHandle(await Stockfish.create()),
-      );
+    : this.withFactory(() async {
+        // The native channel is process-wide, not isolate-local.
+        if (pgnViewerMode) {
+          throw StateError('Stockfish belongs to the main app');
+        }
+        return _MultistockfishHandle(await Stockfish.create());
+      });
 
   /// Allows deterministic native failure tests without loading a chess engine.
   StockfishAnalyzer.withFactory(

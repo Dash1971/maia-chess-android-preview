@@ -150,8 +150,14 @@ internal object MaiaEngine {
     }
 }
 
-class MainActivity : FlutterActivity() {
-    private val devDiagnostics by lazy { if (BuildConfig.FLAVOR == "dev") DevDiagnostics(this) else null }
+// A distinct Android component keeps launcher task lookup away from viewer
+// tasks, including when an outside sender supplies NEW_TASK. Flutter is shared.
+class PgnViewerActivity : MainActivity()
+
+open class MainActivity : FlutterActivity() {
+    private var isPgnViewer = false
+    private var pendingViewerIntent: Intent? = null
+    private val devDiagnostics by lazy { if (!isPgnViewer && BuildConfig.FLAVOR == "dev") DevDiagnostics(this) else null }
     private val channelName = "maia_chess/engine"
     private var methodChannel: MethodChannel? = null
     private var chessnutBridge: ChessnutBridge? = null
@@ -166,6 +172,7 @@ class MainActivity : FlutterActivity() {
     private var engineAttached = false
 
     private fun setProcessPhase(phase: String) {
+        if (isPgnViewer) return
         devDiagnostics?.record("engine.$phase")
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
         try {
@@ -289,6 +296,7 @@ class MainActivity : FlutterActivity() {
         methodChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName).also {
             it.setMethodCallHandler { call, result ->
                 when (call.method) {
+                    "getLaunchMode" -> result.success(if (isPgnViewer) "pgnViewer" else "app")
                     "pickBoardScanImage" -> boardScanImages.pick(call.argument<Boolean>("camera") == true, result)
                     "recognizeBoardScanImage" -> boardScanImages.recognize(call.argument<String>("token"), result)
                     "boardScanProgress" -> result.success(boardScanImages.progress(call.argument<String>("token")))
@@ -382,7 +390,9 @@ class MainActivity : FlutterActivity() {
                     }
 
                     "release" -> {
-                        MaiaEngine.release()
+                        // Both Activities share the serialized native inference
+                        // session. Closing a viewer must not release the game.
+                        if (!isPgnViewer) MaiaEngine.release()
                         result.success(null)
                     }
 
@@ -391,36 +401,59 @@ class MainActivity : FlutterActivity() {
                 }
             }
         }
-        chessnutBridge = ChessnutBridge(this, flutterEngine.dartExecutor.binaryMessenger, devDiagnostics)
+        if (!isPgnViewer) chessnutBridge = ChessnutBridge(this, flutterEngine.dartExecutor.binaryMessenger, devDiagnostics)
         soundEffectBridge = SoundEffectBridge(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
         setProcessPhase("app-ready")
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Do not infer this from task position: document senders may use NEW_TASK.
+        val creatingViewer = isExternalPgn(intent)
+        isPgnViewer = savedInstanceState?.getBoolean("pgnViewer", creatingViewer)
+            ?: creatingViewer
+        if (isPgnViewer) pendingViewerIntent = intent
         restoredSamplingDocument = savedInstanceState?.getString("samplingDocumentSnapshot")
         restoredBoardScanCapture = savedInstanceState?.getString("boardScanCapture")
         super.onCreate(savedInstanceState)
-        boardScanImages // Initialize cleanup of abandoned private scanner files.
+        if (!isPgnViewer) boardScanImages // Clean abandoned private scanner files.
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
-        samplingDocuments.saveState()?.let { outState.putString("samplingDocumentSnapshot", it) }
-        boardScanImages.saveState()?.let { outState.putString("boardScanCapture", it) }
+        outState.putBoolean("pgnViewer", isPgnViewer)
+        if (!isPgnViewer) {
+            samplingDocuments.saveState()?.let { outState.putString("samplingDocumentSnapshot", it) }
+            boardScanImages.saveState()?.let { outState.putString("boardScanCapture", it) }
+        }
         super.onSaveInstanceState(outState)
     }
 
     override fun onNewIntent(intent: Intent) {
+        if (isExternalPgn(intent)) {
+            // Never overlay an outside document on the normal app's navigator.
+            // MULTIPLE_TASK also prevents singleTop from reusing this Activity.
+            startActivity(Intent(intent).apply {
+                setClass(this@MainActivity, PgnViewerActivity::class.java)
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK or
+                    (intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            })
+            return
+        }
         super.onNewIntent(intent)
-        setIntent(intent)
-        documents.consumeIntent(intent)
+        if (!isPgnViewer) setIntent(intent)
     }
 
     override fun onStart() {
         super.onStart()
         devDiagnostics?.record("activity.start")
         soundEffectBridge?.resume()
-        documents.consumeIntent(intent)
+        pendingViewerIntent?.let {
+            pendingViewerIntent = null
+            documents.consumeIntent(it)
+        }
     }
+
+    private fun isExternalPgn(intent: Intent?) =
+        intent?.action == Intent.ACTION_VIEW || intent?.action == Intent.ACTION_SEND
 
     override fun onStop() {
         devDiagnostics?.record("activity.stop")
@@ -429,9 +462,9 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        if (boardScanImages.onResult(requestCode, resultCode, data)) return
+        if (!isPgnViewer && boardScanImages.onResult(requestCode, resultCode, data)) return
         if (devDiagnostics?.onResult(requestCode, resultCode, data) == true) return
-        if (!samplingDocuments.onResult(requestCode, resultCode, data) && !documents.onResult(requestCode, resultCode, data)) super.onActivityResult(requestCode, resultCode, data)
+        if ((isPgnViewer || !samplingDocuments.onResult(requestCode, resultCode, data)) && !documents.onResult(requestCode, resultCode, data)) super.onActivityResult(requestCode, resultCode, data)
     }
 
     override fun onRequestPermissionsResult(
@@ -453,9 +486,9 @@ class MainActivity : FlutterActivity() {
     override fun onDestroy() {
         devDiagnostics?.record("activity.destroy")
         devDiagnostics?.close()
-        samplingDocuments.close()
+        if (!isPgnViewer) samplingDocuments.close()
         documents.close()
-        boardScanImages.close()
+        if (!isPgnViewer) boardScanImages.close()
         super.onDestroy()
     }
 

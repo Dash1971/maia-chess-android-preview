@@ -85,6 +85,7 @@ class AppLanguageController extends ChangeNotifier {
       (await SharedPreferences.getInstance()).get(appLanguagePreferenceKey);
 
   static Future<void> _writePreference(String? code) async {
+    if (pgnViewerMode) return;
     final preferences = await SharedPreferences.getInstance();
     final saved = code == null
         ? await preferences.remove(appLanguagePreferenceKey)

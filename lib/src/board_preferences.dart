@@ -131,6 +131,7 @@ class BoardPreferencesController extends ChangeNotifier {
       (await SharedPreferences.getInstance()).get(boardPreferenceKey);
 
   static Future<void> writePreference(String value) async {
+    if (pgnViewerMode) return;
     if (!await (await SharedPreferences.getInstance()).setString(
       boardPreferenceKey,
       value,

@@ -3,7 +3,7 @@ part of '../main.dart';
 /// Automatic breadcrumbs only in the red-icon Dev app. No image/model payloads.
 class DevDiagnostics {
   static void record(String event, [Map<String, String> values = const {}]) {
-    if (appFlavor != 'dev') return;
+    if (pgnViewerMode || appFlavor != 'dev') return;
     unawaited(
       maiaEngineChannel
           .invokeMethod<void>('devTraceContext', {'event': event, ...values})
@@ -22,7 +22,7 @@ class DevDiagnostics {
   }
 
   static Future<void> save(BuildContext context) async {
-    if (appFlavor != 'dev') return;
+    if (pgnViewerMode || appFlavor != 'dev') return;
     try {
       await maiaEngineChannel.invokeMethod<Object>('saveDevDiagnostics', {
         'report': await AppDiagnostics.report(includeDevTrace: false),

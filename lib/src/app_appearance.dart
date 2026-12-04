@@ -75,6 +75,7 @@ class AppAppearanceController extends ChangeNotifier {
       (await SharedPreferences.getInstance()).get(appAppearancePreferenceKey);
 
   static Future<void> _writePreference(String value) async {
+    if (pgnViewerMode) return;
     if (!await (await SharedPreferences.getInstance()).setString(
       appAppearancePreferenceKey,
       value,

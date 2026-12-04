@@ -340,7 +340,6 @@ extension GameControllerCommands on GameController {
         (drill != null && _storageFailed) ||
         (presentation != null &&
             (!_feedbackForeground ||
-                !_feedbackRouteVisible ||
                 ((drill != null || _resumeStartedGameWhenVisible) &&
                     !_gameCanRun))) ||
         _reviewOpen ||

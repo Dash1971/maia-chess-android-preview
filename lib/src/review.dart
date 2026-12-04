@@ -192,6 +192,12 @@ class _ReviewPageState extends State<ReviewPage>
   StockfishAnalyzer get _stockfish =>
       widget.stockfishAnalyzer ?? StockfishAnalyzer.instance;
 
+  // multistockfish's native light engine is shared by Android activities.
+  // An external viewer must never start, cancel or close the launcher's search.
+  void _cancelStockfish(MaiaInferenceScope scope) {
+    if (!pgnViewerMode) _stockfish.cancel(scope);
+  }
+
   bool _showGraph = false;
   bool _includePgnAnalysis = true;
   bool _engineEnabled = true;
@@ -265,7 +271,7 @@ class _ReviewPageState extends State<ReviewPage>
 
   void _cancelSelectedWork() {
     _refinementTimer?.cancel();
-    _stockfish.cancel(_stockfishScope);
+    _cancelStockfish(_stockfishScope);
     _maiaInferenceScope.invalidate();
     _secondMaiaInferenceScope.invalidate();
     // A revisit must enqueue fresh work instead of reusing a canceled future.
@@ -309,7 +315,7 @@ class _ReviewPageState extends State<ReviewPage>
     _foreground = visible;
     if (!_foreground) {
       _cancelSelectedWork();
-      _stockfish.cancel(_batchScope);
+      _cancelStockfish(_batchScope);
       _cancelClassificationJob();
       // Discard the in-flight result but retain finished positions until the
       // same review becomes visible again.
@@ -331,7 +337,9 @@ class _ReviewPageState extends State<ReviewPage>
   }
 
   Future<StockfishReview> _evaluateSelected(String fen) {
-    if (!_foreground || !_engineEnabled) throw const AnalysisCancelled();
+    if (pgnViewerMode || !_foreground || !_engineEnabled) {
+      throw const AnalysisCancelled();
+    }
     return widget.evaluator?.call(fen) ??
         _stockfish.evaluate(fen, scope: _stockfishScope);
   }
@@ -458,7 +466,8 @@ class _ReviewPageState extends State<ReviewPage>
       }
     }
     if (sourceChanged || evaluatorChanged) {
-      if (oldWidget.stockfishAnalyzer != widget.stockfishAnalyzer) {
+      if (!pgnViewerMode &&
+          oldWidget.stockfishAnalyzer != widget.stockfishAnalyzer) {
         final previous =
             oldWidget.stockfishAnalyzer ?? StockfishAnalyzer.instance;
         previous.cancel(_stockfishScope);
@@ -540,8 +549,8 @@ class _ReviewPageState extends State<ReviewPage>
     maiaRouteObserver.unsubscribe(this);
     WidgetsBinding.instance.removeObserver(this);
     _refinementTimer?.cancel();
-    _stockfish.cancel(_stockfishScope);
-    _stockfish.cancel(_batchScope);
+    _cancelStockfish(_stockfishScope);
+    _cancelStockfish(_batchScope);
     _cancelClassificationJob();
     _maiaInferenceScope.invalidate();
     _secondMaiaInferenceScope.invalidate();
@@ -840,7 +849,7 @@ class _ReviewPageState extends State<ReviewPage>
       _variationReview = cachedReview;
       _variationMaiaAnalysis = cachedMaia;
       _secondVariationMaiaAnalysis = cachedSecondMaia;
-      _variationLoading = cachedReview == null;
+      _variationLoading = !pgnViewerMode && cachedReview == null;
       _variationMaiaLoading = false;
       _secondVariationMaiaLoading = false;
       _variationError = null;
@@ -854,6 +863,7 @@ class _ReviewPageState extends State<ReviewPage>
           _analyzeVariationMaia(history, fen, secondElo, secondary: true),
       ]),
     );
+    if (pgnViewerMode) return;
     try {
       final review = cachedReview ?? await _stockfishForVariation(fen);
       if (!mounted || source != _stockfishContext || fen != _currentFen) return;
@@ -1099,7 +1109,10 @@ class _ReviewPageState extends State<ReviewPage>
       _graphClassifications = saved.classifications;
       _graphLine = line;
       _pgnNeedsInitialScore = saved.moveScores != null;
-      if (_pgnNeedsInitialScore && _engineEnabled && _foreground) {
+      if (!pgnViewerMode &&
+          _pgnNeedsInitialScore &&
+          _engineEnabled &&
+          _foreground) {
         unawaited(
           _restorePgnInitialScore(
             saved.moveScores!,
@@ -1204,7 +1217,12 @@ class _ReviewPageState extends State<ReviewPage>
   }
 
   Future<void> _analyzeFullGame() async {
-    if (!_engineEnabled || !_foreground || _fullAnalysisRunning) return;
+    if (pgnViewerMode ||
+        !_engineEnabled ||
+        !_foreground ||
+        _fullAnalysisRunning) {
+      return;
+    }
     final line = _computerAnalysisLine;
     final previousMarks = PgnAnalysisAnnotations.read(
       _tree,
@@ -1386,7 +1404,7 @@ class _ReviewPageState extends State<ReviewPage>
 
   void _cancelFullAnalysis() {
     if (!_fullAnalysisRunning) return;
-    _stockfish.cancel(_batchScope);
+    _cancelStockfish(_batchScope);
     _cancelClassificationJob();
     setState(() {
       _fullAnalysisGeneration++;
@@ -1864,7 +1882,7 @@ class _ReviewPageState extends State<ReviewPage>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (var index = 0; index < 2; index++)
+          for (var index = 0; index < (pgnViewerMode ? 0 : 2); index++)
             engineRow(
               key: ValueKey('stockfish-line-${index + 1}'),
               onTap: error == null && index < stockfishLines.length
@@ -2958,6 +2976,7 @@ class _ReviewPageState extends State<ReviewPage>
   }
 
   void _toggleAnalysisEngine() {
+    if (pgnViewerMode) return;
     final enabled = !_engineEnabled;
     _refinementTimer?.cancel();
     setState(() {
@@ -2972,7 +2991,7 @@ class _ReviewPageState extends State<ReviewPage>
     });
     if (!enabled) {
       _cancelSelectedWork();
-      _stockfish.cancel(_batchScope);
+      _cancelStockfish(_batchScope);
       if (widget.evaluator == null) {
         unawaited(
           _stockfish.close().catchError(
@@ -3085,7 +3104,7 @@ class _ReviewPageState extends State<ReviewPage>
           ? 84
           : 56,
       headerActions: [
-        if (widget.continuePlaying)
+        if (!pgnViewerMode && widget.continuePlaying)
           IconButton(
             key: const ValueKey('continue-playing'),
             tooltip: l10n(context).continuePlaying,
@@ -3110,57 +3129,59 @@ class _ReviewPageState extends State<ReviewPage>
             tooltip: l10n(context).computerAnalysis,
           ),
         ],
-        IconButton(
-          key: const ValueKey('analysis-actions-menu'),
-          onPressed: _showAnalysisMenu,
-          icon: const Icon(Icons.menu),
-          tooltip: l10n(context).menu,
-        ),
+        if (!pgnViewerMode)
+          IconButton(
+            key: const ValueKey('analysis-actions-menu'),
+            onPressed: _showAnalysisMenu,
+            icon: const Icon(Icons.menu),
+            tooltip: l10n(context).menu,
+          ),
         IconButton(
           key: const ValueKey('analysis-flip-button'),
           onPressed: _flipAnalysisBoard,
           icon: const Icon(CupertinoIcons.arrow_2_squarepath),
           tooltip: l10n(context).flipBoard,
         ),
-        Tooltip(
-          message: (_engineEnabled
-              ? l10n(context).turnEngineOff
-              : l10n(context).turnEngineOn),
-          child: TextButton(
-            key: const ValueKey('analysis-engine-toggle'),
-            onPressed: _toggleAnalysisEngine,
-            style: TextButton.styleFrom(
-              minimumSize: const Size(56, 48),
-              padding: const EdgeInsets.symmetric(horizontal: 2),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.power_settings_new,
-                  size: 18,
-                  color: _engineEnabled
-                      ? Theme.of(context).colorScheme.primary
-                      : Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-                const SizedBox(width: 2),
-                Flexible(
-                  child: Text(
-                    'SF',
-                    maxLines: 1,
-                    softWrap: false,
-                    style: TextStyle(
-                      color: _engineEnabled
-                          ? Theme.of(context).colorScheme.primary
-                          : Theme.of(context).colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w700,
+        if (!pgnViewerMode)
+          Tooltip(
+            message: (_engineEnabled
+                ? l10n(context).turnEngineOff
+                : l10n(context).turnEngineOn),
+            child: TextButton(
+              key: const ValueKey('analysis-engine-toggle'),
+              onPressed: _toggleAnalysisEngine,
+              style: TextButton.styleFrom(
+                minimumSize: const Size(56, 48),
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.power_settings_new,
+                    size: 18,
+                    color: _engineEnabled
+                        ? Theme.of(context).colorScheme.primary
+                        : Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 2),
+                  Flexible(
+                    child: Text(
+                      'SF',
+                      maxLines: 1,
+                      softWrap: false,
+                      style: TextStyle(
+                        color: _engineEnabled
+                            ? Theme.of(context).colorScheme.primary
+                            : Theme.of(context).colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
       ],
     );
   }
@@ -3300,12 +3321,14 @@ class _ReviewPageState extends State<ReviewPage>
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
             ],
-            const SizedBox(height: 8),
-            TextButton.icon(
-              onPressed: _fullAnalysisRunning ? null : _analyzeFullGame,
-              icon: const Icon(Icons.refresh),
-              label: Text(l10n(context).runAnalysis),
-            ),
+            if (!pgnViewerMode) ...[
+              const SizedBox(height: 8),
+              TextButton.icon(
+                onPressed: _fullAnalysisRunning ? null : _analyzeFullGame,
+                icon: const Icon(Icons.refresh),
+                label: Text(l10n(context).runAnalysis),
+              ),
+            ],
           ],
         ),
       );
@@ -3340,7 +3363,9 @@ class _ReviewPageState extends State<ReviewPage>
             ),
           ] else ...[
             Text(
-              l10n(context).analysisExplanation,
+              pgnViewerMode
+                  ? l10n(context).unavailable
+                  : l10n(context).analysisExplanation,
               textAlign: TextAlign.center,
             ),
             if (_analysisError != null) ...[
@@ -3353,13 +3378,15 @@ class _ReviewPageState extends State<ReviewPage>
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
             ],
-            const SizedBox(height: 12),
-            FilledButton.icon(
-              key: const ValueKey('run-computer-analysis'),
-              onPressed: _analyzeFullGame,
-              icon: const Icon(Icons.analytics_outlined),
-              label: Text(l10n(context).runAnalysis),
-            ),
+            if (!pgnViewerMode) ...[
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                key: const ValueKey('run-computer-analysis'),
+                onPressed: _analyzeFullGame,
+                icon: const Icon(Icons.analytics_outlined),
+                label: Text(l10n(context).runAnalysis),
+              ),
+            ],
           ],
         ],
       ),
@@ -3474,7 +3501,7 @@ class _ReviewPageState extends State<ReviewPage>
                 max(24.0, MediaQuery.textScalerOf(context).scale(24)) + 8;
             final maiaRowCount = widget.secondMaiaElo == null ? 1 : 2;
             final engineHeight = _engineEnabled
-                ? 2 * max(26.0, 22.0 * textScale) +
+                ? (pgnViewerMode ? 0 : 2) * max(26.0, 22.0 * textScale) +
                       maiaRowCount * max(26.0, 22.0 * textScale) +
                       20
                 : 0.0;
@@ -3553,7 +3580,9 @@ class _ReviewPageState extends State<ReviewPage>
                     ? 84.0
                     : 56.0;
                 final actionCount =
-                    (landscape ? 5 : 3) + (widget.continuePlaying ? 1 : 0);
+                    (landscape ? 5 : 3) -
+                    (pgnViewerMode ? 2 : 0) +
+                    (!pgnViewerMode && widget.continuePlaying ? 1 : 0);
                 final controlsHeight =
                     available.maxWidth >= actionWidth * actionCount + 152
                     ? 56.0

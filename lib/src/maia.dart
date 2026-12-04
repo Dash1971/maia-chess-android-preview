@@ -41,6 +41,7 @@ Future<void> _migrateMaiaRatingPreference(
   SharedPreferences preferences,
   String key,
 ) async {
+  if (pgnViewerMode) return;
   try {
     await preferences.setInt(key, maiaMinimumRating);
   } catch (error, stackTrace) {
