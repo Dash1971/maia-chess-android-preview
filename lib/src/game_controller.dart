@@ -585,7 +585,8 @@ class GameController extends ChangeNotifier {
     presentation?.syncBoard(animate: false, resetPremove: true);
     if (drawClaimAvailable && !_chessnutGameActive) {
       presentation?.promptRestoredClaim();
-    } else if (!clock.paused && !finished && !isPlayerTurn && !_chessnutGameActive) {
+    }
+    if (!clock.paused && !finished && !isPlayerTurn && !_chessnutGameActive) {
       unawaited(playMaiaMove());
     }
     if (finished && (!_chessnutGameActive || _pendingPhysicalMaiaMove == null)) {

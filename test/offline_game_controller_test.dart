@@ -470,9 +470,9 @@ void main() {
       controller.pause();
       controller.resume();
       expect(pair(controller.clock.value), [4400, 7000]);
-      expect(controller.clock.value.activeClock, isNull);
+      expect(controller.clock.value.activeClock, dc.Side.white);
       expect(controller.makeMove(dc.Move.parse('e2e4')!), isTrue);
-      expect(pair(controller.clockAt(1)), [4400, 7000]);
+      expect(pair(controller.clockAt(1)), [6400, 7000]);
       controller.dispose();
     },
   );

@@ -63,6 +63,10 @@ extension GameControllerDrills on GameController {
     _leavingGame = true;
     var exited = false;
     try {
+      if (home && _started && drill!.hasUnsavedChanges) {
+        await persistDrillGame();
+        if (_disposed) return false;
+      }
       if (home && !(await presentation?.confirmDrillExit() ?? false)) {
         return false;
       }

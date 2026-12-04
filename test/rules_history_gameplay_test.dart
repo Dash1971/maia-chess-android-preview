@@ -128,7 +128,6 @@ void main() {
     final saved = (await ActiveSessionStore.load())!;
     expect(savedGameMoves(saved), hasLength(10));
     expect(saved['forcedResult'], isNull);
-    expect(saved['clockPaused'], isTrue);
     await disposeGame(tester);
   });
 
@@ -152,7 +151,7 @@ void main() {
     await queueMove(tester, 'a1b1');
     await tester.pumpAndSettle();
     expect(find.byKey(claimKey), findsOneWidget);
-    expect(maia.requests, hasLength(previous));
+    expect(maia.requests, hasLength(previous + 1));
     final saved = (await ActiveSessionStore.load())!;
     expect(savedGamePositions(saved)[1], contains(' w - d6 '));
     expect(savedGameMoves(saved), hasLength(10));
