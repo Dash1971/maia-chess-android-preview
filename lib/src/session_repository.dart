@@ -102,21 +102,23 @@ class RecentSession {
         : 'Completed';
   }
 
-  RecentGameOutcome get outcome => switch (resultLabel) {
-    'Incomplete' => RecentGameOutcome.incomplete,
-    '1/2-1/2' => RecentGameOutcome.draw,
-    '1-0' => switch (data['playerIsWhite']) {
-      true => RecentGameOutcome.win,
-      false => RecentGameOutcome.loss,
-      _ => RecentGameOutcome.unknown,
-    },
-    '0-1' => switch (data['playerIsWhite']) {
-      false => RecentGameOutcome.win,
-      true => RecentGameOutcome.loss,
-      _ => RecentGameOutcome.unknown,
-    },
-    _ => RecentGameOutcome.unknown,
-  };
+  RecentGameOutcome get outcome => data['importedPgn'] == true
+      ? RecentGameOutcome.unknown
+      : switch (resultLabel) {
+          'Incomplete' => RecentGameOutcome.incomplete,
+          '1/2-1/2' => RecentGameOutcome.draw,
+          '1-0' => switch (data['playerIsWhite']) {
+            true => RecentGameOutcome.win,
+            false => RecentGameOutcome.loss,
+            _ => RecentGameOutcome.unknown,
+          },
+          '0-1' => switch (data['playerIsWhite']) {
+            false => RecentGameOutcome.win,
+            true => RecentGameOutcome.loss,
+            _ => RecentGameOutcome.unknown,
+          },
+          _ => RecentGameOutcome.unknown,
+        };
 
   static bool _isFinalResult(String result) =>
       result == '1-0' || result == '0-1' || result == '1/2-1/2';
@@ -178,7 +180,9 @@ Widget _recentResultSubtitle(
 }
 
 Color? _recentResultColor(BuildContext context, RecentSession game) =>
-    game.isIncomplete
+    game.data['importedPgn'] == true
+    ? null
+    : game.isIncomplete
     ? Theme.of(context).colorScheme.onSurfaceVariant
     : game.outcome.colorFor(Theme.of(context).brightness);
 

@@ -8,14 +8,6 @@ approved behavior; an existing test does not establish a design decision.
 The release-fixture audit below was updated against published beta.7 source
 and subsequent main `7ae5e1e` on December 4, 2026.
 
-## Decision-to-implementation audit
-
-The [December 4 audit](verification/owner-decision-audit-2026-12-04.md) checks all
-68 documented decisions against production paths and actual canonical assertions.
-It records confirmed bugs, narrow assertion additions, pending delivery and
-verification limits. This ownership map alone is not proof of implementation or
-coverage; keep each decision's entry → interaction → save/return flow explicit.
-
 ## Ownership rules
 
 The #372 board recovery repairs extend `board_connection_wording_test.dart`

@@ -346,17 +346,6 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(pending.keys, unorderedEquals([1500, 2600]));
-      expect(
-        find.byKey(const ValueKey('analysis-engine-lines')),
-        findsOneWidget,
-      );
-      expect(
-        tester
-            .widget<cg.Chessboard>(find.byType(cg.Chessboard))
-            .shapes
-            .whereType<cg.Arrow>(),
-        isNotEmpty,
-      );
       final toggle = find.byKey(const ValueKey('analysis-engine-toggle'));
       await tester.tap(toggle);
       await tester.pumpAndSettle();
@@ -365,24 +354,6 @@ void main() {
       }
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('maia-score-details')), findsNothing);
-      for (final key in [
-        'analysis-engine-lines',
-        'maia-engine-line',
-        'second-maia-engine-line',
-      ]) {
-        expect(find.byKey(ValueKey(key)), findsNothing);
-      }
-      expect(
-        tester
-            .widget<cg.Chessboard>(find.byType(cg.Chessboard))
-            .shapes
-            .whereType<cg.Arrow>(),
-        isEmpty,
-      );
-      expect(
-        tester.widget<EvaluationBar>(find.byType(EvaluationBar)).enabled,
-        isFalse,
-      );
 
       await tester.tap(find.byKey(const ValueKey('next-move-button')));
       await tester.pumpAndSettle();

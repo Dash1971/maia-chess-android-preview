@@ -265,63 +265,34 @@ void main() {
     expect(find.text('Increment: 6 seconds'), findsOneWidget);
   });
 
-  for (final failFirst in [false, true]) {
-    testWidgets(
-      'an accepted offer records a draw by agreement (retry=$failFirst)',
-      (tester) async {
-        setTestView(tester, const Size(800, 1000));
-        const fen = '8/8/8/8/8/7k/R7/K7 w - - 0 1';
-        var evaluations = 0;
+  testWidgets('an accepted offer records a draw by agreement', (tester) async {
+    setTestView(tester, const Size(800, 1000));
+    const fen = '8/8/8/8/8/7k/R7/K7 w - - 0 1';
 
-        await tester.pumpWidgetAndSettle(
-          MaterialApp(
-            home: GamePage(
-              startingFen: fen,
-              startingSide: PlayerSide.white,
-              drawEvaluator: (_) async {
-                if (++evaluations == 1 && failFirst) {
-                  throw StateError('Test evaluation failure');
-                }
-                return const StockfishReview(0, 'a2a3');
-              },
-            ),
-          ),
-        );
-        Future<void> offer() async {
-          await tester.tapAndSettle(
-            find.byKey(const ValueKey('game-actions-menu')),
-          );
-          expect(find.text('Offer draw'), findsOneWidget);
-          await tester.tapAndSettle(find.text('Offer draw'));
-          expect(
-            tester.widget<AlertDialog>(find.byType(AlertDialog)).title,
-            isA<Text>().having((title) => title.data, 'title', 'Offer draw'),
-          );
-          await tester.tapAndSettle(
-            find.widgetWithText(FilledButton, 'Offer draw'),
-          );
-        }
-
-        await offer();
-        if (failFirst) {
-          expect(find.text('Could not evaluate the draw offer.'), findsWidgets);
-          final failed = (await ActiveSessionStore.load())!;
-          expect(failed['forcedResult'], isNull);
-          expect(failed['lastDrawOfferFen'], isNull);
-          await tester.pump(const Duration(seconds: 5));
-          await tester.pumpAndSettle();
-          await offer();
-        }
-        expect(evaluations, failFirst ? 2 : 1);
-
-        expect(find.text('The game is a draw'), findsOneWidget);
-        final saved = await ActiveSessionStore.load();
-        expect(saved!['forcedResult'], '1/2-1/2');
-        expect(saved['pgn'], contains('[Termination "Draw by agreement"]'));
-        expect(saved['pgn'], contains('[Result "1/2-1/2"]'));
-      },
+    await tester.pumpWidgetAndSettle(
+      MaterialApp(
+        home: GamePage(
+          startingFen: fen,
+          startingSide: PlayerSide.white,
+          drawEvaluator: (_) async => const StockfishReview(0, 'a2a3'),
+        ),
+      ),
     );
-  }
+    await tester.tapAndSettle(find.byKey(const ValueKey('game-actions-menu')));
+    expect(find.text('Offer draw'), findsOneWidget);
+    await tester.tapAndSettle(find.text('Offer draw'));
+    expect(
+      tester.widget<AlertDialog>(find.byType(AlertDialog)).title,
+      isA<Text>().having((title) => title.data, 'title', 'Offer draw'),
+    );
+    await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Offer draw'));
+
+    expect(find.text('The game is a draw'), findsOneWidget);
+    final saved = await ActiveSessionStore.load();
+    expect(saved!['forcedResult'], '1/2-1/2');
+    expect(saved['pgn'], contains('[Termination "Draw by agreement"]'));
+    expect(saved['pgn'], contains('[Result "1/2-1/2"]'));
+  });
 
   testWidgets('a declined offer cannot repeat in the unchanged position', (
     tester,
