@@ -176,3 +176,33 @@ starts only when those pieces match; the supported-hardware notice explicitly
 limits position continuation to Chessnut. Restriction copy now describes the
 absence of a clock without incorrectly requiring the standard starting position.
 These are editorial translations, subject to native-speaker review.
+
+## December 4 live-save failure feedback
+
+`gameSaveFailed` is a Maia-specific warning requested in Preview #369: a failed
+live-game save can lose the latest moves if Android closes the app. The pinned
+Lichess offline-computer storage catches/logs save errors; its flow has no complete
+user-facing equivalent for this warning. The ten catalogs preserve that limited
+meaning without promising a successful save or directing users to delete data.
+Existing `savedGameVersionUnsupported` now describes a dismissible notice after
+preserving and skipping one item, rather than an app-wide blocked creation mode.
+Catalog/layout checks are separate from native-speaker approval.
+
+## December 4 PGN import actions
+
+Checked both new action concepts against all ten [pinned Mobile catalogs](https://github.com/lichess-org/mobile/tree/f480b38928103f3ba6d5679e34cf544093e42963/lib/l10n).
+The ongoing terminology reference now maps `importAction` to `importGame`
+and `continuePlaying` to `continueFromHere`, retaining the exact upstream
+values and documenting each locale's context adaptation. The confirmation
+already names a counted collection, so its button omits the singular game noun.
+The Review header action always continues the original recorded endpoint,
+including when another variation is selected; “Continue playing” avoids implying
+that it starts from the currently selected position. It still opens the existing
+Continue from here settings. No message, getter, layout or behavior changes here.
+
+The counted local-Recent confirmation and the explicit 2,000-ply import safety
+error have no complete counterpart in the inspected pinned English catalog.
+They remain app-specific messages with translator descriptions; upstream's
+past-tense imported-game count is not a confirmation. This is source/context
+review, not native-speaker acceptance. The December 3 coverage CSV remains its
+historical audit snapshot.

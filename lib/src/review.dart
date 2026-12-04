@@ -111,8 +111,14 @@ class ReviewPage extends StatefulWidget {
     this.electronicBoardTransport,
     required this.onHome,
     this.onBack,
+    this.onPrepareChildCheckpoint,
+    this.checkpointStack,
+    this.checkpointIndex,
+    this.restoreCheckpointChildren = false,
+    this.restoredSource,
     this.returnToGame = false,
     this.returnToPrevious = false,
+    this.continuePlaying = false,
     this.evaluator,
     this.stockfishAnalyzer,
     this.maiaEvaluator,
@@ -129,6 +135,7 @@ class ReviewPage extends StatefulWidget {
     this.initialFlipped = false,
     this.gameAnalysisQuality = GameAnalysisQuality.fast,
     required this.onSessionChanged,
+    this.onAnnotationsSaved,
     super.key,
   });
 
@@ -145,8 +152,15 @@ class ReviewPage extends StatefulWidget {
   // False means the owner canceled leaving; preserve this route.
   final FutureOr<bool> Function() onHome;
   final FutureOr<bool> Function()? onBack;
+  final Future<void> Function(NativeTree, UciPath, bool)?
+  onPrepareChildCheckpoint;
+  final AnalysisChildCheckpoints? checkpointStack;
+  final int? checkpointIndex;
+  final bool restoreCheckpointChildren;
+  final Map<String, dynamic>? restoredSource;
   final bool returnToGame;
   final bool returnToPrevious;
+  final bool continuePlaying;
   final Future<StockfishReview> Function(String fen)? evaluator;
 
   /// Injectable engine boundary; preserves the complete production pipeline.
@@ -173,6 +187,7 @@ class ReviewPage extends StatefulWidget {
     bool flipped,
   )
   onSessionChanged;
+  final Future<void> Function(NativeTree tree)? onAnnotationsSaved;
 
   @override
   State<ReviewPage> createState() => _ReviewPageState();
@@ -221,6 +236,7 @@ class _ReviewPageState extends State<ReviewPage>
   final Map<String, MaiaPositionAnalysis> _secondVariationMaiaCache = {};
   final Map<String, Future<MaiaPositionAnalysis?>> _pendingSecondVariationMaia =
       {};
+  bool _restoringInitialPosition = false;
   bool _sessionNotificationScheduled = false;
   bool _sessionDirty = false;
   bool _checkpointRestorePending = false;
@@ -291,6 +307,9 @@ class _ReviewPageState extends State<ReviewPage>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _appForeground = state == AppLifecycleState.resumed;
     _updateAnalysisActivity();
+    if (state == AppLifecycleState.paused && _checkpointVisibleChild != null) {
+      unawaited(_checkpointVisibleChild!().catchError(_positionActionFailed));
+    }
   }
 
   void _updateAnalysisActivity() {
@@ -398,15 +417,26 @@ class _ReviewPageState extends State<ReviewPage>
       final tree = _tree;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || !identical(tree, _tree)) return;
-        if (initialPath != null) {
-          _openNativePath(initialPath);
-        } else {
-          _restoreCurrentFen(initialFen!);
+        _restoringInitialPosition =
+            widget.restoredSource != null || widget.checkpointIndex != null;
+        try {
+          if (initialPath != null) {
+            _openNativePath(initialPath);
+          } else {
+            _restoreCurrentFen(initialFen!);
+          }
+        } finally {
+          _restoringInitialPosition = false;
         }
       });
     }
     _restorePgnAnalysis();
     unawaited(_analyzeVariation());
+    if (widget.restoreCheckpointChildren || widget.restoredSource != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_restoreChildCheckpoints());
+      });
+    }
   }
 
   @override
@@ -481,6 +511,7 @@ class _ReviewPageState extends State<ReviewPage>
   }
 
   void _notifySessionChanged() {
+    if (_restoringInitialPosition) return;
     _sessionDirty = true;
     if (_sessionNotificationScheduled ||
         _positionActionOpen ||
@@ -594,13 +625,21 @@ class _ReviewPageState extends State<ReviewPage>
   void _onAnalysisMove(dc.Move move, {bool? viaDragAndDrop}) {
     if (_positionActionOpen || !_boardPosition.isLegal(move)) return;
     final path = _selectedPath;
-    if (!_tree.canAddMoveAt(path, move)) {
+    if (!_tree.canAddMoveAt(
+      path,
+      move,
+      toMainline: widget.editableMainline && path == _tree.playedPath,
+    )) {
       _showAnalysisSaveFailed();
       return;
     }
     _cancelSelectedWork();
     final analysisMovesBefore = List<String>.of(_computerAnalysisLine.uciMoves);
-    final (newPath, _) = _tree.addMoveAt(path, move);
+    final (newPath, _) = _tree.addMoveAt(
+      path,
+      move,
+      toMainline: widget.editableMainline && path == _tree.playedPath,
+    );
     if (widget.editableMainline && path == _tree.playedPath) {
       _tree.playedPath = newPath!;
       _tree.root.promoteAt(newPath, toMainline: true);
@@ -1158,6 +1197,17 @@ class _ReviewPageState extends State<ReviewPage>
         ),
       );
       _notifySessionChanged();
+      final save = widget.onAnnotationsSaved;
+      if (save != null) {
+        unawaited(
+          save(_tree).catchError((Object error, StackTrace stack) {
+            unawaited(
+              AppDiagnostics.record('imported-analysis-save', error, stack),
+            );
+            if (mounted) _showAnalysisSaveFailed();
+          }),
+        );
+      }
     } catch (_) {
       unawaited(AppDiagnostics.recordEvent('analysis-pgn-save-failed'));
       if (mounted) {
@@ -2666,7 +2716,10 @@ class _ReviewPageState extends State<ReviewPage>
     }
   }
 
-  Future<void> _withPositionAction(Future<void> Function() action) async {
+  Future<void> _withPositionAction(
+    Future<void> Function() action, {
+    bool checkpointChild = false,
+  }) async {
     if (_positionActionOpen) return;
     final tree = _tree;
     var restored = false;
@@ -2674,12 +2727,27 @@ class _ReviewPageState extends State<ReviewPage>
     _checkpointRestorePending = true;
     setState(_syncBoardAfterNavigation);
     try {
+      if (checkpointChild) {
+        await widget.onPrepareChildCheckpoint?.call(
+          _tree,
+          _selectedPath,
+          _flipped,
+        );
+        if (!mounted) return;
+      }
+      if (_sessionDirty) {
+        await widget.onSessionChanged(_tree, _selectedPath, _flipped);
+        _sessionDirty = false;
+      }
+      if (!mounted) return;
       await _withChildCheckpoint(
         context,
         action,
         startNew: false,
         onRestored: () => restored = true,
       );
+    } catch (error, stack) {
+      _positionActionFailed(error, stack);
     } finally {
       if (mounted && identical(tree, _tree)) {
         _positionActionOpen = false;
@@ -2742,7 +2810,9 @@ class _ReviewPageState extends State<ReviewPage>
     setState(_syncBoardAfterNavigation);
     try {
       if (!await _prepareSourceExit(tree, restore)) return;
-      if (systemBack && widget.onBack != null && !await widget.onBack!()) {
+      if ((systemBack || widget.returnToPrevious) &&
+          widget.onBack != null &&
+          !await widget.onBack!()) {
         return;
       }
       if (!systemBack && !widget.returnToGame && !widget.returnToPrevious) {
@@ -2786,6 +2856,13 @@ class _ReviewPageState extends State<ReviewPage>
     try {
       if (!await _prepareSourceExit(tree, restore)) return false;
       final leave = await widget.onHome();
+      if (leave) {
+        try {
+          await _analysisCheckpoints?.truncate(0);
+        } catch (error, stack) {
+          _positionActionFailed(error, stack);
+        }
+      }
       // Canceling Home may still return through the original snapshot.
       if (!leave && dirty && mounted && identical(tree, _tree)) {
         _sessionDirty = true;
@@ -2809,37 +2886,293 @@ class _ReviewPageState extends State<ReviewPage>
         reviewEvaluator: widget.evaluator,
       );
 
-  Future<void> _editBoard() => Navigator.of(context).push<void>(
-    MaterialPageRoute(
-      builder: (editorContext) => BoardEditorPage(
-        initialFen: _currentFen,
-        initialFlipped: widget.playerIsWhite ? _flipped : !_flipped,
-        onContinue: (fen) => _withChildCheckpoint(
-          editorContext,
-          () => _continuePosition(fen, [fen]),
-          startNew: false,
-        ),
-        onAnalyze: (position) => _withChildCheckpoint(
-          editorContext,
-          () => _pushChildAnalysis(
-            context,
-            AnalysisSession.fromFen(position.fen),
-            flipped: position.flipped,
-            onHome: _positionHome,
-            maiaElo: widget.maiaElo,
-            secondMaiaElo: widget.secondMaiaElo,
-            useMoveHistory: widget.useMoveHistory,
-            gameAnalysisQuality: widget.gameAnalysisQuality,
-            evaluator: widget.evaluator,
-            maiaEvaluator: widget.maiaEvaluator,
-            maiaPolicyEvaluator: widget.maiaPolicyEvaluator,
-            electronicBoardTransport: widget.electronicBoardTransport,
-          ),
-          startNew: false,
+  Future<void> Function()? _checkpointVisibleChild;
+  late AnalysisChildCheckpoints? _analysisCheckpoints = widget.checkpointStack;
+  int get _nextChildIndex => (widget.checkpointIndex ?? -1) + 1;
+
+  Future<AnalysisChildCheckpoints> _childrenForNewRoute() async {
+    if (widget.checkpointStack case final stack?) return stack;
+    final source = await ActiveSessionStore.load();
+    if (source == null) {
+      throw const FileSystemException('Missing Analysis source checkpoint');
+    }
+    return _analysisCheckpoints = await AnalysisChildCheckpoints.create(source);
+  }
+
+  Future<void> _pushAnalysisFrame(
+    AnalysisChildCheckpoints stack,
+    int index,
+    AnalysisSession session, {
+    bool flipped = false,
+    Map<String, dynamic>? checkpoint,
+    bool restoreChildren = false,
+    BuildContext? origin,
+  }) => _pushChildAnalysis(
+    origin ?? context,
+    session,
+    flipped: flipped,
+    checkpointStack: stack,
+    checkpointIndex: index,
+    checkpoint: checkpoint,
+    restoreChildren: restoreChildren,
+    onHome: _positionHome,
+    maiaElo: _decodeMaiaRating(checkpoint?['maiaElo']) ?? widget.maiaElo,
+    secondMaiaElo: checkpoint == null
+        ? widget.secondMaiaElo
+        : _decodeMaiaRating(checkpoint['secondMaiaElo']),
+    useMoveHistory: checkpoint == null
+        ? widget.useMoveHistory
+        : checkpoint['maiaUseMoveHistory'] == true,
+    gameAnalysisQuality: widget.gameAnalysisQuality,
+    evaluator: widget.evaluator,
+    maiaEvaluator: widget.maiaEvaluator,
+    maiaPolicyEvaluator: widget.maiaPolicyEvaluator,
+    electronicBoardTransport: widget.electronicBoardTransport,
+  );
+
+  Future<void> _openChildAnalysis(
+    AnalysisSession session, {
+    bool flipped = false,
+  }) => _withPositionAction(() async {
+    final stack = await _childrenForNewRoute();
+    await _pushAnalysisFrame(stack, _nextChildIndex, session, flipped: flipped);
+  }, checkpointChild: true);
+
+  Future<void> _openPgnCollection(PgnCollection collection) =>
+      _withPositionAction(() async {
+        final stack = await _childrenForNewRoute();
+        await _openChooserFrame(stack, _nextChildIndex, collection);
+      }, checkpointChild: true);
+
+  Future<void> _openChooserFrame(
+    AnalysisChildCheckpoints stack,
+    int index,
+    PgnCollection collection, {
+    Map<String, dynamic>? frame,
+  }) async {
+    final key = GlobalKey<_PgnGamesPageState>();
+    Future<void>? selecting;
+    Future<void> saveVisibleChooser() async {
+      final chooser = key.currentState;
+      if (chooser != null &&
+          ModalRoute.of(chooser.context)?.isCurrent == true) {
+        await stack.saveFrame(index, chooser.checkpoint);
+      }
+    }
+
+    _checkpointVisibleChild = saveVisibleChooser;
+    final closed = Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => PgnGamesPage(
+          key: key,
+          collection: collection,
+          initialQuery: frame?['query'] as String? ?? '',
+          initialScrollOffset: (frame?['offset'] as num?)?.toDouble() ?? 0,
+          onAnalyze: (session) {
+            final chooser = key.currentState!;
+            return selecting = _withChildCheckpoint(chooser.context, () async {
+              await stack.saveFrame(index, chooser.checkpoint);
+              if (!chooser.mounted) return;
+              await _pushAnalysisFrame(
+                stack,
+                index + 1,
+                session,
+                origin: chooser.context,
+              );
+            }, startNew: false);
+          },
         ),
       ),
-    ),
-  );
+    );
+    if (frame != null && stack.length > index + 1) {
+      await WidgetsBinding.instance.endOfFrame;
+      if (key.currentContext case final chooserContext?) {
+        if (chooserContext.mounted) {
+          await _restoreAnalysisFrame(stack, index + 1, origin: chooserContext);
+        }
+      }
+    }
+    await closed;
+    if (identical(_checkpointVisibleChild, saveVisibleChooser)) {
+      _checkpointVisibleChild = null;
+    }
+    await selecting;
+    if (mounted &&
+        ModalRoute.of(context)?.isActive == true &&
+        stack.length > index) {
+      await stack.truncate(index);
+    }
+  }
+
+  Future<void> _restoreChildCheckpoints() async {
+    try {
+      final stack =
+          widget.checkpointStack ??
+          await AnalysisChildCheckpoints.load(widget.restoredSource!);
+      if (!mounted ||
+          stack == null ||
+          ModalRoute.of(context)?.isCurrent != true ||
+          stack.length <= _nextChildIndex) {
+        return;
+      }
+      _analysisCheckpoints = stack;
+      if (stack.hadUnreadable && widget.checkpointStack == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n(context).childAnalysisRestoreFailed)),
+        );
+      }
+      final frame = stack.frameAt(_nextChildIndex);
+      final collection = frame['kind'] == 'chooser'
+          ? await PgnCollection.fromRecords(
+              List<String>.from(frame['games'] as List),
+            )
+          : null;
+      await _withPositionAction(
+        () => frame['kind'] == 'editor'
+            ? _editBoard(
+                checkpoints: stack,
+                editorIndex: _nextChildIndex,
+                restoredEditor: frame,
+              )
+            : collection != null
+            ? _openChooserFrame(
+                stack,
+                _nextChildIndex,
+                collection,
+                frame: frame,
+              )
+            : _restoreAnalysisFrame(stack, _nextChildIndex),
+      );
+    } catch (error, stack) {
+      unawaited(AppDiagnostics.record('analysis-child-restore', error, stack));
+      if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n(context).childAnalysisRestoreFailed)),
+        );
+      }
+    }
+  }
+
+  Future<void> _restoreAnalysisFrame(
+    AnalysisChildCheckpoints stack,
+    int index, {
+    BuildContext? origin,
+  }) async {
+    final checkpoint = Map<String, dynamic>.from(
+      stack.frameAt(index)['checkpoint'] as Map,
+    );
+    await _pushAnalysisFrame(
+      stack,
+      index,
+      AnalysisSession.fromTree(readSessionTree(checkpoint, null)),
+      flipped: checkpoint['flipped'] as bool? ?? false,
+      checkpoint: checkpoint,
+      restoreChildren: true,
+      origin: origin,
+    );
+  }
+
+  Future<void> _editBoard({
+    AnalysisChildCheckpoints? checkpoints,
+    int? editorIndex,
+    Map<String, dynamic>? restoredEditor,
+  }) async {
+    final key = GlobalKey<_BoardEditorPageState>();
+    var stack = checkpoints;
+    Future<void>? analyzing;
+    final index = editorIndex ?? _nextChildIndex;
+    Map<String, Object?> editorFrame(_BoardEditorPageState editor) => {
+      'kind': 'editor',
+      'fen': editor._draft.fen,
+      'flipped': editor._flipped,
+      'mode': editor._mode.name,
+      'placementSide': editor._placement?.color.name,
+      'placementRole': editor._placement?.role.name,
+    };
+    Future<void> saveVisibleEditor() async {
+      final editor = key.currentState;
+      if (editor == null || ModalRoute.of(editor.context)?.isCurrent != true) {
+        return;
+      }
+      stack ??= await _childrenForNewRoute();
+      if (!editor.mounted || ModalRoute.of(editor.context)?.isCurrent != true) {
+        return;
+      }
+      await stack!.saveFrame(index, editorFrame(editor));
+    }
+
+    _checkpointVisibleChild = saveVisibleEditor;
+    final closed = Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (editorContext) => BoardEditorPage(
+          key: key,
+          initialFen: restoredEditor?['fen'] as String? ?? _currentFen,
+          initialFlipped:
+              restoredEditor?['flipped'] as bool? ??
+              (widget.playerIsWhite ? _flipped : !_flipped),
+          onContinue: (fen) => _withChildCheckpoint(
+            editorContext,
+            () => _continuePosition(fen, [fen]),
+            startNew: false,
+          ),
+          onAnalyze: (position) =>
+              analyzing = _withChildCheckpoint(editorContext, () async {
+                stack ??= await _childrenForNewRoute();
+                if (!editorContext.mounted) return;
+                await stack!.saveFrame(index, editorFrame(key.currentState!));
+                if (!editorContext.mounted) return;
+                await _pushAnalysisFrame(
+                  stack!,
+                  index + 1,
+                  AnalysisSession.fromFen(position.fen),
+                  flipped: position.flipped,
+                  origin: editorContext,
+                );
+              }, startNew: false),
+        ),
+      ),
+    );
+    if (restoredEditor != null) {
+      await WidgetsBinding.instance.endOfFrame;
+      final editor = key.currentState;
+      if (editor?.mounted == true) {
+        editor!._change(() {
+          editor._mode =
+              cg.EditorPointerMode.values
+                  .where((mode) => mode.name == restoredEditor['mode'])
+                  .firstOrNull ??
+              cg.EditorPointerMode.drag;
+          final side = dc.Side.values
+              .where((side) => side.name == restoredEditor['placementSide'])
+              .firstOrNull;
+          final role = dc.Role.values
+              .where((role) => role.name == restoredEditor['placementRole'])
+              .firstOrNull;
+          editor._placement = side == null || role == null
+              ? null
+              : dc.Piece(color: side, role: role);
+        });
+        if (stack!.length > index + 1) {
+          await _restoreAnalysisFrame(
+            stack!,
+            index + 1,
+            origin: editor.context,
+          );
+        }
+      }
+    }
+    await closed;
+    if (identical(_checkpointVisibleChild, saveVisibleEditor)) {
+      _checkpointVisibleChild = null;
+    }
+    await analyzing;
+    if (mounted &&
+        ModalRoute.of(context)?.isActive == true &&
+        stack != null &&
+        stack!.length > index) {
+      await stack!.truncate(index);
+    }
+  }
 
   void _flipAnalysisBoard() {
     setState(() => _flipped = !_flipped);
@@ -2939,7 +3272,7 @@ class _ReviewPageState extends State<ReviewPage>
       case 'clear':
         await widget.onClearMoves?.call();
       case 'edit':
-        await _withPositionAction(_editBoard);
+        await _withPositionAction(_editBoard, checkpointChild: true);
       case 'continue':
         await _withPositionAction(
           () => _continuePosition(
@@ -2974,6 +3307,19 @@ class _ReviewPageState extends State<ReviewPage>
           ? 84
           : 56,
       headerActions: [
+        if (widget.continuePlaying)
+          IconButton(
+            key: const ValueKey('continue-playing'),
+            tooltip: l10n(context).continuePlaying,
+            icon: const Icon(Icons.play_arrow),
+            onPressed: () => _withPositionAction(() {
+              final session = AnalysisSession.fromTree(widget.source);
+              return _continuePosition(
+                session.positions.last,
+                session.positions,
+              );
+            }),
+          ),
         if (withTabs) ...[
           _analysisTab(
             graph: false,
@@ -3428,7 +3774,8 @@ class _ReviewPageState extends State<ReviewPage>
                     MediaQuery.textScalerOf(context).scale(1) > 1.3
                     ? 84.0
                     : 56.0;
-                final actionCount = landscape ? 5 : 3;
+                final actionCount =
+                    (landscape ? 5 : 3) + (widget.continuePlaying ? 1 : 0);
                 final controlsHeight =
                     available.maxWidth >= actionWidth * actionCount + 152
                     ? 56.0

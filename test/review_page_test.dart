@@ -106,10 +106,7 @@ void main() {
       const future = '{"schema":99,"type":"game"}';
       setImmediateMaiaPreferences({'activeSessionV1': future});
 
-      await expectLater(
-        ActiveSessionStore.load(),
-        throwsA(isA<UnsupportedSessionFormatException>()),
-      );
+      expect(await ActiveSessionStore.load(), isNull);
       final preferences = await SharedPreferences.getInstance();
       expect(preferences.getString('activeSessionV1'), future);
     },
@@ -234,7 +231,13 @@ void main() {
       expect(await ActiveSessionStore.load(), before);
       expect(reviewBoard(tester).controller.fen, afterE4);
       await replace();
-      await reviewTap(tester, find.widgetWithText(FilledButton, 'Clear moves'));
+      await reviewTap(
+        tester,
+        find.widgetWithText(
+          FilledButton,
+          action == 'Clear moves' ? 'Clear moves' : 'Load',
+        ),
+      );
 
       final board = reviewBoard(tester);
       expect(board.controller.fen, dc.kInitialFEN);

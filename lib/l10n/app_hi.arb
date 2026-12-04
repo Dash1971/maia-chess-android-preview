@@ -530,5 +530,11 @@
   "copied": "कॉपी हो गया",
   "gameOver": "खेल समाप्त",
   "play": "खेलें",
-  "clearAnalysisConfirmation": "सभी चालें और विविधताएँ साफ़ करें?"
+  "pgnTooManyMoves": "PGN में बहुत अधिक चालें हैं (प्रति लाइन अधिकतम 2,000 अर्ध-चालें)।",
+  "confirmPgnImport": "हाल के खेलों में {count} खेल आयात करें?",
+  "importAction": "आयात करें",
+  "continuePlaying": "खेलना जारी रखें",
+  "gameSaveFailed": "खेल सहेजा नहीं जा सका। ऐप बंद होने पर आपकी हाल की चालें खो सकती हैं।",
+  "clearAnalysisConfirmation": "सभी चालें और विविधताएँ साफ़ करें?",
+  "childAnalysisRestoreFailed": "सहेजे गए कुछ विश्लेषण को बहाल नहीं किया जा सका। आपकी मूल बाज़ी या विश्लेषण में कोई बदलाव नहीं हुआ है।"
 }

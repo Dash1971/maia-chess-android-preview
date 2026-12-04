@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'dart:io';
 
 import 'package:chessground/chessground.dart' as cg;
 import 'package:dartchess/dartchess.dart' as dc;
@@ -8,6 +9,40 @@ import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fixtures/pump_io.dart';
+
+class _CannotClearAnalysis extends SessionRepository {
+  _CannotClearAnalysis()
+    : super.forTesting(
+        Directory('/maia-widget-session-storage/analysis-clear-failure'),
+      );
+  @override
+  Future<void> startNew({DateTime? gameStartedAt}) async {
+    throw const FileSystemException('Test checkpoint clear failure');
+  }
+}
+
+Future<void> restoreSavedAnalysisStack(
+  WidgetTester tester, {
+  int depth = 2,
+}) async {
+  await tester.pumpWidget(const SizedBox.shrink());
+  await tester.pumpAndSettle();
+  await tester.pumpWidget(
+    MaterialApp(
+      home: GamePage(
+        maiaEvaluator: (_, _) async => Float32List(4352),
+        reviewEvaluator: (_) async => const StockfishReview(0, ''),
+      ),
+    ),
+  );
+  await pumpUntil(
+    tester,
+    () =>
+        find.byType(AnalysisBoardPage, skipOffstage: false).evaluate().length ==
+        depth,
+  );
+  await tester.pumpAndSettle();
+}
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -152,78 +187,189 @@ void main() {
     }
   }
 
-  testWidgets('a restart with child Analysis open restores the source tree', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: AnalysisBoardPage(
-          initialSession: AnalysisSession.fromPgn(
-            '1. e4 {Source} e5 (1... c5 {Alternative}) *',
+  testWidgets(
+    'a restart restores both Analysis trees and the editor Back route',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AnalysisBoardPage(
+            initialSession: AnalysisSession.fromPgn(
+              '1. e4 {Source} e5 (1... c5 {Alternative}) *',
+            ),
+            maiaElo: 1600,
+            evaluator: (_) async => const StockfishReview(0, ''),
+            maiaEvaluator: (_, _) async => null,
           ),
-          maiaElo: 1600,
-          evaluator: (_) async => const StockfishReview(0, ''),
-          maiaEvaluator: (_, _) async => null,
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    final before = await ActiveSessionStore.load();
-    await openEditor(tester);
-    await tester.tap(find.byKey(const ValueKey('editor-analyze')));
-    await tester.pumpAndSettle();
-    tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).onMove!(
-      dc.NormalMove.fromUci('g1f3'),
-    );
-    await tester.pumpAndSettle();
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpAndSettle();
-    expect(await ActiveSessionStore.load(), before);
-    await tester.pumpWidget(
-      MaterialApp(
-        home: GamePage(
-          maiaEvaluator: (_, _) async => Float32List(4352),
-          reviewEvaluator: (_) async => const StockfishReview(0, ''),
-        ),
-      ),
-    );
-    await pumpUntil(
-      tester,
-      () => find.byType(AnalysisBoardPage).evaluate().isNotEmpty,
-    );
-    await tester.pumpAndSettle();
-    expect((await ActiveSessionStore.load())!['tree'], before!['tree']);
-    expect(find.text('Alternative'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox.shrink());
-  });
+      );
+      await tester.pumpAndSettle();
+      final before = await ActiveSessionStore.load();
+      await openEditor(tester);
+      await tester.tap(find.byKey(const ValueKey('editor-knight-white')));
+      await tester.pumpAndSettle();
+      tester
+          .widget<cg.ChessboardEditor>(find.byType(cg.ChessboardEditor))
+          .onDroppedPiece!(
+        dc.Square.b1,
+        dc.Square.a3,
+        const dc.Piece(color: dc.Side.white, role: dc.Role.knight),
+      );
+      await tester.pumpAndSettle();
+      final draft = cg.writeFen(
+        tester
+            .widget<cg.ChessboardEditor>(find.byType(cg.ChessboardEditor))
+            .pieces,
+      );
+      await tester.tap(find.byKey(const ValueKey('editor-analyze')));
+      await tester.pumpAndSettle();
+      tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).onMove!(
+        dc.NormalMove.fromUci('g1f3'),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('analysis-flip-button')));
+      await tester.pumpAndSettle();
+      final children = (await AnalysisChildCheckpoints.load(before!))!;
+      expect(children.frames.map((frame) => frame['kind']), [
+        'editor',
+        'analysis',
+      ]);
+      final child = children.frames.last['checkpoint'] as Map;
+      expect((child['tree'] as Map)['pgn'], contains('Nf3'));
+      await openEditor(tester);
+      await tester.tap(find.byKey(const ValueKey('editor-analyze')));
+      await tester.pumpAndSettle();
+      tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).onMove!(
+        dc.NormalMove.fromUci('g8f6'),
+      );
+      await tester.pumpAndSettle();
+      final grandchild =
+          (await AnalysisChildCheckpoints.load(before))!
+                  .frames
+                  .last['checkpoint']
+              as Map;
+      final repository = await ActiveSessionStore.repository;
+      final auxiliary = File(
+        '${repository.directory.path}/analysis-children/active.json',
+      );
+      final auxiliaryBytes = await auxiliary.readAsBytes();
+      final unknownBackup = File('${auxiliary.path}.previous');
+      final unknownBytes = '{"version":99}'.codeUnits;
+      await unknownBackup.writeAsBytes(unknownBytes);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      expect(await ActiveSessionStore.load(), before);
+      await restoreSavedAnalysisStack(tester, depth: 3);
+      expect(await auxiliary.readAsBytes(), auxiliaryBytes);
+      expect(await unknownBackup.readAsBytes(), unknownBytes);
+      expect(
+        tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).controller.fen,
+        grandchild['currentFen'],
+      );
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(BoardEditorPage), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('board-editor-flip')));
+      await tester.pumpAndSettle();
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      final paused = await pumpIo(
+        tester,
+        () => AnalysisChildCheckpoints.load(before),
+      );
+      expect(paused!.frames.last['flipped'], false);
+      for (final state in [
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await restoreSavedAnalysisStack(tester);
+      await pumpUntil(
+        tester,
+        () => find.byType(BoardEditorPage).evaluate().isNotEmpty,
+      );
+      expect(
+        tester
+            .widget<cg.ChessboardEditor>(find.byType(cg.ChessboardEditor))
+            .orientation,
+        dc.Side.white,
+      );
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).controller.fen,
+        child['currentFen'],
+      );
+      expect(
+        tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).orientation,
+        dc.Side.black,
+      );
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(BoardEditorPage), findsOneWidget);
+      final editor = tester.widget<cg.ChessboardEditor>(
+        find.byType(cg.ChessboardEditor),
+      );
+      expect(cg.writeFen(editor.pieces), draft);
+      expect(editor.pointerMode, cg.EditorPointerMode.edit);
+      expect(
+        (await AnalysisChildCheckpoints.load(before))!.frames
+            .map((frame) => frame['kind']),
+        ['editor'],
+      );
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(await AnalysisChildCheckpoints.load(before), isNull);
+      expect((await ActiveSessionStore.load())!['tree'], before['tree']);
+      expect(find.text('Alternative'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 
-  for (final system in [false, true]) {
+  for (final (system, failClear) in [
+    (false, false),
+    (true, false),
+    (true, true),
+  ]) {
     testWidgets(
-      'leaving root Analysis clears its checkpoint (system=$system)',
+      'root Analysis exits (system=$system, clearFailure=$failClear)',
       (tester) async {
+        if (failClear) {
+          ActiveSessionStore.setTestRepository(_CannotClearAnalysis());
+          addTearDown(() => ActiveSessionStore.setTestRepository(null));
+        }
         await tester.pumpWidget(
           MaterialApp(
             home: Builder(
-              builder: (context) => TextButton(
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => AnalysisBoardPage(
-                      initialSession: AnalysisSession.fromPgn('1. e4 *'),
-                      maiaElo: 1600,
-                      evaluator: (_) async => const StockfishReview(0, ''),
-                      maiaEvaluator: (_, _) async => null,
+              builder: (context) => Scaffold(
+                body: TextButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => AnalysisBoardPage(
+                        initialSession: AnalysisSession.fromPgn('1. e4 *'),
+                        maiaElo: 1600,
+                        evaluator: (_) async => const StockfishReview(0, ''),
+                        maiaEvaluator: (_, _) async => null,
+                      ),
                     ),
                   ),
+                  child: const Text('Open analysis'),
                 ),
-                child: const Text('Open analysis'),
               ),
             ),
           ),
         );
         await tester.tap(find.text('Open analysis'));
         await tester.pumpAndSettle();
-        expect(await ActiveSessionStore.load(), isNotNull);
+        final before = await ActiveSessionStore.load();
+        expect(before, isNotNull);
         if (system) {
           await tester.binding.handlePopRoute();
         } else {
@@ -231,7 +377,13 @@ void main() {
         }
         await tester.pumpAndSettle();
         expect(find.text('Open analysis'), findsOneWidget);
-        expect(await ActiveSessionStore.load(), isNull);
+        expect(await ActiveSessionStore.load(), failClear ? before : isNull);
+        if (failClear) {
+          expect(
+            find.text('Could not save analysis. The game is unchanged.'),
+            findsOneWidget,
+          );
+        }
         await tester.pumpWidget(const SizedBox.shrink());
       },
     );

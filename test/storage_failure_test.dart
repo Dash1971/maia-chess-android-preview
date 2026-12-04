@@ -2,9 +2,125 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/material.dart';
+import 'package:dartchess/dartchess.dart' as dc;
+
+import 'fixtures/launch_game.dart';
+import 'fixtures/pump_io.dart';
+import 'fixtures/immediate_maia_preferences.dart';
+
 import 'package:maia_chess/main.dart';
 
 void main() {
+  testWidgets(
+    'failed Analysis handoff stays playable, warns once, and saves recover',
+    (tester) async {
+      setImmediateMaiaPreferences({});
+      final directory = await tester.runAsync(
+        () => Directory.systemTemp.createTemp('maia-live-save-'),
+      );
+      final store = SessionRepository.forTesting(directory!);
+      ActiveSessionStore.setTestRepository(store);
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(maiaEngineChannel, (_) async => null);
+      addTearDown(() async {
+        ActiveSessionStore.setTestRepository(null);
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(maiaEngineChannel, null);
+        await directory.delete(recursive: true);
+      });
+      await tester.runAsync(
+        () => store.save(
+          gameRecord(pgn: '1. e4 e5 *', white: 60000, black: 60000),
+        ),
+      );
+      final maia = ControlledMaia(), clock = TestClock(0);
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorObservers: [maiaRouteObserver],
+          home: GamePage(maiaEvaluator: maia.call, clockFactory: () => clock),
+        ),
+      );
+      await waitForGameBoard(tester);
+      final obstruction = Directory('${directory.path}/active.json.pending');
+      await tester.runAsync(() => obstruction.create());
+      await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Analysis Board'));
+      await pumpUntil(
+        tester,
+        () => find
+            .textContaining('Could not save the game.')
+            .evaluate()
+            .isNotEmpty,
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(ReviewPage), findsNothing);
+      expect(clock.isRunning, true);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      boardOf(tester).onMove!(dc.NormalMove.fromUci('g1f3'));
+      await pumpUntil(tester, () => maia.requests.isNotEmpty);
+      expect(
+        boardOf(tester).controller.fen,
+        AnalysisSession.fromPgn('1. e4 e5 2. Nf3 *').positions.last,
+      );
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      expect(find.textContaining('Could not save the game.'), findsNothing);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Analysis Board'));
+      await pumpUntil(
+        tester,
+        () => find
+            .textContaining('Could not save the game.')
+            .evaluate()
+            .isNotEmpty,
+      );
+      expect(find.textContaining('Could not save the game.'), findsOneWidget);
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      expect(
+        (await pumpIo(
+          tester,
+          () => SessionRepository.forTesting(directory).load(),
+        ))!['pgn'],
+        isNot(contains('Nf3')),
+      );
+      await tester.runAsync(() => obstruction.delete());
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      maia.reply('b8c6');
+      await pumpUntil(
+        tester,
+        () =>
+            boardOf(tester).controller.fen ==
+            AnalysisSession.fromPgn('1. e4 e5 2. Nf3 Nc6 *').positions.last,
+      );
+      final saved = await pumpIo(tester, store.load);
+      expect(AnalysisSession.fromPgn(saved!['pgn'] as String).sanMoves, [
+        'e4',
+        'e5',
+        'Nf3',
+        'Nc6',
+      ]);
+      await tester.runAsync(() => obstruction.create());
+      boardOf(tester).onMove!(dc.NormalMove.fromUci('f1b5'));
+      await pumpUntil(
+        tester,
+        () => find
+            .textContaining('Could not save the game.')
+            .evaluate()
+            .isNotEmpty,
+      );
+      expect(find.textContaining('Could not save the game.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await disposeGame(tester);
+    },
+  );
+
   test(
     'failed archive open does not change the active game identity',
     () async {

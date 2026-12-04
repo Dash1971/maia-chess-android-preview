@@ -530,5 +530,11 @@
   "copied": "Kopiert.",
   "gameOver": "Partie beendet",
   "play": "Spielen",
-  "clearAnalysisConfirmation": "Alle Züge und Varianten löschen?"
+  "pgnTooManyMoves": "Die PGN enthält zu viele Züge (höchstens 2.000 Halbzüge pro Variante).",
+  "confirmPgnImport": "{count} Partien in die letzten Partien importieren?",
+  "importAction": "Importieren",
+  "continuePlaying": "Weiterspielen",
+  "gameSaveFailed": "Die Partie konnte nicht gespeichert werden. Die letzten Züge können verloren gehen, wenn die App geschlossen wird.",
+  "clearAnalysisConfirmation": "Alle Züge und Varianten löschen?",
+  "childAnalysisRestoreFailed": "Ein Teil der gespeicherten Analyse konnte nicht wiederhergestellt werden. Deine ursprüngliche Partie oder Analyse bleibt unverändert."
 }

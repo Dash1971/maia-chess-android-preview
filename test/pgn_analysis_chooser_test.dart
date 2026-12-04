@@ -1,24 +1,43 @@
 import 'fixtures/pump_io.dart';
 
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fixtures/widget_actions.dart';
+import 'editor_analysis_navigation_test.dart' show restoreSavedAnalysisStack;
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  for (final collection in [false, true]) {
+  for (final (collection, failSave) in [
+    (false, false),
+    (true, false),
+    (false, true),
+  ]) {
     testWidgets(
-      '${collection ? 'collection Home' : 'single-game Back'} preserves recovery semantics',
+      '${collection ? 'collection Home' : 'single-game Back'} preserves recovery semantics (saveFailure=$failSave)',
       (tester) async {
+        if (failSave) {
+          final repository = await ActiveSessionStore.repository;
+          await Directory(
+            '${repository.directory.path}/analysis-children/active.json.pending',
+          ).create(recursive: true);
+        }
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(
               maiaEngineChannel,
               (call) async => call.method == 'openPgnFile'
-                  ? '1. e4 e5 *${collection ? '\n\n1. d4 d5 *' : ''}'
+                  ? collection
+                        ? List.generate(
+                            12,
+                            (i) =>
+                                '[White "Game $i"]\n[Event "Needle"]\n\n${i == 11 ? '1. NotChess *' : '1. e4 e5 *'}',
+                          ).join('\n\n')
+                        : '1. e4 e5 *'
                   : null,
             );
         addTearDown(
@@ -52,7 +71,7 @@ void main() {
         );
         await tester.tapAndSettle(find.text('Open analysis'));
         final original = tester.state(find.byType(ReviewPage));
-        final checkpoint = await ActiveSessionStore.load();
+        final checkpoint = (await ActiveSessionStore.load())!;
         await tester.tapAndSettle(
           find.byKey(const ValueKey('analysis-actions-menu')),
         );
@@ -62,7 +81,34 @@ void main() {
             tester,
             () => find.byType(PgnGamesPage).evaluate().isNotEmpty,
           );
-          await tester.tap(find.byKey(const ValueKey('pgn-game-0')));
+          await tester.enterText(
+            find.byKey(const ValueKey('pgn-games-search')),
+            'Needle',
+          );
+          await tester.pumpAndSettle();
+          tester
+              .widget<ListView>(find.byType(ListView))
+              .controller!
+              .jumpTo(320);
+          await tester.pumpAndSettle();
+          await tester.tap(find.byKey(const ValueKey('pgn-game-6')));
+        }
+        if (failSave) {
+          await pumpUntil(
+            tester,
+            () => find
+                .text('Could not save analysis. The game is unchanged.')
+                .evaluate()
+                .isNotEmpty,
+          );
+          expect(
+            find.byType(AnalysisBoardPage, skipOffstage: false),
+            findsOneWidget,
+          );
+          expect(find.text('Could not load PGN.'), findsNothing);
+          expect(await ActiveSessionStore.load(), checkpoint);
+          await tester.pumpWidgetAndSettle(const SizedBox.shrink());
+          return;
         }
         await pumpUntil(
           tester,
@@ -80,16 +126,98 @@ void main() {
           find.byType(AnalysisBoardPage, skipOffstage: false),
           findsNWidgets(2),
         );
+        expect(
+          await ActiveSessionStore.load(),
+          checkpoint,
+          reason:
+              'Opening a PGN child must leave the source checkpoint on disk',
+        );
         if (collection) {
-          await ActiveSessionStore.clear();
-          navigator.currentState!.popUntil((route) => route.isFirst);
+          final chooser = (await tester.runAsync(
+            () => AnalysisChildCheckpoints.load(checkpoint),
+          ))!.frames.first;
+          expect(chooser['query'], 'Needle');
+          expect(chooser['offset'] as num, greaterThan(0));
+          await restoreSavedAnalysisStack(tester);
+          await tester.tapAndSettle(find.byTooltip('Back'));
+          expect(find.byType(PgnGamesPage), findsOneWidget);
+          expect(
+            tester
+                .widget<TextField>(
+                  find.byKey(const ValueKey('pgn-games-search')),
+                )
+                .controller!
+                .text,
+            'Needle',
+          );
+          expect(
+            tester.widget<ListView>(find.byType(ListView)).controller!.offset,
+            closeTo(chooser['offset'] as num, 1),
+          );
+          await tester.enterText(
+            find.byKey(const ValueKey('pgn-games-search')),
+            'Game',
+          );
           await tester.pumpAndSettle();
-          expect(find.text('Open analysis'), findsOneWidget);
+          tester.widget<ListView>(find.byType(ListView)).controller!.jumpTo(80);
+          for (final state in [
+            AppLifecycleState.inactive,
+            AppLifecycleState.hidden,
+            AppLifecycleState.paused,
+          ]) {
+            tester.binding.handleAppLifecycleStateChanged(state);
+          }
+          await pumpIo(tester, () => AnalysisChildCheckpoints.load(checkpoint));
+          for (final state in [
+            AppLifecycleState.hidden,
+            AppLifecycleState.inactive,
+            AppLifecycleState.resumed,
+          ]) {
+            tester.binding.handleAppLifecycleStateChanged(state);
+          }
+          await restoreSavedAnalysisStack(tester, depth: 1);
+          await pumpUntil(
+            tester,
+            () => find.byType(PgnGamesPage).evaluate().isNotEmpty,
+          );
+          expect(
+            tester
+                .widget<TextField>(
+                  find.byKey(const ValueKey('pgn-games-search')),
+                )
+                .controller!
+                .text,
+            'Game',
+          );
+          expect(
+            tester.widget<ListView>(find.byType(ListView)).controller!.offset,
+            closeTo(80, 1),
+          );
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          expect(await AnalysisChildCheckpoints.load(checkpoint), isNull);
+          await tester.tapAndSettle(find.byTooltip('Home'));
+          expect(find.byType(AnalysisBoardPage), findsNothing);
           expect(await ActiveSessionStore.load(), isNull);
         } else {
+          final child =
+              (await AnalysisChildCheckpoints.load(checkpoint))!
+                      .frames
+                      .single['checkpoint']
+                  as Map;
+          expect((child['tree'] as Map)['pgn'], contains('e4 e5'));
+          await restoreSavedAnalysisStack(tester);
+          expect(
+            tester.widget<ReviewPage>(find.byType(ReviewPage)).source.export(),
+            (child['tree'] as Map)['pgn'],
+          );
           await tester.tapAndSettle(find.byTooltip('Back'));
-          expect(tester.state(find.byType(ReviewPage)), same(original));
-          expect(await ActiveSessionStore.load(), checkpoint);
+          expect(tester.state(find.byType(ReviewPage)), isNot(same(original)));
+          expect(
+            (await ActiveSessionStore.load())!['tree'],
+            checkpoint['tree'],
+          );
+          expect(await AnalysisChildCheckpoints.load(checkpoint), isNull);
         }
         expect(tester.takeException(), isNull);
         await tester.pumpWidgetAndSettle(const SizedBox.shrink());
@@ -158,7 +286,7 @@ void main() {
       expect(list.games, hasLength(3));
       expect(list.headers[0]['Event'], 'Good');
       expect(list.headers[1]['Event'], 'Illegal');
-      expect(list.headers[2], isEmpty);
+      expect(list.headers[2], {'Result': '*'});
       expect(AnalysisSession.fromPgn(list.games.first).sanMoves, ['e4', 'e5']);
       expect(
         () => AnalysisSession.fromPgn(list.games[1]),

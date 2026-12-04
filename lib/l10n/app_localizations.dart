@@ -1702,7 +1702,7 @@ abstract class AppLocalizations {
   /// **'Date unknown'**
   String get dateUnknown;
 
-  /// Persistent warning when a saved session or its backup uses an unsupported format. Creation is blocked to protect the files; update the app, never delete or overwrite automatically.
+  /// Notice once per item per process when unsupported saved data is skipped without changing its path or bytes. Other games and new saves remain usable. Do not imply the unreadable item was converted or deleted.
   ///
   /// In en, this message translates to:
   /// **'This saved data uses an unsupported format. Update Mobile Maia to open it. This data has been preserved.'**
@@ -3298,11 +3298,47 @@ abstract class AppLocalizations {
   /// **'Play'**
   String get play;
 
+  /// New PGN import exceeds the 2,000-ply per-line safety limit. Existing saved games retain their prior reader limits.
+  ///
+  /// In en, this message translates to:
+  /// **'PGN has too many moves (maximum 2,000 plies per line).'**
+  String get pgnTooManyMoves;
+
+  /// Confirmation before an external Android VIEW or SEND adds the parsed collection to Recent games.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Import {count} game into Recent games?} other{Import {count} games into Recent games?}}'**
+  String confirmPgnImport(int count);
+
+  /// Confirm importing PGN games into Recent games.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get importAction;
+
+  /// Imported unfinished game Review: start a separate game at the recorded endpoint using the Continue from here settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue playing'**
+  String get continuePlaying;
+
+  /// Live game or route-handoff save failed. Warn that unsaved moves may be lost; the game remains playable and a later successful save clears the error episode.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the game. Your latest moves may be lost if the app closes.'**
+  String get gameSaveFailed;
+
   /// Analysis confirmation before replacing a tree that contains moves, variations or analysis. Cancel preserves the entire tree.
   ///
   /// In en, this message translates to:
   /// **'Clear all moves and variations?'**
   String get clearAnalysisConfirmation;
+
+  /// An additional saved Analysis/editor navigation chain could not be restored, but its original game/Analysis source remains intact. App-specific recovery, not a chess term.
+  ///
+  /// In en, this message translates to:
+  /// **'Some saved analysis could not be restored. Your original game or analysis is unchanged.'**
+  String get childAnalysisRestoreFailed;
 }
 
 class _AppLocalizationsDelegate

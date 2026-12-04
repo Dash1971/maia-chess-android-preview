@@ -153,6 +153,9 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
       }
       _chooseTime();
       await c.restore();
+      if (await c.store.takeUnreadableNotice() && mounted) {
+        ActiveSessionStore.showPreservedDataNotice(context);
+      }
     } catch (error, stack) {
       await AppDiagnostics.record('endgame-load', error, stack);
     }

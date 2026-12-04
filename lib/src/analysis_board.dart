@@ -96,6 +96,28 @@ Future<void> _continueFromPosition(
 }
 
 // Imports and edited positions enter the same configured child analysis route.
+Map<String, Object?> _analysisCheckpoint(
+  NativeTree tree, {
+  UciPath? path,
+  String? fen,
+  required bool flipped,
+  required int maiaElo,
+  int? secondMaiaElo,
+  required bool useMoveHistory,
+  List<String> historyPrefix = const [],
+}) => {
+  'schema': 2,
+  'type': 'analysis',
+  'tree': tree.toJson(),
+  'currentFen': fen ?? tree.root.nodeAt(path ?? UciPath.empty).position.fen,
+  if (path != null) 'currentPath': tree.writePath(path),
+  'flipped': flipped,
+  'maiaElo': maiaElo,
+  'maiaUseMoveHistory': useMoveHistory,
+  'historyPrefix': historyPrefix,
+  'secondMaiaElo': ?secondMaiaElo,
+};
+
 Future<void> _pushChildAnalysis(
   BuildContext context,
   AnalysisSession session, {
@@ -109,25 +131,60 @@ Future<void> _pushChildAnalysis(
   Future<String?> Function(List<String>, int)? maiaEvaluator,
   Future<List<double>?> Function(List<String>, int)? maiaPolicyEvaluator,
   ElectronicBoardTransport? electronicBoardTransport,
-}) => Navigator.of(context).push<void>(
-  MaterialPageRoute(
-    builder: (_) => AnalysisBoardPage(
-      initialSession: session,
-      initialFlipped: flipped,
-      returnToPrevious: true,
-      persistCheckpoint: false,
-      onHome: onHome,
+  required AnalysisChildCheckpoints checkpointStack,
+  required int checkpointIndex,
+  Map<String, dynamic>? checkpoint,
+  bool restoreChildren = false,
+}) async {
+  final tree = checkpoint == null
+      ? NativeTree.fromPgn(session.pgn)
+      : readSessionTree(checkpoint, null);
+  final path = tree.readPath(checkpoint?['currentPath']);
+  // Restoring a saved frame is a read; only new children need admission/write.
+  if (checkpoint == null) {
+    final record = _analysisCheckpoint(
+      tree,
+      path: path,
+      flipped: flipped,
       maiaElo: maiaElo,
       secondMaiaElo: secondMaiaElo,
       useMoveHistory: useMoveHistory,
-      gameAnalysisQuality: gameAnalysisQuality,
-      evaluator: evaluator,
-      maiaEvaluator: maiaEvaluator,
-      maiaPolicyEvaluator: maiaPolicyEvaluator,
-      electronicBoardTransport: electronicBoardTransport,
+    );
+    await checkpointStack.saveFrame(checkpointIndex, {
+      'kind': 'analysis',
+      'checkpoint': record,
+    });
+  }
+  if (!context.mounted || ModalRoute.of(context)?.isCurrent != true) return;
+  await Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (_) => AnalysisBoardPage(
+        initialSession: session,
+        initialFlipped: flipped,
+        returnToPrevious: true,
+        checkpointStack: checkpointStack,
+        checkpointIndex: checkpointIndex,
+        restoreCheckpointChildren: restoreChildren,
+        initialTree: tree,
+        initialPath: path,
+        initialCurrentFen: checkpoint?['currentFen'] as String?,
+        onHome: onHome,
+        maiaElo: maiaElo,
+        secondMaiaElo: secondMaiaElo,
+        useMoveHistory: useMoveHistory,
+        historyPrefix: restoreMaiaHistoryPrefix(
+          checkpoint?['historyPrefix'],
+          session.positions.first,
+        ),
+        gameAnalysisQuality: gameAnalysisQuality,
+        evaluator: evaluator,
+        maiaEvaluator: maiaEvaluator,
+        maiaPolicyEvaluator: maiaPolicyEvaluator,
+        electronicBoardTransport: electronicBoardTransport,
+      ),
     ),
-  ),
-);
+  );
+}
 
 class _ContinuationSettings {
   const _ContinuationSettings({
@@ -671,7 +728,10 @@ class AnalysisBoardPage extends StatefulWidget {
     this.initialPath,
     this.initialFlipped = false,
     this.returnToPrevious = false,
-    this.persistCheckpoint = true,
+    this.checkpointStack,
+    this.checkpointIndex,
+    this.restoreCheckpointChildren = false,
+    this.restoredSource,
     this.onHome,
     this.gameAnalysisQuality = GameAnalysisQuality.fast,
     this.evaluator,
@@ -693,7 +753,10 @@ class AnalysisBoardPage extends StatefulWidget {
   final UciPath? initialPath;
   final bool initialFlipped;
   final bool returnToPrevious;
-  final bool persistCheckpoint;
+  final AnalysisChildCheckpoints? checkpointStack;
+  final int? checkpointIndex;
+  final bool restoreCheckpointChildren;
+  final Map<String, dynamic>? restoredSource;
   final FutureOr<bool> Function()? onHome;
   final GameAnalysisQuality gameAnalysisQuality;
   final Future<StockfishReview> Function(String fen)? evaluator;
@@ -713,52 +776,71 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
   late String? _initialCurrentFen = widget.initialCurrentFen;
   late bool _initialFlipped = widget.initialFlipped;
   int _revision = 0;
+  var _reviewKey = GlobalKey<_ReviewPageState>();
 
   @override
   void initState() {
     super.initState();
-    final source = widget.initialTree ?? NativeTree.fromPgn(_session.pgn);
+    final source = (widget.initialTree ?? NativeTree.fromPgn(_session.pgn))
+        .copy();
+    // Standalone Analysis is editable; its first-child line is its mainline.
+    // Game Review keeps its distinct recorded boundary in ReviewPage instead.
+    source.playedPath = source.root.mainlinePath;
     _initialPath = widget.initialPath == null
         ? null
         : source.readPath(widget.initialPath!);
-    _initialTree = source.copy();
+    _initialTree = source;
     unawaited(
       _saveAnalysisState(
         _initialTree,
         _initialPath,
         _initialFlipped,
         currentFen: _initialCurrentFen ?? widget.initialSession.positions.first,
-      ),
+        persist:
+            widget.checkpointIndex == null && widget.restoredSource == null,
+      ).catchError(_saveFailed),
     );
   }
 
   Map<String, Object?>? _checkpoint;
   bool _checkpointSuspended = false;
 
+  void _saveFailed(Object error, StackTrace stack) {
+    unawaited(AppDiagnostics.record('analysis-save', error, stack));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n(context).analysisSaveFailed)),
+        );
+      }
+    });
+  }
+
   Future<void> _saveAnalysisState(
     NativeTree tree,
     UciPath? currentPath,
     bool flipped, {
     String? currentFen,
+    bool persist = true,
   }) {
-    final serializedTree = tree.toJson();
-    currentFen ??= tree.root.nodeAt(currentPath!).position.fen;
-    _checkpoint = {
-      'schema': 2,
-      'type': 'analysis',
-
-      'tree': serializedTree,
-      'currentFen': currentFen,
-      if (currentPath != null) 'currentPath': tree.writePath(currentPath),
-      'flipped': flipped,
-      'maiaElo': widget.maiaElo,
-      'maiaUseMoveHistory': widget.useMoveHistory,
-      'historyPrefix': _revision == 0 ? widget.historyPrefix : const <String>[],
-      if (widget.secondMaiaElo != null) 'secondMaiaElo': widget.secondMaiaElo,
-    };
-    return _checkpointSuspended || !widget.persistCheckpoint
-        ? Future<void>.value()
-        : ActiveSessionStore.save(_checkpoint!);
+    _checkpoint = _analysisCheckpoint(
+      tree,
+      path: currentPath,
+      fen: currentFen,
+      flipped: flipped,
+      maiaElo: widget.maiaElo,
+      secondMaiaElo: widget.secondMaiaElo,
+      useMoveHistory: widget.useMoveHistory,
+      historyPrefix: _revision == 0 ? widget.historyPrefix : const [],
+    );
+    if (_checkpointSuspended || !persist) return Future<void>.value();
+    if (widget.checkpointIndex case final index?) {
+      return widget.checkpointStack!.saveFrame(index, {
+        'kind': 'analysis',
+        'checkpoint': _checkpoint!,
+      });
+    }
+    return ActiveSessionStore.save(_checkpoint!);
   }
 
   void _replace(AnalysisSession session) {
@@ -770,6 +852,7 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
       _initialPath = null;
       _initialFlipped = flipped;
       _revision++;
+      _reviewKey = GlobalKey<_ReviewPageState>();
     });
     unawaited(
       _saveAnalysisState(
@@ -799,7 +882,11 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          fen ? l10n(context).invalidPosition : l10n(context).pgnLoadFailed,
+          fen
+              ? l10n(context).invalidPosition
+              : error is pg.PgnPlyLimitException
+              ? l10n(context).pgnTooManyMoves
+              : l10n(context).pgnLoadFailed,
         ),
       ),
     );
@@ -813,7 +900,7 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
     if (value == null || value.trim().isEmpty) return;
     try {
       final session = AnalysisSession.fromFen(value);
-      if (await _confirmReplace()) _replace(session);
+      if (await _confirmReplace(loadFen: true)) _replace(session);
     } catch (error) {
       _showError(error, fen: true);
     }
@@ -831,23 +918,24 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
   }
 
   Future<void> _importPgn({String? text}) async {
-    _checkpointSuspended = true;
     try {
       if (text == null) {
-        await PgnFiles.open(context, onAnalyze: _openChildAnalysis);
+        await PgnFiles.open(
+          context,
+          onAnalyze: _openChildAnalysis,
+          onChooseGame: _openPgnCollection,
+        );
       } else {
         await PgnFiles.importText(
           context,
           text,
           destination: PgnDestination.analysis,
           onAnalyze: _openChildAnalysis,
+          onChooseGame: _openPgnCollection,
         );
       }
     } catch (error) {
       if (mounted) _showError(error);
-    } finally {
-      _checkpointSuspended = false;
-      await _restoreCheckpoint();
     }
   }
 
@@ -856,45 +944,10 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
     bool flipped = false,
   }) async {
     if (!mounted || ModalRoute.of(context)?.isActive != true) return;
-    if (widget.persistCheckpoint && _checkpoint != null) {
-      await ActiveSessionStore.save(_checkpoint!);
-    }
-    if (!mounted) return;
-    await _pushChildAnalysis(
-      context,
+    await _reviewKey.currentState?._openChildAnalysis(
       session,
       flipped: flipped,
-      onHome: widget.onHome,
-      maiaElo: widget.maiaElo,
-      secondMaiaElo: widget.secondMaiaElo,
-      useMoveHistory: widget.useMoveHistory,
-      gameAnalysisQuality: widget.gameAnalysisQuality,
-      evaluator: widget.evaluator,
-      maiaEvaluator: widget.maiaEvaluator,
-      maiaPolicyEvaluator: widget.maiaPolicyEvaluator,
-      electronicBoardTransport: widget.electronicBoardTransport,
     );
-    await _restoreCheckpoint();
-  }
-
-  Future<void> _restoreCheckpoint() async {
-    // Home removes the entire stack. A route that is leaving must never
-    // resurrect its checkpoint after the Home tombstone has been written.
-    if (mounted &&
-        widget.persistCheckpoint &&
-        ModalRoute.of(context)?.isActive == true &&
-        _checkpoint != null) {
-      try {
-        await ActiveSessionStore.save(_checkpoint!);
-      } catch (error, stack) {
-        unawaited(AppDiagnostics.record('analysis-return-save', error, stack));
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(l10n(context).analysisSaveFailed)),
-          );
-        }
-      }
-    }
   }
 
   Future<void> _clearMoves() async {
@@ -903,7 +956,11 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
     }
   }
 
-  Future<bool> _confirmReplace() async {
+  Future<void> _openPgnCollection(PgnCollection collection) async {
+    await _reviewKey.currentState?._openPgnCollection(collection);
+  }
+
+  Future<bool> _confirmReplace({bool loadFen = false}) async {
     final tree = _checkpoint?['tree'] as Map?;
     final hasMoves = tree == null
         ? _initialTree.root.children.isNotEmpty
@@ -912,7 +969,9 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
     return await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            title: Text(l10n(context).clearMoves),
+            title: Text(
+              loadFen ? l10n(context).loadFen : l10n(context).clearMoves,
+            ),
             content: Text(l10n(context).clearAnalysisConfirmation),
             actions: [
               TextButton(
@@ -921,7 +980,9 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: Text(l10n(context).clearMoves),
+                child: Text(
+                  loadFen ? l10n(context).load : l10n(context).clearMoves,
+                ),
               ),
             ],
           ),
@@ -935,13 +996,36 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
     return true;
   }
 
+  Future<bool> _goBack() async {
+    try {
+      if (widget.checkpointIndex case final index?) {
+        _checkpointSuspended = true;
+        await widget.checkpointStack!.truncate(index);
+        return true;
+      }
+      return await _goHome();
+    } catch (error, stack) {
+      unawaited(AppDiagnostics.record('analysis-back-save', error, stack));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n(context).analysisSaveFailed)),
+        );
+      }
+      return true;
+    }
+  }
+
   @override
   Widget build(BuildContext context) => PopScope<void>(
     onPopInvokedWithResult: (didPop, _) {
       if (didPop) _checkpointSuspended = true;
     },
     child: ReviewPage(
-      key: ValueKey(_revision),
+      key: _reviewKey,
+      checkpointStack: widget.checkpointStack,
+      checkpointIndex: widget.checkpointIndex,
+      restoreCheckpointChildren: widget.restoreCheckpointChildren,
+      restoredSource: widget.restoredSource,
       source: _initialTree,
       playerIsWhite: true,
 
@@ -961,7 +1045,7 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
       maiaPolicyEvaluator: widget.maiaPolicyEvaluator,
       title: l10n(context).analysisBoard,
       onHome: _goHome,
-      onBack: widget.returnToPrevious ? null : _goHome,
+      onBack: _goBack,
       onLoadFen: _loadFen,
       onLoadPgn: _loadPgn,
       onLoadPgnFile: _loadPgnFile,

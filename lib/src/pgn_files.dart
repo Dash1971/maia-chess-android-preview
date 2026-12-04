@@ -75,6 +75,8 @@ class PgnFiles {
     String text, {
     PgnDestination destination = PgnDestination.automatic,
     Future<void> Function(AnalysisSession session)? onAnalyze,
+    Future<void> Function(PgnCollection collection)? onChooseGame,
+    bool confirmImport = false,
   }) async {
     if (destination == PgnDestination.analysis && onAnalyze == null) {
       throw ArgumentError('Analysis imports require an analysis handoff.');
@@ -102,6 +104,30 @@ class PgnFiles {
         onProgress: (update) => progress.value = update.fraction / 2,
       );
       progress.value = 0.5;
+      if (confirmImport) {
+        reveal.cancel();
+        route.hide();
+        if (!context.mounted) return null;
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (dialog) => AlertDialog(
+            scrollable: true,
+            title: Text(l10n(dialog).confirmPgnImport(collection.games.length)),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialog, false),
+                child: Text(l10n(dialog).cancel),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(dialog, true),
+                child: Text(l10n(dialog).importAction),
+              ),
+            ],
+          ),
+        );
+        if (confirmed != true || !context.mounted) return null;
+        route.reveal();
+      }
       if (destination == PgnDestination.analysis ||
           (destination == PgnDestination.automatic &&
               collection.games.length == 1)) {
@@ -109,12 +135,16 @@ class PgnFiles {
           reveal.cancel();
           if (navigator.mounted && route.isActive) navigator.removeRoute(route);
           if (!context.mounted) return null;
-          await Navigator.of(context).push<void>(
-            MaterialPageRoute(
-              builder: (_) =>
-                  PgnGamesPage(collection: collection, onAnalyze: onAnalyze!),
-            ),
-          );
+          if (onChooseGame != null) {
+            await onChooseGame(collection);
+          } else {
+            await Navigator.of(context).push<void>(
+              MaterialPageRoute(
+                builder: (_) =>
+                    PgnGamesPage(collection: collection, onAnalyze: onAnalyze!),
+              ),
+            );
+          }
           return null;
         }
         final session = await AnalysisSession.fromPgnAsync(
@@ -163,6 +193,7 @@ class PgnFiles {
     BuildContext context, {
     PgnDestination destination = PgnDestination.analysis,
     Future<void> Function(AnalysisSession session)? onAnalyze,
+    Future<void> Function(PgnCollection collection)? onChooseGame,
   }) async {
     final text = await maiaEngineChannel.invokeMethod<String>('openPgnFile');
     return text == null || !context.mounted
@@ -172,6 +203,7 @@ class PgnFiles {
             text,
             destination: destination,
             onAnalyze: onAnalyze,
+            onChooseGame: onChooseGame,
           );
   }
 }
@@ -181,18 +213,40 @@ class PgnGamesPage extends StatefulWidget {
   const PgnGamesPage({
     required this.collection,
     required this.onAnalyze,
+    this.initialQuery = '',
+    this.initialScrollOffset = 0,
     super.key,
   });
   final PgnCollection collection;
   final Future<void> Function(AnalysisSession session) onAnalyze;
+  final String initialQuery;
+  final double initialScrollOffset;
 
   @override
   State<PgnGamesPage> createState() => _PgnGamesPageState();
 }
 
 class _PgnGamesPageState extends State<PgnGamesPage> {
-  String _query = '';
+  late String _query = widget.initialQuery.trim().toLowerCase();
+  late final _search = TextEditingController(text: widget.initialQuery);
+  late final _scroll = ScrollController(
+    initialScrollOffset: widget.initialScrollOffset,
+  );
   bool _opening = false;
+
+  Map<String, dynamic> get checkpoint => {
+    'kind': 'chooser',
+    'games': widget.collection.games,
+    'query': _search.text,
+    'offset': _scroll.hasClients ? _scroll.offset : 0.0,
+  };
+
+  @override
+  void dispose() {
+    _search.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
 
   String _player(Map<String, String> headers, String color) => [
     if (headers['${color}Title'] case final String title
@@ -234,8 +288,15 @@ class _PgnGamesPageState extends State<PgnGamesPage> {
     } catch (error, stack) {
       unawaited(AppDiagnostics.record('pgn-analysis-selection', error, stack));
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(l10n(context).pgnLoadFailed)));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              error is pg.PgnPlyLimitException
+                  ? l10n(context).pgnTooManyMoves
+                  : l10n(context).pgnLoadFailed,
+            ),
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _opening = false);
@@ -265,6 +326,7 @@ class _PgnGamesPageState extends State<PgnGamesPage> {
                 padding: const EdgeInsets.all(12),
                 child: TextField(
                   key: const ValueKey('pgn-games-search'),
+                  controller: _search,
                   decoration: InputDecoration(
                     labelText: MaterialLocalizations.of(context)
                         .searchFieldLabel,
@@ -276,6 +338,7 @@ class _PgnGamesPageState extends State<PgnGamesPage> {
               ),
             Expanded(
               child: ListView.separated(
+                controller: _scroll,
                 itemCount: indices.length,
                 separatorBuilder: (_, _) => const Divider(height: 1),
                 itemBuilder: (context, row) {
@@ -343,9 +406,11 @@ class _PgnProgressRoute extends RawDialogRoute<void> {
   Color? get barrierColor =>
       _visible.value ? Colors.black54 : Colors.transparent;
 
-  void reveal() {
+  void reveal() => _setVisible(true);
+  void hide() => _setVisible(false);
+  void _setVisible(bool value) {
     if (!isActive) return;
-    _visible.value = true;
+    _visible.value = value;
     changedInternalState();
   }
 }
@@ -377,6 +442,34 @@ class PgnCollection {
   PgnCollection._(this.games, this.headers);
   final List<String> games;
   final List<Map<String, String>> headers;
+
+  /// Keep each previously framed record separate, including unfinished games.
+  static Future<PgnCollection> fromRecords(List<String> records) {
+    final captured = List<String>.of(records);
+    return Isolate.run(() {
+      final headers = <Map<String, String>>[];
+      var bytes = 0;
+      for (final record in captured) {
+        bytes += utf8.encode(record).length;
+        if (bytes > AnalysisSession.maxPgnBytes) {
+          throw const FormatException('PGN collection is too large.');
+        }
+        final games = <pg.PgnReadGame>[];
+        pg.visitPgnGames(record, parseMoves: false, onGame: games.add);
+        if (games.length != 1) {
+          throw const FormatException('Invalid saved PGN game record.');
+        }
+        headers.add(Map.unmodifiable(games.single.game.headers));
+      }
+      if (headers.isEmpty) {
+        throw const FormatException('Missing saved PGN games.');
+      }
+      return PgnCollection._(
+        List.unmodifiable(captured),
+        List.unmodifiable(headers),
+      );
+    });
+  }
 
   static Future<PgnCollection> parse(
     String source, {
@@ -428,6 +521,11 @@ class PgnCollection {
     SendPort? progress,
     bool validateMoves,
   ) {
+    if (source.codeUnits.any(
+      (c) => (c < 32 && c != 9 && c != 10 && c != 13) || (c >= 127 && c <= 159),
+    )) {
+      throw const FormatException('PGN contains binary data.');
+    }
     final games = <String>[];
     final headers = <Map<String, String>>[];
     final reports = Stopwatch()..start();
@@ -441,8 +539,14 @@ class PgnCollection {
     pg.visitPgnGames(
       source,
       parseMoves: validateMoves,
+      importing: true,
       onGame: (parsed) {
-        if (validateMoves) NativeTree._fromParsedPgn(parsed.game);
+        // Ignore non-game footers, but retain real headered empty/FEN games.
+        if (!parsed.hasContent) return;
+        if (validateMoves) {
+          NativeTree._fromParsedPgn(parsed.game);
+          pg.validatePgnWork(parsed.game.makePgn().trim());
+        }
         games.add(parsed.raw);
         headers.add(Map.unmodifiable(parsed.game.headers));
         report(parsed.endOffset, force: games.length == 1);

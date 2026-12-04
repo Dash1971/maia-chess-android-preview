@@ -1762,5 +1762,25 @@ class AppLocalizationsZh extends AppLocalizations {
   String get play => '对弈';
 
   @override
+  String get pgnTooManyMoves => 'PGN 着法过多（每条线路最多 2,000 个半回合）。';
+
+  @override
+  String confirmPgnImport(int count) {
+    return '将 $count 局棋导入最近对局？';
+  }
+
+  @override
+  String get importAction => '导入';
+
+  @override
+  String get continuePlaying => '继续对局';
+
+  @override
+  String get gameSaveFailed => '无法保存对局。如果应用关闭，最近的着法可能会丢失。';
+
+  @override
   String get clearAnalysisConfirmation => '清除所有着法和变着？';
+
+  @override
+  String get childAnalysisRestoreFailed => '无法恢复部分已保存的分析。原始对局或分析未被更改。';
 }

@@ -530,5 +530,11 @@
   "copied": "复制成功！",
   "gameOver": "对局结束",
   "play": "对弈",
-  "clearAnalysisConfirmation": "清除所有着法和变着？"
+  "pgnTooManyMoves": "PGN 着法过多（每条线路最多 2,000 个半回合）。",
+  "confirmPgnImport": "将 {count} 局棋导入最近对局？",
+  "importAction": "导入",
+  "continuePlaying": "继续对局",
+  "gameSaveFailed": "无法保存对局。如果应用关闭，最近的着法可能会丢失。",
+  "clearAnalysisConfirmation": "清除所有着法和变着？",
+  "childAnalysisRestoreFailed": "无法恢复部分已保存的分析。原始对局或分析未被更改。"
 }

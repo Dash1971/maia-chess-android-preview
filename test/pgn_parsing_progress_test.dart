@@ -127,67 +127,85 @@ void main() {
     );
   }
 
-  testWidgets(
-    'slow parser reveals at 300ms and progress never resets between phases',
-    (tester) async {
-      final collection = (await tester.runAsync(
-        () => PgnCollection.parse('$game\n$incomplete'),
-      ))!;
-      final parse = Completer<PgnCollection>();
-      void Function(PgnImportProgress)? update;
-      PgnFiles.setTestParser((_, {onProgress}) {
-        update = onProgress;
-        return parse.future;
-      });
-      final store = ControlledImportRepository(directory);
-      ActiveSessionStore.setTestRepository(store);
-      var taps = 0;
-      final context = await importScreen(tester, onTap: (_) => taps++);
-      final operation = PgnFiles.importText(context, '$game\n$incomplete');
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 299));
-      expect(find.byType(AlertDialog), findsNothing);
-      expect(hasDimming(tester), isFalse);
-      await tester.tap(find.text('Original screen'), warnIfMissed: false);
-      expect(taps, 0);
-      await tester.binding.handlePopRoute();
-      await tester.pump();
-      expect(find.text('Original screen'), findsOneWidget);
-      await tester.pump(const Duration(milliseconds: 1));
-      expect(find.byType(AlertDialog), findsOneWidget);
-      expect(hasDimming(tester), isTrue);
-      expect(importProgress(tester), 0);
-      update!(const PgnImportProgress(1, 4));
-      await tester.pump();
-      expect(importProgress(tester), 0.125);
-      update!(const PgnImportProgress(3, 4));
-      await tester.pump();
-      expect(importProgress(tester), 0.375);
-      parse.complete(collection);
-      await tester.pump();
-      expect(store.entered.isCompleted, isTrue);
-      await tester.pump();
-      expect(importProgress(tester), 0.5);
-      store.update!(const PgnImportProgress(0, 10));
-      await tester.pump();
-      expect(importProgress(tester), 0.5);
-      store.update!(const PgnImportProgress(5, 10));
-      await tester.pump();
-      expect(importProgress(tester), 0.75);
-      await tester.binding.handlePopRoute();
-      await tester.pump();
-      expect(find.byType(AlertDialog), findsOneWidget);
-      store.finished.complete(const PgnImportResult(2, 0));
-      await tester.pumpAndSettle();
-      await operation;
-      await tester.pump();
-      expect(find.byType(AlertDialog), findsNothing);
-      expect(ModalRoute.of(context)!.isCurrent, isTrue);
-      await tester.tap(find.text('Original screen'));
-      expect(taps, 1);
-      expect(tester.takeException(), isNull);
-    },
-  );
+  for (final confirmedExternal in [false, true]) {
+    testWidgets(
+      'slow parser and storage progress remain visible (external=$confirmedExternal)',
+      (tester) async {
+        final collection = (await tester.runAsync(
+          () => PgnCollection.parse('$game\n$incomplete'),
+        ))!;
+        final parse = Completer<PgnCollection>();
+        void Function(PgnImportProgress)? update;
+        PgnFiles.setTestParser((_, {onProgress}) {
+          update = onProgress;
+          return parse.future;
+        });
+        final store = ControlledImportRepository(directory);
+        ActiveSessionStore.setTestRepository(store);
+        var taps = 0;
+        final context = await importScreen(tester, onTap: (_) => taps++);
+        final operation = PgnFiles.importText(
+          context,
+          '$game\n$incomplete',
+          destination: PgnDestination.recentGames,
+          confirmImport: confirmedExternal,
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 299));
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(hasDimming(tester), isFalse);
+        await tester.tap(find.text('Original screen'), warnIfMissed: false);
+        expect(taps, 0);
+        await tester.binding.handlePopRoute();
+        await tester.pump();
+        expect(find.text('Original screen'), findsOneWidget);
+        await tester.pump(const Duration(milliseconds: 1));
+        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(hasDimming(tester), isTrue);
+        expect(importProgress(tester), 0);
+        update!(const PgnImportProgress(1, 4));
+        await tester.pump();
+        expect(importProgress(tester), 0.125);
+        update!(const PgnImportProgress(3, 4));
+        await tester.pump();
+        expect(importProgress(tester), 0.375);
+        parse.complete(collection);
+        await tester.pump();
+        if (confirmedExternal) {
+          await tester.pumpAndSettle();
+          expect(
+            find.text('Import 2 games into Recent games?'),
+            findsOneWidget,
+          );
+          expect(store.entered.isCompleted, isFalse);
+          await tester.tap(find.widgetWithText(TextButton, 'Import'));
+          await pumpUntil(tester, () => store.entered.isCompleted);
+          await tester.pumpAndSettle();
+        }
+        expect(store.entered.isCompleted, isTrue);
+        await tester.pump();
+        expect(importProgress(tester), 0.5);
+        store.update!(const PgnImportProgress(0, 10));
+        await tester.pump();
+        expect(importProgress(tester), 0.5);
+        store.update!(const PgnImportProgress(5, 10));
+        await tester.pump();
+        expect(importProgress(tester), 0.75);
+        await tester.binding.handlePopRoute();
+        await tester.pump();
+        expect(find.byType(AlertDialog), findsOneWidget);
+        store.finished.complete(const PgnImportResult(2, 0));
+        await tester.pumpAndSettle();
+        await operation;
+        await tester.pump();
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(ModalRoute.of(context)!.isCurrent, isTrue);
+        await tester.tap(find.text('Original screen'));
+        expect(taps, 1);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 
   for (final duringParsing in [true, false]) {
     testWidgets(

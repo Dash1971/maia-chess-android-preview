@@ -130,6 +130,26 @@ void validateSessionSchema(Object? data, {bool checkSetup = true}) {
     }
     validateSessionSchema(data['game'], checkSetup: checkSetup);
   }
+  if (data['type'] == 'analysis-children') {
+    if (data['version'] != 1) {
+      throw UnsupportedSessionFormatException(
+        'analysis-children',
+        data['version'],
+      );
+    }
+    if (data['frames'] case final List frames) {
+      for (final frame in frames.whereType<Map>()) {
+        if (frame['kind'] == 'analysis') {
+          validateSessionSchema(frame['checkpoint'], checkSetup: checkSetup);
+        } else if (frame['kind'] != 'editor' && frame['kind'] != 'chooser') {
+          throw UnsupportedSessionFormatException(
+            'analysis child kind',
+            frame['kind'],
+          );
+        }
+      }
+    }
+  }
   if (checkSetup) _validateStoredCastling(data);
 }
 

@@ -530,5 +530,11 @@
   "copied": "복사 완료.",
   "gameOver": "대국 종료",
   "play": "플레이",
-  "clearAnalysisConfirmation": "모든 수와 변화 수순을 지울까요?"
+  "pgnTooManyMoves": "PGN의 수가 너무 많습니다(각 라인 최대 2,000 반수).",
+  "confirmPgnImport": "최근 게임에 {count}개 게임을 가져올까요?",
+  "importAction": "가져오기",
+  "continuePlaying": "계속 플레이",
+  "gameSaveFailed": "대국을 저장하지 못했습니다. 앱이 닫히면 최근 수가 사라질 수 있습니다.",
+  "clearAnalysisConfirmation": "모든 수와 변화 수순을 지울까요?",
+  "childAnalysisRestoreFailed": "저장된 분석의 일부를 복원할 수 없습니다. 원래 대국이나 분석은 변경되지 않았습니다."
 }

@@ -1949,6 +1949,29 @@ class AppLocalizationsEs extends AppLocalizations {
   String get play => 'Jugar';
 
   @override
+  String get pgnTooManyMoves =>
+      'El PGN tiene demasiadas jugadas (máximo 2000 medias jugadas por línea).';
+
+  @override
+  String confirmPgnImport(int count) {
+    return '¿Importar $count partidas a Partidas recientes?';
+  }
+
+  @override
+  String get importAction => 'Importar';
+
+  @override
+  String get continuePlaying => 'Seguir jugando';
+
+  @override
+  String get gameSaveFailed =>
+      'No se pudo guardar la partida. Las últimas jugadas podrían perderse si se cierra la aplicación.';
+
+  @override
   String get clearAnalysisConfirmation =>
       '¿Borrar todos los movimientos y variantes?';
+
+  @override
+  String get childAnalysisRestoreFailed =>
+      'No se pudo restaurar parte del análisis guardado. La partida o el análisis original no ha cambiado.';
 }

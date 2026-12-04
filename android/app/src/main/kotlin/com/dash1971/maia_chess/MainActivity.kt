@@ -283,13 +283,20 @@ class MainActivity : FlutterActivity() {
                         call.argument<String>("shareTitle") ?: "")
                     "dataDirectory" -> result.success(filesDir.absolutePath)
                     "systemDiagnostics" -> result.success(systemDiagnostics())
-                    "previousProcessFailed" -> {
+                    "previousProcessFailed", "previousProcessUpdated" -> {
                         val previous = previousExits(
                             getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
                         ).maxByOrNull { (it["timestampMs"] as? Long) ?: 0L }
                         val reason = previous?.get("reason") as? Int
                         val status = previous?.get("status") as? Int
-                        result.success(SessionRecoveryPolicy.failed(reason, status))
+                        val importance = previous?.get("importance") as? Int
+                        result.success(if (call.method == "previousProcessUpdated") {
+                            val updated = runCatching {
+                                packageManager.getPackageInfo(packageName, 0).lastUpdateTime
+                            }.getOrNull()
+                            SessionRecoveryPolicy.updated(reason, updated,
+                                call.argument<Number>("restoreStartedAtMs")?.toLong())
+                        } else SessionRecoveryPolicy.failed(reason, status, importance))
                     }
                     "devTraceContext", "devTraceReport", "saveDevDiagnostics" -> {
                         val trace = devDiagnostics

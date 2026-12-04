@@ -12,7 +12,7 @@ class SavedTreeConversionException implements Exception {
 /// One upstream tree and the actual recorded path. A takeback can leave editable
 /// children beyond that path without turning those children into played moves.
 class NativeTree {
-  static const maxNodes = 20000;
+  static const maxNodes = pg.maxPgnNodes;
   NativeTree(this.root, this.headers, this.comments, this.playedPath);
   final nt.Root root;
   final Map<String, String> headers;
@@ -223,6 +223,7 @@ class NativeTree {
       ..promote(path, toMainline: toMainline, editable: editable);
     try {
       pg.readPgnGame(probe.export());
+      if (!editable) pg.readPgnGame(probe.exportPlayed());
       return true;
     } on FormatException {
       return false;
@@ -248,19 +249,43 @@ class NativeTree {
   }
 
   /// Follow an existing native child at capacity; admit no new unopenable node.
-  bool canAddMoveAt(UciPath path, dc.Move move) {
+  bool canAddMoveAt(UciPath path, dc.Move move, {bool toMainline = false}) {
     final parent = root.nodeAt(path);
     final normalized = root.normalizeMove(parent.position, move);
     final id = UciCharPair.fromMove(normalized);
-    if (parent.children.any((child) => child.id.basePair == id)) return true;
+    final exists = parent.children.any((child) => child.id.basePair == id);
+    if (exists && !toMainline) return true;
     // A new sibling adds one RAV level; extending its first-child line does not.
-    // Keep every admitted edit readable by the same PGN parser after saving.
+    // Check this insertion's branch depth; explicit promotions are checked
+    // separately because reordering can deepen a displaced subtree.
+    final ordinals = writePath(path);
     final depth =
-        writePath(path).where((index) => index != 0).length +
+        ordinals.where((index) => index != 0).length +
         (parent.children.isEmpty ? 0 : 1);
-    return path.size < pg.maxPgnPlies &&
-        depth <= pg.maxPgnDepth &&
-        nodeCount < maxNodes;
+    if (!exists && (depth > pg.maxPgnDepth || nodeCount >= maxNodes)) {
+      return false;
+    }
+    final reorderedPlayedLine =
+        !exists && writePath(playedPath).any((index) => index != 0);
+    final reordersMainline =
+        toMainline &&
+        (ordinals.any((index) => index != 0) ||
+            (parent.children.isNotEmpty &&
+                parent.children.first.id.basePair != id));
+    if (!reordersMainline && !reorderedPlayedLine) return true;
+    final probe = copy();
+    final target = probe.root.addMoveAt(path, move).$1!;
+    if (toMainline) {
+      probe.root.promoteAt(target, toMainline: true);
+      probe.playedPath = target;
+    }
+    try {
+      pg.readPgnGame(probe.export());
+      if (reorderedPlayedLine) pg.readPgnGame(probe.exportPlayed());
+      return true;
+    } on FormatException {
+      return false;
+    }
   }
 
   int get nodeCount {
@@ -274,8 +299,12 @@ class NativeTree {
     return count;
   }
 
-  (UciPath?, bool) addMoveAt(UciPath path, dc.Move move) {
-    if (!canAddMoveAt(path, move)) {
+  (UciPath?, bool) addMoveAt(
+    UciPath path,
+    dc.Move move, {
+    bool toMainline = false,
+  }) {
+    if (!canAddMoveAt(path, move, toMainline: toMainline)) {
       throw const FormatException('PGN has too many moves.');
     }
     return root.addMoveAt(path, move);

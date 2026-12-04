@@ -249,11 +249,18 @@ class _GamePageState extends State<GamePage>
       leaveDrill: (home) => widget.onDrillExit?.call(home),
       showMessage: (message) {
         if (mounted) {
-          if (message == _PlayMessage.premoveLimit) {
+          if (message == _PlayMessage.premoveLimit ||
+              message == _PlayMessage.gameSaveFailed) {
             ScaffoldMessenger.of(context).hideCurrentSnackBar();
           }
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(message.text(context))));
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(message.text(context)),
+              showCloseIcon:
+                  message == _PlayMessage.savedPositionRecoveryLimited ||
+                  message == _PlayMessage.gameSaveFailed,
+            ),
+          );
         }
       },
       cancelClaim: _cancelDrawClaimRoute,
@@ -380,6 +387,7 @@ class _GamePageState extends State<GamePage>
     Map<String, dynamic>? loaded;
     try {
       loaded = selected ?? await ActiveSessionStore.load();
+      if (mounted) await ActiveSessionStore.showUnreadableNotice(context);
     } catch (error, stackTrace) {
       _controller.handleStorageFailure(error, stackTrace);
       return;
@@ -388,8 +396,9 @@ class _GamePageState extends State<GamePage>
     if (!mounted || saved == null) return;
     if (selected == null) {
       try {
+        final alreadyBlocked = await ActiveSessionStore.automaticRestoreBlocked;
         if (!await ActiveSessionStore.beginAutomaticRestore()) {
-          _showSessionRecovery();
+          if (!alreadyBlocked) _showSessionRecovery();
           return;
         }
       } catch (error, stack) {
@@ -414,6 +423,9 @@ class _GamePageState extends State<GamePage>
           Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => AnalysisBoardPage(
+                restoredSource: saved,
+                evaluator: widget.reviewEvaluator,
+                maiaPolicyEvaluator: widget.maiaEvaluator,
                 electronicBoardTransport: _controller._boardLease.rawTransport,
                 initialSession: session,
                 useMoveHistory: saved['maiaUseMoveHistory'] == true,
@@ -464,6 +476,20 @@ class _GamePageState extends State<GamePage>
           saved['historyPrefix'],
           tree.root.position.fen,
         );
+        if (saved['importedSessionId'] is String) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            unawaited(() async {
+              final returnToRecent = await _showImportedReview(
+                saved,
+                tree,
+                restored: true,
+              );
+              if (mounted && returnToRecent) await _showRecentGames();
+            }());
+          });
+          return;
+        }
         if (saved['activeGame'] case final Map game) {
           _controller._reviewOpen = true;
           if (!await _restoreGame(
@@ -481,7 +507,9 @@ class _GamePageState extends State<GamePage>
               .push(
                 MaterialPageRoute<void>(
                   builder: (_) => ReviewPage(
+                    restoredSource: saved,
                     evaluator: widget.reviewEvaluator,
+                    maiaPolicyEvaluator: widget.maiaEvaluator,
                     electronicBoardTransport:
                         _controller._boardLease.rawTransport,
                     source: tree,
@@ -1265,8 +1293,12 @@ class _GamePageState extends State<GamePage>
       );
       if (text != null && mounted) {
         consumed = true;
-        final session = await PgnFiles.importText(context, text);
-        if (mounted && session != null) await _openImportedSession(session);
+        await PgnFiles.importText(
+          context,
+          text,
+          destination: PgnDestination.recentGames,
+          confirmImport: true,
+        );
       }
     } on MissingPluginException {
       /* No Android document bridge in host tests. */
@@ -1274,16 +1306,28 @@ class _GamePageState extends State<GamePage>
       unawaited(AppDiagnostics.record('pgn-import', error, stackTrace));
       consumed = error.code == 'pgn_read_failed';
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(l10n(context).couldNotOpenPgn)));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              error is pg.PgnPlyLimitException
+                  ? l10n(context).pgnTooManyMoves
+                  : l10n(context).couldNotOpenPgn,
+            ),
+          ),
+        );
       }
     } catch (error, stackTrace) {
       unawaited(AppDiagnostics.record('pgn-import', error, stackTrace));
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(l10n(context).couldNotOpenPgn)));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              error is pg.PgnPlyLimitException
+                  ? l10n(context).pgnTooManyMoves
+                  : l10n(context).couldNotOpenPgn,
+            ),
+          ),
+        );
       }
     } finally {
       _importing = false;
@@ -1295,39 +1339,171 @@ class _GamePageState extends State<GamePage>
     }
   }
 
-  Future<void> _openImportedSession(AnalysisSession session) async {
-    if (!await _controller.leaveForImportedAnalysis() || !mounted) return;
-    Navigator.of(context).popUntil((route) => route.isFirst);
-    unawaited(
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => AnalysisBoardPage(
-            electronicBoardTransport: _controller._boardLease.rawTransport,
-            initialSession: session,
-            useMoveHistory: _controller.useMoveHistoryPreference,
-            maiaElo: _analysisElo,
-            secondMaiaElo: _secondMaiaEnabled ? _secondMaiaElo : null,
-            gameAnalysisQuality: _gameAnalysisQuality,
-            maiaPolicyEvaluator: widget.maiaEvaluator,
-          ),
-        ),
-      ),
-    );
-  }
-
   Future<void> _showRecentGames({PageStorageBucket? position}) async {
     if (_controller._startingGame) return;
     final bucket = position ?? PageStorageBucket();
-    final selected = await Navigator.of(context).push<Map<String, dynamic>>(
-      MaterialPageRoute(
-        builder: (_) =>
-            PageStorage(bucket: bucket, child: const RecentGamesPage()),
-      ),
-    );
-    if (selected != null && mounted) {
+    final navigator = Navigator.of(context);
+    while (mounted) {
+      final selected = await navigator.push<Map<String, dynamic>>(
+        MaterialPageRoute(
+          builder: (_) =>
+              PageStorage(bucket: bucket, child: const RecentGamesPage()),
+        ),
+      );
+      if (selected == null || !mounted) return;
+      final importedId = selected['importedSessionId'];
+      if (importedId is String) {
+        final source = readSessionTree(selected, selected['pgn'] as String);
+        final returnToRecent = await _showImportedReview(selected, source);
+        if (!returnToRecent) return;
+        continue;
+      }
       await _restoreActiveSession(selected);
       if (mounted && _controller._started) _recentGamesPosition = bucket;
+      return;
     }
+  }
+
+  Future<bool> _showImportedReview(
+    Map<String, dynamic> selected,
+    NativeTree source, {
+    bool restored = false,
+  }) async {
+    final importedId = selected['importedSessionId'] as String;
+    final elo = restored
+        ? _decodeMaiaRating(selected['maiaElo']) ?? _analysisElo
+        : _analysisElo;
+    final secondElo = restored
+        ? _decodeMaiaRating(selected['secondMaiaElo'])
+        : (_secondMaiaEnabled ? _secondMaiaElo : null);
+    final useHistory = restored
+        ? selected['maiaUseMoveHistory'] == true
+        : _controller.useMoveHistoryPreference;
+    var checkpointEstablished = restored;
+    var returnToRecent = true;
+    var suspendedGame = false;
+    final wasPaused = _controller.clock.paused;
+    Future<void> Function()? restoreOriginal;
+
+    Future<void> saveCheckpoint(NativeTree tree, UciPath path, bool flipped) =>
+        ActiveSessionStore.save({
+          ..._analysisCheckpoint(
+            tree,
+            path: path,
+            flipped: flipped,
+            maiaElo: elo,
+            secondMaiaElo: secondElo,
+            useMoveHistory: useHistory,
+          ),
+          'type': 'review',
+          'playerIsWhite': true,
+          'importedSessionId': importedId,
+        });
+
+    Future<void> releaseCheckpoint() async {
+      if (restoreOriginal case final restore?) {
+        await restore();
+        restoreOriginal = null;
+      } else if (checkpointEstablished) {
+        await ActiveSessionStore.clear();
+      }
+      checkpointEstablished = false;
+    }
+
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => ReviewPage(
+          source: source,
+          restoredSource: restored ? selected : null,
+          initialPath: restored
+              ? source.readPath(selected['currentPath'])
+              : null,
+          initialCurrentFen: restored
+              ? selected['currentFen'] as String?
+              : null,
+          initialFlipped: restored && selected['flipped'] == true,
+          playerIsWhite: true,
+          title: l10n(context).gameReview,
+          returnToPrevious: true,
+          continuePlaying: true,
+          editableMainline: false,
+          maiaElo: elo,
+          secondMaiaElo: secondElo,
+          useMoveHistory: useHistory,
+          gameAnalysisQuality: _gameAnalysisQuality,
+          electronicBoardTransport: _controller._boardLease.rawTransport,
+          evaluator: widget.reviewEvaluator,
+          maiaPolicyEvaluator: widget.maiaEvaluator,
+          onPrepareChildCheckpoint: (tree, path, flipped) async {
+            if (!checkpointEstablished) {
+              // Opening or browsing an import stays read-only. Establish its
+              // parent checkpoint only when explicitly opening a child screen.
+              if (restoreOriginal case final restore?) {
+                await restore();
+              } else {
+                restoreOriginal = await ActiveSessionStore.preserveCheckpoint();
+              }
+              _controller.pause();
+              _controller._reviewOpen = true;
+              suspendedGame = true;
+              try {
+                await ActiveSessionStore.startNew();
+                await saveCheckpoint(tree, path, flipped);
+                checkpointEstablished = true;
+              } catch (_) {
+                await restoreOriginal!();
+                restoreOriginal = null;
+                _controller.endReview(resumeClock: !wasPaused);
+                suspendedGame = false;
+                rethrow;
+              }
+            } else {
+              await saveCheckpoint(tree, path, flipped);
+            }
+          },
+          onHome: () async {
+            await releaseCheckpoint();
+            returnToRecent = false;
+            return true;
+          },
+          onBack: () async {
+            try {
+              await releaseCheckpoint();
+            } catch (error, stack) {
+              // Restoring another live checkpoint must succeed before leaving.
+              // A cold import's original archive is already protected: D61
+              // permits Back even if clearing this view checkpoint fails.
+              if (restoreOriginal != null) rethrow;
+              checkpointEstablished = false;
+              unawaited(
+                AppDiagnostics.record(
+                  'imported-review-back-save',
+                  error,
+                  stack,
+                ),
+              );
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(l10n(context).analysisSaveFailed)),
+                );
+              }
+            }
+            return true;
+          },
+          onSessionChanged: (tree, path, flipped) async {
+            if (checkpointEstablished) {
+              await saveCheckpoint(tree, path, flipped);
+            }
+          },
+          onAnnotationsSaved: (tree) =>
+              ActiveSessionStore.saveImportedAnnotations(importedId, tree),
+        ),
+      ),
+    );
+    if (mounted && suspendedGame) {
+      _controller.endReview(resumeClock: !wasPaused);
+    }
+    return returnToRecent;
   }
 
   Future<bool> _openAnalysisBoard({
@@ -1406,7 +1582,7 @@ class _GamePageState extends State<GamePage>
 
   Future<void> _openHomeDrills() async {
     try {
-      await _controller.saveGame();
+      if (!await _controller.saveGame(userAction: true)) return;
       await ActiveSessionStore.startNew();
       if (!mounted) return;
       await Navigator.of(context).push(
@@ -2487,51 +2663,59 @@ class _GamePageState extends State<GamePage>
   }
 
   Future<void> _analyzeGame() async {
-    final initialTree = _controller.beginReview();
-    if (initialTree == null) return;
-    final currentFen = initialTree.root
-        .nodeAt(initialTree.playedPath)
-        .position
-        .fen;
-    _reviewUseMoveHistory = _controller.useMoveHistory;
-    _reviewHistoryPrefix = _controller.historyPrefix;
-    await _saveReviewState(
-      _controller.playerIsWhite,
-      initialTree,
-      null,
-      false,
-      currentFen: currentFen,
-    );
-    if (!mounted) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (context) => ReviewPage(
-          evaluator: widget.reviewEvaluator,
-          electronicBoardTransport: _controller._boardLease.rawTransport,
-          source: initialTree,
-          useMoveHistory: _reviewUseMoveHistory,
-          historyPrefix: _reviewHistoryPrefix,
-          playerIsWhite: _controller.playerIsWhite,
-          editableMainline: false,
-          maiaElo: _analysisElo,
-          secondMaiaElo: _secondMaiaEnabled ? _secondMaiaElo : null,
-          gameAnalysisQuality: _gameAnalysisQuality,
-          initialCurrentFen: currentFen,
-          initialPath: initialTree.playedPath,
-          title: l10n(context).analysisBoard,
-          returnToGame: !_controller.finished,
-          onSessionChanged: (tree, path, flipped) =>
-              _handleReviewSessionChanged(
-                _controller.playerIsWhite,
-                tree,
-                path,
-                flipped,
-              ),
-          onHome: _goHomeWithSource,
+    final wasPaused = _controller.clock.paused;
+    try {
+      final initialTree = _controller.beginReview();
+      if (initialTree == null) return;
+      final currentFen = initialTree.root
+          .nodeAt(initialTree.playedPath)
+          .position
+          .fen;
+      _reviewUseMoveHistory = _controller.useMoveHistory;
+      _reviewHistoryPrefix = _controller.historyPrefix;
+      await _saveReviewState(
+        _controller.playerIsWhite,
+        initialTree,
+        null,
+        false,
+        currentFen: currentFen,
+      );
+      if (!mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (context) => ReviewPage(
+            evaluator: widget.reviewEvaluator,
+            electronicBoardTransport: _controller._boardLease.rawTransport,
+            source: initialTree,
+            useMoveHistory: _reviewUseMoveHistory,
+            historyPrefix: _reviewHistoryPrefix,
+            playerIsWhite: _controller.playerIsWhite,
+            editableMainline: false,
+            maiaElo: _analysisElo,
+            secondMaiaElo: _secondMaiaEnabled ? _secondMaiaElo : null,
+            gameAnalysisQuality: _gameAnalysisQuality,
+            initialCurrentFen: currentFen,
+            initialPath: initialTree.playedPath,
+            title: l10n(context).analysisBoard,
+            returnToGame: !_controller.finished,
+            onSessionChanged: (tree, path, flipped) =>
+                _handleReviewSessionChanged(
+                  _controller.playerIsWhite,
+                  tree,
+                  path,
+                  flipped,
+                ),
+            onHome: _goHomeWithSource,
+          ),
         ),
-      ),
-    );
-    _controller.endReview();
+      );
+    } catch (error, stack) {
+      _controller.reportSaveFailure(error, stack, userAction: true);
+    } finally {
+      if (mounted && _controller._reviewOpen) {
+        _controller.endReview(resumeClock: !wasPaused);
+      }
+    }
   }
 
   @override

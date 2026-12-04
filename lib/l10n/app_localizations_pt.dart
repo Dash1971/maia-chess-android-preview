@@ -1959,5 +1959,28 @@ class AppLocalizationsPt extends AppLocalizations {
   String get play => 'Jogar';
 
   @override
+  String get pgnTooManyMoves =>
+      'O PGN tem lances demais (máximo de 2.000 meios-lances por linha).';
+
+  @override
+  String confirmPgnImport(int count) {
+    return 'Importar $count partidas para Partidas recentes?';
+  }
+
+  @override
+  String get importAction => 'Importar';
+
+  @override
+  String get continuePlaying => 'Continuar jogando';
+
+  @override
+  String get gameSaveFailed =>
+      'Não foi possível salvar a partida. Os últimos lances podem ser perdidos se o aplicativo for fechado.';
+
+  @override
   String get clearAnalysisConfirmation => 'Limpar todos os lances e variantes?';
+
+  @override
+  String get childAnalysisRestoreFailed =>
+      'Não foi possível restaurar parte da análise salva. Sua partida ou análise original permanece inalterada.';
 }

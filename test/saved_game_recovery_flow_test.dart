@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import 'fixtures/launch_game.dart';
+import 'fixtures/pump_io.dart';
 
 Future<void> waitFor(WidgetTester tester, bool Function() ready) async {
   for (var i = 0; i < 400 && !ready(); i++) {
@@ -182,13 +183,32 @@ void main() {
         await tester.pumpWidget(const MaterialApp(home: GamePage()));
         await waitFor(
           tester,
-          () => find.byType(AnalysisBoardPage).evaluate().isNotEmpty,
+          () => find
+              .text('Import 1 game into Recent games?')
+              .evaluate()
+              .isNotEmpty,
         );
         expect(pendingReads, greaterThanOrEqualTo(1));
-        final analysis = tester.widget<AnalysisBoardPage>(
-          find.byType(AnalysisBoardPage),
+        final beforeImport = await pumpIo(tester, repository.recent);
+        expect(
+          beforeImport.where((game) => game.data['importedPgn'] == true),
+          isEmpty,
         );
-        expect(analysis.initialSession.sanMoves, ['d4', 'd5']);
+        await tester.tap(find.widgetWithText(TextButton, 'Import'));
+        await waitFor(
+          tester,
+          () =>
+              find.text('1 game added to Recent games.').evaluate().isNotEmpty,
+        );
+        expect(find.byType(AnalysisBoardPage), findsNothing);
+        final imported = (await pumpIo(
+          tester,
+          repository.recent,
+        )).where((game) => game.data['importedPgn'] == true).single;
+        expect(
+          AnalysisSession.fromPgn(imported.data['pgn'] as String).sanMoves,
+          ['d4', 'd5'],
+        );
         final archived = jsonDecode(
           File('${directory.path}/games/incoming-original.json')
               .readAsStringSync(),

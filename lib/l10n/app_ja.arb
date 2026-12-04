@@ -530,5 +530,11 @@
   "copied": "コピーしました。",
   "gameOver": "終局",
   "play": "対局",
-  "clearAnalysisConfirmation": "すべての指し手と変化を削除しますか？"
+  "pgnTooManyMoves": "PGN の指し手が多すぎます（各ラインの上限は2,000手）。",
+  "confirmPgnImport": "最近の対局に{count}局をインポートしますか？",
+  "importAction": "インポート",
+  "continuePlaying": "対局を続ける",
+  "gameSaveFailed": "対局を保存できませんでした。アプリを閉じると、最後の保存以降の指し手が失われる可能性があります。",
+  "clearAnalysisConfirmation": "すべての指し手と変化を削除しますか？",
+  "childAnalysisRestoreFailed": "保存した解析の一部を復元できませんでした。元の対局や解析は変更されていません。"
 }

@@ -1801,5 +1801,26 @@ class AppLocalizationsKo extends AppLocalizations {
   String get play => '플레이';
 
   @override
+  String get pgnTooManyMoves => 'PGN의 수가 너무 많습니다(각 라인 최대 2,000 반수).';
+
+  @override
+  String confirmPgnImport(int count) {
+    return '최근 게임에 $count개 게임을 가져올까요?';
+  }
+
+  @override
+  String get importAction => '가져오기';
+
+  @override
+  String get continuePlaying => '계속 플레이';
+
+  @override
+  String get gameSaveFailed => '대국을 저장하지 못했습니다. 앱이 닫히면 최근 수가 사라질 수 있습니다.';
+
+  @override
   String get clearAnalysisConfirmation => '모든 수와 변화 수순을 지울까요?';
+
+  @override
+  String get childAnalysisRestoreFailed =>
+      '저장된 분석의 일부를 복원할 수 없습니다. 원래 대국이나 분석은 변경되지 않았습니다.';
 }

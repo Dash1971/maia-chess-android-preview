@@ -1048,7 +1048,7 @@ extension _GameControllerBoard on GameController {
     _motorMoveDelivered = null;
     // Checkpoints precede physical side effects. An uncertain command is never
     // resent automatically after reconnect/restart.
-    await saveGame();
+    if (!await saveGame()) return;
     if (_disposed ||
         !_chessnutGameActive ||
         !_chessnutReady ||

@@ -1286,7 +1286,7 @@
   "savedGameVersionUnsupported": "This saved data uses an unsupported format. Update Mobile Maia to open it. This data has been preserved.",
   "gameStorageFailed": "Could not access saved-game storage. Please try again.",
   "@savedGameVersionUnsupported": {
-    "description": "Persistent warning when a saved session or its backup uses an unsupported format. Creation is blocked to protect the files; update the app, never delete or overwrite automatically."
+    "description": "Notice once per item per process when unsupported saved data is skipped without changing its path or bytes. Other games and new saves remain usable. Do not imply the unreadable item was converted or deleted."
   },
   "@gameStorageFailed": {
     "description": "Recoverable saved-game storage access/write failure. Do not promise the current game was written successfully; starting a new game is aborted."
@@ -2463,6 +2463,37 @@
   "@play": {
     "description": "Play the configured game or continuation or start the selected drill. Preserve existing board setup prerequisites and separate Resume action."
   },
+  "pgnTooManyMoves": "PGN has too many moves (maximum 2,000 plies per line).",
+  "confirmPgnImport": "{count, plural, one{Import {count} game into Recent games?} other{Import {count} games into Recent games?}}",
+  "importAction": "Import",
+  "continuePlaying": "Continue playing",
+  "@pgnTooManyMoves": {
+    "description": "New PGN import exceeds the 2,000-ply per-line safety limit. Existing saved games retain their prior reader limits."
+  },
+  "@confirmPgnImport": {
+    "description": "Confirmation before an external Android VIEW or SEND adds the parsed collection to Recent games.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@importAction": {
+    "description": "Confirm importing PGN games into Recent games."
+  },
+  "@continuePlaying": {
+    "description": "Imported unfinished game Review: start a separate game at the recorded endpoint using the Continue from here settings."
+  },
+  "gameSaveFailed": "Could not save the game. Your latest moves may be lost if the app closes.",
+  "@gameSaveFailed": {
+    "description": "Live game or route-handoff save failed. Warn that unsaved moves may be lost; the game remains playable and a later successful save clears the error episode."
+  },
   "clearAnalysisConfirmation": "Clear all moves and variations?",
-  "@clearAnalysisConfirmation": {"description": "Analysis confirmation before replacing a tree that contains moves, variations or analysis. Cancel preserves the entire tree."}
+  "@clearAnalysisConfirmation": {
+    "description": "Analysis confirmation before replacing a tree that contains moves, variations or analysis. Cancel preserves the entire tree."
+  },
+  "childAnalysisRestoreFailed": "Some saved analysis could not be restored. Your original game or analysis is unchanged.",
+  "@childAnalysisRestoreFailed": {
+    "description": "An additional saved Analysis/editor navigation chain could not be restored, but its original game/Analysis source remains intact. App-specific recovery, not a chess term."
+  }
 }

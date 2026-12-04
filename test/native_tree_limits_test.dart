@@ -7,7 +7,7 @@ import 'package:maia_chess/src/lichess/model/common/uci.dart';
 
 void main() {
   test(
-    'new moves stop at 2000 plies while existing moves remain navigable',
+    'existing games can keep playing beyond the document import ply cap',
     () {
       const cycle = ['Nf3', 'Nf6', 'Ng1', 'Ng8'];
       final tree = NativeTree.fromPgn(
@@ -18,9 +18,10 @@ void main() {
           .$1!;
       final before = tree.export();
       final move = dc.NormalMove.fromUci('g1f3');
-      expect(tree.canAddMoveAt(path, move), false);
-      expect(() => tree.addMoveAt(path, move), throwsFormatException);
-      expect(tree.export(), before);
+      expect(tree.canAddMoveAt(path, move), true);
+      final extended = tree.addMoveAt(path, move).$1!;
+      tree.playedPath = extended;
+      expect(extended.size, 2001);
       expect(
         tree.canAddMoveAt(
           path.penultimate,
@@ -28,7 +29,8 @@ void main() {
         ),
         true,
       );
-      expect(NativeTree.fromJson(tree.toJson()).export(), before);
+      expect(tree.export(), startsWith(before.replaceAll(' *', '')));
+      expect(NativeTree.fromJson(tree.toJson()).export(), tree.export());
     },
   );
   test('new variations stop at the same depth that saved PGN can reopen', () {
@@ -57,9 +59,19 @@ void main() {
       toMainline: true,
       editable: true,
     );
+    final played = tree.playedPath;
+    tree.playedPath = UciPath.fromId(tree.root.children[1].id);
+    expect(tree.canAddMoveAt(path, legal[1]), false);
+    tree.playedPath = played;
     tree.addMoveAt(path, legal[1]);
     final reordered = tree.export();
     final sibling = UciPath.fromId(tree.root.children[1].id);
+    final siblingMove = tree.root.branchAt(sibling)!.sanMove.move;
+    expect(tree.canAddMoveAt(UciPath.empty, siblingMove), true);
+    expect(
+      tree.canAddMoveAt(UciPath.empty, siblingMove, toMainline: true),
+      false,
+    );
     for (final mainline in [false, true]) {
       expect(
         tree.canPromote(sibling, toMainline: mainline, editable: true),

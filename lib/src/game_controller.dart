@@ -95,6 +95,7 @@ class GameController extends ChangeNotifier {
   bool _startingGame = false;
   bool _storageBlocked = false;
   bool _storageFailed = false;
+  bool _saveFailureNotified = false;
   bool _reviewOpen = false;
   bool _drillNeedsResume = false;
   bool _settingsOpen = false;
@@ -419,7 +420,7 @@ class GameController extends ChangeNotifier {
       }
       if (_disposed || generation != _generation || finished) return null;
       final maiaUci = standardUci(position, move);
-      if (!_tree.canAddMoveAt(_tree.playedPath, move)) {
+      if (!_tree.canAddMoveAt(_tree.playedPath, move, toMainline: true)) {
         treeLimit = true;
         throw const FormatException('Game tree node limit reached.');
       }
@@ -640,16 +641,35 @@ class GameController extends ChangeNotifier {
     if (_chessnutResetPending) 'chessnutResetPending': true,
   };
 
-  Future<void> saveGame({bool allowDuringStart = false}) async {
+  Future<bool> saveGame({
+    bool allowDuringStart = false,
+    bool throwOnFailure = false,
+    bool userAction = false,
+  }) async {
     if (!_started || _reviewOpen || _clearingGameSession || (_startingGame && !allowDuringStart)) {
-      return;
+      return true;
     }
-    updateSamplingGame();
-    if (drill != null) {
-      await persistDrillGame();
-    } else {
+    try {
+      updateSamplingGame();
+      if (drill != null) {
+        await persistDrillGame();
+        return !_storageFailed;
+      }
       await ActiveSessionStore.save(snapshot());
+      _saveFailureNotified = false;
+      return true;
+    } catch (error, stack) {
+      reportSaveFailure(error, stack, userAction: userAction);
+      if (throwOnFailure) rethrow;
+      return false;
     }
+  }
+
+  void reportSaveFailure(Object error, StackTrace stack, {bool userAction = false}) {
+    unawaited(AppDiagnostics.record('game-save', error, stack));
+    if (_disposed || (_saveFailureNotified && !userAction)) return;
+    _saveFailureNotified = true;
+    presentation?.showMessage(_PlayMessage.gameSaveFailed);
   }
 
   Map<String, dynamic> drillGameRecord() => {
@@ -683,9 +703,6 @@ class GameController extends ChangeNotifier {
   void handleStorageFailure(Object error, StackTrace stackTrace) {
     unawaited(AppDiagnostics.record('game-storage', error, stackTrace));
     if (_disposed) return;
-    if (error is UnsupportedCastlingSetupException) {
-      presentation?.showMessage(_PlayMessage.invalidPosition);
-    }
     _storageBlocked =
         _storageBlocked ||
         error is UnsupportedSessionFormatException ||
@@ -695,6 +712,12 @@ class GameController extends ChangeNotifier {
     storageRecovered =
         (error is SavedTreeConversionException && error.recovered) ||
         (error is UnsupportedCastlingSetupException && error.recovered);
+    if (storageRecovered) {
+      _storageFailed = false;
+      presentation?.showMessage(_PlayMessage.savedPositionRecoveryLimited);
+    } else if (error is UnsupportedCastlingSetupException) {
+      presentation?.showMessage(_PlayMessage.invalidPosition);
+    }
     _changed();
   }
 
@@ -850,7 +873,9 @@ class GameController extends ChangeNotifier {
 
   /// Clock handoff must succeed before the native tree gains a played move.
   bool _applyMove(dc.Move move, {bool penalizedPremove = false}) {
-    if (finished || !position.isLegal(move) || !_tree.canAddMoveAt(_tree.playedPath, move)) {
+    if (finished ||
+        !position.isLegal(move) ||
+        !_tree.canAddMoveAt(_tree.playedPath, move, toMainline: true)) {
       return false;
     }
     if (!clock.switchSide(
@@ -860,7 +885,7 @@ class GameController extends ChangeNotifier {
     )) {
       return false;
     }
-    final (path, _) = _tree.addMoveAt(_tree.playedPath, move);
+    final (path, _) = _tree.addMoveAt(_tree.playedPath, move, toMainline: true);
     _tree.playedPath = path!;
     _tree.root.promoteAt(path, toMainline: true);
     _recordClock();

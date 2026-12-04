@@ -366,11 +366,7 @@ extension GameControllerCommands on GameController {
     );
     _changed();
     if (resumedNewGame) {
-      unawaited(
-        saveGame().catchError((Object error, StackTrace stackTrace) {
-          handleStorageFailure(error, stackTrace);
-        }),
-      );
+      unawaited(saveGame());
     }
     if (requestEngineMove && !isPlayerTurn && !finished) {
       unawaited(playMaiaMove());
@@ -440,7 +436,9 @@ extension GameControllerCommands on GameController {
     try {
       // A reset has already discarded its checkpoint. Saving it again here
       // would resurrect the discarded game before the new one starts.
-      if (archiveCurrent) await saveGame(allowDuringStart: true);
+      if (archiveCurrent) {
+        await saveGame(allowDuringStart: true, throwOnFailure: true);
+      }
       if (_disposed || generation != _generation) return;
       await ActiveSessionStore.startNew(gameStartedAt: gameStartedAt);
       // Storage has committed the new identity. Finish this transition even
@@ -538,7 +536,7 @@ extension GameControllerCommands on GameController {
             : _PlayMessage.gameInProgress;
       });
       presentation?.syncBoard(animate: false, resetPremove: true);
-      await saveGame(allowDuringStart: true);
+      await saveGame(allowDuringStart: true, throwOnFailure: true);
       if (!await _startSquareOffGame()) return;
     } catch (error, stackTrace) {
       handleStorageFailure(error, stackTrace);
@@ -823,7 +821,7 @@ extension GameControllerCommands on GameController {
     final wasRunning = _started && !clock.paused && !finished;
     pause();
     try {
-      await saveGame();
+      await saveGame(throwOnFailure: true);
       await ActiveSessionStore.startNew();
     } catch (error, stack) {
       handleStorageFailure(error, stack);
@@ -844,14 +842,14 @@ extension GameControllerCommands on GameController {
   NativeTree? beginReview() {
     if (_startingGame || _storageBlocked) return null;
     pause();
-    updateSamplingGame();
     _reviewOpen = true;
+    updateSamplingGame();
     return annotatedTree().copy();
   }
 
-  void endReview() {
+  void endReview({bool resumeClock = true}) {
     _reviewOpen = false;
-    resume();
+    if (resumeClock) resume();
     unawaited(saveGame());
   }
 

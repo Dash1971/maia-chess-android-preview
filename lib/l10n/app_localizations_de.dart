@@ -1953,5 +1953,28 @@ class AppLocalizationsDe extends AppLocalizations {
   String get play => 'Spielen';
 
   @override
+  String get pgnTooManyMoves =>
+      'Die PGN enthält zu viele Züge (höchstens 2.000 Halbzüge pro Variante).';
+
+  @override
+  String confirmPgnImport(int count) {
+    return '$count Partien in die letzten Partien importieren?';
+  }
+
+  @override
+  String get importAction => 'Importieren';
+
+  @override
+  String get continuePlaying => 'Weiterspielen';
+
+  @override
+  String get gameSaveFailed =>
+      'Die Partie konnte nicht gespeichert werden. Die letzten Züge können verloren gehen, wenn die App geschlossen wird.';
+
+  @override
   String get clearAnalysisConfirmation => 'Alle Züge und Varianten löschen?';
+
+  @override
+  String get childAnalysisRestoreFailed =>
+      'Ein Teil der gespeicherten Analyse konnte nicht wiederhergestellt werden. Deine ursprüngliche Partie oder Analyse bleibt unverändert.';
 }

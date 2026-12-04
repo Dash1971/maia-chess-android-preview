@@ -1947,5 +1947,28 @@ class AppLocalizationsHi extends AppLocalizations {
   String get play => 'खेलें';
 
   @override
+  String get pgnTooManyMoves =>
+      'PGN में बहुत अधिक चालें हैं (प्रति लाइन अधिकतम 2,000 अर्ध-चालें)।';
+
+  @override
+  String confirmPgnImport(int count) {
+    return 'हाल के खेलों में $count खेल आयात करें?';
+  }
+
+  @override
+  String get importAction => 'आयात करें';
+
+  @override
+  String get continuePlaying => 'खेलना जारी रखें';
+
+  @override
+  String get gameSaveFailed =>
+      'खेल सहेजा नहीं जा सका। ऐप बंद होने पर आपकी हाल की चालें खो सकती हैं।';
+
+  @override
   String get clearAnalysisConfirmation => 'सभी चालें और विविधताएँ साफ़ करें?';
+
+  @override
+  String get childAnalysisRestoreFailed =>
+      'सहेजे गए कुछ विश्लेषण को बहाल नहीं किया जा सका। आपकी मूल बाज़ी या विश्लेषण में कोई बदलाव नहीं हुआ है।';
 }

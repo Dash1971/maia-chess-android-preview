@@ -1949,6 +1949,29 @@ class AppLocalizationsFr extends AppLocalizations {
   String get play => 'Jouer';
 
   @override
+  String get pgnTooManyMoves =>
+      'Le PGN contient trop de coups (2 000 demi-coups maximum par ligne).';
+
+  @override
+  String confirmPgnImport(int count) {
+    return 'Importer $count parties dans les parties récentes ?';
+  }
+
+  @override
+  String get importAction => 'Importer';
+
+  @override
+  String get continuePlaying => 'Continuer à jouer';
+
+  @override
+  String get gameSaveFailed =>
+      'Impossible d’enregistrer la partie. Les derniers coups risquent d’être perdus si l’application se ferme.';
+
+  @override
   String get clearAnalysisConfirmation =>
       'Effacer tous les coups et toutes les variantes ?';
+
+  @override
+  String get childAnalysisRestoreFailed =>
+      'Une partie de l’analyse enregistrée n’a pas pu être restaurée. Votre partie ou analyse d’origine reste inchangée.';
 }

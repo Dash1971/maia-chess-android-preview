@@ -1,5 +1,8 @@
 import 'support/legacy_tree_fixture.dart';
 
+import 'dart:io';
+import 'dart:convert';
+
 import 'package:chessground/chessground.dart' as cg;
 import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
@@ -8,6 +11,8 @@ import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fixtures/widget_actions.dart';
+import 'fixtures/pump_io.dart';
+import 'editor_analysis_navigation_test.dart' show restoreSavedAnalysisStack;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -41,6 +46,163 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  test(
+    'child checkpoints are detached, bounded and tied to the source identity',
+    () async {
+      final source = <String, dynamic>{
+        'schema': 2,
+        'type': 'analysis',
+        'tree': NativeTree.fromPgn('1. e4 *').toJson(),
+        'flipped': false,
+        'maiaElo': 1600,
+      };
+      await ActiveSessionStore.save(source);
+      final directory = (await ActiveSessionStore.repository).directory;
+      final original = File('${directory.path}/active.json');
+      final originalBytes = await original.readAsBytes();
+      final stack = await AnalysisChildCheckpoints.create(source);
+      final frame = <String, dynamic>{
+        'kind': 'analysis',
+        'checkpoint': {
+          ...source,
+          'tree': NativeTree.fromPgn('1. d4 *').toJson(),
+        },
+      };
+      final first = stack.saveFrame(0, frame);
+      (frame['checkpoint'] as Map)['flipped'] = true;
+      await first;
+      expect(
+        ((await AnalysisChildCheckpoints.load(source))!
+                .frames
+                .single['checkpoint']
+            as Map)['flipped'],
+        false,
+      );
+      expect(await original.readAsBytes(), originalBytes);
+      final unknownBackup = File(
+        '${directory.path}/analysis-children/active.json.previous',
+      );
+      final futureBytes = utf8.encode(
+        jsonEncode({'version': 99, 'id': 'future', 'data': {}}),
+      );
+      await unknownBackup.writeAsBytes(futureBytes);
+      final readable = (await AnalysisChildCheckpoints.load(source))!;
+      expect(readable.hadUnreadable, true);
+      expect(readable.frames, hasLength(1));
+      expect(await unknownBackup.readAsBytes(), futureBytes);
+      for (var index = 1; index < AnalysisChildCheckpoints.maxFrames; index++) {
+        await stack.saveFrame(index, frame);
+      }
+      final auxiliary = File('${directory.path}/analysis-children/active.json');
+      final full = await auxiliary.readAsBytes();
+      await expectLater(
+        Future.sync(
+          () => stack.saveFrame(AnalysisChildCheckpoints.maxFrames, frame),
+        ),
+        throwsFormatException,
+      );
+      await expectLater(
+        Future.sync(
+          () => stack.saveFrame(0, {
+            ...frame,
+            'padding': 'x' * AnalysisChildCheckpoints.maxBytes,
+          }),
+        ),
+        throwsFormatException,
+      );
+      expect(await auxiliary.readAsBytes(), full);
+      await stack.saveFrame(0, frame);
+      expect(
+        (await AnalysisChildCheckpoints.load(source))!.frames,
+        hasLength(AnalysisChildCheckpoints.maxFrames),
+      );
+      await stack.truncate(1);
+      expect(
+        (await AnalysisChildCheckpoints.load(source))!.frames,
+        hasLength(1),
+      );
+      await ActiveSessionStore.startNew();
+      await ActiveSessionStore.save(
+        source,
+      ); // Same chess data, different source identity.
+      expect(await AnalysisChildCheckpoints.load(source), isNull);
+      await expectLater(stack.saveFrame(0, frame), throwsFormatException);
+      final replacement = await AnalysisChildCheckpoints.create(source);
+      await replacement.saveFrame(0, frame);
+      await stack.truncate(0); // A late old owner cannot delete the new chain.
+      expect(
+        (await AnalysisChildCheckpoints.load(source))!.frames,
+        hasLength(1),
+      );
+      await replacement.truncate(0);
+      expect(await AnalysisChildCheckpoints.load(source), isNull);
+    },
+  );
+
+  testWidgets(
+    'an unreadable child chain reports the problem and keeps its source usable',
+    (tester) async {
+      final tree = NativeTree.fromPgn('1. e4 {Original} *');
+      final source = <String, Object?>{
+        'schema': 2,
+        'type': 'analysis',
+        'tree': tree.toJson(),
+        'currentPath': [0],
+        'currentFen': tree.root.nodeAt(tree.playedPath).position.fen,
+        'maiaElo': 1600,
+      };
+      await ActiveSessionStore.save(source);
+      final repository = await ActiveSessionStore.repository;
+      final mainFile = File('${repository.directory.path}/active.json');
+      final mainBytes = await mainFile.readAsBytes();
+      final auxiliary = File(
+        '${repository.directory.path}/analysis-children/active.json',
+      );
+      final children = await AnalysisChildCheckpoints.create(source);
+      await children.saveFrame(0, {'kind': 'analysis', 'checkpoint': source});
+      final previous = File('${auxiliary.path}.previous');
+      final oldBytes = await auxiliary.readAsBytes();
+      await previous.writeAsBytes(oldBytes);
+      await auxiliary.writeAsString(
+        jsonEncode({'version': 99, 'id': 'future-child', 'data': {}}),
+      );
+      await restoreSavedAnalysisStack(tester, depth: 1);
+      await pumpUntil(
+        tester,
+        () => find
+            .text(
+              'Some saved analysis could not be restored. Your original game or analysis is unchanged.',
+            )
+            .evaluate()
+            .isNotEmpty,
+      );
+      expect(
+        tester.widget<ReviewPage>(find.byType(ReviewPage)).source.export(),
+        tree.export(),
+      );
+      expect(await mainFile.readAsBytes(), mainBytes);
+      await tester.drag(find.byType(SnackBar), const Offset(0, 120));
+      await tester.pumpAndSettle();
+      await tester.tapAndSettle(
+        find.byKey(const ValueKey('previous-move-button')),
+      );
+      expect(
+        tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).controller.fen,
+        tree.root.position.fen,
+      );
+      await tester.tapAndSettle(find.byKey(const ValueKey('next-move-button')));
+      expect(
+        tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).controller.fen,
+        tree.root.nodeAt(tree.playedPath).position.fen,
+      );
+      expect((await ActiveSessionStore.load())!['tree'], tree.toJson());
+      expect(jsonDecode(await auxiliary.readAsString())['version'], 99);
+      expect(await previous.readAsBytes(), oldBytes);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidgetAndSettle(const SizedBox.shrink());
+    },
+  );
 
   testWidgets(
     'a played pawn variation restores its selected position and orientation',
