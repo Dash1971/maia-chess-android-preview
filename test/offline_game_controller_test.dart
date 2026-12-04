@@ -421,14 +421,21 @@ void main() {
     ('completed timeout', '1. e4 e5 0-1'),
     ('legacy unfinished', 'incomplete_game.pgn'),
     ('legacy checkmate', 'checkmate.pgn'),
+    ('legacy checkmate without recorded result', 'checkmate.pgn'),
   ]) {
     testWidgets('saved clock restore: $name', (tester) async {
       final legacy = pgn.endsWith('.pgn');
-      final source = legacy
+      var source = legacy
           ? File('tool/hardening/fixtures/$pgn').readAsStringSync()
           : pgn;
+      final naturalMate = name == 'legacy checkmate without recorded result';
+      if (naturalMate) {
+        source = source
+            .replaceFirst('[Result "0-1"]', '[Result "*"]')
+            .replaceFirst(RegExp(r'0-1\s*$'), '*');
+      }
       final root = source == '*', timeout = name == 'completed timeout';
-      final mate = name == 'legacy checkmate';
+      final mate = name.startsWith('legacy checkmate');
       final completed = timeout || mate;
       final watch = TestClock(0);
       final controller = GameController(clockFactory: () => watch);
@@ -485,6 +492,8 @@ void main() {
       if (completed) {
         expect(controller.result, '0-1');
         expect(controller.position.isCheckmate, mate);
+        expect(controller.naturalGameOver, naturalMate);
+        if (naturalMate) expect(controller.statusCode, 'checkmateMaiaWins');
         if (timeout) {
           expect(controller.statusCode, 'whiteOutOfTime');
           expect(controller.tree.headers['Termination'], 'Time forfeit');
