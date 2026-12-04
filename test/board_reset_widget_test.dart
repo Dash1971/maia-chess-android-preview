@@ -1,3 +1,5 @@
+import 'fixtures/widget_actions.dart';
+
 import 'package:dartchess/dartchess.dart' as dc;
 
 import 'dart:io';
@@ -235,6 +237,7 @@ void main() {
         ),
       ),
     );
+    await tester.openRecentGame();
     await flush(tester);
     await tester.pumpAndSettle();
     board.status(ElectronicBoardConnectionState.ready);
@@ -411,6 +414,7 @@ void main() {
         ),
       ),
     );
+    await tester.openRecentGame();
     await flush(tester);
     await tester.pumpAndSettle();
     await tester.tapAt(const Offset(5, 5));
@@ -488,6 +492,7 @@ void main() {
               ),
             ),
           );
+          await tester.openRecentGame();
           await flush(tester);
           await tester.pumpAndSettle();
           board.status(ElectronicBoardConnectionState.ready);
@@ -632,6 +637,7 @@ void main() {
           ),
         ),
       );
+      await tester.openRecentGame();
       await flush(tester);
       await tester.pumpAndSettle();
       board.status(ElectronicBoardConnectionState.ready);
@@ -944,22 +950,24 @@ void main() {
     },
   );
 
-  testWidgets('saved reset resumes waiting after app restart', (tester) async {
+  testWidgets('an empty saved reset returns Home and stays in Recent', (
+    tester,
+  ) async {
     await initialize(tester);
     await tester.runAsync(
       () => ActiveSessionStore.save({
-        'type': 'game', 'pgn': '*', 'playerIsWhite': false,
-        'electronicBoard': 'chessnut-go', 'chessnutResetPending': true,
-        'clockPaused':
-            false, // Pending setup overrides even stale pause metadata.
+        'type': 'game',
+        'pgn': '*',
+        'playerIsWhite': false,
+        'electronicBoard': 'chessnut-go',
+        'chessnutResetPending': true,
+        'clockPaused': false,
       }),
     );
     var requests = 0;
     await tester.pumpWidget(
       MaterialApp(
         home: GamePage(
-          boardResetElapsed: () =>
-              tester.binding.clock.now().difference(resetEpoch),
           electronicBoardTransport: board,
           maiaEvaluator: (_, _) async {
             requests++;
@@ -968,21 +976,24 @@ void main() {
         ),
       ),
     );
-    await flush(tester);
-    await tester.pumpAndSettle();
-    board.status(ElectronicBoardConnectionState.ready);
-    board.position((playSan(dc.Chess.initial, 'e4')).fen);
-    await flush(tester);
+    await waitFor(
+      tester,
+      () =>
+          find.byKey(const ValueKey('home-start-game')).evaluate().isNotEmpty &&
+          tester
+                  .widget<FilledButton>(
+                    find.byKey(const ValueKey('home-start-game')),
+                  )
+                  .onPressed !=
+              null,
+      'Home initialization completed',
+    );
     expect(requests, 0);
-    expect(board.leds.last.toSet(), {'e2', 'e4'});
-    board.position(dc.kInitialFEN);
-    await flush(tester);
-    await tester.pumpAndSettle();
-    expect(requests, 1);
-    final saved = (await tester.runAsync<Map<String, dynamic>?>(
-      () => SessionRepository(directory).load(),
-    ))!;
-    expect(saved['chessnutResetPending'], isNull);
+    expect(await tester.runAsync(ActiveSessionStore.load), isNull);
+    final saved = (await tester.runAsync(ActiveSessionStore.recent))!.single;
+    expect(saved.isIncomplete, isTrue);
+    expect(saved.data['pgn'], '*');
+    expect(saved.data['chessnutResetPending'], isTrue);
     await tester.pumpWidget(const SizedBox.shrink());
     await flush(tester);
   });
@@ -1024,7 +1035,7 @@ void main() {
   );
 
   testWidgets(
-    'setup completed behind a menu starts after dismissal without another board packet',
+    'setup completed behind a menu starts Maia once without waiting for dismissal',
     (tester) async {
       var requests = 0;
       await launch(
@@ -1045,7 +1056,7 @@ void main() {
       await tester.pumpAndSettle();
       board.position(dc.kInitialFEN);
       await flush(tester);
-      expect(requests, 0);
+      expect(requests, 1);
       tester.state<NavigatorState>(find.byType(Navigator)).pop();
       await tester.pumpAndSettle();
       await tester.pump(const Duration(seconds: 2));

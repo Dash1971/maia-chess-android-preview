@@ -85,6 +85,7 @@ void main() {
           'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2';
       await ActiveSessionStore.save(savedGame(extra: {'clockPaused': false}));
       await mountGame(tester, board);
+      await tester.openRecentGame();
       await tester.tapAndSettle(find.text('Reconnect'));
       final decoder = ChessnutEventDecoder(detailed: true);
       board.controller.add(
@@ -171,6 +172,7 @@ void main() {
         ),
       );
       await mountGame(tester, board);
+      await tester.openRecentGame();
       expect(
         find.byKey(const ValueKey('chessnut-status-banner')),
         findsNothing,
@@ -199,6 +201,7 @@ void main() {
       final board = SimulatedElectronicBoard();
       await ActiveSessionStore.save(savedGame(extra: {'flipped': true}));
       await mountGame(tester, board);
+      await tester.openRecentGame();
       final fen = boardWidget(tester).controller.fen;
       expect(find.text('Reconnect'), findsOneWidget);
       expect(
@@ -228,6 +231,7 @@ void main() {
       ]);
       await tester.pumpWidgetAndSettle(const SizedBox.shrink());
       await mountGame(tester, board);
+      await tester.openRecentGame();
       expect(
         find.byKey(const ValueKey('chessnut-status-banner')),
         findsNothing,
@@ -251,6 +255,7 @@ void main() {
         .last;
     await ActiveSessionStore.save(game);
     await mountGame(tester, board);
+    await tester.openRecentGame();
     await tester.tapAndSettle(
       find.byKey(const ValueKey('chessnut-inline-reconnect')),
     );
@@ -277,6 +282,7 @@ void main() {
     final board = SimulatedElectronicBoard();
     await ActiveSessionStore.save(savedGame());
     await mountGame(tester, board);
+    await tester.openRecentGame();
     board.connectFen = boardWidget(tester).controller.fen;
     await tester.tapAndSettle(find.text('Reconnect'));
     await openBoardPanel(tester);
@@ -296,6 +302,7 @@ void main() {
         final disconnect = board.disconnectGate = Completer<void>();
         await ActiveSessionStore.save(savedGame());
         await mountGame(tester, board);
+        await tester.openRecentGame();
         final fen = boardWidget(tester).controller.fen;
         await tester.tap(find.text('Reconnect'));
         await tester.pump();
@@ -350,6 +357,7 @@ void main() {
           return reply.future;
         },
       );
+      await tester.openRecentGame();
       board.connectFen = boardWidget(tester).controller.fen;
       await tester.tapAndSettle(find.text('Reconnect'));
       expect(replies, hasLength(1));
@@ -395,6 +403,7 @@ void main() {
           ),
         );
         await mountGame(tester, board);
+        await tester.openRecentGame();
         final before = boardWidget(tester).controller.fen;
         board.status(ElectronicBoardConnectionState.ready);
         await tester.pump();
@@ -438,6 +447,7 @@ void main() {
       final board = SimulatedElectronicBoard();
       await ActiveSessionStore.save(savedGame());
       await mountGame(tester, board);
+      await tester.openRecentGame();
       board.status(ElectronicBoardConnectionState.ready);
       await tester.pump();
       final gate = board.writeGate = Completer<void>();
@@ -474,6 +484,7 @@ void main() {
         return policy('e7e5');
       },
     );
+    await tester.openRecentGame();
     await playInApp(tester);
     expect(calls, 0);
     await tester.tapAndSettle(find.text('Maia error. Retry'));
@@ -500,6 +511,7 @@ void main() {
           ),
         ),
       );
+      await tester.openRecentGame();
       board.connectFen = session.positions.single;
       await tester.tapAndSettle(find.text('Reconnect'));
       await tester.tapAndSettle(
@@ -529,6 +541,7 @@ void main() {
       final board = SimulatedElectronicBoard();
       await ActiveSessionStore.save(savedGame(pgn: '1. f3 e5 2. g4 *'));
       await mountGame(tester, board, evaluator: (_, _) async => policy('d8h4'));
+      await tester.openRecentGame();
       board.connectFen = boardWidget(tester).controller.fen;
       await tester.tapAndSettle(find.text('Reconnect'));
       await tester.pump(const Duration(seconds: 1));

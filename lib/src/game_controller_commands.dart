@@ -55,7 +55,7 @@ extension GameControllerCommands on GameController {
       return;
     }
 
-    var generation = _generation;
+    final generation = _generation;
     if (!makeMove(chosen)) {
       if (fromChessnut) {
         _physicalMoveInProgress = false;
@@ -90,10 +90,7 @@ extension GameControllerCommands on GameController {
     unawaited(saveGame());
     if (!finished) {
       if (fromChessnut && await _finishConfirmedBoardRepetition()) return;
-      final claim = await promptDrawClaim();
-      if (claim == true) return;
-      if (claim == false) generation = _generation;
-      if (_disposed || generation != _generation) return;
+      unawaited(promptDrawClaim());
     }
     if (finished) {
       if (_chessnutGameActive) {
@@ -112,7 +109,6 @@ extension GameControllerCommands on GameController {
         isPlayerTurn ||
         clock.paused ||
         !_focused ||
-        _claimRequest != null ||
         _thinking) {
       return;
     }
@@ -167,11 +163,7 @@ extension GameControllerCommands on GameController {
     if (claim == true) return;
     if (claim == false) generation = _generation;
     final premovePlayed = await _playQueuedPremove();
-    if (premovePlayed && !finished) {
-      final ownMoveClaim = await promptDrawClaim();
-      if (ownMoveClaim == true) return;
-      if (ownMoveClaim == false) generation = _generation;
-    }
+    if (premovePlayed && !finished) unawaited(promptDrawClaim());
     if (_disposed || generation != _generation) return;
     // Successful premoves publish their resulting position themselves.
     // Empty/invalid queues must instead reveal the real board immediately.
@@ -263,10 +255,11 @@ extension GameControllerCommands on GameController {
     unawaited(saveGame());
     if (finished) {
       presentation?.conclusion(playFeedback: false);
-    } else if (drawClaimAvailable && !_claimPromptSuppressed) {
-      await promptDrawClaim();
-    } else if (!clock.paused && !_maiaFailed && !isPlayerTurn) {
-      unawaited(playMaiaMove());
+    } else {
+      unawaited(promptDrawClaim());
+      if (!clock.paused && !_maiaFailed && !isPlayerTurn) {
+        unawaited(playMaiaMove());
+      }
     }
   }
 
@@ -714,8 +707,7 @@ extension GameControllerCommands on GameController {
         _pendingPhysicalMaiaMove != null ||
         (!force && _claimPromptSuppressed) ||
         !_focused ||
-        _reviewOpen ||
-        _settingsOpen) {
+        _reviewOpen) {
       return null;
     }
     final fen = position.fen;
@@ -738,13 +730,12 @@ extension GameControllerCommands on GameController {
       await claimDraw();
       return true;
     }
-    if (!isPlayerTurn) unawaited(playMaiaMove());
     if (_chessnutGameActive && _chessnutPosition != null) {
       _queueChessnutPosition(_chessnutPosition!);
     }
     // A popup menu can remain below this choice. It must not bypass the
     // claim or strand a queued premove after a valid decline.
-    return !_focused || _reviewOpen || _settingsOpen;
+    return !_focused || _reviewOpen;
   }
 
   void cancelDrawClaim() {

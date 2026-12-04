@@ -1,3 +1,5 @@
+import 'fixtures/pump_io.dart';
+
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -36,6 +38,9 @@ void main() {
       tester,
     ) async {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      setImmediateMaiaPreferences({
+        maiaTimePresetPreferenceKey: TimePreset.blitz.name,
+      });
       final record = gameRecord(pgn: failure == 'inference' ? '*' : '1. e4 *');
       if (failure == 'restored') record['maiaFailed'] = true;
       if (failure == 'tree-limit') {
@@ -43,7 +48,7 @@ void main() {
         fillNativeTree(tree);
         record['tree'] = tree.toJson();
       }
-      await ActiveSessionStore.save(record);
+      if (failure != 'inference') await ActiveSessionStore.save(record);
       var requests = 0;
       final pending = Completer<Float32List>();
       await tester.pumpWidget(
@@ -66,7 +71,23 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.openRecentGame();
+      if (failure == 'inference') {
+        final start = find.byKey(const ValueKey('home-start-game'));
+        await pumpUntil(
+          tester,
+          () =>
+              start.evaluate().isNotEmpty &&
+              tester.widget<FilledButton>(start).onPressed != null,
+        );
+        await tester.tapAndSettle(start);
+      } else {
+        await tester.openRecentGame();
+      }
+      final initial = (await ActiveSessionStore.load())!;
+      final initialClocks = [
+        initial['whiteMillis'] as int,
+        initial['blackMillis'] as int,
+      ];
       if (failure == 'inference') {
         await queueMove(tester, 'e2e4');
         await tester.pumpAndSettle();
@@ -77,10 +98,10 @@ void main() {
       expect(savedGameMoves((await ActiveSessionStore.load())!), isEmpty);
       expect((await ActiveSessionStore.load())!['maiaFailed'], false);
       final afterUndo = (await ActiveSessionStore.load())!;
-      expect(
-        [afterUndo['whiteMillis'], afterUndo['blackMillis']],
-        [5000, 5000],
-      );
+      expect([
+        afterUndo['whiteMillis'],
+        afterUndo['blackMillis'],
+      ], initialClocks);
       expect(boardOf(tester).controller.game.playerSide.name, 'white');
       await queueMove(tester, 'e2e4');
       await tester.pumpAndSettle();
@@ -88,8 +109,11 @@ void main() {
       final repeatedFirstMove = (await ActiveSessionStore.load())!;
       expect(
         [repeatedFirstMove['whiteMillis'], repeatedFirstMove['blackMillis']],
-        [failure == 'inference' ? 7000 : 5000, 5000],
-        reason: 'Takeback preserves existing clock activation without refunding increment',
+        [
+          initialClocks[0] + (failure == 'inference' ? 2000 : 0),
+          initialClocks[1],
+        ],
+        reason: 'Takeback preserves activation; only the original first move has no increment',
       );
       expect(requests, failure == 'restored' ? 1 : 2);
       await disposeGame(tester);
@@ -116,7 +140,6 @@ void main() {
       await undo(tester);
       expect(fixture.controller.moves, isEmpty);
       expect(fixture.controller.clockActivated, true);
-      expect(find.byKey(const ValueKey('drill-resume-clock')), findsNothing);
       expect(boardOf(tester).controller.game.playerSide.name, 'white');
       await fixture.move(tester, 'd3d4');
       expect(fixture.controller.moves, ['d3d4']);

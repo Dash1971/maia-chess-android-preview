@@ -93,6 +93,7 @@ void main() {
             ),
           ),
         );
+        await tester.openRecentGame();
         expect(maia.requests, hasLength(1));
         maia.reply('e2e4');
         await tester.pump();
@@ -135,6 +136,7 @@ void main() {
           ),
         ),
       );
+      await tester.openRecentGame();
       maia.reply('e2e4');
       await tester.pump();
       await tester.pump();
@@ -201,6 +203,7 @@ void main() {
           ),
         ),
       );
+      await tester.openRecentGame();
       maia.reply('e2e4');
       await tester.pump();
       for (final clock in clocks) {
@@ -243,6 +246,7 @@ void main() {
           ),
         ),
       );
+      await tester.openRecentGame();
       maia.reply('e2e4');
       await tester.pump();
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);

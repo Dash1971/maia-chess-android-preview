@@ -192,6 +192,7 @@ void main() {
             ),
           ),
         );
+        await tester.openRecentGame();
         final finder = find.byKey(const ValueKey('game-board'));
         final controller = boardOf(tester).controller;
         final rect = tester.getRect(finder);
@@ -302,6 +303,7 @@ void main() {
         padding: const EdgeInsets.only(top: 28, bottom: 48),
       ),
     );
+    await tester.openRecentGame();
     expect(
       tester.getSize(find.byKey(const ValueKey('game-board'))).width,
       greaterThanOrEqualTo(160),
@@ -331,6 +333,7 @@ void main() {
           scale: scale,
         ),
       );
+      await tester.openRecentGame();
       expect(
         tester.getSize(find.byKey(const ValueKey('game-board'))).width,
         greaterThanOrEqualTo(160),

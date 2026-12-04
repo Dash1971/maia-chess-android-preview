@@ -188,7 +188,6 @@ void _kernelCases() {
   });
 }
 
-final resumeDrill = find.byKey(const ValueKey('drill-resume-clock'));
 Duration whiteTime(WidgetTester tester) => tester
     .widget<Clock>(
       find.descendant(
@@ -339,7 +338,6 @@ void _lifecycleCases() {
         }
         f.watches.first.millis = 1200;
         await _backgroundAndReturn(tester);
-        expect(resumeDrill, findsNothing);
         expect(noActiveClock(tester), !played);
         expect(f.controller.clockActivated, played);
         expect(f.controller.remainingMillis, played ? 28800 : 30000);

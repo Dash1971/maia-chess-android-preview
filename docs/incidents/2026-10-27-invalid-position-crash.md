@@ -70,7 +70,13 @@ positions. It checks rejection before the native factory starts, queue recovery,
 and the editor's Analyze/Continue actions. The first regression fails against the
 unfixed validator (it returns an `AnalysisSession` instead of throwing).
 
-`test/crash_recovery_test.dart` exercises interrupted restores, Android-reported
+The following restore-guard coverage describes the historical fix. Under
+[#394](https://github.com/Dash1971/maia-chess-android-preview/issues/394), Preview
+opens Home, archives an interrupted ordinary game and requires explicit Recent
+selection. Automatic restore and `SessionRecoveryPolicy` are removed; the
+position validation and `unsafe_position_test.dart` checks remain.
+
+`test/crash_recovery_test.dart` historically exercised interrupted restores, Android-reported
 failure, unsafe PGN/selection/variation/review/game data, repeated launches,
 real-file archive/checkpoint preservation, settings preservation and subsequent
 opening of an unaffected game. `SessionRecoveryPolicyTest.kt` covers Android exit

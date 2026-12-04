@@ -1,3 +1,4 @@
+import 'fixtures/widget_actions.dart';
 import 'fixtures/view.dart';
 
 import 'package:flutter/material.dart';
@@ -116,6 +117,7 @@ void main() {
       MaterialApp(home: GamePage(clockFactory: () => watch)),
     );
     await tester.pumpAndSettle();
+    await tester.openRecentGame();
     final display = find.descendant(
       of: find.byKey(const ValueKey('white-clock')),
       matching: find.byType(Clock),

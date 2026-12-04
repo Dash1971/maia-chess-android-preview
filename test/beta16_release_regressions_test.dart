@@ -52,6 +52,7 @@ void main() {
         ],
       });
       await tester.pumpWidgetAndSettle(const MaterialApp(home: GamePage()));
+      await tester.openRecentGame();
       final saved = (await ActiveSessionStore.load())!;
       final pgn = saved['pgn'] as String;
       expect(pgn, contains('Keep Sicilian note'));
@@ -85,6 +86,7 @@ void main() {
         ],
       });
       await tester.pumpWidgetAndSettle(const MaterialApp(home: GamePage()));
+      await tester.openRecentGame();
       await tester.tapAndSettle(
         find.byKey(const ValueKey('game-actions-menu')),
       );
@@ -187,6 +189,7 @@ void main() {
               ),
             ),
           );
+          await tester.openRecentGame();
           clockActive = uci.isNotEmpty;
         }
 

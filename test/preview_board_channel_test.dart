@@ -84,6 +84,7 @@ void main() {
             ),
           ),
         );
+        if (legacySave) await tester.openRecentGame();
         if (!legacySave) await openHomeBoardSetup(tester);
         final toggle = find.byKey(
           ValueKey(
@@ -223,6 +224,7 @@ void main() {
       await tester.pumpWidgetAndSettle(
         MaterialApp(home: GamePage(electronicBoardTransport: board)),
       );
+      await tester.openRecentGame();
       expect(find.byKey(const ValueKey('game-home-button')), findsOneWidget);
       expect(
         find.byKey(const ValueKey('chessnut-status-banner')),
@@ -314,6 +316,7 @@ void main() {
         'savedAt': DateTime(2020).toIso8601String(),
       });
       await launch();
+      await tester.openRecentGame();
       expect(board.starts, ['black']);
       expect(board.motorMoves, hasLength(1));
       await tester.tapAndSettle(

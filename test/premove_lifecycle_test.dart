@@ -31,6 +31,7 @@ void main() {
                 ),
               ),
             );
+            await tester.openRecentGame();
             await queueMove(tester, 'g1f3');
             if (stacked) await queueMove(tester, 'f3g5');
             tester.binding.handleAppLifecycleStateChanged(state);
@@ -97,6 +98,7 @@ void main() {
               ),
             ),
           );
+          await tester.openRecentGame();
           await queueMove(tester, 'a2a3');
           maia.reply('h8g8');
           await tester.pumpAndSettle();

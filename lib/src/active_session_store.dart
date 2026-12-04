@@ -56,7 +56,9 @@ class ActiveSessionStore {
         .getString(_key);
     if (source == null) return true;
     try {
-      validateSessionSchema(jsonDecode(source), checkSetup: checkSetup);
+      final decoded = jsonDecode(source);
+      validateSessionSchema(decoded, checkSetup: checkSetup);
+      _validateRecoveryShape(decoded);
     } on UnsupportedSessionFormatException {
       if (!_legacyUnreadableSeen) _legacyUnreadableNotice = true;
       _legacyUnreadableSeen = true;

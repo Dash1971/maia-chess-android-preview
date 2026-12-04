@@ -279,7 +279,10 @@ Review pause and preserves the prior clock pause state. D61 remains the exit rul
 Under [#394](https://github.com/Dash1971/maia-chess-android-preview/issues/394),
 launch always opens Home. An ordinary game left in the active slot, including a
 Review's source game, is archived through the existing Leave game transition as
-Incomplete before its active slot is cleared. Saved clock readings, game identity,
+Incomplete before its active slot is cleared, including an unplayed standard game.
+Startup does not parse PGN to suppress empty entries; explicit Leave game retains
+its existing empty-game discard behavior.
+Saved clock readings, game identity,
 date, moves and notes are retained. The user resumes from Recent games; the app
 does not classify an Android exit as a crash or maintain automatic-restore markers.
 Old Analysis checkpoints are discarded without reopening or converting their trees;

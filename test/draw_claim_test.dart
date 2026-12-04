@@ -25,15 +25,16 @@ void main() {
     await ActiveSessionStore.clear();
   });
 
-  for (final accept in [true, false]) {
+  for (final replyBeforeClaim in [false, true]) {
     testWidgets(
-      'claim keeps billing through background return; accept=$accept',
+      'Maia runs while a claim keeps billing through background return; replyFirst=$replyBeforeClaim',
       (tester) async {
         final maia = ControlledMaia(), clock = TestClock(0);
         await ActiveSessionStore.save(
           gameRecord(
-            pgn: AnalysisSession.fromFen('7k/8/8/8/8/3Q4/P7/4K3 w - - 99 50')
-                .pgn,
+            pgn: AnalysisSession.fromFen(
+              '7k/8/8/8/8/3Q4/P7/4K3 ${replyBeforeClaim ? 'b - - 98' : 'w - - 99'} 50',
+            ).pgn,
           ),
         );
         await tester.pumpWidgetAndSettle(
@@ -43,13 +44,16 @@ void main() {
         );
         await tester.openRecentGame();
         await queueMove(tester, 'd3e3');
+        if (replyBeforeClaim) maia.reply('h8g8'); // The premove reaches 100.
         await tester.pumpAndSettle();
+        final requestCount = replyBeforeClaim ? 2 : 1;
+        final humanMillis = replyBeforeClaim ? 7000 : 5000;
         expect(dialog, findsOneWidget);
-        expect(maia.requests, isEmpty);
-        final paused = await ActiveSessionStore.load();
-        expect(paused!['clockPaused'], isFalse);
-        expect(paused['whiteMillis'], 5000);
-        expect(paused['blackMillis'], 5000);
+        expect(maia.requests, hasLength(requestCount));
+        final running = (await ActiveSessionStore.load())!;
+        expect(running['clockPaused'], isFalse);
+        expect(running['whiteMillis'], humanMillis);
+        expect(running['blackMillis'], 5000);
         clock.milliseconds = 1200;
         await tester.pump(const Duration(milliseconds: 100));
         expect(
@@ -70,15 +74,30 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(dialog, findsOneWidget);
-        expect(maia.requests, isEmpty);
+        expect(maia.requests, hasLength(requestCount + 1));
         expect(clock.isRunning, true);
-        await choose(tester, accept ? 'Claim a draw' : 'Continue');
-        final saved = await ActiveSessionStore.load();
-        expect(savedGameMoves(saved!), ['d3e3']);
-        expect(saved['whiteMillis'], paused['whiteMillis']);
-        expect(saved['blackMillis'], 3800);
-        expect(saved['forcedResult'], accept ? '1/2-1/2' : null);
-        expect(maia.requests, hasLength(accept ? 0 : 1));
+        if (replyBeforeClaim) {
+          maia.reply('g8h8');
+          await tester.pumpAndSettle();
+          expect(savedGameMoves((await ActiveSessionStore.load())!), [
+            'h8g8',
+            'd3e3',
+            'g8h8',
+          ]);
+          expect(dialog, findsOneWidget);
+        }
+        // A reply changes the FEN, so accepting the old claim is ignored.
+        await choose(tester, 'Claim a draw');
+        final saved = (await ActiveSessionStore.load())!;
+        expect(
+          savedGameMoves(saved),
+          replyBeforeClaim ? ['h8g8', 'd3e3', 'g8h8'] : ['d3e3'],
+        );
+        expect(saved['whiteMillis'], humanMillis);
+        expect(saved['blackMillis'], replyBeforeClaim ? 5800 : 3800);
+        expect(saved['forcedResult'], replyBeforeClaim ? null : '1/2-1/2');
+        expect(clock.isRunning, replyBeforeClaim);
+        expect(maia.requests, hasLength(requestCount + 1));
         await disposeGame(tester);
       },
     );

@@ -1,3 +1,4 @@
+import 'fixtures/widget_actions.dart';
 import 'fixtures/immediate_maia_preferences.dart';
 import 'fixtures/review_contract.dart';
 import 'fixtures/view.dart';
@@ -170,49 +171,31 @@ void main() {
       'maiaUseMoveHistory': true,
       'clockPaused': true,
     };
-    if (mode.startsWith('fresh')) {
-      await pumpIo(tester, () => ActiveSessionStore.save(active));
-    } else {
-      final branch = playSan(
-        playSan(playSan(dc.Chess.initial, 'e4'), 'c5'),
-        'Nc3',
-      );
-      await pumpIo(
-        tester,
-        () => ActiveSessionStore.save({
-          'schema': 2,
-          'type': 'review',
-          'session': session.toJson(),
-          'tree': NativeTree.fromPgn(session.pgn).toJson(),
-          'currentFen': branch.fen,
-          'playerIsWhite': false,
-          'flipped': false,
-          'maiaElo': 1200,
-          'secondMaiaElo': 2400,
-          'maiaUseMoveHistory': true,
-          if (mode != 'detached') 'activeGame': active,
-        }),
-      );
-    }
+    await pumpIo(tester, () => ActiveSessionStore.save(active));
     await mount(tester);
-    if (mode.startsWith('fresh')) {
-      if (mode == 'fresh-live') {
-        await tap(tester, find.byKey(const ValueKey('game-actions-menu')));
-        await tester.tap(find.text('Analysis Board'));
-      } else {
-        await tester.tap(find.widgetWithText(TextButton, 'Analysis Board'));
-      }
-      await settle(tester);
-      await tester.ensureVisible(find.byKey(const ValueKey('mainline-move-0')));
-      await settle(tester);
-      await tap(tester, find.byKey(const ValueKey('mainline-move-0')));
+    await tester.openRecentGame();
+    await settle(tester);
+    if (mode == 'fresh-live') {
+      await tap(tester, find.byKey(const ValueKey('game-actions-menu')));
+      await tester.tap(find.text('Analysis Board'));
+    } else {
+      await tester.tap(find.widgetWithText(TextButton, 'Analysis Board'));
+    }
+    await settle(tester);
+    await tester.ensureVisible(find.byKey(const ValueKey('mainline-move-0')));
+    await settle(tester);
+    await tap(tester, find.byKey(const ValueKey('mainline-move-0')));
+    if (mode == 'restored') {
+      final branch = find.textContaining('Nc3').first;
+      await tester.ensureVisible(branch);
+      await tap(tester, branch);
     }
     expect(find.byType(ReviewPage), findsOneWidget);
     expect(reviewBoard(tester).orientation, dc.Side.black);
   }
 
   testWidgets(
-    'game Review protects played moves through promotion and child/reopen',
+    'game Review protects played moves through promotion and child return',
     (tester) async {
       setTestView(tester, const Size(800, 1000));
       const duplicatePgn =
@@ -274,6 +257,7 @@ void main() {
             (widget.key! as ValueKey<String>).value.endsWith('-0'),
       );
       await mount(tester);
+      await tester.openRecentGame();
       await tap(tester, find.widgetWithText(TextButton, 'Analysis Board'));
       await tester.ensureVisible(variationStart().first);
       await settle(tester);
@@ -300,17 +284,11 @@ void main() {
       await settle(tester);
       expect(envelope(), before);
       await close(tester);
-      await mount(tester);
-      expect(find.byType(ReviewPage), findsOneWidget);
-      expectContext(envelope()['data'] as Map);
-      expect(envelope()['id'], before['id']);
-      expect(envelope()['gameHistory'], before['gameHistory']);
-      await close(tester);
       expect(tester.takeException(), isNull);
     },
   );
 
-  for (final mode in ['fresh', 'fresh-live', 'restored', 'detached']) {
+  for (final mode in ['fresh', 'fresh-live']) {
     testWidgets('Review editor round trip preserves source ($mode)', (
       tester,
     ) async {
@@ -731,20 +709,6 @@ void main() {
         editedFen,
       );
       await close(tester);
-      await mount(tester);
-      await waitFor(
-        tester,
-        () => find.byType(ReviewPage).evaluate().isNotEmpty,
-      );
-      expect(find.byType(AnalysisBoardPage), findsNothing);
-      final restoredSource = tester
-          .widgetList<ReviewPage>(find.byType(ReviewPage, skipOffstage: false))
-          .first;
-      expect(restoredSource.initialCurrentFen, editedFen);
-      expect(
-        (await pumpIo(tester, ActiveSessionStore.load))!['tree'],
-        saved['tree'],
-      );
       expect(tester.takeException(), isNull);
       await close(tester);
     },

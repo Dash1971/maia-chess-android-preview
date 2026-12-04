@@ -1,3 +1,4 @@
+import 'fixtures/widget_actions.dart';
 import 'fixtures/saved_game.dart';
 import 'fixtures/view.dart';
 
@@ -387,6 +388,7 @@ void main() {
         MaterialApp(home: GamePage(electronicBoardTransport: board)),
       );
       await tester.pumpAndSettle();
+      await tester.openRecentGame();
       expect(
         find.byKey(const ValueKey('game-conclusion-dialog')),
         findsNothing,
@@ -476,6 +478,7 @@ void main() {
         MaterialApp(home: GamePage(electronicBoardTransport: board)),
       );
       await tester.pumpAndSettle();
+      await tester.openRecentGame();
       expect(
         (await saved())['pendingPhysicalMaiaMove'],
         before['pendingPhysicalMaiaMove'],

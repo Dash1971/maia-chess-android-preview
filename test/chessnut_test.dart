@@ -731,6 +731,7 @@ void main() {
       final policy = Float32List(4352)..fillRange(0, 4352, -100);
       policy[MaiaEncoding.moveIndex('f8b4', true)] = 100;
       await _pumpBoard(tester, board, evaluate: (_, _) async => policy);
+      await tester.openRecentGame();
       board.ready(ChessnutProtocol.pieceMapFromFen(session.positions.last));
       await tester.pump();
       expect(board.beepCommands, hasLength(1));
@@ -780,6 +781,7 @@ void main() {
         return policy.future;
       },
     );
+    await tester.openRecentGame();
     final expected = ChessnutProtocol.pieceMapFromFen(dc.kInitialFEN);
     board.ready(expected);
     await tester.pumpAndSettle();
@@ -823,11 +825,15 @@ void main() {
       'failed Maia takeback waits for physical restoration background=$background',
       (tester) async {
         setImmediateMaiaPreferences({});
-        await _saveBoardGame('*');
         final board = _FakeElectronicBoard();
         final maia = ControlledMaia();
         try {
           await _pumpBoard(tester, board, evaluate: maia.call);
+          await _enableChessnut(tester);
+          await closeHomeBoardSetup(tester);
+          await tester.tapAndSettle(
+            find.byKey(const ValueKey('home-start-game')),
+          );
           board.ready(ChessnutProtocol.pieceMapFromFen(dc.kInitialFEN));
           await tester.pumpAndSettle();
           final afterE4 = dc.Chess.initial.play(dc.Move.parse('e2e4')!);
@@ -930,6 +936,7 @@ void main() {
             ..[MaiaEncoding.moveIndex(uci, true)] = 1000;
         },
       );
+      await tester.openRecentGame();
       dc.Position physical = dc.Chess.fromSetup(
         dc.Setup.parseFen(session.positions.last),
       );
@@ -1014,6 +1021,7 @@ void main() {
       board,
       evaluate: (_, _) async => Float32List(4352),
     );
+    await tester.openRecentGame();
     final before = dc.Chess.fromSetup(
       dc.Setup.parseFen(session.positions.last),
     );
@@ -1062,6 +1070,7 @@ void main() {
     policy[MaiaEncoding.moveIndex('d5g2', true)] = 100;
 
     await _pumpBoard(tester, board, evaluate: (_, _) async => policy);
+    await tester.openRecentGame();
     dc.Position beforeMate = dc.Chess.fromSetup(
       dc.Setup.parseFen(session.positions.last),
     );
@@ -1115,6 +1124,7 @@ void main() {
       board,
       evaluate: (_, _) async => Float32List(4352),
     );
+    await tester.openRecentGame();
     dc.Position beforeMate = dc.Chess.fromSetup(
       dc.Setup.parseFen(session.positions.last),
     );
@@ -1162,6 +1172,7 @@ void main() {
     await _saveBoardGame(pgn);
 
     await tester.pumpWidgetAndSettle(const MaterialApp(home: GamePage()));
+    await tester.openRecentGame();
     await pumpUntil(
       tester,
       () => find.text('Black is victorious').evaluate().isNotEmpty,

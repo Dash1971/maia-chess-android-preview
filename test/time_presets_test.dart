@@ -148,6 +148,7 @@ void main() {
         );
         await disposeGame(tester);
         await open();
+        await tester.openRecentGame();
         expect(find.text('e4'), findsOneWidget);
         expect((await ActiveSessionStore.load())!['timePreset'], preset.name);
         expect(tester.takeException(), isNull);

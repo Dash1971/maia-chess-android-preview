@@ -1,4 +1,3 @@
-import 'dart:typed_data';
 import 'dart:io';
 
 import 'package:chessground/chessground.dart' as cg;
@@ -7,8 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-import 'fixtures/pump_io.dart';
 
 class _CannotClearAnalysis extends SessionRepository {
   _CannotClearAnalysis()
@@ -163,56 +160,6 @@ void main() {
       );
     }
   }
-
-  testWidgets('a restart with child Analysis open restores the source tree', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: AnalysisBoardPage(
-          initialSession: AnalysisSession.fromPgn(
-            '1. e4 {Source} e5 (1... c5 {Alternative}) *',
-          ),
-          maiaElo: 1600,
-          evaluator: (_) async => const StockfishReview(0, ''),
-          maiaEvaluator: (_, _) async => null,
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    final before = await ActiveSessionStore.load();
-    await openEditor(tester);
-    await tester.tap(find.byKey(const ValueKey('editor-analyze')));
-    await tester.pumpAndSettle();
-    tester.widget<cg.Chessboard>(find.byType(cg.Chessboard)).onMove!(
-      dc.NormalMove.fromUci('g1f3'),
-    );
-    await tester.pumpAndSettle();
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpAndSettle();
-    expect(await ActiveSessionStore.load(), before);
-    final repository = await ActiveSessionStore.repository;
-    final checkpointFile = File('${repository.directory.path}/active.json');
-    final checkpointBytes = await checkpointFile.readAsBytes();
-    await tester.pumpWidget(
-      MaterialApp(
-        home: GamePage(
-          maiaEvaluator: (_, _) async => Float32List(4352),
-          reviewEvaluator: (_) async => const StockfishReview(0, ''),
-        ),
-      ),
-    );
-    await pumpUntil(
-      tester,
-      () => find.byType(AnalysisBoardPage).evaluate().isNotEmpty,
-    );
-    await tester.pumpAndSettle();
-    expect((await ActiveSessionStore.load())!['tree'], before!['tree']);
-    expect(await checkpointFile.readAsBytes(), checkpointBytes);
-    expect(find.text('Alternative'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox.shrink());
-  });
 
   for (final (system, failClear) in [
     (false, false),

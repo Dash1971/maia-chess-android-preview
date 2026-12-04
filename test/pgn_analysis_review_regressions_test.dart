@@ -325,6 +325,7 @@ void main() {
                 : const GamePage(),
           ),
         );
+        if (surface == 'Game') await tester.openRecentGame();
         final shareMenu = find.byKey(
           ValueKey(
             surface == 'Game' ? 'game-share-menu' : 'analysis-share-menu',
