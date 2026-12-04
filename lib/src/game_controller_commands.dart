@@ -280,7 +280,6 @@ extension GameControllerCommands on GameController {
 
   void pause() {
     presentation?.cancelFeedback();
-    clearPremoves();
     if (!_started || clock.paused || finished) {
       return;
     }
@@ -710,7 +709,6 @@ extension GameControllerCommands on GameController {
         _reviewOpen) {
       return null;
     }
-    final fen = position.fen;
     _claimPromptSuppressed = true;
     final request = _claimRequest = Object();
     _changed();
@@ -723,7 +721,7 @@ extension GameControllerCommands on GameController {
     _claimRequest = null;
     _changed();
     presentation?.updateBoard();
-    if (_disposed || fen != position.fen || !drawClaimAvailable) {
+    if (_disposed || !drawClaimAvailable) {
       return true;
     }
     if (claim == true) {

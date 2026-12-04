@@ -25,15 +25,17 @@ void main() {
     await ActiveSessionStore.clear();
   });
 
-  for (final replyBeforeClaim in [false, true]) {
+  for (final reply in <String?>[null, 'g8h8', 'a7a6']) {
+    final replyBeforeClaim = reply != null;
+    final zeroingReply = reply == 'a7a6';
     testWidgets(
-      'Maia runs while a claim keeps billing through background return; replyFirst=$replyBeforeClaim',
+      'Maia runs while a claim keeps billing through background return; reply=$reply',
       (tester) async {
         final maia = ControlledMaia(), clock = TestClock(0);
         await ActiveSessionStore.save(
           gameRecord(
             pgn: AnalysisSession.fromFen(
-              '7k/8/8/8/8/3Q4/P7/4K3 ${replyBeforeClaim ? 'b - - 98' : 'w - - 99'} 50',
+              '7k/p7/8/8/8/3Q4/P7/4K3 ${replyBeforeClaim ? 'b - - 98' : 'w - - 99'} 50',
             ).pgn,
           ),
         );
@@ -77,26 +79,26 @@ void main() {
         expect(maia.requests, hasLength(requestCount + 1));
         expect(clock.isRunning, true);
         if (replyBeforeClaim) {
-          maia.reply('g8h8');
+          maia.reply(reply);
           await tester.pumpAndSettle();
           expect(savedGameMoves((await loadActiveSession())!), [
             'h8g8',
             'd3e3',
-            'g8h8',
+            reply,
           ]);
           expect(dialog, findsOneWidget);
         }
-        // A reply changes the FEN, so accepting the old claim is ignored.
+        // A quiet reply retains eligibility; a pawn reply resets the halfmove clock.
         await choose(tester, 'Claim a draw');
         final saved = (await loadActiveSession())!;
         expect(
           savedGameMoves(saved),
-          replyBeforeClaim ? ['h8g8', 'd3e3', 'g8h8'] : ['d3e3'],
+          replyBeforeClaim ? ['h8g8', 'd3e3', reply] : ['d3e3'],
         );
         expect(saved['whiteMillis'], humanMillis);
         expect(saved['blackMillis'], replyBeforeClaim ? 5800 : 3800);
-        expect(saved['forcedResult'], replyBeforeClaim ? null : '1/2-1/2');
-        expect(clock.isRunning, replyBeforeClaim);
+        expect(saved['forcedResult'], zeroingReply ? null : '1/2-1/2');
+        expect(clock.isRunning, zeroingReply);
         expect(maia.requests, hasLength(requestCount + 1));
         await disposeGame(tester);
       },

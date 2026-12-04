@@ -377,7 +377,7 @@ void main() {
       );
 
       testWidgets(
-        'pausing clears drill premoves white=$white stacked=$multiple',
+        'background retains drill premove until resumed Maia reply white=$white stacked=$multiple',
         (tester) async {
           setImmediateMaiaPreferences({'multiplePremoves': multiple});
           final f = DrillBoardFixture(white: white);
@@ -398,10 +398,17 @@ void main() {
           expect(f.controller.clockActivated, true);
           expect(f.watches.first.isRunning, true);
           expect(f.maia.requests, hasLength(2));
+          expect(f.controller.moves, [rotated('d3d4', white)]);
+          await f.reply(tester, 'a7a6');
+          expect(f.controller.moves, [
+            rotated('d3d4', white),
+            rotated('a7a6', white),
+            rotated('d4d5', white),
+          ]);
+          expect(f.maia.requests, hasLength(3));
           expect(highlights(tester), isEmpty);
           expect(f.board(tester).controller.premove, isNull);
           expect(f.board(tester).controller.fen, f.controller.fen);
-          expect(f.controller.moves, [rotated('d3d4', white)]);
           await f.close(tester);
         },
       );
