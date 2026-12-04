@@ -1,3 +1,4 @@
+import 'fixtures/immediate_maia_preferences.dart';
 import 'fixtures/review_contract.dart';
 import 'fixtures/view.dart';
 import 'fixtures/pump_io.dart';
@@ -69,7 +70,7 @@ void main() {
   late Directory directory;
   late SessionRepository repository;
   setUp(() async {
-    SharedPreferences.setMockInitialValues({
+    setImmediateMaiaPreferences({
       maiaPlaySidePreferenceKey: PlayerSide.black.name,
       maiaPlayEloPreferenceKey: 1800,
       maiaTimePresetPreferenceKey: TimePreset.custom.name,
