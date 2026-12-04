@@ -530,7 +530,7 @@
   "copied": "Copiado.",
   "gameOver": "Fim da partida",
   "play": "Jogar",
-  "boardPermissionSettings": "Conceda as permissões solicitadas nas configurações do app Android e reconecte o tabuleiro.",
+  "boardPermissionSettings": "Nas configurações do app Android, permita Dispositivos por perto ou Localização e conecte o tabuleiro novamente.",
   "openSettings": "Abrir configurações",
   "openSettingsFailed": "Não foi possível abrir as configurações do app Android."
 }

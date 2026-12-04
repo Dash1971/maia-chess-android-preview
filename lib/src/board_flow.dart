@@ -2,6 +2,36 @@ part of '../main.dart';
 
 enum BoardProblem { motor, generic }
 
+bool _offersBoardSettings(_PlayMessage? message) =>
+    message == _PlayMessage.boardPermissionSettings ||
+    message == _PlayMessage.chessnutPermissionPending;
+
+Widget _boardSettingsButton(BuildContext context) => TextButton.icon(
+  key: const ValueKey('board-open-settings'),
+  onPressed: () async {
+    try {
+      await ChessnutPlatformTransport.openAppSettings();
+    } catch (error, stack) {
+      unawaited(AppDiagnostics.record('board-open-settings', error, stack));
+      if (!context.mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          content: Text(l10n(dialog).openSettingsFailed),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog),
+              child: Text(l10n(dialog).close),
+            ),
+          ],
+        ),
+      );
+    }
+  },
+  icon: const Icon(Icons.settings_outlined),
+  label: Text(l10n(context).openSettings),
+);
+
 extension _ElectronicBoardFlow on _GamePageState {
   String _motorPromotionText(BuildContext context, String uci) {
     final t = l10n(context);
@@ -38,7 +68,8 @@ extension _ElectronicBoardFlow on _GamePageState {
     }
     if (_controller._chessnutState == ElectronicBoardConnectionState.error &&
         _controller._boardProblem != null &&
-        (message == _PlayMessage.chessnutConnectionError ||
+        (_controller._boardProblem == BoardProblem.motor ||
+            message == _PlayMessage.chessnutConnectionError ||
             message == _PlayMessage.couldNotConnectChessnut)) {
       return switch (_controller._boardProblem!) {
         BoardProblem.motor => t.boardMotorRecovery,
@@ -65,32 +96,6 @@ extension _ElectronicBoardFlow on _GamePageState {
       _ => message.text(context),
     };
   }
-
-  Widget _boardSettingsButton() => TextButton.icon(
-    key: const ValueKey('board-open-settings'),
-    onPressed: () async {
-      try {
-        await ChessnutPlatformTransport.openAppSettings();
-      } catch (error, stack) {
-        unawaited(AppDiagnostics.record('board-open-settings', error, stack));
-        if (!mounted) return;
-        await showDialog<void>(
-          context: context,
-          builder: (dialog) => AlertDialog(
-            content: Text(l10n(dialog).openSettingsFailed),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialog),
-                child: Text(l10n(dialog).close),
-              ),
-            ],
-          ),
-        );
-      }
-    },
-    icon: const Icon(Icons.settings_outlined),
-    label: Text(l10n(context).openSettings),
-  );
 
   Future<String?> _presentBoardDialog(WidgetBuilder builder) async {
     Object? opened;

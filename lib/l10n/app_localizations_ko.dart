@@ -1802,7 +1802,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get boardPermissionSettings =>
-      'Android 앱 설정에서 요청된 권한을 허용한 후 보드에 다시 연결하세요.';
+      'Android 앱 설정에서 근처 기기 또는 위치 권한을 허용한 후 보드를 다시 연결하세요.';
 
   @override
   String get openSettings => '설정 열기';

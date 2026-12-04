@@ -1546,9 +1546,8 @@ class _GamePageState extends State<GamePage>
                 : l10n(context).connectBoard,
           ),
         ),
-        if (_controller._chessnutMessage ==
-            _PlayMessage.boardPermissionSettings)
-          _boardSettingsButton(),
+        if (_offersBoardSettings(_controller._chessnutMessage))
+          _boardSettingsButton(context),
         if (_controller._useChessnutGo && !_controller._chessnutReady)
           TextButton.icon(
             key: const ValueKey('home-board-play-in-app'),
@@ -1734,9 +1733,8 @@ class _GamePageState extends State<GamePage>
                         ),
                       ),
               ),
-              if (_controller._chessnutMessage ==
-                  _PlayMessage.boardPermissionSettings)
-                _boardSettingsButton(),
+              if (_offersBoardSettings(_controller._chessnutMessage))
+                _boardSettingsButton(context),
               if (!_controller._genericBoards ||
                   _controller._boardKind == BoardKind.chessnut)
                 SwitchListTile(

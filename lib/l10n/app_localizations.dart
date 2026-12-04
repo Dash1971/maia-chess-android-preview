@@ -3301,7 +3301,7 @@ abstract class AppLocalizations {
   /// Android app-permission recovery for supported electronic boards; platform-specific wording, not a chess term.
   ///
   /// In en, this message translates to:
-  /// **'Allow the requested permissions in Android app settings, then reconnect your board.'**
+  /// **'In Android app settings, allow Nearby devices or Location, then reconnect your board.'**
   String get boardPermissionSettings;
 
   /// Android app-permission recovery for supported electronic boards; platform-specific wording, not a chess term.

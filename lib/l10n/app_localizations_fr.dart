@@ -1950,7 +1950,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get boardPermissionSettings =>
-      'Accordez les autorisations demandées dans les paramètres de l’application Android, puis reconnectez votre échiquier.';
+      'Dans les paramètres de l’application Android, autorisez « Appareils à proximité » ou « Position », puis reconnectez votre échiquier.';
 
   @override
   String get openSettings => 'Ouvrir les paramètres';

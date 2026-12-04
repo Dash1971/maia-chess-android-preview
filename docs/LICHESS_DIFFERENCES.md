@@ -219,7 +219,10 @@ they do not exempt the underlying implementation from convergence.
 
 The Preview [board error repairs in #372](https://github.com/Dash1971/maia-chess-android-preview/issues/372)
 carry stable native error codes into localized guidance and offer Android app
-settings after a permanent permission denial. This is recovery for the existing
+settings for permission recovery, including permanent denial. First-prompt
+dismissal is not labeled permanent; only a rationale true-to-false transition
+is classified that way, and settings remains available for already-denied
+permissions inherited from older app versions. This is recovery for the existing
 Maia-specific board capability under D07/D34; it introduces no board family or
 connection policy. The existing ten-second command limit remains, and Connect
 handles its timeout if the permission prompt stays open. BLE write limits,

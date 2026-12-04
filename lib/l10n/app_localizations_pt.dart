@@ -1960,7 +1960,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get boardPermissionSettings =>
-      'Conceda as permissões solicitadas nas configurações do app Android e reconecte o tabuleiro.';
+      'Nas configurações do app Android, permita Dispositivos por perto ou Localização e conecte o tabuleiro novamente.';
 
   @override
   String get openSettings => 'Abrir configurações';

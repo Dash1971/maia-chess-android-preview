@@ -588,9 +588,9 @@ inspected on December 4 in [Japanese](https://support.google.com/android/answer/
 [Brazilian Portuguese](https://support.google.com/android/answer/9431959?hl=pt-BR).
 Each page loaded its requested language. These sentences are contextual
 translations for a board reconnect, not claims of verbatim Android labels or
-completed native-speaker review. The instruction names requested permissions
-rather than a fixed permission group because Android versions use different
-groups for BLE discovery. The action opens this app's settings, not the
+completed native-speaker review. The instruction names both Nearby devices and Location, using each page's
+localized permission-group labels, because BLE uses Nearby devices on Android
+12 and later and Location on older supported versions. The action opens this app's settings, not the
 Bluetooth device picker. Existing Bluetooth-off and no-board guidance is reused.
 
 ## Pegasus withdrawal — 22 November 2026

@@ -79,6 +79,7 @@ class ChessnutBridge(
 
     private var eventSink: EventChannel.EventSink? = null
     private var pendingPermissionResult: MethodChannel.Result? = null
+    private var permissionRationaleBefore = emptySet<String>()
     private var scanCallback: ScanCallback? = null
     private var gatt: BluetoothGatt? = null
     private var writeCharacteristic: BluetoothGattCharacteristic? = null
@@ -181,7 +182,9 @@ class ChessnutBridge(
     ): Boolean {
         if (requestCode != PERMISSION_REQUEST) return false
         val result = pendingPermissionResult
+        val rationaleBefore = permissionRationaleBefore
         pendingPermissionResult = null
+        permissionRationaleBefore = emptySet()
         if (result == null) return true
         if (grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }) {
             try {
@@ -201,6 +204,7 @@ class ChessnutBridge(
             val message = "Bluetooth permission is required to connect Chessnut."
             val fixed = grantResults.isNotEmpty() && permissions.indices.any { index ->
                 grantResults.getOrNull(index) == PackageManager.PERMISSION_DENIED &&
+                    permissions[index] in rationaleBefore &&
                     !ActivityCompat.shouldShowRequestPermissionRationale(activity, permissions[index])
             }
             val code = if (fixed) "permission_denied_permanently" else "permission_denied"
@@ -241,6 +245,11 @@ class ChessnutBridge(
                 result.error("permission_pending", "A Bluetooth permission request is already open.", null)
                 return
             }
+            // A first prompt dismissal also has no rationale. Only its
+            // true-to-false transition proves a permanent denial here.
+            permissionRationaleBefore = missing.filter {
+                ActivityCompat.shouldShowRequestPermissionRationale(activity, it)
+            }.toSet()
             pendingPermissionResult = result
             ActivityCompat.requestPermissions(activity, missing.toTypedArray(), PERMISSION_REQUEST)
             return

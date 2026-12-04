@@ -530,7 +530,7 @@
   "copied": "Copiado.",
   "gameOver": "Fin de la partida",
   "play": "Jugar",
-  "boardPermissionSettings": "Concede los permisos solicitados en los ajustes de la aplicación de Android y vuelve a conectar el tablero.",
+  "boardPermissionSettings": "En los ajustes de la aplicación de Android, permite Dispositivos cercanos o Ubicación y vuelve a conectar el tablero.",
   "openSettings": "Abrir ajustes",
   "openSettingsFailed": "No se pudieron abrir los ajustes de la aplicación de Android."
 }

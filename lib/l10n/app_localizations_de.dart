@@ -1954,7 +1954,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get boardPermissionSettings =>
-      'Erlaube die angeforderten Berechtigungen in den Android-App-Einstellungen und verbinde dein Brett erneut.';
+      'Erlaube in den Android-App-Einstellungen „Geräte in der Nähe“ oder „Standort“ und verbinde dein Brett erneut.';
 
   @override
   String get openSettings => 'Einstellungen öffnen';

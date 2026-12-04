@@ -1978,7 +1978,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get boardPermissionSettings =>
-      'Разрешите запрошенный доступ в настройках приложения Android, затем снова подключите доску.';
+      'В настройках приложения Android разрешите доступ к «Устройствам поблизости» или «Геолокации», затем подключите доску снова.';
 
   @override
   String get openSettings => 'Открыть настройки';

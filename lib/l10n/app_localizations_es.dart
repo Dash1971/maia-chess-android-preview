@@ -1950,7 +1950,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get boardPermissionSettings =>
-      'Concede los permisos solicitados en los ajustes de la aplicación de Android y vuelve a conectar el tablero.';
+      'En los ajustes de la aplicación de Android, permite Dispositivos cercanos o Ubicación y vuelve a conectar el tablero.';
 
   @override
   String get openSettings => 'Abrir ajustes';

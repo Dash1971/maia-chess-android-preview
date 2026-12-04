@@ -59,7 +59,7 @@ enum _PlayMessage {
       'Turn on Bluetooth, then reconnect Chessnut.',
     _PlayMessage.chessnutPermissionPending =>
       'Allow Bluetooth permissions, then reconnect Chessnut.',
-    _PlayMessage.boardPermissionSettings => 'Allow the requested permissions in Android app settings, then reconnect your board.',
+    _PlayMessage.boardPermissionSettings => 'In Android app settings, allow Nearby devices or Location, then reconnect your board.',
     _PlayMessage.boardNoResults =>
       'No supported board found. Wake your board and try again.',
     _PlayMessage.chessnutBluetoothUnavailable =>
@@ -196,6 +196,7 @@ enum _PlayMessage {
     'bluetooth_unavailable' => _PlayMessage.chessnutBluetoothUnavailable,
     'permission_pending' ||
     'permission_denied' ||
+    'bluetooth_permission_denied' ||
     'permission_revoked' => _PlayMessage.chessnutPermissionPending,
     'permission_denied_permanently' => _PlayMessage.boardPermissionSettings,
     'no_results' => _PlayMessage.boardNoResults,

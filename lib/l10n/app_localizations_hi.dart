@@ -1948,7 +1948,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get boardPermissionSettings =>
-      'Android ऐप्लिकेशन की सेटिंग में मांगी गई अनुमतियां दें, फिर अपने बोर्ड को दोबारा कनेक्ट करें।';
+      'Android की ऐप्लिकेशन सेटिंग में आस-पास मौजूद डिवाइस या जगह की अनुमति दें, फिर अपना बोर्ड दोबारा कनेक्ट करें।';
 
   @override
   String get openSettings => 'सेटिंग खोलें';

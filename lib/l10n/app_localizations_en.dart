@@ -1924,7 +1924,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get boardPermissionSettings =>
-      'Allow the requested permissions in Android app settings, then reconnect your board.';
+      'In Android app settings, allow Nearby devices or Location, then reconnect your board.';
 
   @override
   String get openSettings => 'Open settings';

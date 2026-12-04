@@ -15,7 +15,14 @@ import 'fixtures/home_board_setup.dart';
 
 class FailingDiscoveryBoard extends DiscoveryBoard {
   Object? failure;
+  Object? startFailure;
   Completer<void>? permission;
+
+  @override
+  Future<void> startBoardGame(String player, String session) async {
+    await super.startBoardGame(player, session);
+    if (startFailure case final error?) throw error;
+  }
 
   @override
   Future<void> discoverBoards() async {
@@ -148,7 +155,7 @@ void main() {
             }
           }
           final settings = find.byKey(const ValueKey('board-open-settings'));
-          if (failure == 'permission_denied_permanently') {
+          if (failure.startsWith('permission_')) {
             await tester.ensureVisible(settings);
             await tester.tap(settings);
             await tester.pumpAndSettle();
@@ -219,6 +226,27 @@ void main() {
       },
     );
   }
+
+  testWidgets('motor recovery stays visible after a coded permission failure', (
+    tester,
+  ) async {
+    board.startFailure = PlatformException(code: 'permission_revoked');
+    await mount(tester, const Locale('en'), compact: false);
+    board.status(BoardKind.squareOff);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('board-confirm-setup')));
+    await tester.pumpAndSettle();
+    await closeHomeBoardSetup(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Play'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('chessnut-status-button')));
+    await tester.pumpAndSettle();
+    final strings = await AppLocalizations.delegate.load(const Locale('en'));
+    expect(find.text(strings.boardMotorRecovery), findsOneWidget);
+    expect(find.text(strings.chessnutPermissionPending), findsNothing);
+    expect(tester.takeException(), isNull);
+    await dispose(tester);
+  });
 
   testWidgets(
     'a long permission prompt has a handled timeout and late denial',
