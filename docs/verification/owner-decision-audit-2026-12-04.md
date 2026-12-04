@@ -1,5 +1,10 @@
 # Owner-decision implementation and assertion audit — December 4, 2026
 
+> Archived audit snapshot. This report and its optional assertion additions were
+> excluded from release PR #385 after review. They remain on this branch for
+> reference; their presence here is not a claim that those assertions shipped.
+> PR #385 retains the two runtime fixes and their failing-before regressions.
+
 Reviewed all 68 D01–D68 entries in [the decision register](../LICHESS_DIFFERENCES.md),
 including their supersessions and the four dated decision files. Three independent
 source reviewers inspected the app paths and actual assertions. The canonical
