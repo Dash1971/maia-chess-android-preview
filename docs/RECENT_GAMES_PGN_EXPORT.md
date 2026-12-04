@@ -173,7 +173,7 @@ New records are staged privately, then published by one directory rename into
 Recent games. A failed write does not expose a partial collection. Existing
 records, the active checkpoint and crash-recovery preferences stay unchanged.
 Imported records retain PGN names, dates, results, comments, clocks, variations
-and starting positions. Equal-date imported records retain their source order.
+and starting positions. Every imported result uses neutral text, including draws and unfinished games; player-relative colors apply only to games played in Mobile Maia. Opening or analyzing an import never assigns the user a result color. Equal-date imported records retain their source order.
 A delayed progress bar covers validation, duplicate scanning and staged writes without resetting between phases. The completion message reports imported and skipped counts. Work runs off the UI isolate. Back cannot dismiss an in-progress import; success or failure closes the progress dialog.
 
 Import skips identical PGN content already present in saved games or earlier in the same collection. The same PGN serializer used by export normalizes formatting before comparison. Headers, comments, variations and clocks remain part of the comparison: differently annotated or identified copies are kept. Re-importing the same collection adds no extra copies. Completion reports imported and skipped counts. Single-game analysis opening is unchanged; explicit Recent games import stores
