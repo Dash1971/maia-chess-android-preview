@@ -403,9 +403,9 @@ void main() {
   }
 
   for (final suffix in ['', '.previous', '.pending']) {
-    for (final batch in [false, true]) {
+    for (final action in ['delete', 'deleteMany', 'discardActive']) {
       test(
-        'unknown archive$suffix rejects ${batch ? 'the whole delete batch' : 'deletion'} without changes',
+        '$action rejects unknown archive$suffix without changing the current game',
         () async {
           final safe = await fixture('safe-game', '2020.02.29');
           await File('${safe.path}.previous')
@@ -422,11 +422,14 @@ void main() {
               'data': game('2030.01.01'),
             }),
           );
+          await fixture('future-game', '2022.01.01', active: true);
           final before = recovery.snapshot(directory, recursive: true);
           await expectLater(
-            batch
-                ? store.deleteMany(['safe-game', 'future-game'])
-                : store.delete('future-game'),
+            switch (action) {
+              'deleteMany' => store.deleteMany(['safe-game', 'future-game']),
+              'discardActive' => store.discardActive(),
+              _ => store.delete('future-game'),
+            },
             recovery.unsupportedFormat,
           );
           expect(recovery.snapshot(directory, recursive: true), before);

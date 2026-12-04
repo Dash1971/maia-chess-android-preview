@@ -849,7 +849,9 @@ class SessionRepository {
   Future<void> discardActive() => _serial(() async {
     final envelope = await _read(_active);
     final id = envelope?['id'] as String? ?? _activeId ?? 'none';
-    await _read(_archiveFile(id));
+    final archive = _archiveFile(id);
+    await _read(archive);
+    _protectArchive(archive);
     // Write the tombstone first so a process death can never restore the
     // discarded game as active. Remove every archived recovery generation as
     // well, because Reset means erase rather than add to Recent games.
