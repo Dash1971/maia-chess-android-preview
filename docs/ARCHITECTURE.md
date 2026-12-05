@@ -1,5 +1,7 @@
 # Architecture map
 
+The reviewed #403 batch is published for testing in [Preview beta.9](releases/preview-2.7.0-beta.9.md). That release records full exact-source native/build/signing/installed qualification and cleanup. Dated measurements below retain their original scope; Stable promotion remains separate.
+
 Most Flutter UI and session code shares one Dart library: `lib/main.dart` includes
 `lib/src/` part files. The endgame position generator and Brilliant classifier
 are independent pure-Dart libraries. Keep UI, game ownership and asynchronous

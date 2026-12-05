@@ -2,7 +2,7 @@
 
 Released in Stable 2.6.0 and Preview 2.6. Recent games imports and exports
 collections; Analysis Board opens the first game. Both directions allow 5 MiB.
-The draft chooser described below changes Analysis Board's selection step.
+Preview 2.7 uses the game chooser described below instead of always opening the first game.
 See [saved analysis](PGN_ANALYSIS.md) for optional evaluation/quality annotations
 and [Stable qualification](https://github.com/Dash1971/maia-chess-android/blob/main/docs/release-notes/v2.6.0-verification.md) for the released APK checks.
 
@@ -18,16 +18,18 @@ single-game file, into Recent games without opening or replacing the current
 game. To transfer games between installations, export from Recent games,
 move/share the file yourself, and use Import PGN in the receiving installation.
 
-In **Analysis Board → ☰ → Open PGN file**, only the first game opens for
+In Stable 2.6 and Preview 2.6, **Analysis Board → ☰ → Open PGN file** opens only the first game for
 analysis. **Load PGN** behaves the same way for pasted text. If there are more
 games, a notice explains: “Only the first game was opened. To import all games,
 use Recent games → Import PGN.” Later games are not imported or validated by
 this analysis-only action; a malformed later game does not prevent the first
 valid game opening. The 5 MiB limit still applies to the entire document.
 
-### Draft analysis game chooser
+<a id="draft-analysis-game-chooser"></a>
 
-The current draft of **Open PGN file** and pasted **Load PGN** reads headers
+### Analysis game chooser
+
+Preview 2.7 **Open PGN file** and pasted **Load PGN** read headers
 without replaying the games, then offers a list for multi-game files. Rows show
 player names, available titles/ratings and the result, above Event (Round), Site
 and Date. Collections with more than five games offer search. Selecting a game
@@ -49,8 +51,7 @@ framing. That framing preserves headerless games and tag-like text inside
 comments/variations; it no longer replays unselected games. Consolidating the
 remaining strict parsing/scanning is tracked separately in [#320][parser-issue].
 Recent games deliberately retains complete validation before its atomic import.
-The chooser is draft source behavior in [#314][chooser-pr], not published beta.6
-or Stable 2.6. The [2.7 parity tracker][parity-tracker] records remaining work.
+The chooser introduced by [#314][chooser-pr] is published in Preview beta.7 and later, including beta.9; Stable 2.6 retains its existing first-game behavior. The [2.7 parity tracker][parity-tracker] records remaining work.
 
 [lazy-import]: https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/view/more/import_pgn_screen.dart
 [game-list]: https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/view/analysis/pgn_games_list_screen.dart

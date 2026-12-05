@@ -1,5 +1,7 @@
 # Feature coverage and canonical test suites
 
+The reviewed #403 batch is published for testing in [Preview beta.9](releases/preview-2.7.0-beta.9.md). That release records full exact-source native/build/signing/installed qualification and cleanup. Dated measurements below retain their original scope; Stable promotion remains separate.
+
 Status: initial ownership map for the 2.7 consolidation, December 3, 2026.
 Current test sources were inspected at `0f5a089`; existing tests are still spread
 across files. The suites below define where each behavior belongs as cases are
