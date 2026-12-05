@@ -1,10 +1,8 @@
 # PGN import and export
 
-Released in Stable 2.6.0 and Preview 2.6. Recent games imports and exports
-collections; Analysis Board opens the first game. Both directions allow 5 MiB.
-Preview 2.7 uses the game chooser described below instead of always opening the first game.
+Preview beta.9 and released Stable 2.7 import/export collections through Recent games and offer the Analysis game chooser described below. Earlier Stable 2.6 retains its first-game-only Analysis path. Both directions allow 5 MiB.
 See [saved analysis](PGN_ANALYSIS.md) for optional evaluation/quality annotations
-and [Stable qualification](https://github.com/Dash1971/maia-chess-android/blob/main/docs/release-notes/v2.6.0-verification.md) for the released APK checks.
+and the [Stable release and qualification evidence](https://github.com/Dash1971/maia-chess-android/releases/tag/v2.7.0) for the released APK checks.
 
 Long-press a game, or choose Select games from the Recent Games menu. Select one
 or more games, or use Select all. **Export games** opens the existing **Save PGN
@@ -51,7 +49,7 @@ framing. That framing preserves headerless games and tag-like text inside
 comments/variations; it no longer replays unselected games. Consolidating the
 remaining strict parsing/scanning is tracked separately in [#320][parser-issue].
 Recent games deliberately retains complete validation before its atomic import.
-The chooser introduced by [#314][chooser-pr] is published in Preview beta.7 and later, including beta.9; Stable 2.6 retains its existing first-game behavior. The [2.7 parity tracker][parity-tracker] records remaining work.
+The chooser introduced by [#314][chooser-pr] is published in Preview beta.7 and later, including beta.9, and in Stable 2.7. Earlier Stable 2.6 retains its first-game behavior. The [2.7 parity tracker][parity-tracker] records remaining work.
 
 [lazy-import]: https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/view/more/import_pgn_screen.dart
 [game-list]: https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/view/analysis/pgn_games_list_screen.dart
@@ -133,10 +131,7 @@ unfinished `*` games and supported custom starting positions use the same path.
 - Success, picker cancellation and failure preserve the selection. Cancellation
   shows no success message. A failed export leaves the screen usable for retry.
 
-The outgoing share chooser excludes Maia’s own receiving activity, so Android
-cannot automatically re-import a selected game and replace the active session
-when Maia is the only installed PGN receiver. Users can still import files
-explicitly through the existing import actions.
+Mobile Maia no longer registers an external PGN receiver. Outgoing Android sharing remains available; receiving installations import through the in-app actions.
 
 Android continues to use the existing document picker and FileProvider chooser,
 temporary URI grants and MIME type. Native import/export guards share one
@@ -259,3 +254,7 @@ variations and other positional annotations remain; stored games are unchanged.
 The single-game Save/Share/Copy menu offers the same option, with stripping in a
 background worker. Different annotations remain part of duplicate identity.
 Older Stable versions do not gain this behavior without updating to 2.6.0 or later.
+
+## Known deferred content limits
+
+Movetext-only imported results can show Completed rather than the result (#406). Semicolon explanations survive unchanged raw import/open but can be lost during serializer-based edited save/export (#407). Both were explicitly deferred by the final owner scope in #394; brace comments, NAGs, clocks and variations retain their existing canonical coverage. These limitations are not claimed fixed by promotion.

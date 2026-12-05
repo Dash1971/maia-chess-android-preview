@@ -2,7 +2,7 @@
 
 > **Prerelease channel:** Preview is the testing channel for future Mobile Maia
 > changes. It has a separate Android package and can be installed beside Stable.
-> Preview 2.7.0-beta.9 opens Home on launch, keeps interrupted games in Recent, makes Analysis memory-only, and improves PGN Review, focus/clocks and save-failure handling. Stable 2.7 promotion remains separate.
+> Preview 2.7.0-beta.9 opens Home on launch, keeps interrupted games in Recent, makes Analysis memory-only, and improves PGN Review, focus/clocks and save-failure handling. These reviewed changes are also released in Stable 2.7.0.
 > Future Preview features may change or be withdrawn before a Stable release.
 
 Mobile Maia is an offline-first Android chess app for playing against
@@ -31,7 +31,7 @@ Report reproducible bugs in the tracker for the channel you use; see
 
 [Preview 2.7.0-beta.9](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.9) is published with the **79M Maia-3 model**. Launch opens Home; interrupted games remain in Recent. Analysis is memory-only and starts fresh after returning Home or a process restart; existing beta.8 Analysis state is intentionally discarded without conversion. Saved games/settings remain supported. Imported games open from Recent in Game review, saved Review changes commit at screen boundaries, and ordinary Home/Back exits remain available after save failures. In-app PGN pickers remain; external Open-with/Share intake is removed. See [qualification, public verification and cleanup](docs/releases/preview-2.7.0-beta.9.md).
 
-These 2.7 additions are available for Preview testing ahead of [Stable 2.6.0](https://github.com/Dash1971/maia-chess-android/releases/tag/v2.6.0). Grand Kingdom remains supported with passed user acceptance; Pegasus and the former scanner prototype remain withdrawn.
+These reviewed 2.7 additions are also released in [Stable 2.7.0](https://github.com/Dash1971/maia-chess-android/releases/tag/v2.7.0), following its separate qualification. Grand Kingdom remains supported with passed user acceptance; Pegasus and the former scanner prototype remain withdrawn.
 Use [Stable distribution status](https://github.com/Dash1971/maia-chess-android/blob/main/docs/BUILD_CHANNELS.md)
 for GitHub, F-Droid and Zapstore delivery.
 
@@ -66,17 +66,18 @@ covers features already released in Stable.
 
 ## Roadmap
 
-**Lichess parity — required review for 2.7**
+**Lichess parity and continued upstream alignment**
 
 The [2.7 convergence tracker](https://github.com/Dash1971/maia-chess-android-preview/issues/324)
 links the open behavior gaps, PR review corrections and staged rules/PGN/tree
 migrations. Each finding needs a verified fix or an explicit decision explaining
-the remaining difference. Preserve the approved Maia features and qualify
-Preview and Stable separately; this work is not yet released.
+the remaining difference. The reviewed 2.7 behavior is published in Preview beta.9
+and Stable 2.7.0; remaining tracker items are not all delivered. Preserve the
+approved Maia features and qualify Preview and Stable separately.
 
 **Redesigned Home — published in Preview 2.7 beta.5**
 
-The [implemented Home layout](docs/HOME_LAYOUT_27.md) puts play settings in one card, with direct Analysis Board, Recent games, Endgame drills and Scan board shortcuts. Settings and Bluetooth stay in the footer; the connection sheet retains readiness and recovery safeguards. The new Home was verified in the production-signed APK after a beta.4 upgrade. Stable promotion remains separate.
+The [implemented Home layout](docs/HOME_LAYOUT_27.md) puts play settings in one card, with direct Analysis Board, Recent games, Endgame drills and Scan board shortcuts. Settings and Bluetooth stay in the footer; the connection sheet retains readiness and recovery safeguards. The new Home was verified in the production-signed APK after a beta.4 upgrade and is also included in Stable 2.7.0.
 
 **Endgame drills: setup, reset and result refinements in Preview 2.7 beta.4**
 
@@ -97,7 +98,7 @@ they do not establish independent accuracy or phone performance.
 license as Mobile Maia. Training sources, including noncommercial artwork and
 copyrighted diagrams, are documented in the [model license and provenance](https://github.com/Dash1971/open-board-scanner/blob/main/MODEL-LICENSE.md).
 Training images and intermediate training checkpoints are excluded from Mobile
-Maia’s repository and APK. [Planned for Stable 2.7](docs/decisions/2026-11-30-board-scanner-stable.md).
+Maia’s repository and APK. Included in Stable 2.7 on its [accepted disclosed basis](docs/decisions/2026-11-30-board-scanner-stable.md).
 
 The [follow-up published in beta.6](docs/BOARD_SCANNER_LICHESS_AUDIT.md) adds real progress and
 private local timings, and aligns editor settings, detected view, analysis
@@ -287,7 +288,7 @@ ordinary app build; it is not needed to use the checked-in LFS assets.
 
 ## Electronic-board support
 
-Supported in Stable 2.6 and the current Preview/Dev sources:
+Supported in Stable 2.7 and the current Preview/Dev sources:
 
 | Board | Support | Hardware testing | Notes |
 | --- | --- | --- | --- |
@@ -300,7 +301,7 @@ Supported in Stable 2.6 and the current Preview/Dev sources:
 The [support decision](docs/decisions/2026-11-22-electronic-board-support.md)
 records the Pegasus withdrawal. The uncertainty concerns initialization
 permission, not the GPL-licensed MoveAPiece protocol code. Older Dev APKs may
-contain the retired prototype. Current Preview and Stable 2.6 exclude it.
+contain the retired prototype. Current Preview and Stable 2.7 exclude it.
 
 Board owners and manufacturers are welcome to
 [contact us through a Preview issue](https://github.com/Dash1971/maia-chess-android-preview/issues/new)
@@ -326,10 +327,12 @@ Both Lichess projects are credited and linked in the app's About screen.
 Opening names and ECO codes come from the CC0
 [Lichess chess-openings dataset](https://github.com/lichess-org/chess-openings),
 pinned to the source revision recorded in
-[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). Analysis Board interactions
-are also informed by the open-source
-[Lichess Mobile analysis experience](https://github.com/lichess-org/mobile).
-Mobile Maia is independently implemented and is not affiliated with Lichess.
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). Mobile Maia also includes copied and adapted
+[Lichess Mobile](https://github.com/lichess-org/mobile) code under GPL-3.0,
+including pause/resume focus handling, clocks, move-tree helpers and annotation
+symbols in [`lib/src/lichess/`](lib/src/lichess/UPSTREAM.md). Analysis Board
+interactions also follow the Lichess Mobile experience. Mobile Maia is not
+affiliated with Lichess.
 
 Chessnut support uses Chessnut's
 [published e-board API](https://github.com/chessnutech/Chessnut_eBoards) and
@@ -357,6 +360,12 @@ moves, with Dart feature extraction and background model inference. The pinned
 upstream revision and license details are recorded in
 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
+Offline diagram recognition uses
+[Open Board Scanner](https://github.com/Dash1971/open-board-scanner), including
+adapted scanning code and bundled recognition models under AGPL-3.0-only.
+The [scanner guide](docs/BOARD_SCANNER_27.md) records model sources, training
+disclosures and recognition limits.
+
 The double-press NEW GAME Chessnut e-board behavior was inspired by [MoveAPiece](https://github.com/egdels/moveapiece) by [egdels](https://github.com/egdels).
 
 The **Max variety in opening** idea is credited to
@@ -372,8 +381,9 @@ licensed under the [GNU Affero General Public License v3.0 only](LICENSE)
 Mobile Maia Preview as a combined application is distributed under
 AGPL-3.0-only. Individual third-party components retain their respective
 copyright notices and licenses, notably Maia-3 (AGPL-3.0),
-Stockfish/multistockfish (GPL-3.0), dartchess (GPL-3.0), and adapted
-En Croissant code (GPL-3.0). See
+Stockfish/multistockfish (GPL-3.0), dartchess (GPL-3.0), Lichess Mobile
+(GPL-3.0), adapted En Croissant code (GPL-3.0), Open Board Scanner
+(AGPL-3.0-only), and Open Brilly Finder (AGPL-3.0-only). See
 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
 This is an independent community project and is not an official Maia Chess,

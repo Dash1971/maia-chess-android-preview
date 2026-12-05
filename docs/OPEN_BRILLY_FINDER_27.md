@@ -2,7 +2,7 @@
 
 # Open Brilly Finder — Preview 2.7
 
-Published in [Preview 2.7.0-beta.1](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.1) for [#273](https://github.com/Dash1971/maia-chess-android-preview/issues/273). The production-signed ARM64 APK completed an 82-ply real Stockfish run with three Brilliant awards, visible summary, included/stripped PGN Save/Share/Copy, cancellation and graph/PGN reopening plus process restart without automatic full reanalysis. [Release evidence](releases/preview-2.7.0-beta.1.md) records qualification and post-check PSS; physical lower-end/peak-resource measurements and population accuracy remain outside those checks. Stable is unchanged. The detailed comparisons below retain their host/research scope.
+Published in [Preview 2.7.0-beta.1](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.1) for [#273](https://github.com/Dash1971/maia-chess-android-preview/issues/273). The production-signed ARM64 APK completed an 82-ply real Stockfish run with three Brilliant awards, visible summary, included/stripped PGN Save/Share/Copy, cancellation and graph/PGN reopening plus process restart without automatic full reanalysis. [Release evidence](releases/preview-2.7.0-beta.1.md) records qualification and post-check PSS; physical lower-end/peak-resource measurements and population accuracy remain outside those checks. Stable was unchanged at that beta.1 checkpoint. Open Brilly Finder is now also released in [Stable 2.7.0](https://github.com/Dash1971/maia-chess-android/releases/tag/v2.7.0). The detailed comparisons below retain their host/research scope.
 
 ## Classification contract
 
@@ -171,4 +171,4 @@ Compare the generated file byte-for-byte with the checked-in edge fixture. The
 Node packages and adapter are reference tools only, not production dependencies.
 Those historical host checks did not use Android builds, Actions or LFS downloads. Official APK qualification is recorded above.
 Shared build/release tooling is unchanged, so no Stable tooling companion applies;
-this Preview feature can reach Stable through a separately approved promotion.
+this feature subsequently reached Stable through the separately approved 2.7 promotion.

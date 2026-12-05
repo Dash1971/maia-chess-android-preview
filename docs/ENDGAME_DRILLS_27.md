@@ -2,7 +2,7 @@
 
 # Endgame drills — Preview 2.7
 
-Published in [Preview 2.7.0-beta.5](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.5); first introduced in beta.1. Stable promotion is separate. See
+Published in [Preview 2.7.0-beta.5](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.5); first introduced in beta.1 and also released in [Stable 2.7.0](https://github.com/Dash1971/maia-chess-android/releases/tag/v2.7.0). See
 [issue #285 and the reviewed specification](https://github.com/Dash1971/maia-chess-android-preview/issues/285#issuecomment-7250859581).
 Beta.5 uses the direct Home shortcut described in [Home layout](HOME_LAYOUT_27.md). Beta.4 uses the Home tools menu introduced by [scanner PR #283](https://github.com/Dash1971/maia-chess-android-preview/pull/283).
 
@@ -35,7 +35,7 @@ The revised result dialog shows the outcome immediately, then reveals its action
 are the main pair; Analysis, Save game and Drill menu form a quieter row. There
 is still no confirmation for leaving finished history. These follow-up changes are published in beta.4; beta.3 retains its earlier setup and results. See [the specification and host renders](DRILL_RESET_RESULTS_27.md).
 
-## Menu refinements published in beta.3
+## Earlier menu refinements — beta.3 history
 
 Beta.3 adds two with-pieces drills, larger setup/menu tap
 areas, technique descriptions and practice tips. It fixes entry so **Home → ⋮ →
@@ -99,8 +99,7 @@ pawn setting, with a newly assigned color. **Retry** repeats the exact starting
 position and color with fresh clocks. Neither action prompts you to save.
 
 **Move to start** appears with both clocks stopped. Your first legal move
-activates them. Each side then spends its own time and receives the selected
-increment. Retry and New position reset both clocks; pause, Resume and recovery
+activates its clock without increment. Later moves receive the selected increment. Each side spends its own remaining time. Retry and New position reset both clocks; pause, Resume and recovery
 retain their activation state and remaining times. Restoring an existing attempt
 never adds another bonus; older equal-time checkpoints keep their saved clocks.
 Retry and New position start fresh with the new allowance. Published shared-
@@ -153,26 +152,9 @@ allows leaving with unsaved moves. If writing now succeeds, no warning appears.
 Home from Analysis also respects Cancel. A successful later write clears a
 checkpoint failure; an outstanding Save game error remains until that archive
 write also succeeds. Resume restores the same attempt.
-Published shared-GamePage betas resumed automatically after backgrounding and
-kept clocks running in the game menu. The **controller migration source** restores
-the reviewed drill scope: menus pause clocks; real background return remains
-paused until **Resume drill** in the existing play footer. Before the first move,
-Resume returns to free inspection. It preserves an activated attempt's remaining
-pair, rather than granting another inspection. Normal games retain their own
-upstream focus/clock behavior.
+Current 2.7 source follows D62/#394: menus, sheets, claim dialogs and promotion do not pause clocks. Actual loss of visible foreground focus pauses work; returning resumes automatically. There is no manual Resume requirement after backgrounding. The first legal move starts a fresh/resumed clock without increment; live takebacks never grant untimed inspection or refunds. Existing queued premoves remain queued across focus changes and are checked normally on execution.
 
-The [#373 source corrections](https://github.com/Dash1971/maia-chess-android-preview/issues/373)
-keep queued premoves across Game menu open/close while retaining the clock pause.
-Transient `inactive` during setup preparation no longer cancels Play; actual
-backgrounding still cancels preparation and retains the explicit Resume policy.
-Repeated Home drill-entry taps open one setup route. These changes are implemented
-in source and are not yet published.
-
-Analysis uses the configured Analysis rating, second Maia and analysis quality.
-Returning resumes play when no background Resume requirement is pending; menu
-completion and Review return cannot clear that requirement. Foreground Retry/New
-position resets its attempt normally, while preparation completed after a later
-background transition stays paused. These corrections are published in Preview beta.7; [the controller guide](ARCHITECTURE.md#clock-accounting-and-display) records exact flows.
+Analysis uses the configured Analysis rating, optional second Maia and analysis quality. It stays only in memory; returning to the playing screen resumes through the same focus handling. Repeated Home drill-entry taps open one setup route.
 
 During New position or Retry preparation, the game menu is disabled;
 Back cancels preparation, and setup also provides Cancel. A storage error offers **Retry**:
@@ -184,8 +166,7 @@ write; Back can cancel during that write without restarting the old clock.
 Failed directory initialization is retried rather than cached permanently.
 With no loaded attempt, Back can leave setup without changing its
 checkpoint. Start can retry a failed first save or explicitly replace a corrupt
-drill after a successful save. Unsupported newer formats are preserved and show
-the existing update-required message; they are never overwritten by Start.
+drill after a successful save. Unknown-format checkpoints are skipped and preserved under D65; an actual active-slot replacement must first preserve unsupported generations. Preservation failure still blocks that write.
 
 ## Saving
 
@@ -263,11 +244,11 @@ build or a claim of physical-tablet testing.
 
 ## Authoring and checks
 
-Beta.4 passed exact-source CI, independent Linux reproduction, established signing/reconstruction, all 18 ARM64/79M native tests, actual signed beta.3 upgrade, installed reset/recovery/result/layout checks and all 3 archive/restart fixtures. [Evidence and cleanup](releases/preview-2.7.0-beta.4.md) record scope and limits.
+Beta.4 passed exact-source CI, independent Linux reproduction, established signing/reconstruction, all 18 ARM64/79M native tests, actual signed beta.3 upgrade, installed reset/recovery/result/layout checks and all 3 archive/restart fixtures. [Evidence and cleanup](https://github.com/Dash1971/maia-chess-android-preview/blob/c601bafb8cb0b53ab2dab6057b94a92744d41b0b/docs/releases/preview-2.7.0-beta.4.md) record scope and limits.
 
-Beta.3 passed fresh exact-source CI, independent Linux reproduction, production signing/reconstruction, all 18 ARM64/79M native tests, actual signed beta.2 upgrade and installed new-collection/navigation/layout checks. [Release evidence](releases/preview-2.7.0-beta.3.md) records the PGN fixture repair, limits and completed cleanup.
+Beta.3 passed fresh exact-source CI, independent Linux reproduction, production signing/reconstruction, all 18 ARM64/79M native tests, actual signed beta.2 upgrade and installed new-collection/navigation/layout checks. [Release evidence](https://github.com/Dash1971/maia-chess-android-preview/blob/c601bafb8cb0b53ab2dab6057b94a92744d41b0b/docs/releases/preview-2.7.0-beta.3.md) records the PGN fixture repair, limits and completed cleanup.
 
-Beta.2 passed exact-source Linux reproduction, signing, full ARM64/79M native checks and installed production-APK drill qualification. A played beta.1 drill migrated to version 2 with the same moves and initial allowance. Fresh clocks stayed frozen until moving; actual Maia reply, restart/Resume, explicit saving, PGN clock tags, Retry and shared-screen layouts passed. [Release evidence](releases/preview-2.7.0-beta.2.md) records the exact checks and limits.
+Beta.2 passed exact-source Linux reproduction, signing, full ARM64/79M native checks and installed production-APK drill qualification. A played beta.1 drill migrated to version 2 with the same moves and initial allowance. Fresh clocks stayed frozen until moving; actual Maia reply, restart/Resume, explicit saving, PGN clock tags, Retry and shared-screen layouts passed. [Release evidence](https://github.com/Dash1971/maia-chess-android-preview/blob/c601bafb8cb0b53ab2dab6057b94a92744d41b0b/docs/releases/preview-2.7.0-beta.2.md) records the exact checks and limits.
 
 `endgame_positions.dart` provides position generation. `EndgameDrillsPage` contains
 setup; `EndgameDrillController` prepares positions and stores a separate normal-game
@@ -294,7 +275,7 @@ LFS downloads were run; these checks do not claim device qualification.
 The following qualification/evidence is historical beta.1 evidence, not validation
 of the beta.2 GamePage revision.
 
-Installed production-signed ARM64 qualification passed: visible 30/60-second clocks remained frozen before the first move; a legal Black move received an actual Maia reply; both clocks charged correctly. Pause/process restart retained the attempt without adding another bonus. Explicit saving added exactly one archive without changing existing games; independent PGN parsing confirmed both moves and asymmetric clock headers. A subsequent scanner flow preserved the drill checkpoint. [Release evidence](releases/preview-2.7.0-beta.1.md) records scope and cleanup.
+Installed production-signed ARM64 qualification passed: visible 30/60-second clocks remained frozen before the first move; a legal Black move received an actual Maia reply; both clocks charged correctly. Pause/process restart retained the attempt without adding another bonus. Explicit saving added exactly one archive without changing existing games; independent PGN parsing confirmed both moves and asymmetric clock headers. A subsequent scanner flow preserved the drill checkpoint. [Release evidence](https://github.com/Dash1971/maia-chess-android-preview/blob/c601bafb8cb0b53ab2dab6057b94a92744d41b0b/docs/releases/preview-2.7.0-beta.1.md) records scope and cleanup.
 
 The dated authoring checks below retain their original host-only scope.
 

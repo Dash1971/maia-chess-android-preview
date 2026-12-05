@@ -35,6 +35,37 @@ def wait_snapshot(read, predicate, *, timeout=30, interval=1, invalid_limit=3,
                        'Do not relax app-test timeouts or accept missing evidence.')
 
 
+def open_recent_game(read, select, title, *, timeout=30, **wait_args):
+    """Follow Home -> Recent -> one observed saved-game row, never fixed coordinates."""
+    def has_label(root, label):
+        try:
+            visible_label(root, label)
+            return True
+        except ValueError:
+            return False
+
+    root = wait_snapshot(read, lambda r: has_label(r, 'Analysis Board') and
+                         has_label(r, 'Recent games'), timeout=timeout, **wait_args)
+    select(visible_label(root, 'Recent games'))
+
+    def row(root):
+        hits = []
+        for node in root.iter('node'):
+            label = node.get('text') or node.get('content-desc') or ''
+            if title in label.splitlines():
+                try:
+                    hits.append(visible_label(root, label))
+                except ValueError:
+                    pass
+        return hits
+
+    root = wait_snapshot(read, lambda r: bool(row(r)), timeout=timeout, **wait_args)
+    hits = row(root)
+    if len(hits) != 1:
+        raise ValueError('Saved-game row is ambiguous; inspect the current UI.')
+    select(hits[0])
+
+
 def text_field(root):
     fields = []
     for node in root.iter('node'):
