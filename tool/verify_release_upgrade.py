@@ -356,6 +356,8 @@ def verify(args, report):
             unrelated = args.output / 'unopened.json'
             unopened = json.loads(raw[targets[1]])
             unopened['id'] = 'release-upgrade-unopened'
+            # Give the untouched game a distinct observed Recent-row title.
+            unopened['data']['elo'] = 800
             write_report(unrelated, unopened)
             command('push', unrelated, sessions + '/' + untouched)
             shell('chown', uid + ':' + uid, sessions + '/' + untouched)
