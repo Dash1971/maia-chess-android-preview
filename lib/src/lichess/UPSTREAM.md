@@ -312,3 +312,7 @@ Resolved current Mobile main to `4249baa8954f0c75cbcbc7909f6e9d8b647d3c0f` and f
 ## Preview beta.8 release-cycle review — December 4, 2026
 
 Fresh comparison resolved Mobile main to `4249baa8954f0c75cbcbc7909f6e9d8b647d3c0f` and covered all 15 inventoried/support/reference files. Imported code, tests, license and needed clock dependencies remain unchanged; only upstream online websocket and application/dependency pubspec deltas remain outside the imported slices. No code/pin update applies. Parser source and dependency/advisory decisions are in the [beta.8 review](../../../docs/releases/preview-2.7.0-beta.8-upstream.md); raw hashes/diffs remain compact release evidence. App changes remain Preview-first until planned Stable promotion.
+
+## Preview beta.9 release-cycle review — December 5, 2026
+
+Freshly compared all 15 inventoried/support/reference paths with current Mobile main `9fb391283c8ecea3588d1c9d83efebef20a84d5e`. Imported source/tests, focus/clock references and license remain unchanged; only online websocket constants and upstream app/dependency pubspec differences are outside these offline slices. No code/pin update applies. See the [beta.9 review](../../../docs/releases/preview-2.7.0-beta.9-upstream.md). This does not promote Stable or replace full exact-source qualification.
