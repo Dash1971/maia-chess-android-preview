@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:chessground/chessground.dart' as cg;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
@@ -379,7 +380,12 @@ void main() {
           addTearDown(tester.view.resetPhysicalSize);
           addTearDown(tester.view.resetDevicePixelRatio);
           final controller = await enabledScore();
-          for (final config in [(560.0, 1.0), (390.0, 1.0), (320.0, 2.0)]) {
+          for (final config in [
+            (560.0, 1.0),
+            (390.0, 1.0),
+            (390.0, 1.3),
+            (320.0, 2.0),
+          ]) {
             await tester.pumpWidget(const SizedBox());
             tester.view.physicalSize = Size(config.$1, 844);
             final pending = <String, Completer<MaiaInferenceResult?>>{};
@@ -434,7 +440,25 @@ void main() {
                 );
                 if (rating.evaluate().isNotEmpty) {
                   result['$key-label'] = tester.getRect(rating);
+                  expect(
+                    tester
+                        .renderObject<RenderParagraph>(rating)
+                        .didExceedMaxLines,
+                    isFalse,
+                  );
                 }
+              }
+              for (final elo in [1500, ?second]) {
+                final label = find.descendant(
+                  of: find.byKey(const ValueKey('analysis-engine-lines')),
+                  matching: find.text('M$elo'),
+                );
+                expect(label, findsOneWidget);
+                expect(
+                  tester.renderObject<RenderParagraph>(label).didExceedMaxLines,
+                  isFalse,
+                  reason: 'M$elo must remain complete at scale ${config.$2}',
+                );
               }
               if (second != null) {
                 for (final column in ['marker-slot', 'value']) {
@@ -560,24 +584,48 @@ void main() {
         ),
         findsOneWidget,
       );
-      await tester.pumpWidget(
-        app(
-          controller,
-          second: null,
-          positionSession: AnalysisSession.fromFen(
-            '7k/6Q1/5K2/8/8/8/8/8 b - - 0 1',
-          ),
-          infer: (_, _) async =>
-              throw StateError('terminal position must not infer'),
+      for (final (fen, scoreLabel, value, engineText) in [
+        (
+          '7k/6Q1/5K2/8/8/8/8/8 b - - 0 1',
+          'White is victorious',
+          '1–0',
+          'No legal moves',
         ),
-      );
-      await tester.pumpAndSettle();
-      expect(
-        find.bySemanticsLabel('M1500 White is victorious'),
-        findsOneWidget,
-      );
-      expect(find.text('1–0'), findsOneWidget);
-      expect(tester.takeException(), isNull);
+        (
+          '7k/5Q2/6K1/8/8/8/8/8 b - - 0 1',
+          'The game is a draw',
+          '½–½',
+          'No legal moves',
+        ),
+        (
+          '8/5k2/8/8/8/8/2K1N3/8 w - - 0 1',
+          'The game is a draw',
+          '½–½',
+          'Insufficient material',
+        ),
+      ]) {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          app(
+            controller,
+            second: null,
+            positionSession: AnalysisSession.fromFen(fen),
+            infer: (_, _) async =>
+                throw StateError('terminal position must not infer'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.bySemanticsLabel('M1500 $scoreLabel'), findsOneWidget);
+        expect(find.text(value), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byKey(const ValueKey('maia-engine-line')),
+            matching: find.text(engineText),
+          ),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      }
     },
   );
   for (final locale in AppLocalizations.supportedLocales) {

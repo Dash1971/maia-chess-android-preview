@@ -1498,13 +1498,17 @@ class _ReviewPageState extends State<ReviewPage>
 
   Widget _engineLabel(String label, Color color) => SizedBox(
     width: _engineLabelWidth,
-    child: Text(
-      label,
-      textAlign: TextAlign.right,
-      maxLines: 1,
-      style: _engineLineTextStyle?.copyWith(
-        color: color,
-        fontWeight: FontWeight.w700,
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerRight,
+      child: Text(
+        label,
+        textAlign: TextAlign.right,
+        maxLines: 1,
+        style: _engineLineTextStyle?.copyWith(
+          color: color,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     ),
   );
@@ -1795,7 +1799,9 @@ class _ReviewPageState extends State<ReviewPage>
                 ? loading
                       ? l10n(context).analyzing
                       : maiaTerminal
-                      ? l10n(context).noLegalMoves
+                      ? _boardPosition.isInsufficientMaterial
+                            ? l10n(context).insufficientMaterial
+                            : l10n(context).noLegalMoves
                       : l10n(context).unavailable
                 : _sanForUci(_currentFen, move),
           );
