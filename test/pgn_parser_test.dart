@@ -185,16 +185,11 @@ void main() {
       throwsFormatException,
     );
     expect(
-      () => readPgnGame(
-        '${List.filled(2001, 'e4').join(' ')} *',
+      readPgnGame(
+        '${List.filled(5001, 'e4').join(' ')} *',
         importing: true,
-      ),
-      throwsA(isA<PgnPlyLimitException>()),
-    );
-    expect(
-      readPgnGame('${List.filled(2000, 'e4').join(' ')} *').game.moves
-          .mainline(),
-      hasLength(2000),
+      ).game.moves.mainline(),
+      hasLength(5001),
     );
     expect(
       () => readPgnGame('${List.filled(maxPgnNodes + 1, '--').join(' ')} *'),
@@ -212,14 +207,14 @@ void main() {
     );
     for (final prefix in ['', '[Event "Long"]\n']) {
       final lazy = readPgnGames(
-        '$prefix${List.filled(2001, 'e4').join(' ')} *',
+        '$prefix${List.filled(5001, 'e4').join(' ')} *',
         parseMoves: false,
       ).single;
       expect(lazy.game.moves.children, isEmpty);
       expect(lazy.hasContent, isTrue);
       expect(
-        () => readPgnGame(lazy.raw, importing: true),
-        throwsA(isA<PgnPlyLimitException>()),
+        readPgnGame(lazy.raw, importing: true).game.moves.mainline(),
+        hasLength(5001),
       );
     }
     final deep = readPgnGames(

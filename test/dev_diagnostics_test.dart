@@ -1,3 +1,4 @@
+import 'fixtures/saved_game.dart';
 import 'fixtures/view.dart';
 
 import 'dart:typed_data';
@@ -134,7 +135,7 @@ void main() {
       final intended = trace.singleWhere(
         (e) => e['event'] == 'grand-kingdom.maia-intended',
       );
-      final checkpoint = (await ActiveSessionStore.load())!;
+      final checkpoint = (await loadActiveSession())!;
       expect(intended['uci'], board.motorMoves.single);
       expect(intended['pending'], checkpoint['pendingPhysicalMaiaMove']);
       expect(intended['beforeFen'], startsWith('rnbqkbnr/pppppppp/'));
@@ -144,7 +145,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(board.motorMoves, hasLength(1));
       expect(
-        (await ActiveSessionStore.load())!['pendingPhysicalMaiaMove'],
+        (await loadActiveSession())!['pendingPhysicalMaiaMove'],
         intended['pending'],
       );
       await tester.pumpWidget(const SizedBox.shrink());

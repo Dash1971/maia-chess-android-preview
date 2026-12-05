@@ -1,3 +1,4 @@
+import 'fixtures/saved_game.dart';
 import 'fixtures/view.dart';
 
 import 'package:dartchess/dartchess.dart' as dc;
@@ -288,7 +289,7 @@ void main() {
     await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Offer draw'));
 
     expect(find.text('The game is a draw'), findsOneWidget);
-    final saved = await ActiveSessionStore.load();
+    final saved = await loadActiveSession();
     expect(saved!['forcedResult'], '1/2-1/2');
     expect(saved['pgn'], contains('[Termination "Draw by agreement"]'));
     expect(saved['pgn'], contains('[Result "1/2-1/2"]'));

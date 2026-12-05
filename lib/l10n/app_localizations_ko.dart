@@ -1417,10 +1417,6 @@ class AppLocalizationsKo extends AppLocalizations {
       '현재 특정 포지션에서 이어서 두는 기능은 Chessnut 체스보드만 지원합니다.';
 
   @override
-  String get sessionRecovery =>
-      '충돌을 일으켰을 수 있는 세션을 다시 열지 않고 홈 화면을 열었습니다. 저장된 대국과 설정은 유지됩니다.';
-
-  @override
   String get saveDevDiagnostics => 'Dev 진단 정보 저장…';
 
   @override
@@ -1803,7 +1799,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get play => '플레이';
 
   @override
-  String get gameSaveFailed => '대국을 저장하지 못했습니다. 앱이 닫히면 최근 수가 사라질 수 있습니다.';
+  String get gameSaveFailed => '최근 수를 저장하지 못했습니다.';
 
   @override
   String get boardPermissionSettings =>
@@ -1835,9 +1831,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get drillInitialTimeSeconds => '초기 제한 시간(초)';
-
-  @override
-  String get pgnTooManyMoves => 'PGN의 수가 너무 많습니다(각 라인 최대 2,000 반수).';
 
   @override
   String confirmPgnImport(int count) {

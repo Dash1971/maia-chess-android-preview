@@ -429,7 +429,6 @@ void main() {
       expect(store.archives, isEmpty);
       await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
       await tester.pumpAndSettle();
-      expect(controller.paused, true);
       expect(find.text('Save'), findsOneWidget);
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
@@ -589,7 +588,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Save'), findsNothing);
       expect(controller.attemptId, isNot(originalId));
-      expect(controller.paused, false);
       expect(controller.waitingForFirstMove, true);
       if (retry) expect(controller.start!.fen, originalFen);
       await unmount(tester);

@@ -89,7 +89,7 @@ void main() {
               source: NativeTree.fromPgn(game.pgn),
               editableMainline: editable,
               initialCurrentFen: game.positions[initialPly],
-              onSessionChanged: (_, _, _) async {},
+
               playerIsWhite: true,
               maiaElo: 1600,
               secondMaiaElo: 2600,

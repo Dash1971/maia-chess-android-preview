@@ -78,9 +78,7 @@ class GameController extends ChangeNotifier {
   final bool _hasStartingBoardLease;
   final bool returnToPrevious;
   GamePresentation? presentation;
-  bool get _gameCanRun => presentation?.canRun() ?? false;
-  bool get _feedbackForeground => presentation?.foreground() ?? false;
-  bool get _feedbackRouteVisible => presentation?.routeVisible() ?? false;
+  bool _focused = true;
   bool get _boardDialogOpen => presentation?.boardDialogOpen() ?? false;
   void _updateBoardUi(VoidCallback action) {
     action();
@@ -97,13 +95,10 @@ class GameController extends ChangeNotifier {
   bool _storageFailed = false;
   bool _saveFailureNotified = false;
   bool _reviewOpen = false;
-  bool _drillNeedsResume = false;
   bool _settingsOpen = false;
   Object? _claimRequest;
-  bool _claimDialogOpen = false;
   bool _claimPromptSuppressed = false;
   bool _clearingGameSession = false;
-  bool _resumeStartedGameWhenVisible = false;
   bool _leavingGame = false;
   bool _boardFlipped = false;
   bool _premovesEnabled = true;
@@ -133,6 +128,7 @@ class GameController extends ChangeNotifier {
   Object? drawOfferRequest;
   String? lastDrawOfferFen;
   bool savedAsIncomplete = false, importedPgn = false;
+  String? _importFingerprint;
   bool storageConversionFailed = false;
   bool storageRecovered = false;
   String? drillAttemptId;
@@ -143,7 +139,6 @@ class GameController extends ChangeNotifier {
       drill?.config?.increment ??
       (timePreset == TimePreset.custom ? customIncrement : timePreset.increment);
   bool get clocksActivated => clock.activated;
-  bool get requiresDrillResume => _drillNeedsResume && _started && !finished;
   int? get maiaTimingSeconds => !clockEnabled
       ? null
       : drill == null
@@ -522,8 +517,12 @@ class GameController extends ChangeNotifier {
         blackMillis: blackMillis,
         incrementMillis: incrementSeconds * 1000,
         timed: clockEnabled,
-        paused: paused || saved['maiaFailed'] == true || saved['chessnutResetPending'] == true,
-        activated: drill?.clockActivated ?? !parsedTree.playedPath.isEmpty,
+        paused:
+            paused ||
+            !_focused ||
+            saved['maiaFailed'] == true ||
+            saved['chessnutResetPending'] == true,
+        activated: drill?.clockActivated ?? false,
         savedStatus: saved['statusCode'] ?? saved['status'],
         recordedResult: recordedResult,
         forcedResult: saved['forcedResult'],
@@ -531,6 +530,9 @@ class GameController extends ChangeNotifier {
       );
       _boardFlipped = saved['flipped'] as bool? ?? false;
       importedPgn = saved['importedPgn'] == true;
+      _importFingerprint = importedPgn
+          ? saved['importFingerprint'] as String? ?? SessionRepository._pgnFingerprint(savedPgn)
+          : null;
       savedAsIncomplete =
           !finished &&
           (saved['recentState'] == 'incomplete' ||
@@ -583,12 +585,17 @@ class GameController extends ChangeNotifier {
     presentation?.syncBoard(animate: false, resetPremove: true);
     if (drawClaimAvailable && !_chessnutGameActive) {
       presentation?.promptRestoredClaim();
-    } else if (!clock.paused && !finished && !isPlayerTurn && !_chessnutGameActive) {
+    }
+    if (!clock.paused && !finished && !isPlayerTurn && !_chessnutGameActive) {
       unawaited(playMaiaMove());
     }
     if (finished && (!_chessnutGameActive || _pendingPhysicalMaiaMove == null)) {
+      final restoredGeneration = _generation;
       if (storedResult != (naturalGameOver ? result : null) && !_reviewOpen) {
         await saveGame();
+      }
+      if (_disposed || !_started || _clearingGameSession || restoredGeneration != _generation) {
+        return;
       }
       presentation?.conclusion(playFeedback: false);
     }
@@ -607,6 +614,7 @@ class GameController extends ChangeNotifier {
     'pgn': exportPgn(),
     if (importedPgn) ...{
       'importedPgn': true,
+      'importFingerprint': _importFingerprint,
       'importedWhite': tree.headers['White'],
       'importedBlack': tree.headers['Black'],
     },
@@ -649,6 +657,8 @@ class GameController extends ChangeNotifier {
     if (!_started || _reviewOpen || _clearingGameSession || (_startingGame && !allowDuringStart)) {
       return true;
     }
+    final generation = _generation;
+    final recoveringStorage = _storageFailed;
     try {
       updateSamplingGame();
       if (drill != null) {
@@ -657,6 +667,10 @@ class GameController extends ChangeNotifier {
       }
       await ActiveSessionStore.save(snapshot());
       _saveFailureNotified = false;
+      if (recoveringStorage && !_disposed && generation == _generation && !_storageBlocked) {
+        _storageFailed = false;
+        _changed();
+      }
       return true;
     } catch (error, stack) {
       reportSaveFailure(error, stack, userAction: userAction);
@@ -692,7 +706,6 @@ class GameController extends ChangeNotifier {
         _changed();
       }
     } else {
-      pause();
       handleStorageFailure(
         const FileSystemException('Drill checkpoint unavailable'),
         StackTrace.current,
@@ -829,6 +842,7 @@ class GameController extends ChangeNotifier {
   }
 
   void _setEnding(String result, {bool natural = false, String? termination}) {
+    cancelDrawClaim();
     clearPremoves();
     _chessnutTakebackRestoreActive = false;
     _naturalEnding = natural;
@@ -899,7 +913,7 @@ class GameController extends ChangeNotifier {
     }
     if (!clock.switchSide(
       newSideToMove: position.turn.opposite,
-      addIncrement: drill != null || clock.activated,
+      addIncrement: clock.activated,
       premoveChargeMillis: penalizedPremove ? 100 : null,
     )) {
       return false;
@@ -999,7 +1013,6 @@ class GameController extends ChangeNotifier {
     _disposed = true;
     _started = false;
     _claimRequest = null;
-    _claimDialogOpen = false;
     _resetExpiryTimer?.cancel();
     _boardReset.disarm();
     _stopChessnutLedRefresh();

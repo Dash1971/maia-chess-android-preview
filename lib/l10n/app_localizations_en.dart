@@ -1514,10 +1514,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Continuing from a position currently supports Chessnut boards only.';
 
   @override
-  String get sessionRecovery =>
-      'Mobile Maia opened Home to avoid reopening a session that may have caused a crash. Your saved games and settings have been kept.';
-
-  @override
   String get saveDevDiagnostics => 'Save Dev diagnostics…';
 
   @override
@@ -1937,8 +1933,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get play => 'Play';
 
   @override
-  String get gameSaveFailed =>
-      'Could not save the game. Your latest moves may be lost if the app closes.';
+  String get gameSaveFailed => 'Could not save the latest moves.';
 
   @override
   String get boardPermissionSettings =>
@@ -1970,10 +1965,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get drillInitialTimeSeconds => 'Initial time (seconds)';
-
-  @override
-  String get pgnTooManyMoves =>
-      'PGN has too many moves (maximum 2,000 plies per line).';
 
   @override
   String confirmPgnImport(int count) {

@@ -80,7 +80,7 @@ Widget review({
       initialCurrentFen: session.positions.last,
       playerIsWhite: true,
       secondMaiaElo: twoEngines ? 2400 : null,
-      onSessionChanged: (_, _, _) async {},
+
       onHome: () => true,
       // Deterministic display fixtures; this test does not run chess engines.
       evaluator: (_) async => StockfishReview(

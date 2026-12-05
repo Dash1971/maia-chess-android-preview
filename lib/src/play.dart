@@ -172,8 +172,7 @@ class GamePage extends StatefulWidget {
   State<GamePage> createState() => _GamePageState();
 }
 
-class _GamePageState extends State<GamePage>
-    with WidgetsBindingObserver, RouteAware {
+class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
   EndgameDrillController? get _drill => widget.drill;
   late final GameController _controller;
   int _analysisElo = defaultMaiaAnalysisElo;
@@ -192,7 +191,7 @@ class _GamePageState extends State<GamePage>
       !_controller._premoves.isEmpty &&
       !_controller._chessnutGameActive &&
       !_controller.finished &&
-      !_controller._claimDialogOpen &&
+      _controller._claimRequest == null &&
       _isViewingLivePosition &&
       !_controller.isPlayerTurn;
 
@@ -207,8 +206,6 @@ class _GamePageState extends State<GamePage>
   bool _gameHapticsEnabled = true;
   Timer? _gameEndFeedbackTimer;
   int _feedbackEpoch = 0;
-  bool _feedbackForeground = true;
-  bool _feedbackRouteVisible = true;
   DialogRoute<bool>? _claimRoute;
   int? _viewedPly;
   final ScrollController _liveMovesController = ScrollController();
@@ -249,7 +246,6 @@ class _GamePageState extends State<GamePage>
       returnToPrevious: widget.returnToPrevious,
     );
     _controller.presentation = (
-      canRun: () => _gameCanRun,
       viewingLive: () => _isViewingLivePosition,
       takePremove: _takeSinglePremove,
       clearPremove: _clearSinglePremove,
@@ -258,8 +254,6 @@ class _GamePageState extends State<GamePage>
       cancelFeedback: _cancelGameFeedback,
       updateBoard: () =>
           _gameBoardController.updatePosition(_gameBoardData(), animate: false),
-      foreground: () => _feedbackForeground,
-      routeVisible: () => _feedbackRouteVisible,
       boardDialogOpen: () => _boardDialogContext != null,
       chooseBoard: _presentChooseBoard,
       chooseMove: _presentChooseMove,
@@ -289,13 +283,12 @@ class _GamePageState extends State<GamePage>
         _resultDialogShown = false;
         _viewedPly = null;
       },
-      promptRestoredClaim: () => WidgetsBinding.instance.addPostFrameCallback((
-        _,
-      ) {
-        if (mounted) {
-          unawaited(_controller.promptDrawClaim(requestEngineOnResume: true));
-        }
-      }),
+      promptRestoredClaim: () =>
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              unawaited(_controller.promptDrawClaim());
+            }
+          }),
       syncBoard: _syncGameBoard,
       chooseDrawClaim: _presentDrawClaim,
       conclusion: _scheduleGameConclusion,
@@ -310,14 +303,6 @@ class _GamePageState extends State<GamePage>
     }
     if (widget.startingElo != null) {
       _controller.elo = normalizeMaiaRating(widget.startingElo!);
-    }
-    if (widget.startingFen == null && _drill == null) {
-      maiaEngineChannel.setMethodCallHandler((call) async {
-        if (call.method == 'pgnReceived') {
-          _incomingPgnCheckRequested = true;
-          await _checkIncomingPgn();
-        }
-      });
     }
     unawaited(_initialize());
   }
@@ -339,251 +324,41 @@ class _GamePageState extends State<GamePage>
         ),
       );
     } else {
-      await _restoreActiveSession();
+      try {
+        await ActiveSessionStore.prepareHome();
+        if (mounted) await ActiveSessionStore.showUnreadableNotice(context);
+      } catch (error, stackTrace) {
+        _controller.handleStorageFailure(error, stackTrace);
+      }
       if (!mounted ||
           (_controller._storageFailed && !_controller.storageRecovered)) {
         return;
       }
       setState(() => _controller.initialized = true);
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => unawaited(_checkIncomingPgn()),
-      );
     }
   }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final route = ModalRoute.of(context);
-    if (route is PageRoute<dynamic>) maiaRouteObserver.subscribe(this, route);
-  }
-
-  @override
-  void didPushNext() {
-    _feedbackRouteVisible = false;
-    _controller.routeVisibilityChanged(false);
-    _cancelGameFeedback();
-  }
-
-  @override
-  void didPopNext() {
-    _feedbackRouteVisible = true;
-    _controller.routeVisibilityChanged(true);
-  }
-
-  bool get _gameCanRun =>
-      (WidgetsBinding.instance.lifecycleState == null ||
-          WidgetsBinding.instance.lifecycleState ==
-              AppLifecycleState.resumed) &&
-      ModalRoute.of(context)?.isCurrent != false;
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    DevDiagnostics.record('app.lifecycle', {'state': state.name});
-    _feedbackForeground = state == AppLifecycleState.resumed;
-    if (state == AppLifecycleState.paused && _drill == null) {
-      unawaited(
-        ActiveSessionStore.finishAutomaticRestore().catchError(
-          (Object error, StackTrace stack) =>
-              AppDiagnostics.record('session-restore-background', error, stack),
-        ),
-      );
+    _controller._traceGrandKingdom('lifecycle-${state.name}');
+    if (state != AppLifecycleState.resumed) {
+      _controller._cancelBoardInteractions();
     }
-    _controller.appLifecycleChanged(state);
     _updateScreenWakeLock(state);
   }
 
-  void _showSessionRecovery() {
-    if (!mounted) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l10n(context).sessionRecovery)));
-    });
-  }
-
-  Future<void> _restoreActiveSession([Map<String, dynamic>? selected]) async {
-    if (_controller._startingGame) return;
-    Map<String, dynamic>? loaded;
+  Future<bool> _restoreGame(Map<String, dynamic> saved) async {
     try {
-      loaded = selected ?? await ActiveSessionStore.load();
-      if (mounted) await ActiveSessionStore.showUnreadableNotice(context);
-    } catch (error, stackTrace) {
-      _controller.handleStorageFailure(error, stackTrace);
-      return;
-    }
-    final saved = loaded;
-    if (!mounted || saved == null) return;
-    if (selected == null) {
-      try {
-        final alreadyBlocked = await ActiveSessionStore.automaticRestoreBlocked;
-        if (!await ActiveSessionStore.beginAutomaticRestore()) {
-          if (!alreadyBlocked) _showSessionRecovery();
-          return;
-        }
-      } catch (error, stack) {
-        _controller.handleStorageFailure(error, stack);
-        return;
-      }
-      if (!mounted) return;
-    }
-    if (saved['type'] == 'analysis') {
-      try {
-        if (saved['currentFen'] != null) {
-          AnalysisSession.validateFen(saved['currentFen'] as String);
-        }
-        final tree = readSessionTree(
-          saved,
-          (saved['session'] as Map?)?['pgn'] as String?,
-        );
-        final currentPath = tree.readPath(saved['currentPath']);
-        final session = AnalysisSession.fromTree(tree);
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted) return;
-          Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => AnalysisBoardPage(
-                restoredCheckpoint: true,
-                evaluator: widget.reviewEvaluator,
-                maiaPolicyEvaluator: widget.maiaEvaluator,
-                electronicBoardTransport: _controller._boardLease.rawTransport,
-                initialSession: session,
-                useMoveHistory: saved['maiaUseMoveHistory'] == true,
-                historyPrefix: restoreMaiaHistoryPrefix(
-                  saved['historyPrefix'],
-                  session.positions.first,
-                ),
-                maiaElo: _decodeMaiaRating(saved['maiaElo']) ?? _analysisElo,
-                secondMaiaElo: saved.containsKey('secondMaiaElo')
-                    ? (saved['secondMaiaElo'] == null
-                          ? null
-                          : _decodeMaiaRating(saved['secondMaiaElo']) ??
-                                _secondMaiaElo)
-                    : (_secondMaiaEnabled ? _secondMaiaElo : null),
-                gameAnalysisQuality: _gameAnalysisQuality,
-                initialTree: tree,
-
-                initialCurrentFen: saved['currentFen'] as String?,
-                initialPath: currentPath,
-                initialFlipped: saved['flipped'] as bool? ?? false,
-              ),
-            ),
-          );
-        });
-      } catch (error, stackTrace) {
-        await AppDiagnostics.record(
-          'analysis-session-restore',
-          error,
-          stackTrace,
-        );
-        await ActiveSessionStore.blockAutomaticRestore();
-        _showSessionRecovery();
-      }
-      return;
-    }
-    if (saved['type'] == 'review') {
-      try {
-        if (saved['currentFen'] != null) {
-          AnalysisSession.validateFen(saved['currentFen'] as String);
-        }
-        _reviewUseMoveHistory = saved['maiaUseMoveHistory'] == true;
-        final tree = readSessionTree(
-          saved,
-          (saved['session'] as Map?)?['pgn'] as String?,
-        );
-        final currentPath = tree.readPath(saved['currentPath']);
-        _reviewHistoryPrefix = restoreMaiaHistoryPrefix(
-          saved['historyPrefix'],
-          tree.root.position.fen,
-        );
-        if (saved['activeGame'] case final Map game) {
-          _controller._reviewOpen = true;
-          if (!await _restoreGame(
-            Map<String, dynamic>.from(game),
-            paused: true,
-          )) {
-            _controller._reviewOpen = false;
-            return;
-          }
-        }
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted) return;
-          _controller._reviewOpen = true;
-          Navigator.of(context)
-              .push(
-                MaterialPageRoute<void>(
-                  builder: (_) => ReviewPage(
-                    restoredCheckpoint: true,
-                    maiaPolicyEvaluator: widget.maiaEvaluator,
-                    evaluator: widget.reviewEvaluator,
-                    electronicBoardTransport:
-                        _controller._boardLease.rawTransport,
-                    source: tree,
-                    useMoveHistory: _reviewUseMoveHistory,
-                    historyPrefix: _reviewHistoryPrefix,
-                    playerIsWhite: saved['playerIsWhite'] as bool? ?? true,
-                    editableMainline: saved['activeGame'] == null,
-
-                    maiaElo:
-                        _decodeMaiaRating(saved['maiaElo']) ?? _analysisElo,
-                    secondMaiaElo: saved.containsKey('secondMaiaElo')
-                        ? (saved['secondMaiaElo'] == null
-                              ? null
-                              : _decodeMaiaRating(saved['secondMaiaElo']) ??
-                                    _secondMaiaElo)
-                        : (_secondMaiaEnabled ? _secondMaiaElo : null),
-                    gameAnalysisQuality: _gameAnalysisQuality,
-                    initialCurrentFen: saved['currentFen'] as String?,
-                    initialPath: currentPath,
-                    initialFlipped: saved['flipped'] as bool? ?? false,
-                    onSessionChanged: (updated, path, flipped) =>
-                        _handleReviewSessionChanged(
-                          saved['playerIsWhite'] as bool? ?? true,
-                          updated,
-                          path,
-                          flipped,
-                        ),
-                    onHome: _controller._started
-                        ? _goHomeWithSource
-                        : () async {
-                            await ActiveSessionStore.clear();
-                            return true;
-                          },
-                    returnToGame: _controller._started && !_controller.finished,
-                  ),
-                ),
-              )
-              .whenComplete(_controller.endReview);
-        });
-      } catch (error, stackTrace) {
-        await AppDiagnostics.record(
-          'review-session-restore',
-          error,
-          stackTrace,
-        );
-        await ActiveSessionStore.blockAutomaticRestore();
-        _showSessionRecovery();
-      }
-      return;
-    }
-    if (saved['type'] == 'game') await _restoreGame(saved);
-  }
-
-  Future<bool> _restoreGame(
-    Map<String, dynamic> saved, {
-    bool paused = false,
-  }) async {
-    try {
-      await _controller.restoreGameRecord(saved, paused: paused);
+      await _controller.restoreGameRecord(saved);
       return true;
     } catch (error, stackTrace) {
-      if (_drill == null) {
-        await AppDiagnostics.record('game-session-restore', error, stackTrace);
-        await ActiveSessionStore.blockAutomaticRestore();
-        _showSessionRecovery();
-      } else {
-        await _drill!._failedRestore(error, stackTrace);
-        _controller.handleStorageFailure(error, stackTrace);
+      unawaited(
+        AppDiagnostics.record('game-session-restore', error, stackTrace),
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n(context).recentOpenFailed)));
       }
       return false;
     }
@@ -624,44 +399,14 @@ class _GamePageState extends State<GamePage>
     if (route != null && route.isActive) route.navigator?.removeRoute(route);
   }
 
-  Future<void> _saveReviewState(
-    bool playerIsWhite,
-    NativeTree tree,
-    UciPath? currentPath,
-    bool flipped, {
-    String? currentFen,
-  }) {
-    if (_drill != null) return _controller.persistDrillGame();
-    final serializedTree = tree.toJson();
-    currentFen ??= tree.root.nodeAt(currentPath!).position.fen;
-    return ActiveSessionStore.save({
-      'schema': 2,
-      'type': 'review',
-
-      if (_controller._started) ...{'activeGame': _controller.snapshot()},
-      'tree': serializedTree,
-      'currentFen': currentFen,
-      if (currentPath != null) 'currentPath': tree.writePath(currentPath),
-      'flipped': flipped,
-      'playerIsWhite': playerIsWhite,
-      'maiaElo': _analysisElo,
-      'maiaUseMoveHistory': _reviewUseMoveHistory,
-      'historyPrefix': _reviewHistoryPrefix,
-      if (_secondMaiaEnabled) 'secondMaiaElo': _secondMaiaElo,
-    });
-  }
-
-  Future<void> _handleReviewSessionChanged(
-    bool playerIsWhite,
-    NativeTree tree,
-    UciPath currentPath,
-    bool flipped,
-  ) {
-    if (!mounted || !_controller._reviewOpen) return Future<void>.value();
-    if (_controller._started) {
-      _controller.acceptAnnotations(tree);
+  Future<void> _saveReviewContent(NativeTree tree) {
+    if (!mounted || !_controller._reviewOpen || !_controller.finished) {
+      return Future<void>.value();
     }
-    return _saveReviewState(playerIsWhite, tree, currentPath, flipped);
+    _controller.acceptAnnotations(tree);
+    return _drill == null
+        ? ActiveSessionStore.save(_controller.snapshot())
+        : _controller.persistDrillGame();
   }
 
   Future<void> _loadEnginePreferences() async {
@@ -1053,8 +798,7 @@ class _GamePageState extends State<GamePage>
   bool get _canEmitGameFeedback =>
       mounted &&
       _controller._started &&
-      _feedbackForeground &&
-      _feedbackRouteVisible &&
+      _controller._focused &&
       !_controller._reviewOpen &&
       _isViewingLivePosition;
 
@@ -1218,8 +962,6 @@ class _GamePageState extends State<GamePage>
     );
   }
 
-  bool _importing = false;
-
   Widget _storageWarning() {
     final media = MediaQuery.of(context);
     final usableHeight =
@@ -1260,90 +1002,6 @@ class _GamePageState extends State<GamePage>
     );
   }
 
-  bool _incomingPgnCheckRequested = false;
-  Future<void> _checkIncomingPgn() async {
-    if (!_controller.initialized ||
-        !mounted ||
-        _controller._storageBlocked ||
-        _controller._startingGame) {
-      return;
-    }
-    if (_importing) {
-      _incomingPgnCheckRequested = true;
-      return;
-    }
-    _importing = true;
-    _incomingPgnCheckRequested = false;
-    var consumed = false;
-    try {
-      final text = await maiaEngineChannel.invokeMethod<String>(
-        'getPendingPgn',
-      );
-      if (text != null && mounted) {
-        consumed = true;
-        await PgnFiles.importText(
-          context,
-          text,
-          destination: PgnDestination.analysis,
-          onAnalyze: (session, tree) => _pushChildAnalysis(
-            context,
-            session,
-            initialTree: tree,
-            maiaElo: _analysisElo,
-            secondMaiaElo: _secondMaiaEnabled ? _secondMaiaElo : null,
-            useMoveHistory: _controller.useMoveHistoryPreference,
-            gameAnalysisQuality: _gameAnalysisQuality,
-            evaluator: widget.reviewEvaluator,
-            maiaPolicyEvaluator: widget.maiaEvaluator,
-            electronicBoardTransport: _controller._boardLease.rawTransport,
-            onHome: _controller._started
-                ? _goHomeWithSource
-                : () async {
-                    await ActiveSessionStore.clear();
-                    return true;
-                  },
-          ),
-        );
-      }
-    } on MissingPluginException {
-      /* No Android document bridge in host tests. */
-    } on PlatformException catch (error, stackTrace) {
-      unawaited(AppDiagnostics.record('pgn-import', error, stackTrace));
-      consumed = error.code == 'pgn_read_failed';
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              error is pg.PgnPlyLimitException
-                  ? l10n(context).pgnTooManyMoves
-                  : l10n(context).couldNotOpenPgn,
-            ),
-          ),
-        );
-      }
-    } catch (error, stackTrace) {
-      unawaited(AppDiagnostics.record('pgn-import', error, stackTrace));
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              error is pg.PgnPlyLimitException
-                  ? l10n(context).pgnTooManyMoves
-                  : l10n(context).couldNotOpenPgn,
-            ),
-          ),
-        );
-      }
-    } finally {
-      _importing = false;
-      if (mounted && (consumed || _incomingPgnCheckRequested)) {
-        WidgetsBinding.instance.addPostFrameCallback(
-          (_) => unawaited(_checkIncomingPgn()),
-        );
-      }
-    }
-  }
-
   Future<void> _showRecentGames({PageStorageBucket? position}) async {
     if (_controller._startingGame) return;
     final bucket = position ?? PageStorageBucket();
@@ -1367,7 +1025,7 @@ class _GamePageState extends State<GamePage>
               playerIsWhite: true,
               title: l10n(context).gameReview,
               returnToPrevious: true,
-              continuePlaying: true,
+              continuePlaying: selected['recentState'] == 'incomplete',
               editableMainline: false,
               maiaElo: _analysisElo,
               secondMaiaElo: _secondMaiaEnabled ? _secondMaiaElo : null,
@@ -1380,8 +1038,7 @@ class _GamePageState extends State<GamePage>
                 returnToRecent = false;
                 return true;
               },
-              onSessionChanged: (_, _, _) async {},
-              onAnnotationsSaved: (tree) =>
+              onContentSaved: (tree) =>
                   ActiveSessionStore.saveImportedAnnotations(importedId, tree),
             ),
           ),
@@ -1389,8 +1046,9 @@ class _GamePageState extends State<GamePage>
         if (!returnToRecent) return;
         continue;
       }
-      await _restoreActiveSession(selected);
-      if (mounted && _controller._started) _recentGamesPosition = bucket;
+      _recentGamesPosition = bucket;
+      await _restoreGame(selected);
+      if (mounted && !_controller._started) _recentGamesPosition = null;
       return;
     }
   }
@@ -1402,12 +1060,6 @@ class _GamePageState extends State<GamePage>
     BuildContext? originContext,
   }) async {
     if (_controller._storageBlocked || _controller._startingGame) return false;
-    try {
-      await ActiveSessionStore.startNew();
-    } catch (error, stackTrace) {
-      _controller.handleStorageFailure(error, stackTrace);
-      return false;
-    }
     if (!mounted) return false;
     final origin = originContext ?? context;
     if (!origin.mounted || ModalRoute.of(origin)?.isCurrent == false) {
@@ -1439,20 +1091,18 @@ class _GamePageState extends State<GamePage>
         _controller._startingGame) {
       return;
     }
-    var analyzed = false;
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (editorContext) => BoardEditorPage(
           initialFen: dc.kInitialFEN,
           scanOnOpen: true,
           onAnalyze: (position) async {
-            final opened = await _openAnalysisBoard(
+            await _openAnalysisBoard(
               initialFen: position.fen,
               initialFlipped: position.flipped,
               returnToPrevious: true,
               originContext: editorContext,
             );
-            analyzed |= opened;
           },
           onContinue: (fen) => _continueFromPosition(
             context,
@@ -1464,9 +1114,6 @@ class _GamePageState extends State<GamePage>
         ),
       ),
     );
-    if (analyzed && mounted && ModalRoute.of(context)?.isCurrent == true) {
-      await ActiveSessionStore.clear();
-    }
   }
 
   bool _openingDrills = false;
@@ -2014,9 +1661,8 @@ class _GamePageState extends State<GamePage>
           !_controller._started ||
               _controller.finished ||
               _controller.drawOfferEvaluating ||
-              _controller._claimDialogOpen ||
-              !_feedbackForeground ||
-              !_feedbackRouteVisible ||
+              (_controller._claimRequest != null) ||
+              !_controller._focused ||
               _controller.clock.paused ||
               !_isViewingLivePosition ||
               _controller._chessnutGameActive
@@ -2367,140 +2013,125 @@ class _GamePageState extends State<GamePage>
 
   Future<void> _showGameMenu() async {
     if (_controller.drawOfferEvaluating) return;
-    final resumeDrill = _drill != null && !_controller.clock.paused;
-    final attempt = _controller.drillAttemptId;
-    if (resumeDrill) {
-      _controller.pause(preservePremoves: true);
-      unawaited(_controller.saveGame());
-    }
-    try {
-      final action = await showModalBottomSheet<String>(
-        context: context,
-        showDragHandle: true,
-        builder: (context) => SafeArea(
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(CupertinoIcons.arrow_2_squarepath),
+                title: Text(l10n(context).flipBoard),
+                onTap: () => Navigator.pop(context, 'flip'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.analytics_outlined),
+                title: Text(l10n(context).analysisBoard),
+                onTap: () => Navigator.pop(context, 'analysis'),
+              ),
+              if (_controller.drawClaimAvailable &&
+                  !_controller._physicalMoveInProgress &&
+                  _controller._pendingPhysicalMaiaMove == null)
                 ListTile(
-                  leading: const Icon(CupertinoIcons.arrow_2_squarepath),
-                  title: Text(l10n(context).flipBoard),
-                  onTap: () => Navigator.pop(context, 'flip'),
+                  leading: const Icon(Icons.balance),
+                  title: Text(l10n(context).claimADraw),
+                  onTap: () => Navigator.pop(context, 'claim'),
+                ),
+              if (_controller.canOfferDraw)
+                ListTile(
+                  leading: const Icon(Icons.handshake_outlined),
+                  title: Text(l10n(context).offerDraw),
+                  onTap: () => Navigator.pop(context, 'draw'),
+                ),
+              ListTile(
+                enabled:
+                    !_controller.finished &&
+                    !_controller._thinking &&
+                    !_controller.drawOfferEvaluating,
+                leading: const Icon(Icons.flag_outlined),
+                title: Text(l10n(context).resign),
+                onTap:
+                    !_controller.finished &&
+                        !_controller._thinking &&
+                        !_controller.drawOfferEvaluating
+                    ? () => Navigator.pop(context, 'resign')
+                    : null,
+              ),
+              ListTile(
+                enabled: _controller.canTakeBack,
+                leading: const Icon(CupertinoIcons.arrow_uturn_left),
+                title: Text(l10n(context).takeBackMove),
+                onTap: _controller.canTakeBack
+                    ? () => Navigator.pop(context, 'takeback')
+                    : null,
+              ),
+              if (_drill != null) ...[
+                ListTile(
+                  leading: const Icon(Icons.replay),
+                  title: Text(l10n(context).retry),
+                  onTap: () => Navigator.pop(context, 'retry'),
                 ),
                 ListTile(
-                  leading: const Icon(Icons.analytics_outlined),
-                  title: Text(l10n(context).analysisBoard),
-                  onTap: () => Navigator.pop(context, 'analysis'),
-                ),
-                if (_controller.drawClaimAvailable &&
-                    !_controller._physicalMoveInProgress &&
-                    _controller._pendingPhysicalMaiaMove == null)
-                  ListTile(
-                    leading: const Icon(Icons.balance),
-                    title: Text(l10n(context).claimADraw),
-                    onTap: () => Navigator.pop(context, 'claim'),
-                  ),
-                if (_controller.canOfferDraw)
-                  ListTile(
-                    leading: const Icon(Icons.handshake_outlined),
-                    title: Text(l10n(context).offerDraw),
-                    onTap: () => Navigator.pop(context, 'draw'),
-                  ),
-                ListTile(
-                  enabled:
-                      !_controller.finished &&
-                      !_controller._thinking &&
-                      !_controller.drawOfferEvaluating,
-                  leading: const Icon(Icons.flag_outlined),
-                  title: Text(l10n(context).resign),
-                  onTap:
-                      !_controller.finished &&
-                          !_controller._thinking &&
-                          !_controller.drawOfferEvaluating
-                      ? () => Navigator.pop(context, 'resign')
-                      : null,
-                ),
-                ListTile(
-                  enabled: _controller.canTakeBack,
-                  leading: const Icon(CupertinoIcons.arrow_uturn_left),
-                  title: Text(l10n(context).takeBackMove),
-                  onTap: _controller.canTakeBack
-                      ? () => Navigator.pop(context, 'takeback')
-                      : null,
-                ),
-                if (_drill != null) ...[
-                  ListTile(
-                    leading: const Icon(Icons.replay),
-                    title: Text(l10n(context).retry),
-                    onTap: () => Navigator.pop(context, 'retry'),
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.save_outlined),
-                    title: Text(l10n(context).drillSaveGame),
-                    onTap: () => Navigator.pop(context, 'save-drill'),
-                  ),
-                ],
-                ListTile(
-                  leading: const Icon(Icons.refresh),
-                  title: Text(
-                    _drill != null
-                        ? l10n(context).drillNewPosition
-                        : _controller.finished
-                        ? l10n(context).newGame
-                        : l10n(context).reset,
-                  ),
-                  onTap: () => Navigator.pop(context, 'new'),
+                  leading: const Icon(Icons.save_outlined),
+                  title: Text(l10n(context).drillSaveGame),
+                  onTap: () => Navigator.pop(context, 'save-drill'),
                 ),
               ],
-            ),
+              ListTile(
+                leading: const Icon(Icons.refresh),
+                title: Text(
+                  _drill != null
+                      ? l10n(context).drillNewPosition
+                      : _controller.finished
+                      ? l10n(context).newGame
+                      : l10n(context).reset,
+                ),
+                onTap: () => Navigator.pop(context, 'new'),
+              ),
+            ],
           ),
         ),
-      );
-      if (!mounted || action == null) return;
-      switch (action) {
-        case 'retry':
-          await _controller.newDrillPosition(retry: true);
-        case 'save-drill':
-          await _controller.saveDrillToRecent();
-        case 'flip':
-          setState(
-            () => _controller._boardFlipped = !_controller._boardFlipped,
-          );
-          unawaited(_controller.saveGame());
-        case 'analysis':
-          await _analyzeGame();
-        case 'claim':
-          await _controller.promptDrawClaim(
-            force: true,
-            requestEngineOnResume: true,
-          );
-        case 'draw':
-          await _offerDraw();
-        case 'resign':
-          await _resign();
-        case 'takeback':
-          await _controller.takeBack();
-        case 'new':
-          await _controller.requestNewGame();
-      }
-    } finally {
-      if (mounted &&
-          resumeDrill &&
-          attempt == _controller.drillAttemptId &&
-          _gameCanRun) {
-        _controller.resume();
+      ),
+    );
+    if (!mounted || action == null) return;
+    switch (action) {
+      case 'retry':
+        await _controller.newDrillPosition(retry: true);
+      case 'save-drill':
+        await _controller.saveDrillToRecent();
+      case 'flip':
+        setState(() => _controller._boardFlipped = !_controller._boardFlipped);
         unawaited(_controller.saveGame());
-      }
+      case 'analysis':
+        await _analyzeGame();
+      case 'claim':
+        await _controller.promptDrawClaim(force: true);
+      case 'draw':
+        await _offerDraw();
+      case 'resign':
+        await _resign();
+      case 'takeback':
+        await _controller.takeBack();
+      case 'new':
+        await _controller.requestNewGame();
     }
   }
 
   void _scheduleGameConclusion({bool playFeedback = true}) {
     if (_controller._pendingMotorPromotion != null) return;
     if (_controller._resetDialogOpen) return;
-    if (!_controller.finished || _resultDialogShown) return;
+    if (!mounted ||
+        !_controller._started ||
+        _controller._clearingGameSession ||
+        !_controller.finished ||
+        _resultDialogShown) {
+      return;
+    }
+    final generation = _controller._generation;
     _resultDialogShown = true;
     if (playFeedback && !_controller._chessnutGameActive) {
-      final generation = _controller._generation;
       _gameEndFeedbackTimer?.cancel();
       _gameEndFeedbackTimer = Timer(const Duration(milliseconds: 500), () {
         if (!mounted ||
@@ -2512,7 +2143,13 @@ class _GamePageState extends State<GamePage>
       });
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _controller.finished) unawaited(_showGameConclusion());
+      if (mounted &&
+          _controller._started &&
+          !_controller._clearingGameSession &&
+          generation == _controller._generation &&
+          _controller.finished) {
+        unawaited(_showGameConclusion());
+      }
     });
   }
 
@@ -2567,8 +2204,9 @@ class _GamePageState extends State<GamePage>
   }
 
   Future<void> _analyzeGame() async {
-    final wasPaused = _controller.clock.paused;
     try {
+      await _controller.saveGame(userAction: true);
+      if (!mounted) return;
       final initialTree = _controller.beginReview();
       if (initialTree == null) return;
       final currentFen = initialTree.root
@@ -2577,13 +2215,6 @@ class _GamePageState extends State<GamePage>
           .fen;
       _reviewUseMoveHistory = _controller.useMoveHistory;
       _reviewHistoryPrefix = _controller.historyPrefix;
-      await _saveReviewState(
-        _controller.playerIsWhite,
-        initialTree,
-        null,
-        false,
-        currentFen: currentFen,
-      );
       if (!mounted) return;
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
@@ -2602,13 +2233,7 @@ class _GamePageState extends State<GamePage>
             initialPath: initialTree.playedPath,
             title: l10n(context).analysisBoard,
             returnToGame: !_controller.finished,
-            onSessionChanged: (tree, path, flipped) =>
-                _handleReviewSessionChanged(
-                  _controller.playerIsWhite,
-                  tree,
-                  path,
-                  flipped,
-                ),
+            onContentSaved: _saveReviewContent,
             onHome: _goHomeWithSource,
           ),
         ),
@@ -2617,13 +2242,20 @@ class _GamePageState extends State<GamePage>
       _controller.reportSaveFailure(error, stack, userAction: true);
     } finally {
       if (mounted && _controller._reviewOpen) {
-        _controller.endReview(resumeClock: !wasPaused);
+        _controller.endReview();
       }
     }
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => FocusDetector(
+    onFocusLost: () => _controller.focusChanged(false),
+    onFocusRegained: () => _controller.focusChanged(true),
+    onForegroundLost: () => unawaited(_controller.saveGame()),
+    child: _buildPage(context),
+  );
+
+  Widget _buildPage(BuildContext context) {
     if (_drill != null && !_controller._started) {
       return Scaffold(
         appBar: _controller._storageFailed
@@ -2875,7 +2507,7 @@ class _GamePageState extends State<GamePage>
                       onPressed: _controller.retryMaia,
                       child: Text(l10n(context).maiaErrorRetry),
                     )
-                  else if (_controller._thinking)
+                  else if (_controller._thinking && !_controller.isPlayerTurn)
                     Text(l10n(context).maiaIsThinking)
                   else if (_drill != null)
                     _drillPrompt(),
@@ -3060,7 +2692,7 @@ class _GamePageState extends State<GamePage>
                       ),
                     ],
                   )
-                else if (_controller._thinking)
+                else if (_controller._thinking && !_controller.isPlayerTurn)
                   Text(
                     l10n(context).maiaIsThinking,
                     maxLines: 1,
@@ -4236,13 +3868,7 @@ class _GamePageState extends State<GamePage>
     );
   }
 
-  Widget _drillPrompt() => _controller.requiresDrillResume
-      ? TextButton(
-          key: const ValueKey('drill-resume-clock'),
-          onPressed: _controller.resumeDrill,
-          child: Text(l10n(context).drillResume),
-        )
-      : Text(_drillPromptText, textAlign: TextAlign.center);
+  Widget _drillPrompt() => Text(_drillPromptText, textAlign: TextAlign.center);
 
   String get _drillPromptText => !_controller.clocksActivated
       ? l10n(context).drillMoveToStart
@@ -4289,7 +3915,6 @@ class _GamePageState extends State<GamePage>
     _claimRoute = null;
     _resetDialogRevision.dispose();
     WidgetsBinding.instance.removeObserver(this);
-    maiaRouteObserver.unsubscribe(this);
     _cancelGameFeedback();
     _updateScreenWakeLock(AppLifecycleState.detached);
     _controller.removeListener(_onGameChanged);

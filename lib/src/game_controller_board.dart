@@ -210,8 +210,7 @@ extension _GameControllerBoard on GameController {
       if (event.connectionSession != null &&
           event.connectionSession == _boardConnectionSession &&
           _chessnutReady &&
-          _feedbackForeground &&
-          _feedbackRouteVisible) {
+          _focused) {
         onBoardNewGame(connectionSession: event.connectionSession!);
       }
       return;
@@ -354,7 +353,7 @@ extension _GameControllerBoard on GameController {
   }
 
   Future<void> _handleChessnutPosition(Map<String, String> observed) async {
-    if (_claimDialogOpen) return;
+    if ((_claimRequest != null)) return;
     if (!_useChessnutGo || !_chessnutReady) return;
     // Grand Kingdom cannot sense the promoted piece's identity. A synthetic or
     // late position event cannot substitute for the explicit replacement flow.
@@ -404,7 +403,7 @@ extension _GameControllerBoard on GameController {
       if (!isCurrent()) return;
       _updateBoardUi(() => _status = _PlayMessage.restoreLitSquares);
       if (!matches ||
-          !_gameCanRun ||
+          !_focused ||
           !ChessnutProtocol.positionsMatch(
             _chessnutPosition ?? const {},
             expected,
@@ -418,8 +417,8 @@ extension _GameControllerBoard on GameController {
             ? _PlayMessage.yourMoveChessnut
             : _PlayMessage.maiaIsThinking;
       });
-      _resumeStartedGameWhenVisible = true;
       resume();
+      unawaited(saveGame());
       return;
     }
     if (_chessnutTakebackRestoreActive && !finished) {
@@ -657,7 +656,7 @@ extension _GameControllerBoard on GameController {
       if (_chessnutResetPending &&
           observed != null &&
           squares.isEmpty &&
-          _gameCanRun &&
+          _focused &&
           generation == _chessnutLedRefreshGeneration) {
         _queueChessnutPosition(observed);
       }
@@ -677,8 +676,7 @@ extension _GameControllerBoard on GameController {
                   candidate.kind == BoardKind.chessnut),
         )
         .toList();
-    if (!_feedbackForeground ||
-        !_feedbackRouteVisible ||
+    if (!_focused ||
         (_started && !_legacyChessnutSelection) ||
         !_useChessnutGo ||
         candidates.isEmpty ||
@@ -706,10 +704,7 @@ extension _GameControllerBoard on GameController {
   }
 
   Future<String?> _confirmBoardMove(List<String> candidates) async {
-    if (!_feedbackForeground ||
-        !_feedbackRouteVisible ||
-        _boardDialogOpen ||
-        candidates.isEmpty) {
+    if (!_focused || _boardDialogOpen || candidates.isEmpty) {
       return null;
     }
     final fen = position.fen;
@@ -725,8 +720,7 @@ extension _GameControllerBoard on GameController {
   }
 
   Future<void> _confirmMotorPosition() async {
-    if (!_feedbackForeground ||
-        !_feedbackRouteVisible ||
+    if (!_focused ||
         !_chessnutReady ||
         _boardKind != BoardKind.squareOff ||
         _pendingPhysicalMaiaMove == null ||
@@ -750,7 +744,7 @@ extension _GameControllerBoard on GameController {
     }
     if (confirmed != 'confirm' ||
         !_chessnutReady ||
-        !_gameCanRun ||
+        !_focused ||
         _pendingPhysicalMaiaMove != pending ||
         _motorMoveDelivered != pending ||
         session != _boardConnectionSession) {
@@ -775,7 +769,7 @@ extension _GameControllerBoard on GameController {
         session != _boardConnectionSession ||
         _pendingPhysicalMaiaMove != pending ||
         !_chessnutReady ||
-        !_gameCanRun ||
+        !_focused ||
         fen != position.fen) {
       return;
     }
@@ -927,7 +921,7 @@ extension _GameControllerBoard on GameController {
     // Neither a subsequent legal move nor an uncorrelated OK proves that the
     // pawn was replaced with Maia's chosen promotion piece.
     if (_pendingMotorPromotion != null) return;
-    if (!_feedbackForeground || !_feedbackRouteVisible) {
+    if (!_focused) {
       if (_deferredSquareOffMove == null || _deferredSquareOffMove == prefix) {
         _deferredSquareOffMove = prefix;
       } else {
@@ -992,7 +986,7 @@ extension _GameControllerBoard on GameController {
           !_chessnutGameActive) {
         return;
       }
-      if (epoch != _boardInteractionEpoch || !_gameCanRun) {
+      if (epoch != _boardInteractionEpoch || !_focused) {
         _boardFailure(
           StateError('Motor input acknowledgment interrupted'),
           StackTrace.current,
@@ -1039,7 +1033,7 @@ extension _GameControllerBoard on GameController {
           !_chessnutGameActive) {
         return false;
       }
-      if (epoch != _boardInteractionEpoch || !_gameCanRun) {
+      if (epoch != _boardInteractionEpoch || !_focused) {
         _boardFailure(
           StateError('Motor game initialization interrupted'),
           StackTrace.current,
@@ -1074,7 +1068,7 @@ extension _GameControllerBoard on GameController {
         _pendingPhysicalMaiaMove != uci) {
       return;
     }
-    if (epoch != _boardInteractionEpoch || !_gameCanRun) {
+    if (epoch != _boardInteractionEpoch || !_focused) {
       _boardFailure(
         StateError('Motor command interrupted before dispatch'),
         StackTrace.current,
@@ -1094,7 +1088,7 @@ extension _GameControllerBoard on GameController {
           !_chessnutGameActive) {
         return;
       }
-      if (epoch != _boardInteractionEpoch || !_gameCanRun || !_chessnutReady) {
+      if (epoch != _boardInteractionEpoch || !_focused || !_chessnutReady) {
         _boardFailure(
           StateError('Motor delivery interrupted; confirm on the phone'),
           StackTrace.current,
@@ -1113,11 +1107,7 @@ extension _GameControllerBoard on GameController {
   }
 
   void _resumeBoardInput() {
-    if (!_genericBoards ||
-        !_feedbackForeground ||
-        !_feedbackRouteVisible ||
-        !_useChessnutGo ||
-        !_chessnutReady) {
+    if (!_genericBoards || !_focused || !_useChessnutGo || !_chessnutReady) {
       return;
     }
     final deferred = _deferredSquareOffMove;

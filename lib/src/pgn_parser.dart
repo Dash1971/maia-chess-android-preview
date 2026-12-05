@@ -4,13 +4,7 @@ import 'package:dartchess/dartchess.dart';
 
 const maxPgnBytes = 5 * 1024 * 1024;
 const maxPgnNodes = 20000;
-const maxPgnPlies = 2000;
 const maxPgnDepth = 64;
-
-class PgnPlyLimitException extends FormatException {
-  const PgnPlyLimitException()
-    : super('PGN has too many moves (maximum 2,000 plies per line).');
-}
 
 typedef PgnReadGame = ({
   String raw,
@@ -82,27 +76,21 @@ PgnReadGame _read(
   }
   if (parsed != null) {
     // Bound native AST/position work independently of lenient PGN grammar.
-    var count = 0, longestLine = 0;
-    final pending = <(PgnNode<PgnNodeData>, int)>[(parsed.moves, 0)];
+    var count = 0;
+    final pending = <PgnNode<PgnNodeData>>[parsed.moves];
     while (pending.isNotEmpty) {
-      final (node, ply) = pending.removeLast();
+      final node = pending.removeLast();
       hasRealMove |= node.children.any((child) => child.data.san != '--');
       if (!parseMoves && hasRealMove) {
         break; // Only classify lazy headerless input.
       }
-      if (ply > longestLine) {
-        longestLine = ply;
-      }
       count += node.children.length;
       if (parseMoves) {
-        if (importing && longestLine > maxPgnPlies) {
-          throw const PgnPlyLimitException();
-        }
         if (count > maxPgnNodes) {
           throw const FormatException('PGN has too many moves.');
         }
       }
-      pending.addAll(node.children.map((child) => (child, ply + 1)));
+      pending.addAll(node.children);
     }
   }
   final declared = record.lazy.headers['Result'];

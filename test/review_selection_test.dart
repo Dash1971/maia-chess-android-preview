@@ -84,7 +84,7 @@ void main() {
                     source: NativeTree.fromPgn(session.pgn),
                     playerIsWhite: true,
                     initialCurrentFen: session.positions[40],
-                    onSessionChanged: (_, _, _) async {},
+
                     onHome: () => true,
                     evaluator: evaluate,
                     maiaEvaluator: (_, _) async => null,
@@ -197,7 +197,7 @@ void main() {
             source: NativeTree.fromPgn(session.pgn),
             playerIsWhite: true,
             initialCurrentFen: session.positions[40],
-            onSessionChanged: (_, _, _) async {},
+
             onHome: () => true,
             evaluator: (_) async => const StockfishReview(0, 'e5b8'),
             maiaEvaluator: (_, _) async => null,
@@ -242,7 +242,7 @@ void main() {
         home: ReviewPage(
           source: NativeTree.fromPgn(promotionSession.pgn),
           playerIsWhite: true,
-          onSessionChanged: (_, _, _) async {},
+
           onHome: () => true,
           evaluator: (_) async => const StockfishReview(0, 'a7a8q'),
           maiaEvaluator: (_, _) async => null,

@@ -19,7 +19,10 @@ void main() {
       await File('test/fixtures/legacy-unplayed-cases.json').readAsString(),
     ) as List).cast<Map<String, dynamic>>();
   });
-  tearDown(() async => directory.delete(recursive: true));
+  tearDown(() async {
+    ActiveSessionStore.setTestRepository(null);
+    await directory.delete(recursive: true);
+  });
 
   Map<String, dynamic> oldGame(Map row) => {
     'schema': 1,
@@ -241,7 +244,7 @@ void main() {
     }
   }
 
-  for (final kind in ['review', 'analysis']) {
+  for (final kind in ['review', 'game']) {
     test(
       '$kind nested descriptors reuse the parent copy without empty grades',
       () async {
@@ -253,7 +256,10 @@ void main() {
         final original = envelope({
           'schema': 1,
           'type': kind,
-          'session': session.toJson(),
+          if (kind == 'game')
+            'pgn': session.pgn
+          else
+            'session': session.toJson(),
           'currentFen': session.positions.last,
           'flipped': true,
           if (kind == 'review')
@@ -513,9 +519,9 @@ void main() {
       () async {
         final original = envelope({
           'schema': 1,
-          'type': 'analysis',
+          'type': 'game',
           'treeIsAuthoritative': authoritative,
-          'session': {'pgn': '1. e4 *'},
+          'pgn': '1. e4 *',
           'variations': [
             {
               'basePly': 0,
@@ -651,10 +657,11 @@ void main() {
           SharedPreferences.setMockInitialValues({
             'activeSessionV1': jsonEncode(data),
           });
-          await ActiveSessionStore.restoreOrMigrate(
-            store,
-            await SharedPreferences.getInstance(),
-          );
+          ActiveSessionStore.setTestRepository(store);
+          await ActiveSessionStore.prepareHome();
+          final entry = (await store.recent()).single;
+          expect(entry.history.playedOn, isNull);
+          await store.open(entry.id);
         } else {
           final value = envelope(data)..remove('gameHistory');
           await write(value);
@@ -668,10 +675,8 @@ void main() {
           contains('[Date "2001.02.03"]'),
         );
         expect(GameHistory.fromJson(current['gameHistory']).playedOn, isNull);
-        expect(
-          (await store.recent(restoreBlocked: true)).single.history.playedOn,
-          isNull,
-        );
+        await store.prepareHome();
+        expect((await store.recent()).single.history.playedOn, isNull);
       },
     );
   }

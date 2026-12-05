@@ -1,3 +1,5 @@
+import 'fixtures/saved_game.dart';
+
 import 'package:dartchess/dartchess.dart' as dc;
 
 import 'dart:typed_data';
@@ -88,17 +90,15 @@ void main() {
             afterE4,
           ], useMoveHistory: enabled),
         );
-        final saved = await ActiveSessionStore.load();
+        final saved = await loadActiveSession();
         expect(saved!['maiaUseMoveHistory'], enabled);
         expect(saved['historyPrefix'], [start]);
         await prefs.setBool('maiaUseMoveHistoryV1', !enabled);
         await tester.pumpWidgetAndSettle(const SizedBox.shrink());
         await tester.pumpWidgetAndSettle(const MaterialApp(home: GamePage()));
-        expect(
-          (await ActiveSessionStore.load())!['maiaUseMoveHistory'],
-          enabled,
-        );
-        expect((await ActiveSessionStore.load())!['historyPrefix'], [start]);
+        await tester.openRecentGame();
+        expect((await loadActiveSession())!['maiaUseMoveHistory'], enabled);
+        expect((await loadActiveSession())!['historyPrefix'], [start]);
         await tester.pumpWidgetAndSettle(const SizedBox.shrink());
       }
       captures.clear();
@@ -123,10 +123,8 @@ void main() {
         captures.single,
         MaiaEncoding.historicalTokens([afterE4], useMoveHistory: true),
       );
-      expect((await ActiveSessionStore.load())!['historyPrefix'], isEmpty);
-      final legacy = Map<String, Object?>.from(
-        (await ActiveSessionStore.load())!,
-      );
+      expect((await loadActiveSession())!['historyPrefix'], isEmpty);
+      final legacy = Map<String, Object?>.from((await loadActiveSession())!);
       legacy.remove('maiaUseMoveHistory');
       // Actual legacy records predate the authoritative native tree.
       legacy.remove('tree');
@@ -143,6 +141,7 @@ void main() {
       );
       captures.clear();
       await tester.pumpWidgetAndSettle(const MaterialApp(home: GamePage()));
+      await tester.openRecentGame();
       for (var i = 0; i < 50 && captures.isEmpty; i++) {
         await tester.pump(const Duration(milliseconds: 20));
       }
@@ -150,7 +149,7 @@ void main() {
         captures.single,
         MaiaEncoding.historicalTokens([start, afterE4], useMoveHistory: false),
       );
-      expect((await ActiveSessionStore.load())!['maiaUseMoveHistory'], false);
+      expect((await loadActiveSession())!['maiaUseMoveHistory'], false);
       await tester.pumpWidgetAndSettle(const SizedBox.shrink());
       await ActiveSessionStore.clear();
       captures.clear();
@@ -170,70 +169,50 @@ void main() {
         captures.single,
         MaiaEncoding.historicalTokens([start, afterE4], useMoveHistory: true),
       );
-      expect((await ActiveSessionStore.load())!['maiaUseMoveHistory'], true);
+      expect((await loadActiveSession())!['maiaUseMoveHistory'], true);
     },
   );
 
-  testWidgets(
-    'saved analysis retains history across navigation and drops context after FEN replacement',
-    (tester) async {
-      await ActiveSessionStore.save({
-        'type': 'analysis',
-        'session': AnalysisSession.fromFen(afterE4).toJson(),
-        'maiaUseMoveHistory': true,
-        'historyPrefix': [start],
-        'currentFen': afterE4,
-      });
-      await tester.pumpWidgetAndSettle(const MaterialApp(home: GamePage()));
-      final analysis = tester.widget<AnalysisBoardPage>(
-        find.byType(AnalysisBoardPage),
-      );
-      expect(analysis.useMoveHistory, true);
-      expect(analysis.historyPrefix, [start]);
-      final review = tester.widget<ReviewPage>(find.byType(ReviewPage));
-      expect(review.useMoveHistory, true);
-      expect(review.historyPrefix, [start]);
-      await tester.tapAndSettle(
-        find.byKey(const ValueKey('analysis-flip-button')),
-      );
-      expect((await ActiveSessionStore.load())!['maiaUseMoveHistory'], true);
-      expect((await ActiveSessionStore.load())!['historyPrefix'], [start]);
-      await tester.tapAndSettle(
-        find.byKey(const ValueKey('analysis-actions-menu')),
-      );
-      await tester.tapAndSettle(find.text('Load a position from FEN'));
-      await tester.enterText(find.byType(TextField), start);
-      await tester.tapAndSettle(find.text('Load').last);
-      expect((await ActiveSessionStore.load())!['historyPrefix'], isEmpty);
-      expect((await ActiveSessionStore.load())!['maiaUseMoveHistory'], true);
-    },
-  );
+  testWidgets('in-memory analysis keeps history until FEN replacement', (
+    tester,
+  ) async {
+    final histories = <List<String>>[];
+    await tester.pumpWidgetAndSettle(
+      MaterialApp(
+        home: AnalysisBoardPage(
+          initialSession: AnalysisSession.fromFen(afterE4),
+          maiaElo: 1600,
+          useMoveHistory: true,
+          historyPrefix: [start],
+          evaluator: (_) async => const StockfishReview(0, ''),
+          maiaEvaluator: (positions, _) async {
+            histories.add(List.of(positions));
+            return null;
+          },
+        ),
+      ),
+    );
+    var review = tester.widget<ReviewPage>(find.byType(ReviewPage));
+    expect(review.useMoveHistory, true);
+    expect(review.historyPrefix, [start]);
+    expect(histories.last, [start, afterE4]);
+    await tester.tapAndSettle(
+      find.byKey(const ValueKey('analysis-flip-button')),
+    );
+    expect(await loadActiveSession(), isNull);
+    await tester.tapAndSettle(
+      find.byKey(const ValueKey('analysis-actions-menu')),
+    );
+    await tester.tapAndSettle(find.text('Load a position from FEN'));
+    await tester.enterText(find.byType(TextField), start);
+    await tester.tapAndSettle(find.text('Load').last);
+    review = tester.widget<ReviewPage>(find.byType(ReviewPage));
+    expect(review.historyPrefix, isEmpty);
+    expect(histories.last, [start]);
+    expect(review.useMoveHistory, true);
+    expect(await loadActiveSession(), isNull);
+  });
 
-  testWidgets(
-    'saved review preserves its original mode and prefix while navigating',
-    (tester) async {
-      final session = AnalysisSession.fromPgn(
-        '[SetUp "1"]\n[FEN "$afterE4"]\n\n1... e5 *',
-      );
-      await ActiveSessionStore.save({
-        'type': 'review',
-        'session': session.toJson(),
-        'maiaUseMoveHistory': true,
-        'historyPrefix': [start],
-        'currentFen': afterE4,
-        'playerIsWhite': true,
-      });
-      await tester.pumpWidgetAndSettle(const MaterialApp(home: GamePage()));
-      final page = tester.widget<ReviewPage>(find.byType(ReviewPage));
-      expect(page.useMoveHistory, true);
-      expect(page.historyPrefix, [start]);
-      await tester.tapAndSettle(find.byKey(const ValueKey('next-move-button')));
-      final saved = (await ActiveSessionStore.load())!;
-      expect(saved['maiaUseMoveHistory'], true);
-      expect(saved['historyPrefix'], [start]);
-      expect(saved['currentFen'], session.positions.last);
-    },
-  );
   testWidgets('reset engine defaults disables persisted history', (
     tester,
   ) async {

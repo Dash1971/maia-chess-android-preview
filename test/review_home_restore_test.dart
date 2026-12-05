@@ -18,12 +18,7 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(maiaEngineChannel, null);
   });
-  for (final mode in [
-    'immediate',
-    'background-resume',
-    'restored-session',
-    'appearance-change',
-  ]) {
+  for (final mode in ['immediate', 'background-resume', 'appearance-change']) {
     testWidgets('completed game analysis Home: $mode', (tester) async {
       setTestView(tester, const Size(800, 1000));
       SharedPreferences.setMockInitialValues({});
@@ -38,13 +33,15 @@ void main() {
         'clockPaused': true,
       });
       await tester.pumpWidgetAndSettle(const MaiaChessApp());
+      await tester.openRecentGame();
+      await tester.pumpAndSettle();
       await tester.tapAndSettle(
         find.widgetWithText(TextButton, 'Analysis Board'),
       );
       expect(find.byType(ReviewPage), findsOneWidget);
-      final checkpoint = (await ActiveSessionStore.load())!;
-      expect(checkpoint['type'], 'review');
-      expect(checkpoint['activeGame'], isA<Map>());
+      final checkpoint = (await loadActiveSession())!;
+      expect(checkpoint['type'], 'game');
+      expect(checkpoint.containsKey('activeGame'), isFalse);
       if (mode == 'appearance-change') {
         final context = tester.element(find.byType(ReviewPage));
         final state = tester.state(find.byType(ReviewPage));
@@ -56,10 +53,10 @@ void main() {
           await appearance.select(theme);
           await tester.pumpAndSettle();
           expect(tester.state(find.byType(ReviewPage)), same(state));
-          expect(await ActiveSessionStore.load(), checkpoint);
+          expect(await loadActiveSession(), checkpoint);
         }
       }
-      if (mode == 'background-resume' || mode == 'restored-session') {
+      if (mode == 'background-resume') {
         tester.binding.handleAppLifecycleStateChanged(
           AppLifecycleState.inactive,
         );
@@ -73,14 +70,6 @@ void main() {
         tester.binding.handleAppLifecycleStateChanged(
           AppLifecycleState.resumed,
         );
-        if (mode == 'restored-session') {
-          // Resume host-test frames before disposing; paused bindings do not
-          // render pumpWidget, so disposing while paused would retain the tree.
-          await tester.pumpWidgetAndSettle(const SizedBox.shrink());
-          expect(find.byType(GamePage), findsNothing);
-          await ActiveSessionStore.save(checkpoint);
-          await tester.pumpWidget(const MaiaChessApp());
-        }
         await tester.pumpAndSettle();
       }
       expect(find.byType(ReviewPage), findsOneWidget);
@@ -91,52 +80,11 @@ void main() {
       await tester.tapAndSettle(find.byTooltip('Home'));
       expect(find.text('Play'), findsOneWidget);
       expect(find.byKey(const ValueKey('game-home-button')), findsNothing);
-      expect(await ActiveSessionStore.load(), isNull);
-      await tester.pumpWidgetAndSettle(const SizedBox.shrink());
-    });
-  }
-  for (final hasActiveGame in [false, true]) {
-    testWidgets('restored unfinished review (activeGame=$hasActiveGame)', (
-      tester,
-    ) async {
-      setTestView(tester, const Size(800, 1000));
-      SharedPreferences.setMockInitialValues({});
-      final session = AnalysisSession.fromPgn('1. e4 e5 *');
-      await ActiveSessionStore.save({
-        'type': 'review',
-        'session': session.toJson(),
-        'playerIsWhite': true,
-        if (hasActiveGame)
-          'activeGame': {
-            'type': 'game',
-            'pgn': session.pgn,
-            'positions': session.positions,
-            'uciMoves': session.uciMoves,
-            'playerIsWhite': true,
-            'timePreset': 'unlimited',
-            'clockPaused': true,
-          },
-      });
-      await tester.pumpWidgetAndSettle(const MaiaChessApp());
+      expect((await loadActiveSession())!['pgn'], checkpoint['pgn']);
       expect(
-        tester.widget<ReviewPage>(find.byType(ReviewPage)).returnToGame,
-        hasActiveGame,
+        (await ActiveSessionStore.recent()).single.data['pgn'],
+        checkpoint['pgn'],
       );
-      await tester.tapAndSettle(
-        find.byTooltip(hasActiveGame ? 'Back to game' : 'Home'),
-      );
-      expect(find.byType(ReviewPage), findsNothing);
-      if (hasActiveGame) {
-        expect(find.byKey(const ValueKey('game-home-button')), findsOneWidget);
-        expect(find.text('Play'), findsNothing);
-        final saved = (await ActiveSessionStore.load())!;
-        expect(saved['type'], 'game');
-        expect(savedGameMoves(saved), session.uciMoves);
-        expect(saved['forcedResult'], isNull);
-      } else {
-        expect(find.text('Play'), findsOneWidget);
-        expect(await ActiveSessionStore.load(), isNull);
-      }
       await tester.pumpWidgetAndSettle(const SizedBox.shrink());
     });
   }

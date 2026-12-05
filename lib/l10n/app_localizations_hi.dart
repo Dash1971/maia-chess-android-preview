@@ -1521,10 +1521,6 @@ class AppLocalizationsHi extends AppLocalizations {
       'किसी स्थिति से आगे खेलने के लिए फ़िलहाल केवल Chessnut बोर्ड समर्थित हैं।';
 
   @override
-  String get sessionRecovery =>
-      'ऐप क्रैश होने का कारण रहे संभावित सत्र को दोबारा खोलने के बजाय Mobile Maia ने होम स्क्रीन खोली है। आपके सहेजे गए खेल और सेटिंग्स सुरक्षित हैं।';
-
-  @override
   String get saveDevDiagnostics => 'Dev की निदान जानकारी सहेजें…';
 
   @override
@@ -1949,8 +1945,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get play => 'खेलें';
 
   @override
-  String get gameSaveFailed =>
-      'खेल सहेजा नहीं जा सका। ऐप बंद होने पर आपकी हाल की चालें खो सकती हैं।';
+  String get gameSaveFailed => 'हाल की चालें सहेजी नहीं जा सकीं।';
 
   @override
   String get boardPermissionSettings =>
@@ -1982,10 +1977,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get drillInitialTimeSeconds => 'शुरुआती समय (सेकंड)';
-
-  @override
-  String get pgnTooManyMoves =>
-      'PGN में बहुत अधिक चालें हैं (प्रति लाइन अधिकतम 2,000 अर्ध-चालें)।';
 
   @override
   String confirmPgnImport(int count) {

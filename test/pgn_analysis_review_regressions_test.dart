@@ -31,7 +31,7 @@ ReviewPage review(
     initialCurrentFen: initialCurrentFen,
     source: NativeTree.fromPgn(pgn),
     playerIsWhite: true,
-    onSessionChanged: (_, _, _) async {},
+
     onHome: () => true,
     evaluator: evaluate,
     maiaEvaluator: (_, _) async => null,
@@ -325,6 +325,7 @@ void main() {
                 : const GamePage(),
           ),
         );
+        if (surface == 'Game') await tester.openRecentGame();
         final shareMenu = find.byKey(
           ValueKey(
             surface == 'Game' ? 'game-share-menu' : 'analysis-share-menu',

@@ -1956,10 +1956,6 @@
   "@continuationBoardUnsupported": {
     "description": "Continue from here dialog: explains that custom-position continuation currently supports only Chessnut hardware."
   },
-  "sessionRecovery": "Mobile Maia opened Home to avoid reopening a session that may have caused a crash. Your saved games and settings have been kept.",
-  "@sessionRecovery": {
-    "description": "Home notice after suppressing an unsafe or interrupted automatic session restore. No games or settings are deleted."
-  },
   "saveDevDiagnostics": "Save Dev diagnostics…",
   "@saveDevDiagnostics": {
     "description": "Dev-only local diagnostic export. App-specific testing feature; automatic bounded recording, manual export, never telemetry."
@@ -2461,9 +2457,9 @@
   "@play": {
     "description": "Play the configured game or continuation or start the selected drill. Preserve existing board setup prerequisites and separate Resume action."
   },
-  "gameSaveFailed": "Could not save the game. Your latest moves may be lost if the app closes.",
+  "gameSaveFailed": "Could not save the latest moves.",
   "@gameSaveFailed": {
-    "description": "Live game or route-handoff save failed. Warn that unsaved moves may be lost; the game remains playable and a later successful save clears the error episode."
+    "description": "Save failed during play or after leaving for Home/Back under #402. One-sentence storage message; the last good save remains and exit is allowed. Maia-specific UI: pinned Lichess offline storage logs failures without an equivalent message."
   },
   "boardPermissionSettings": "In Android app settings, allow Nearby devices or Location, then reconnect your board.",
   "@boardPermissionSettings": {
@@ -2505,13 +2501,9 @@
   "@drillInitialTimeSeconds": {
     "description": "Capitalized label for the human initial clock time in custom drill settings."
   },
-  "pgnTooManyMoves": "PGN has too many moves (maximum 2,000 plies per line).",
   "confirmPgnImport": "{count, plural, one{Import {count} game into Recent games?} other{Import {count} games into Recent games?}}",
   "importAction": "Import",
   "continuePlaying": "Continue playing",
-  "@pgnTooManyMoves": {
-    "description": "New PGN import exceeds the 2,000-ply per-line safety limit. Existing saved games retain their prior reader limits."
-  },
   "@confirmPgnImport": {
     "description": "Confirmation before Recent games imports a picked collection containing multiple games. A single picked game imports directly; external VIEW/SEND opens Analysis without saving to Recent.",
     "placeholders": {

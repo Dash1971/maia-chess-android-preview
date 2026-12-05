@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'fixtures/pump_io.dart';
 
 import 'package:flutter/material.dart';
@@ -12,8 +14,12 @@ void main() {
 
   for (final collection in [false, true]) {
     testWidgets(
-      '${collection ? 'collection Home' : 'single-game Back'} preserves recovery semantics',
+      '${collection ? 'collection Home' : 'single-game Back'} preserves the in-memory source and saved game',
       (tester) async {
+        await ActiveSessionStore.save({'type': 'game', 'pgn': '1. d4 d5 *'});
+        final repository = await ActiveSessionStore.repository;
+        final active = File('${repository.directory.path}/active.json');
+        final checkpoint = await active.readAsBytes();
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(
               maiaEngineChannel,
@@ -66,7 +72,6 @@ void main() {
         );
         await tester.tapAndSettle(find.text('Open analysis'));
         final original = tester.state(find.byType(ReviewPage));
-        final checkpoint = await ActiveSessionStore.load();
         await tester.tapAndSettle(
           find.byKey(const ValueKey('analysis-actions-menu')),
         );
@@ -118,7 +123,7 @@ void main() {
             'Needle',
           );
           expect(chooserScroll().pixels, closeTo(320, 1));
-          expect(await ActiveSessionStore.load(), checkpoint);
+          expect(await active.readAsBytes(), checkpoint);
           await tester.tap(find.byKey(const ValueKey('pgn-game-6')));
           await pumpUntil(
             tester,
@@ -129,16 +134,15 @@ void main() {
                     .length ==
                 2,
           );
-          await ActiveSessionStore.clear();
           navigator.currentState!.popUntil((route) => route.isFirst);
           await tester.pumpAndSettle();
           expect(find.byType(AnalysisBoardPage), findsNothing);
-          expect(await ActiveSessionStore.load(), isNull);
+          expect(await active.readAsBytes(), checkpoint);
         } else {
           await tester.pumpAndSettle();
           await tester.tapAndSettle(find.byTooltip('Back').hitTestable());
           expect(tester.state(find.byType(ReviewPage)), same(original));
-          expect(await ActiveSessionStore.load(), checkpoint);
+          expect(await active.readAsBytes(), checkpoint);
         }
         expect(tester.takeException(), isNull);
         await tester.pumpWidgetAndSettle(const SizedBox.shrink());

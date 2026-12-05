@@ -60,6 +60,7 @@ void main() {
               ),
             ),
           );
+          if (scenario.$1 == 'fivefold') await tester.openRecentGame();
           await pumpUntil(
             tester,
             () =>
@@ -98,7 +99,7 @@ void main() {
             events.where((event) => event == GameFeedbackEvent.gameEnd).length,
             1,
           );
-          final saved = await ActiveSessionStore.load();
+          final saved = await loadActiveSession();
           expect(savedGameMoves(saved!), [
             if (scenario.$1 == 'fivefold') ...[
               'g1f3',

@@ -75,24 +75,52 @@ Future<void> _continueFromPosition(
     );
     return;
   }
-  await Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => GamePage(
-        returnToPrevious: true,
-        onHome: onHome,
-        reviewEvaluator: reviewEvaluator,
-        startingFen: fen,
-        startingBoardLease: selection.boardLease,
-        startingUseMoveHistory: useMoveHistory,
-        startingPositionHistory: positions,
-        startingSide: selection.side,
-        startingElo: selection.elo,
-        startingTimePreset: selection.timePreset,
-        startingCustomMinutes: selection.customMinutes,
-        startingCustomIncrement: selection.customIncrement,
+  Future<void> Function() restore;
+  try {
+    restore = await ActiveSessionStore.preserveCheckpoint();
+  } catch (_) {
+    await selection.boardLease?.release(
+      disconnect: true,
+      restorePrevious: true,
+    );
+    rethrow;
+  }
+  if (!context.mounted) {
+    await selection.boardLease?.release(
+      disconnect: true,
+      restorePrevious: true,
+    );
+    return;
+  }
+  var leftForHome = false;
+  try {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => GamePage(
+          returnToPrevious: true,
+          onHome: () async {
+            // The exit save is queued. Restore archives the child before the
+            // source owner's Home action can save under its original identity.
+            await restore();
+            leftForHome = await onHome?.call() ?? true;
+            return leftForHome;
+          },
+          reviewEvaluator: reviewEvaluator,
+          startingFen: fen,
+          startingBoardLease: selection.boardLease,
+          startingUseMoveHistory: useMoveHistory,
+          startingPositionHistory: positions,
+          startingSide: selection.side,
+          startingElo: selection.elo,
+          startingTimePreset: selection.timePreset,
+          startingCustomMinutes: selection.customMinutes,
+          startingCustomIncrement: selection.customIncrement,
+        ),
       ),
-    ),
-  );
+    );
+  } finally {
+    if (context.mounted && !leftForHome) await restore();
+  }
 }
 
 // Imports and edited positions enter the same configured child analysis route.
@@ -117,7 +145,6 @@ Future<void> _pushChildAnalysis(
       initialTree: initialTree,
       initialFlipped: flipped,
       returnToPrevious: true,
-      persistCheckpoint: false,
       onHome: onHome,
       maiaElo: maiaElo,
       secondMaiaElo: secondMaiaElo,
@@ -697,8 +724,6 @@ class AnalysisBoardPage extends StatefulWidget {
     this.initialPath,
     this.initialFlipped = false,
     this.returnToPrevious = false,
-    this.persistCheckpoint = true,
-    this.restoredCheckpoint = false,
     this.onHome,
     this.gameAnalysisQuality = GameAnalysisQuality.fast,
     this.evaluator,
@@ -720,8 +745,6 @@ class AnalysisBoardPage extends StatefulWidget {
   final UciPath? initialPath;
   final bool initialFlipped;
   final bool returnToPrevious;
-  final bool persistCheckpoint;
-  final bool restoredCheckpoint;
   final FutureOr<bool> Function()? onHome;
   final GameAnalysisQuality gameAnalysisQuality;
   final Future<StockfishReview> Function(String fen)? evaluator;
@@ -746,78 +769,15 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
   @override
   void initState() {
     super.initState();
-    final source = (widget.initialTree ?? NativeTree.fromPgn(_session.pgn))
+    _initialTree = (widget.initialTree ?? NativeTree.fromPgn(_session.pgn))
         .copy();
-    // Standalone Analysis is editable; its first-child line is its mainline.
-    // Game Review keeps its distinct recorded boundary in ReviewPage instead.
-    _checkpointNeedsSave = source.playedPath != source.root.mainlinePath;
-    source.playedPath = source.root.mainlinePath;
-    _initialPath = widget.initialPath == null
-        ? null
-        : source.readPath(widget.initialPath!);
-    _initialTree = source;
-    unawaited(
-      _saveAnalysisState(
-        _initialTree,
-        _initialPath,
-        _initialFlipped,
-        currentFen: _initialCurrentFen ?? widget.initialSession.positions.first,
-        persist: !widget.restoredCheckpoint,
-      ).catchError(_saveFailed),
-    );
-  }
-
-  Map<String, Object?>? _checkpoint;
-  bool _checkpointSuspended = false;
-  bool _checkpointNeedsSave = false;
-
-  void _saveFailed(Object error, StackTrace stack) {
-    unawaited(AppDiagnostics.record('analysis-save', error, stack));
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n(context).analysisSaveFailed)),
-        );
-      }
-    });
-  }
-
-  Future<void> _saveAnalysisState(
-    NativeTree tree,
-    UciPath? currentPath,
-    bool flipped, {
-    String? currentFen,
-    bool persist = true,
-  }) {
-    if (currentPath == null && currentFen == tree.root.position.fen) {
-      currentPath = UciPath.empty;
-    }
-    final checkpoint = <String, Object?>{
-      'schema': 2,
-      'type': 'analysis',
-      'tree': tree.toJson(),
-      'currentFen':
-          currentFen ??
-          tree.root.nodeAt(currentPath ?? UciPath.empty).position.fen,
-      if (currentPath != null) 'currentPath': tree.writePath(currentPath),
-      'flipped': flipped,
-      'maiaElo': widget.maiaElo,
-      'maiaUseMoveHistory': widget.useMoveHistory,
-      'historyPrefix': _revision == 0 ? widget.historyPrefix : const [],
-      'secondMaiaElo': ?widget.secondMaiaElo,
-    };
-    _checkpoint = checkpoint;
-    if (_checkpointSuspended || !persist || !widget.persistCheckpoint) {
-      return Future<void>.value();
-    }
-    _checkpointNeedsSave = true;
-    return ActiveSessionStore.save(checkpoint).then((_) {
-      if (identical(_checkpoint, checkpoint)) _checkpointNeedsSave = false;
-    });
+    // Analysis adopts its editable mainline; game Review keeps the played path.
+    _initialTree.playedPath = _initialTree.root.mainlinePath;
+    _initialPath = widget.initialPath;
   }
 
   void _replace(AnalysisSession session) {
-    final flipped = _checkpoint?['flipped'] as bool? ?? _initialFlipped;
+    final flipped = _reviewKey.currentState?._flipped ?? _initialFlipped;
     setState(() {
       _session = session;
       _initialTree = NativeTree.fromPgn(session.pgn);
@@ -827,14 +787,6 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
       _revision++;
       _reviewKey = GlobalKey<_ReviewPageState>();
     });
-    unawaited(
-      _saveAnalysisState(
-        _initialTree,
-        null,
-        flipped,
-        currentFen: session.positions.first,
-      ).catchError(_saveFailed),
-    );
   }
 
   Future<String?> _textDialog(String title, String hint) async {
@@ -855,11 +807,7 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          fen
-              ? l10n(context).invalidPosition
-              : error is pg.PgnPlyLimitException
-              ? l10n(context).pgnTooManyMoves
-              : l10n(context).pgnLoadFailed,
+          fen ? l10n(context).invalidPosition : l10n(context).pgnLoadFailed,
         ),
       ),
     );
@@ -936,10 +884,8 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
   }
 
   Future<bool> _confirmReplace({bool loadFen = false}) async {
-    final tree = _checkpoint?['tree'] as Map?;
-    final hasMoves = tree == null
-        ? _initialTree.root.children.isNotEmpty
-        : NativeTree.fromJson(tree).root.children.isNotEmpty;
+    final tree = _reviewKey.currentState?._tree ?? _initialTree;
+    final hasMoves = tree.root.children.isNotEmpty;
     if (!hasMoves) return true;
     return await showDialog<bool>(
           context: context,
@@ -965,64 +911,33 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
         false;
   }
 
-  Future<bool> _goHome() async {
-    if (widget.onHome != null) return await widget.onHome!();
-    await ActiveSessionStore.clear();
-    return true;
-  }
-
-  Future<bool> _goBack() async {
-    try {
-      if (!widget.persistCheckpoint) return true;
-      return await _goHome();
-    } catch (error, stack) {
-      unawaited(AppDiagnostics.record('analysis-back-save', error, stack));
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n(context).analysisSaveFailed)),
-        );
-      }
-      return true;
-    }
-  }
+  Future<bool> _goHome() async => await widget.onHome?.call() ?? true;
 
   @override
-  Widget build(BuildContext context) => PopScope<void>(
-    onPopInvokedWithResult: (didPop, _) {
-      if (didPop) _checkpointSuspended = true;
-    },
-    child: ReviewPage(
-      key: _reviewKey,
-      restoredCheckpoint: _revision == 0 && widget.restoredCheckpoint,
-      source: _initialTree,
-      playerIsWhite: true,
+  Widget build(BuildContext context) => ReviewPage(
+    key: _reviewKey,
+    source: _initialTree,
+    playerIsWhite: true,
 
-      initialCurrentFen: _initialCurrentFen,
-      initialPath: _initialPath,
-      initialFlipped: _initialFlipped,
-      returnToPrevious: widget.returnToPrevious,
-      electronicBoardTransport: widget.electronicBoardTransport,
-      gameAnalysisQuality: widget.gameAnalysisQuality,
-      onSessionChanged: _saveAnalysisState,
-      onPrepareChildCheckpoint: (tree, path, flipped) =>
-          widget.persistCheckpoint && _checkpointNeedsSave
-          ? _saveAnalysisState(tree, path, flipped)
-          : Future<void>.value(),
-      maiaElo: widget.maiaElo,
-      secondMaiaElo: widget.secondMaiaElo,
-      useMoveHistory: widget.useMoveHistory,
-      historyPrefix: _revision == 0 ? widget.historyPrefix : const [],
-      evaluator: widget.evaluator,
-      maiaEvaluator: widget.maiaEvaluator,
-      maiaPolicyEvaluator: widget.maiaPolicyEvaluator,
-      title: l10n(context).analysisBoard,
-      onHome: _goHome,
-      onBack: _goBack,
-      onLoadFen: _loadFen,
-      onLoadPgn: _loadPgn,
-      onLoadPgnFile: _loadPgnFile,
-      onClearMoves: _clearMoves,
-    ),
+    initialCurrentFen: _initialCurrentFen,
+    initialPath: _initialPath,
+    initialFlipped: _initialFlipped,
+    returnToPrevious: widget.returnToPrevious,
+    electronicBoardTransport: widget.electronicBoardTransport,
+    gameAnalysisQuality: widget.gameAnalysisQuality,
+    maiaElo: widget.maiaElo,
+    secondMaiaElo: widget.secondMaiaElo,
+    useMoveHistory: widget.useMoveHistory,
+    historyPrefix: _revision == 0 ? widget.historyPrefix : const [],
+    evaluator: widget.evaluator,
+    maiaEvaluator: widget.maiaEvaluator,
+    maiaPolicyEvaluator: widget.maiaPolicyEvaluator,
+    title: l10n(context).analysisBoard,
+    onHome: _goHome,
+    onLoadFen: _loadFen,
+    onLoadPgn: _loadPgn,
+    onLoadPgnFile: _loadPgnFile,
+    onClearMoves: _clearMoves,
   );
 }
 

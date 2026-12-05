@@ -93,6 +93,7 @@ void main() {
             ),
           ),
         );
+        await tester.openRecentGame();
         expect(maia.requests, hasLength(1));
         maia.reply('e2e4');
         await tester.pump();
@@ -101,7 +102,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 1));
         await tester.pump();
         expect(find.text('e4'), findsOneWidget);
-        final saved = (await ActiveSessionStore.load())!;
+        final saved = (await loadActiveSession())!;
         expect(savedGameMoves(saved), ['e2e4']);
         expect(saved['elo'], 2600);
         expect(maia.requests, hasLength(1));
@@ -135,6 +136,7 @@ void main() {
           ),
         ),
       );
+      await tester.openRecentGame();
       maia.reply('e2e4');
       await tester.pump();
       await tester.pump();
@@ -169,7 +171,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 1));
       await tester.pump();
       expect(find.text('e4'), findsOneWidget);
-      expect((await ActiveSessionStore.load())!['timePreset'], preset.name);
+      expect((await loadActiveSession())!['timePreset'], preset.name);
       await disposeGame(tester);
     });
   }
@@ -181,7 +183,7 @@ void main() {
       final clocks = <TestClock>[];
       await ActiveSessionStore.save(
         gameRecord(
-          pgn: '1. Nf3 Nf6 *',
+          pgn: '1. Nf3 *',
           preset: 'bullet',
           playerWhite: false,
           white: 1000,
@@ -201,6 +203,9 @@ void main() {
           ),
         ),
       );
+      await tester.openRecentGame();
+      await queueMove(tester, 'g8f6');
+      await tester.pumpAndSettle();
       maia.reply('e2e4');
       await tester.pump();
       for (final clock in clocks) {
@@ -208,15 +213,12 @@ void main() {
       }
       await tester.pump(const Duration(milliseconds: 200));
       await tester.pump();
-      final timeout = (await ActiveSessionStore.load())!;
+      final timeout = (await loadActiveSession())!;
       expect(timeout['forcedResult'], '0-1');
       expect(timeout['whiteMillis'], 0);
       expect(savedGameMoves(timeout), ['g1f3', 'g8f6']);
       await tester.pump(const Duration(seconds: 4));
-      expect(savedGameMoves((await ActiveSessionStore.load())!), [
-        'g1f3',
-        'g8f6',
-      ]);
+      expect(savedGameMoves((await loadActiveSession())!), ['g1f3', 'g8f6']);
       expect(maia.requests, hasLength(1));
       await disposeGame(tester);
     },
@@ -243,11 +245,12 @@ void main() {
           ),
         ),
       );
+      await tester.openRecentGame();
       maia.reply('e2e4');
       await tester.pump();
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       await tester.pump(const Duration(seconds: 4));
-      expect(savedGameMoves((await ActiveSessionStore.load())!), isEmpty);
+      expect(savedGameMoves((await loadActiveSession())!), isEmpty);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pump();
       expect(maia.requests, hasLength(2));

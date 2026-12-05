@@ -206,29 +206,22 @@ void main() {
       );
     },
   );
-  testWidgets('2,000-ply legal input opens and navigates; 2,001 never imports', (
+  testWidgets('5,004-ply legal import opens, navigates and exports', (
     tester,
   ) async {
-    final source = '${List.filled(500, 'Nf3 Nf6 Ng1 Ng8').join(' ')} *';
+    final source = '${List.filled(1251, 'Nf3 Nf6 Ng1 Ng8').join(' ')} *';
     final collection = (await tester.runAsync(
       () => PgnCollection.parse(source),
     ))!;
-    final session = AnalysisSession.fromPgn(collection.games.single);
-    expect(session.sanMoves, hasLength(2000));
-    expect(AnalysisSession.fromPgn(session.pgn).sanMoves, hasLength(2000));
-    final before = (await tester.runAsync(files))!;
-    Object? failure;
-    await tester.runAsync(() async {
-      try {
-        await PgnCollection.parse(
-          '${source.substring(0, source.length - 1)}Nf3 *',
-        );
-      } catch (error) {
-        failure = error;
-      }
-    });
-    expect(failure, isA<FormatException>());
-    expect((await tester.runAsync(files))!, before);
+    await tester.runAsync(() => store.importCollection(collection));
+    final record = (await tester.runAsync(store.recent))!.single;
+    final selected = (await tester.runAsync(() => store.open(record.id)))!;
+    final session = AnalysisSession.fromPgn(selected['pgn'] as String);
+    expect(session.sanMoves, hasLength(5004));
+    expect(
+      (await tester.runAsync(() => store.readPgnForExport(record.id)))!,
+      source,
+    );
     ActiveSessionStore.setTestRepository(store);
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(maiaEngineChannel, (_) async => null);
@@ -276,7 +269,7 @@ void main() {
       isTrue,
     );
     debugPrint(
-      '2,000-ply navigation: endpoint=${elapsed.elapsedMilliseconds}ms, step=${step.elapsedMilliseconds}ms',
+      '5,004-ply navigation: endpoint=${elapsed.elapsedMilliseconds}ms, step=${step.elapsedMilliseconds}ms',
     );
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
@@ -356,6 +349,101 @@ void main() {
     );
   });
 
+  for (final result in ['1-0', '0-1', '1/2-1/2', '*', null]) {
+    testWidgets(
+      'imported ${result ?? 'headerless'} opens read-only Review without writes or re-import duplicates',
+      (tester) async {
+        ActiveSessionStore.setTestRepository(store);
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(maiaEngineChannel, (_) async => null);
+        final imported = result == null
+            ? '1. e4 e5'
+            : annotated
+                  .replaceAll('"1-0"', '"$result"')
+                  .replaceFirst('Nc6 1-0', 'Nc6 $result');
+        final collection = (await tester.runAsync(
+          () => PgnCollection.parse(
+            result == null ? imported : '$imported\n$incomplete',
+          ),
+        ))!;
+        final expectedGames = result == null ? 1 : 2;
+        expect(
+          (await tester.runAsync(() => store.importCollection(collection)))!
+              .imported,
+          expectedGames,
+        );
+        final before = (await tester.runAsync(store.recent))!;
+        final importedId = before
+            .singleWhere((g) => g.data['pgn'] == collection.games.first)
+            .id;
+        final recentRow = find.byKey(ValueKey('recent-game-$importedId'));
+        final originalFiles = (await tester.runAsync(files))!;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: GamePage(
+              maiaEvaluator: (_, _) async => Float32List(4352),
+              reviewEvaluator: (_) async => const StockfishReview(0, ''),
+            ),
+          ),
+        );
+        await waitForCondition(
+          tester,
+          () =>
+              tester
+                  .widget<OutlinedButton>(
+                    find.byKey(const ValueKey('home-recent-games')),
+                  )
+                  .onPressed !=
+              null,
+        );
+        await tester.tap(find.byKey(const ValueKey('home-recent-games')));
+        await waitForCondition(tester, () => recentRow.evaluate().isNotEmpty);
+        await tester.tap(recentRow);
+        await waitForCondition(
+          tester,
+          () => find.byType(ReviewPage).evaluate().isNotEmpty,
+        );
+        final review = tester.widget<ReviewPage>(find.byType(ReviewPage));
+        expect(review.editableMainline, isFalse);
+        expect(review.source.headers['Result'], result ?? '*');
+        expect(review.continuePlaying, result == null || result == '*');
+        expect(
+          find.byKey(const ValueKey('game-conclusion-dialog')),
+          findsNothing,
+        );
+        expect((await tester.runAsync(files))!, originalFiles);
+        await tester.binding
+            .handlePopRoute(); // Return without analysis or edits.
+        await waitForCondition(tester, () => recentRow.evaluate().isNotEmpty);
+        expect((await tester.runAsync(files))!, originalFiles);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+        final reimport = (await tester.runAsync(
+          () => store.importCollection(collection),
+        ))!;
+        expect(reimport.imported, 0);
+        expect(reimport.duplicates, expectedGames);
+        final after = (await tester.runAsync(store.recent))!;
+        expect(after.map((game) => game.id), before.map((game) => game.id));
+        // Headerless export adds Result metadata; test original-file identity above.
+        if (result != null) {
+          final exported = (await tester.runAsync(
+            () => RecentGamesPgn.export(
+              after.map((game) => game.id).toList(),
+              store.readPgnForExport,
+            ),
+          ))!;
+          final roundTrip = (await tester.runAsync(
+            () async =>
+                store.importCollection(await PgnCollection.parse(exported)),
+          ))!;
+          expect(roundTrip.imported, 0);
+          expect(roundTrip.duplicates, expectedGames);
+        }
+      },
+    );
+  }
+
   test('failed publication exposes no partial import and leaves the active game untouched', () async {
     await store.save({
       'type': 'game',
@@ -406,6 +494,9 @@ void main() {
       '$method analysis chooser preserves data (selection=$selection)',
       (tester) async {
         ActiveSessionStore.setTestRepository(store);
+        await tester.runAsync(
+          () => store.save({'type': 'game', 'pgn': '1. d4 d5 *'}),
+        );
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(
               maiaEngineChannel,
@@ -581,40 +672,45 @@ void main() {
     );
   }
 
-  test('opening an imported unfinished game is read-only and annotation saves retain identity', () async {
-    await store.save({
-      'type': 'game',
-      'recentState': 'active',
-      'pgn': '1. d4 d5 *',
-    });
-    final collection = await PgnCollection.parse(
-      '[White "Alice"]\n[Black "Maia-3 79M (2000)"]\n\n1. e4 *',
+  for (final result in ['1-0', '0-1', '1/2-1/2', '*']) {
+    test(
+      'opening an imported $result is read-only and annotation saves retain identity',
+      () async {
+        await store.save({
+          'type': 'game',
+          'recentState': 'active',
+          'pgn': '1. d4 d5 *',
+        });
+        final collection = await PgnCollection.parse(
+          '[White "Alice"]\n[Black "Maia-3 79M (2000)"]\n[Result "$result"]\n\n; Preserve this explanation\n1. e4 $result',
+        );
+        await store.importCollection(collection);
+        final game = (await store.recent()).single;
+        final before = await files();
+        final selected = (await store.open(game.id))!;
+        expect(selected['importedSessionId'], game.id);
+        expect(await files(), before);
+        expect((await store.load())!['pgn'], '1. d4 d5 *');
+        final tree = NativeTree.fromPgn(selected['pgn'] as String);
+        tree.comments = [dc.PgnComment.fromPgn('Explicit analysis note')];
+        final saving = store.saveImportedAnnotations(game.id, tree);
+        tree.comments = [dc.PgnComment.fromPgn('Later unsaved mutation')];
+        await saving;
+        final after = (await store.recent()).single;
+        expect(after.id, game.id);
+        expect(after.updatedAt, game.updatedAt);
+        expect(after.history.toJson(), game.history.toJson());
+        expect(after.title, 'Alice — Maia-3 79M (2000)');
+        expect(after.data['pgn'], contains('Explicit analysis note'));
+        expect(
+          NativeTree.fromJson(after.data['tree'] as Map).comments.single.text,
+          'Explicit analysis note',
+        );
+        expect((await store.importCollection(collection)).duplicates, 1);
+        expect((await store.load())!['pgn'], '1. d4 d5 *');
+      },
     );
-    await store.importCollection(collection);
-    final game = (await store.recent()).single;
-    final before = await files();
-    final selected = (await store.open(game.id))!;
-    expect(selected['importedSessionId'], game.id);
-    expect(await files(), before);
-    expect((await store.load())!['pgn'], '1. d4 d5 *');
-    final tree = NativeTree.fromPgn(selected['pgn'] as String);
-    tree.comments = [dc.PgnComment.fromPgn('Explicit analysis note')];
-    final saving = store.saveImportedAnnotations(game.id, tree);
-    tree.comments = [dc.PgnComment.fromPgn('Later unsaved mutation')];
-    await saving;
-    final after = (await store.recent()).single;
-    expect(after.id, game.id);
-    expect(after.updatedAt, game.updatedAt);
-    expect(after.history.toJson(), game.history.toJson());
-    expect(after.title, 'Alice — Maia-3 79M (2000)');
-    expect(after.data['pgn'], contains('Explicit analysis note'));
-    expect(
-      NativeTree.fromJson(after.data['tree'] as Map).comments.single.text,
-      'Explicit analysis note',
-    );
-    expect((await store.importCollection(collection)).duplicates, 1);
-    expect((await store.load())!['pgn'], '1. d4 d5 *');
-  });
+  }
 
   testWidgets(
     'unfinished imported Review returns to Recent and Continue asks settings at its end',
@@ -766,63 +862,6 @@ void main() {
             find.text('Play').evaluate().isNotEmpty,
       );
       expect(find.byType(RecentGamesPage), findsNothing);
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pumpAndSettle();
-    },
-  );
-
-  testWidgets(
-    'a shared collection opens Analysis without changing the game or unblocking recovery',
-    (tester) async {
-      ActiveSessionStore.setTestRepository(store);
-      SharedPreferences.setMockInitialValues({'sessionRestoreBlockedV1': true});
-      await tester.runAsync(() async {
-        await store.save({
-          'type': 'game',
-          'pgn': '[Event "Current"]\n\n$incomplete',
-          'recentState': 'active',
-        });
-      });
-      final before = (await tester.runAsync(files))!;
-      var pending = true;
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(maiaEngineChannel, (call) async {
-            if (call.method == 'getPendingPgn' && pending) {
-              pending = false;
-              return '$annotated\n$incomplete';
-            }
-            return null;
-          });
-      await tester.pumpWidget(const MaterialApp(home: GamePage()));
-      await waitForCondition(
-        tester,
-        () => find.byType(PgnGamesPage).evaluate().isNotEmpty,
-      );
-      expect((await tester.runAsync(files))!, before);
-      expect(find.text('Import 2 games into Recent games?'), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('pgn-game-0')));
-      await waitForCondition(
-        tester,
-        () => find.byType(AnalysisBoardPage).evaluate().isNotEmpty,
-      );
-      expect((await tester.runAsync(files))!, before);
-      await tester.tap(find.byTooltip('Back').last);
-      await tester.pump();
-      await waitForCondition(
-        tester,
-        () => find.byType(PgnGamesPage).evaluate().isNotEmpty,
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Back').last);
-      await tester.pump();
-      await tester.pumpAndSettle();
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getBool('sessionRestoreBlockedV1'), isTrue);
-      final after = (await tester.runAsync(files))!;
-      for (final entry in before.entries) {
-        expect(after[entry.key], entry.value);
-      }
-      expect((await tester.runAsync(() => store.recent()))!, isEmpty);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
     },

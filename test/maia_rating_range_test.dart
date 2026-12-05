@@ -1,3 +1,4 @@
+import 'fixtures/saved_game.dart';
 import 'fixtures/view.dart';
 
 import 'package:dartchess/dartchess.dart' as dc;
@@ -79,7 +80,7 @@ void main() {
         home: ReviewPage(
           source: NativeTree.fromPgn('*'),
           playerIsWhite: true,
-          onSessionChanged: (_, _, _) async {},
+
           onHome: () => true,
           maiaElo: 2600,
           secondMaiaElo: 2600,
@@ -119,7 +120,7 @@ void main() {
       }
       expect(received, [normalizeMaiaRating(startingRating)]);
       expect(
-        (await ActiveSessionStore.load())?['elo'],
+        (await loadActiveSession())?['elo'],
         normalizeMaiaRating(startingRating),
       );
       expect(tester.takeException(), isNull);
@@ -258,7 +259,7 @@ void main() {
         find.byKey(const ValueKey('continuation-start-game')),
       );
       expect(tester.widget<GamePage>(find.byType(GamePage)).startingElo, 2600);
-      expect((await ActiveSessionStore.load())?['elo'], 2600);
+      expect((await loadActiveSession())?['elo'], 2600);
       expect(
         (await SharedPreferences.getInstance()).getInt(
           maiaPlayEloPreferenceKey,
@@ -270,59 +271,6 @@ void main() {
     });
   }
 
-  for (final type in ['analysis', 'review']) {
-    for (final savedRating in <Object?>[500, 650, 2600, '2600', 2700, null]) {
-      testWidgets('$type restore validates analysis ratings $savedRating', (
-        tester,
-      ) async {
-        largeScreen(tester);
-        SharedPreferences.setMockInitialValues({
-          'analysisElo': 1700,
-          secondMaiaEloPreferenceKey: 2200,
-          secondMaiaEnabledPreferenceKey: true,
-        });
-        final session = AnalysisSession.fromFen(
-          '8/8/8/8/8/4k3/8/4K3 w - - 0 1',
-        );
-        await ActiveSessionStore.save({
-          'type': type,
-          'session': session.toJson(),
-          'maiaElo': savedRating,
-          'secondMaiaElo': savedRating,
-          'treeIsAuthoritative': true,
-          'variations': <Object?>[],
-        });
-        await tester.pumpWidgetAndSettle(const MaterialApp(home: GamePage()));
-        final primary = savedRating == 500
-            ? 600
-            : savedRating is int && savedRating >= 600 && savedRating <= 2600
-            ? savedRating
-            : 1700;
-        final secondary = savedRating == null
-            ? null
-            : savedRating == 500
-            ? 600
-            : savedRating is int && savedRating >= 600 && savedRating <= 2600
-            ? savedRating
-            : 2200;
-        final review = tester.widget<ReviewPage>(find.byType(ReviewPage));
-        expect(review.maiaElo, primary);
-        expect(review.secondMaiaElo, secondary);
-        expect(
-          AnalysisSession.fromTree(review.source).positions,
-          session.positions,
-        );
-        expect(
-          AnalysisSession.fromPgn(review.source.export()).positions,
-          session.positions,
-        );
-        expect(review.source, isNotNull);
-        expect(tester.takeException(), isNull);
-        await tester.pumpWidgetAndSettle(const SizedBox.shrink());
-      });
-    }
-  }
-
   testWidgets('legacy active-game rating stays 500 until a new game starts', (
     tester,
   ) async {
@@ -331,30 +279,35 @@ void main() {
     await ActiveSessionStore.save({
       ...gameRecord(preset: 'unlimited'),
       'elo': 500,
-      'pgn': '[White "Player"]\n[Black "Maia-3 79M (500)"]\n[Result "*"]\n\n*',
+      'pgn': '[White "Player"]\n[Black "Maia-3 79M (500)"]\n[Result "*"]\n\n1. e4 e5 *',
     });
     await tester.pumpWidgetAndSettle(const MaterialApp(home: GamePage()));
-    expect((await ActiveSessionStore.load())?['elo'], 500);
+    await tester.openRecentGame();
+    final legacy = (await loadActiveSession())!;
+    final legacyId = (await ActiveSessionStore.recent()).single.id;
+    expect(legacy['elo'], 500);
     expect(
       (await SharedPreferences.getInstance()).getInt(maiaPlayEloPreferenceKey),
       600,
     );
     await tester.tapAndSettle(find.byKey(const ValueKey('game-home-button')));
-    expect(find.text('Leave current game?'), findsNothing);
+    expect(find.text('Leave current game?'), findsOneWidget);
+    await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Continue'));
     expect(find.text('Maia rating · 600'), findsOneWidget);
     expectRange(tester.widget<Slider>(find.byType(Slider).first));
-    expect(await ActiveSessionStore.load(), isNull);
+    final retained = (await loadActiveSession())!;
+    expect(retained['elo'], 500);
+    expect(retained['pgn'], legacy['pgn']);
+    expect(retained['recentState'], 'incomplete');
+    expect((await ActiveSessionStore.recent()).single.id, legacyId);
     await openSettings(tester);
-    expect(await ActiveSessionStore.load(), isNull);
+    expect(await loadActiveSession(), retained);
     await tester.tapAndSettle(
       find.byKey(const ValueKey('settings-back-button')),
     );
     await tester.tapAndSettle(find.text('Play'));
-    expect((await ActiveSessionStore.load())?['elo'], 600);
-    expect(
-      (await ActiveSessionStore.load())?['pgn'],
-      contains('Maia-3 79M (600)'),
-    );
+    expect((await loadActiveSession())?['elo'], 600);
+    expect((await loadActiveSession())?['pgn'], contains('Maia-3 79M (600)'));
     expect(tester.takeException(), isNull);
   });
 }

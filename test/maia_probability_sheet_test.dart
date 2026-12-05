@@ -32,7 +32,7 @@ void main() {
                 home: ReviewPage(
                   source: NativeTree.fromPgn('*'),
                   playerIsWhite: true,
-                  onSessionChanged: (_, _, _) async {},
+
                   onHome: () => true,
                   maiaElo: 1600,
                   secondMaiaElo: secondary ? 2400 : null,
@@ -175,7 +175,7 @@ void main() {
         home: ReviewPage(
           source: NativeTree.fromPgn('*'),
           playerIsWhite: true,
-          onSessionChanged: (_, _, _) async {},
+
           onHome: () => true,
           maiaElo: 1600,
           secondMaiaElo: 2400,

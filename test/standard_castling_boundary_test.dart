@@ -1,3 +1,5 @@
+import 'fixtures/saved_game.dart';
+
 import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:io';
@@ -63,27 +65,29 @@ void main() {
     expect(stale.fen.split(' ')[2], 'Q');
   });
   test('brace-comment header-looking text is not a setup or rejection', () async {
+    final directory = await Directory.systemTemp.createTemp(
+      'castling-comment-',
+    );
+    final store = SessionRepository(directory);
+    ActiveSessionStore.setTestRepository(store);
+    addTearDown(() async {
+      ActiveSessionStore.setTestRepository(null);
+      await directory.delete(recursive: true);
+    });
     final source =
         '[Result "*"]\n\n1. e4 {Human note\n\n [FEN "${unsupported.first}"]\nStill just text} *';
     final prefs = await SharedPreferences.getInstance();
     final original = jsonEncode({'schema': 1, 'type': 'game', 'pgn': source});
     await prefs.setString('activeSessionV1', original);
-    expect((await ActiveSessionStore.load())!['pgn'], source);
+    await ActiveSessionStore.prepareHome();
     expect(prefs.getString('activeSessionV1'), isNull);
-    expect(
-      (await (await ActiveSessionStore.repository).load())!['pgn'],
-      source,
-    );
-    final directory = await Directory.systemTemp.createTemp(
-      'castling-comment-',
-    );
-    try {
-      final store = SessionRepository(directory);
-      await store.save({'schema': 1, 'type': 'game', 'pgn': source});
-      expect((await store.load())!['pgn'], source);
-    } finally {
-      await directory.delete(recursive: true);
-    }
+    expect(await loadActiveSession(), isNull);
+    final archived = (await ActiveSessionStore.recent()).single;
+    expect(archived.data['pgn'], source);
+    expect((await ActiveSessionStore.open(archived.id))!['pgn'], source);
+    expect((await loadActiveSession())!['pgn'], source);
+    await store.save({'schema': 1, 'type': 'game', 'pgn': source});
+    expect((await store.load())!['pgn'], source);
   });
   test('failed full-FEN editor load leaves the original draft intact', () {
     final draft = BoardEditorDraft(dc.kInitialFEN);
@@ -113,6 +117,13 @@ void main() {
     },
   );
   test('legacy mutation paths preserve unsupported original and skip future preferences', () async {
+    final directory = await Directory.systemTemp.createTemp('castling-legacy-');
+    final store = SessionRepository(directory);
+    ActiveSessionStore.setTestRepository(store);
+    addTearDown(() async {
+      ActiveSessionStore.setTestRepository(null);
+      await directory.delete(recursive: true);
+    });
     final prefs = await SharedPreferences.getInstance();
     final original = jsonEncode({
       'schema': 1,
@@ -120,25 +131,19 @@ void main() {
       'pgn': pgn(unsupported.last),
     });
     await prefs.setString('activeSessionV1', original);
-    await expectLater(
-      ActiveSessionStore.load(),
-      throwsA(
-        isA<UnsupportedCastlingSetupException>().having(
-          (error) => error.recovered,
-          'recovered',
-          true,
-        ),
-      ),
-    );
+    await ActiveSessionStore.prepareHome();
     expect(prefs.getString('activeSessionV1'), isNull);
-    expect(await ActiveSessionStore.load(), isNull);
+    expect(await loadActiveSession(), isNull);
     final archived = (await ActiveSessionStore.recent()).single;
     expect(archived.data, jsonDecode(original));
+    final archive = File('${directory.path}/games/${archived.id}.json');
+    final originalBytes = await archive.readAsBytes();
     await expectLater(
       ActiveSessionStore.open(archived.id),
       throwsFormatException,
     );
-    expect(await ActiveSessionStore.load(), isNull);
+    expect(await archive.readAsBytes(), originalBytes);
+    expect(await loadActiveSession(), isNull);
     for (final operation in <Future<dynamic> Function()>[
       ActiveSessionStore.startNew,
       ActiveSessionStore.discardActive,
@@ -155,8 +160,13 @@ void main() {
       'pgn': pgn(unsupported.last),
     });
     await prefs.setString('activeSessionV1', future);
-    expect(await ActiveSessionStore.load(), isNull);
+    await ActiveSessionStore.prepareHome();
+    expect(await loadActiveSession(), isNull);
     expect(prefs.getString('activeSessionV1'), future);
+    await ActiveSessionStore.save({'type': 'game', 'pgn': '1. e4 *'});
+    expect((await loadActiveSession())!['pgn'], '1. e4 *');
+    expect(prefs.getString('activeSessionV1'), future);
+    expect(await archive.readAsBytes(), originalBytes);
   });
   for (final history in [false, true]) {
     testWidgets(
@@ -183,7 +193,7 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 200));
         expect(calls, 0);
-        expect((await ActiveSessionStore.load())!['pgn'], original['pgn']);
+        expect((await loadActiveSession())!['pgn'], original['pgn']);
         expect(
           find.text('Invalid position. Check the board and FEN.'),
           findsOneWidget,

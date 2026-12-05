@@ -1536,10 +1536,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'Por ahora, continuar desde una posición solo es compatible con los tableros Chessnut.';
 
   @override
-  String get sessionRecovery =>
-      'Mobile Maia ha abierto la pantalla de inicio para evitar reabrir una sesión que podría haber causado un fallo. Tus partidas guardadas y ajustes se han conservado.';
-
-  @override
   String get saveDevDiagnostics => 'Guardar diagnóstico de Dev…';
 
   @override
@@ -1963,8 +1959,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get play => 'Jugar';
 
   @override
-  String get gameSaveFailed =>
-      'No se pudo guardar la partida. Las últimas jugadas podrían perderse si se cierra la aplicación.';
+  String get gameSaveFailed => 'No se pudieron guardar las últimas jugadas.';
 
   @override
   String get boardPermissionSettings =>
@@ -1997,10 +1992,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get drillInitialTimeSeconds => 'Tiempo inicial (segundos)';
-
-  @override
-  String get pgnTooManyMoves =>
-      'El PGN tiene demasiadas jugadas (máximo 2000 medias jugadas por línea).';
 
   @override
   String confirmPgnImport(int count) {

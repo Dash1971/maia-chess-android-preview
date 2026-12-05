@@ -1394,10 +1394,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get continuationBoardUnsupported => '目前仅支持使用 Chessnut 棋盘从指定局面继续对局。';
 
   @override
-  String get sessionRecovery =>
-      '为避免重新打开可能导致崩溃的会话，Mobile Maia 已返回主页。已保存的对局和设置均已保留。';
-
-  @override
   String get saveDevDiagnostics => '保存Dev诊断信息…';
 
   @override
@@ -1764,7 +1760,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get play => '对弈';
 
   @override
-  String get gameSaveFailed => '无法保存对局。如果应用关闭，最近的着法可能会丢失。';
+  String get gameSaveFailed => '无法保存最近的着法。';
 
   @override
   String get boardPermissionSettings =>
@@ -1796,9 +1792,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get drillInitialTimeSeconds => '初始用时（秒）';
-
-  @override
-  String get pgnTooManyMoves => 'PGN 着法过多（每条线路最多 2,000 个半回合）。';
 
   @override
   String confirmPgnImport(int count) {

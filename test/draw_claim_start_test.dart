@@ -34,7 +34,7 @@ void main() {
         find.byKey(const ValueKey('game-conclusion-dialog')),
         findsOneWidget,
       );
-      final saved = (await ActiveSessionStore.load())!;
+      final saved = (await loadActiveSession())!;
       expect(saved['pgn'], contains('[Result "$result"]'));
       expect(saved['clockPaused'], isTrue);
       expect(savedGameMoves(saved), isEmpty);

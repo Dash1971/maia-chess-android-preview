@@ -68,7 +68,7 @@ void main() {
           source: NativeTree.fromPgn('[Result "*"]\n\n1. d4 (1. e4 e5) d5 *'),
           playerIsWhite: true,
           onHome: () => true,
-          onSessionChanged: (_, _, _) async {},
+
           evaluator: (_) async => const StockfishReview(0, 'e2e4'),
         ),
       ),
@@ -86,7 +86,7 @@ void main() {
             source: NativeTree.fromPgn('[Result "*"]\n\n*'),
             playerIsWhite: true,
             onHome: () => true,
-            onSessionChanged: (_, _, _) async {},
+
             evaluator: (_) async => const StockfishReview(0, 'e2e4'),
           ),
         ),
@@ -123,7 +123,7 @@ void main() {
           builder: (_) => ReviewPage(
             source: NativeTree.fromPgn(session.pgn),
             playerIsWhite: true,
-            onSessionChanged: (_, _, _) async {},
+
             onHome: () => true,
             evaluator: (fen) {
               evaluated.add(fen);

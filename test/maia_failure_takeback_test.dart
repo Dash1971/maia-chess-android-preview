@@ -1,3 +1,5 @@
+import 'fixtures/pump_io.dart';
+
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -11,6 +13,7 @@ import 'fixtures/saved_game.dart';
 import 'fixtures/full_native_tree.dart';
 import 'fixtures/immediate_maia_preferences.dart';
 import 'fixtures/launch_game.dart';
+import 'fixtures/widget_actions.dart';
 
 Future<void> undo(WidgetTester tester) async {
   await tester.tap(find.byKey(const ValueKey('game-actions-menu')));
@@ -35,6 +38,9 @@ void main() {
       tester,
     ) async {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      setImmediateMaiaPreferences({
+        maiaTimePresetPreferenceKey: TimePreset.blitz.name,
+      });
       final record = gameRecord(pgn: failure == 'inference' ? '*' : '1. e4 *');
       if (failure == 'restored') record['maiaFailed'] = true;
       if (failure == 'tree-limit') {
@@ -42,7 +48,7 @@ void main() {
         fillNativeTree(tree);
         record['tree'] = tree.toJson();
       }
-      await ActiveSessionStore.save(record);
+      if (failure != 'inference') await ActiveSessionStore.save(record);
       var requests = 0;
       final pending = Completer<Float32List>();
       await tester.pumpWidget(
@@ -66,28 +72,48 @@ void main() {
       );
       await tester.pumpAndSettle();
       if (failure == 'inference') {
+        final start = find.byKey(const ValueKey('home-start-game'));
+        await pumpUntil(
+          tester,
+          () =>
+              start.evaluate().isNotEmpty &&
+              tester.widget<FilledButton>(start).onPressed != null,
+        );
+        await tester.tapAndSettle(start);
+      } else {
+        await tester.openRecentGame();
+      }
+      final initial = (await loadActiveSession())!;
+      final initialClocks = [
+        initial['whiteMillis'] as int,
+        initial['blackMillis'] as int,
+      ];
+      if (failure == 'inference') {
         await queueMove(tester, 'e2e4');
         await tester.pumpAndSettle();
       }
-      expect((await ActiveSessionStore.load())!['maiaFailed'], true);
+      expect((await loadActiveSession())!['maiaFailed'], true);
       expect(boardOf(tester).controller.game.playerSide.name, 'none');
       await undo(tester);
-      expect(savedGameMoves((await ActiveSessionStore.load())!), isEmpty);
-      expect((await ActiveSessionStore.load())!['maiaFailed'], false);
-      final afterUndo = (await ActiveSessionStore.load())!;
-      expect(
-        [afterUndo['whiteMillis'], afterUndo['blackMillis']],
-        [5000, 5000],
-      );
+      expect(savedGameMoves((await loadActiveSession())!), isEmpty);
+      expect((await loadActiveSession())!['maiaFailed'], false);
+      final afterUndo = (await loadActiveSession())!;
+      expect([
+        afterUndo['whiteMillis'],
+        afterUndo['blackMillis'],
+      ], initialClocks);
       expect(boardOf(tester).controller.game.playerSide.name, 'white');
       await queueMove(tester, 'e2e4');
       await tester.pumpAndSettle();
-      expect(savedGameMoves((await ActiveSessionStore.load())!), ['e2e4']);
-      final repeatedFirstMove = (await ActiveSessionStore.load())!;
+      expect(savedGameMoves((await loadActiveSession())!), ['e2e4']);
+      final repeatedFirstMove = (await loadActiveSession())!;
       expect(
         [repeatedFirstMove['whiteMillis'], repeatedFirstMove['blackMillis']],
-        [5000, 5000],
-        reason: 'Root return resumes native free-first/no-first-increment',
+        [
+          initialClocks[0] + (failure == 'inference' ? 2000 : 0),
+          initialClocks[1],
+        ],
+        reason: 'Takeback preserves activation; only the original first move has no increment',
       );
       expect(requests, failure == 'restored' ? 1 : 2);
       await disposeGame(tester);
@@ -97,7 +123,7 @@ void main() {
   }
 
   testWidgets(
-    'failure takeback does not clear the drill background Resume latch',
+    'failure takeback restores drill input after a background return',
     (tester) async {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       final fixture = DrillBoardFixture(white: true);
@@ -113,14 +139,8 @@ void main() {
       await tester.pumpAndSettle();
       await undo(tester);
       expect(fixture.controller.moves, isEmpty);
-      expect(fixture.controller.paused, true);
       expect(fixture.controller.clockActivated, true);
-      final resume = find.byKey(const ValueKey('drill-resume-clock'));
-      expect(resume, findsOneWidget);
-      expect(boardOf(tester).controller.game.playerSide.name, 'none');
-      await tester.tap(resume);
-      await tester.pumpAndSettle();
-      expect(fixture.controller.paused, false);
+      expect(boardOf(tester).controller.game.playerSide.name, 'white');
       await fixture.move(tester, 'd3d4');
       expect(fixture.controller.moves, ['d3d4']);
       expect(fixture.maia.requests, hasLength(2));
@@ -145,7 +165,7 @@ void main() {
         timed: true,
       );
       controller.humanTiming = false;
-      controller.resume(requestEngineMove: false);
+      controller.clock.resume(controller.position.turn);
       await controller.playMaiaMove();
       expect(controller.maiaFailed, true);
       expect(controller.clock.paused, true);

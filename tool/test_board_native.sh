@@ -33,8 +33,6 @@ unzip -q "$task_dir/compiler.zip" -d "$task_dir/compiler"
   "$repo_root/android/native_test/SamplingShareFilesTest.kt" \
   "$repo_root/android/app/src/main/kotlin/com/dash1971/maia_chess/SamplingDocumentSnapshot.kt" \
   "$repo_root/android/native_test/SamplingDocumentSnapshotTest.kt" \
-  "$repo_root/android/app/src/main/kotlin/com/dash1971/maia_chess/SessionRecoveryPolicy.kt" \
-  "$repo_root/android/native_test/SessionRecoveryPolicyTest.kt" \
   "$repo_root/android/app/src/main/kotlin/com/dash1971/maia_chess/DevTraceStore.kt" \
   "$repo_root/android/native_test/DevTraceStoreTest.kt" \
   "$repo_root/android/app/src/main/kotlin/com/dash1971/maia_chess/PgnDocumentText.kt" \

@@ -1,3 +1,4 @@
+import 'fixtures/widget_actions.dart';
 import 'fixtures/saved_game.dart';
 import 'fixtures/view.dart';
 
@@ -78,7 +79,7 @@ void main() {
         .setMockMethodCallHandler(maiaEngineChannel, null);
   });
   Future<Map<String, dynamic>> saved() async =>
-      (await ActiveSessionStore.load())!;
+      (await loadActiveSession())!;
   Future<void> dispose(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
@@ -387,6 +388,7 @@ void main() {
         MaterialApp(home: GamePage(electronicBoardTransport: board)),
       );
       await tester.pumpAndSettle();
+      await tester.openRecentGame();
       expect(
         find.byKey(const ValueKey('game-conclusion-dialog')),
         findsNothing,
@@ -476,6 +478,7 @@ void main() {
         MaterialApp(home: GamePage(electronicBoardTransport: board)),
       );
       await tester.pumpAndSettle();
+      await tester.openRecentGame();
       expect(
         (await saved())['pendingPhysicalMaiaMove'],
         before['pendingPhysicalMaiaMove'],

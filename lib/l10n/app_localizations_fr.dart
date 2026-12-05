@@ -1523,10 +1523,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Pour le moment, seuls les échiquiers Chessnut permettent de continuer depuis une position.';
 
   @override
-  String get sessionRecovery =>
-      'Mobile Maia a ouvert l’accueil pour éviter de rouvrir une session qui a pu provoquer un plantage. Vos parties enregistrées et vos réglages ont été conservés.';
-
-  @override
   String get saveDevDiagnostics => 'Enregistrer les données de diagnostic Dev…';
 
   @override
@@ -1951,8 +1947,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get play => 'Jouer';
 
   @override
-  String get gameSaveFailed =>
-      'Impossible d’enregistrer la partie. Les derniers coups risquent d’être perdus si l’application se ferme.';
+  String get gameSaveFailed => 'Impossible d’enregistrer les derniers coups.';
 
   @override
   String get boardPermissionSettings =>
@@ -1985,10 +1980,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get drillInitialTimeSeconds => 'Temps initial (secondes)';
-
-  @override
-  String get pgnTooManyMoves =>
-      'Le PGN contient trop de coups (2 000 demi-coups maximum par ligne).';
 
   @override
   String confirmPgnImport(int count) {

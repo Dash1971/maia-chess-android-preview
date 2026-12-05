@@ -84,6 +84,7 @@ void main() {
             ),
           ),
         );
+        if (legacySave) await tester.openRecentGame();
         if (!legacySave) await openHomeBoardSetup(tester);
         final toggle = find.byKey(
           ValueKey(
@@ -144,7 +145,7 @@ void main() {
         });
         expect(find.byType(AlertDialog), findsNothing);
         if (legacySave) {
-          expect((await ActiveSessionStore.load())!['pgn'], contains('e4'));
+          expect((await loadActiveSession())!['pgn'], contains('e4'));
         }
         await tester.pumpWidgetAndSettle(const SizedBox.shrink());
       },
@@ -223,6 +224,7 @@ void main() {
       await tester.pumpWidgetAndSettle(
         MaterialApp(home: GamePage(electronicBoardTransport: board)),
       );
+      await tester.openRecentGame();
       expect(find.byKey(const ValueKey('game-home-button')), findsOneWidget);
       expect(
         find.byKey(const ValueKey('chessnut-status-banner')),
@@ -233,7 +235,7 @@ void main() {
       expect(board.motorMoves, isEmpty);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       await tester.pumpAndSettle();
-      final saved = (await ActiveSessionStore.load())!;
+      final saved = (await loadActiveSession())!;
       expect(saved['timePreset'], TimePreset.unlimited.name);
       expect(saved['pendingPhysicalMaiaMove'], isNull);
       expect(saved['pgn'], contains('e4 e5'));
@@ -291,14 +293,14 @@ void main() {
       await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
       expect(board.starts, ['black']);
       expect(board.motorMoves, hasLength(1));
-      final saved = (await ActiveSessionStore.load())!;
+      final saved = (await loadActiveSession())!;
       final pending = saved['pendingPhysicalMaiaMove'];
       expect(pending, isNotNull);
       expect(saved['timePreset'], TimePreset.unlimited.name);
       board.bytes(BoardKind.squareOff, 'OK'.codeUnits);
       await tester.pumpAndSettle();
       expect(
-        (await ActiveSessionStore.load())!['pendingPhysicalMaiaMove'],
+        (await loadActiveSession())!['pendingPhysicalMaiaMove'],
         pending,
       );
       expect(board.confirmations, isEmpty);
@@ -314,12 +316,13 @@ void main() {
         'savedAt': DateTime(2020).toIso8601String(),
       });
       await launch();
+      await tester.openRecentGame();
       expect(board.starts, ['black']);
       expect(board.motorMoves, hasLength(1));
       await tester.tapAndSettle(
         find.byKey(const ValueKey('chessnut-play-in-app')),
       );
-      final continued = (await ActiveSessionStore.load())!;
+      final continued = (await loadActiveSession())!;
       expect(continued['pendingPhysicalMaiaMove'], isNull);
       expect(continued['timePreset'], TimePreset.unlimited.name);
       expect(savedGameMoves(continued), savedGameMoves(saved));

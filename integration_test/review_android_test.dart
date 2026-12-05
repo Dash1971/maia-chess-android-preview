@@ -254,7 +254,7 @@ void main() {
         home: ReviewPage(
           source: NativeTree.fromPgn('1. f3 e5 2. g4 Qh4#'),
           playerIsWhite: true,
-          onSessionChanged: (_, _, _) async {},
+
           onHome: () => true,
           maiaEvaluator: (_, _) async => null,
         ),
@@ -277,7 +277,7 @@ void main() {
         home: ReviewPage(
           source: NativeTree.fromPgn('1. f3 e5 2. g4 Qh4#'),
           playerIsWhite: true,
-          onSessionChanged: (_, _, _) async {},
+
           onHome: () => true,
           maiaEvaluator: (_, _) async => null,
         ),
@@ -356,7 +356,7 @@ void main() {
         home: ReviewPage(
           source: NativeTree.fromPgn(pgn),
           playerIsWhite: true,
-          onSessionChanged: (_, _, _) async {},
+
           onHome: () => true,
           evaluator: (_) async => const StockfishReview(0, 'e2e4'),
         ),
@@ -397,7 +397,7 @@ void main() {
         home: ReviewPage(
           source: NativeTree.fromPgn('1. f3 e5 2. g4 Qh4#'),
           playerIsWhite: true,
-          onSessionChanged: (_, _, _) async {},
+
           onHome: () => true,
           evaluator: (fen) async => fen == checkmate
               ? const StockfishReview(0, '(none)', mate: -1)
@@ -430,7 +430,13 @@ void main() {
       );
 
   Future<void> openRecent(WidgetTester tester, String id) async {
-    final recent = find.text('Recent games');
+    final recent = find.byKey(const ValueKey('home-recent-games'));
+    await waitFor(
+      tester,
+      () =>
+          recent.evaluate().isNotEmpty &&
+          tester.widget<ButtonStyleButton>(recent).onPressed != null,
+    );
     await tester.ensureVisible(recent);
     await tester.tap(recent);
     final tile = find.byKey(ValueKey('recent-game-$id'));
@@ -558,12 +564,12 @@ void main() {
       );
       for (var i = 0; i < 100; i++) {
         await tester.pump(const Duration(milliseconds: 100));
-        final checkpoint = await ActiveSessionStore.load();
+        final checkpoint = await loadActiveSession();
         if (checkpoint != null && savedGameMoves(checkpoint).length == 4) {
           break;
         }
       }
-      final saved = (await ActiveSessionStore.load())!;
+      final saved = (await loadActiveSession())!;
       expect(savedGameMoves(saved), hasLength(4));
       expect(savedGameMoves(saved).take(3), ['e2e4', 'e7e5', 'g1f3']);
       expect(saved['electronicBoard'], isNull);
@@ -602,11 +608,13 @@ void main() {
       await board.close();
     },
   );
-  testWidgets('Android restores and exports legacy pawn-position variations', (
+  testWidgets('Android opens and exports legacy pawn-position variations', (
     tester,
   ) async {
     await ActiveSessionStore.clear();
-    final session = AnalysisSession.fromPgn('1. e4 e5 1-0');
+    final session = AnalysisSession.fromPgn(
+      '[Event "Android legacy variations"]\n1. e4 e5 1-0',
+    );
     await ActiveSessionStore.save({
       ...gameRecord(pgn: session.pgn, result: '1-0'),
       'variations': [
@@ -624,10 +632,14 @@ void main() {
       ],
     });
     await tester.pumpWidget(const MaterialApp(home: GamePage()));
+    await openRecent(
+      tester,
+      (await recentFixture('Android legacy variations')).id,
+    );
     await waitFor(tester, () => find.byType(AlertDialog).evaluate().isNotEmpty);
     Navigator.of(tester.element(find.byType(AlertDialog))).pop();
     await tester.pumpAndSettle();
-    final saved = (await ActiveSessionStore.load())!;
+    final saved = (await loadActiveSession())!;
     expect(saved['pgn'], contains('Android legacy note'));
     final root = TreeFixture.parseTree(saved['pgn'] as String).single;
     expect(root.sanMoves, ['e4', 'e5']);
@@ -660,6 +672,10 @@ void main() {
       Future<void> open() async {
         await tester.pumpWidget(
           MaterialApp(home: GamePage(maiaEvaluator: maia.call)),
+        );
+        await openRecent(
+          tester,
+          (await recentFixture('Nested takeback regression')).id,
         );
         await waitFor(
           tester,
@@ -698,19 +714,19 @@ void main() {
       await open();
       await action('Takeback');
       await action('Takeback');
-      expect(savedGameMoves((await ActiveSessionStore.load())!), hasLength(23));
+      expect(savedGameMoves((await loadActiveSession())!), hasLength(23));
       boardOf(tester).onMove!(dc.NormalMove.fromUci('d8e7'));
       await waitFor(tester, () => maia.requests.isNotEmpty);
       maia.reply('g1g2');
       await tester.pumpAndSettle();
-      final before = (await ActiveSessionStore.load())!;
+      final before = (await loadActiveSession())!;
       checkLine(before['pgn'] as String);
       for (var visit = 0; visit < 3; visit++) {
         await action('Analysis Board');
         await waitForRealEvaluation(tester);
         Navigator.of(tester.element(find.byType(ReviewPage))).pop();
         await tester.pumpAndSettle();
-        final saved = (await ActiveSessionStore.load())!;
+        final saved = (await loadActiveSession())!;
         checkLine(saved['pgn'] as String);
         expect(saved['pgn'], before['pgn']);
         expect(savedGameMoves(saved), savedGameMoves(before));
@@ -767,6 +783,7 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(home: GamePage(clockFactory: () => TestClock(0))),
         );
+        await openRecent(tester, (await recentFixture('Launch $name')).id);
         await waitFor(
           tester,
           () => find.byType(AlertDialog).evaluate().isNotEmpty,
@@ -863,7 +880,7 @@ void main() {
         ]) {
           expect(after.data[field], before.data[field], reason: '$name $field');
         }
-        expect(savedGameMoves((await ActiveSessionStore.load())!), isEmpty);
+        expect(savedGameMoves((await loadActiveSession())!), isEmpty);
         await disposeGame(tester);
       }
     },
@@ -957,6 +974,10 @@ void main() {
           ),
         ),
       );
+      await openRecent(
+        tester,
+        (await recentFixture('Launch real premoves')).id,
+      );
       await waitFor(
         tester,
         () => find.byType(cg.Chessboard).evaluate().isNotEmpty,
@@ -969,7 +990,7 @@ void main() {
       Map<String, dynamic>? saved;
       for (var i = 0; i < 100; i++) {
         await tester.pump(const Duration(milliseconds: 100));
-        saved = await ActiveSessionStore.load();
+        saved = await loadActiveSession();
         if (saved != null && savedGameMoves(saved).length == 2) break;
       }
       expect(savedGameMoves(saved!).last, 'g8f6');

@@ -1,3 +1,4 @@
+import 'fixtures/saved_game.dart';
 import 'dart:async';
 
 import 'package:chessground/chessground.dart' as cg;
@@ -108,52 +109,43 @@ void main() {
     await f.close(tester);
   });
 
-  testWidgets('drill menu pauses elapsed time and resumes only after closing', (
-    tester,
-  ) async {
+  testWidgets('drill menu keeps billing elapsed time', (tester) async {
     setImmediateMaiaPreferences({});
     final f = DrillBoardFixture(white: true);
     await f.mount(tester, const Size(390, 844));
     await f.move(tester, 'd3d4');
     await f.reply(tester, 'a7a6');
     await menu(tester);
-    expect(f.controller.paused, true);
+    expect(f.controller.paused, false);
     f.watches.first.millis = 1200;
     await tester.pump(const Duration(milliseconds: 200));
-    expect(clockText(tester, 'white'), '0:30');
+    expect(clockText(tester, 'white'), '0:28');
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text('Resume'), findsNothing);
     expect(f.controller.paused, false);
     await f.close(tester);
   });
 
-  testWidgets(
-    'drill menu rejects stale Maia work and restarts only after close',
-    (tester) async {
-      setImmediateMaiaPreferences({});
-      final f = DrillBoardFixture(white: true);
-      await f.mount(tester, const Size(390, 844));
-      await f.move(tester, 'd3d4');
-      await f.move(tester, 'd4d5'); // Queue a premove before opening Menu.
-      await menu(tester);
-      expect(f.board(tester).controller.premove?.uci, 'd4d5');
-      expect(f.controller.paused, true);
-      f.maia.reply('a7a6');
-      f.watches.first.millis = 90000;
-      await tester.pump(const Duration(seconds: 2));
-      expect(f.controller.moves, ['d3d4']);
-      expect(f.controller.result, isNull);
-      expect(f.maia.requests, hasLength(1));
-      expect(_inactiveClocks(tester), isTrue);
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      expect(f.maia.requests, hasLength(2));
-      await f.reply(tester, 'a7a6');
-      expect(f.controller.moves, ['d3d4', 'a7a6', 'd4d5']);
-      await f.close(tester);
-    },
-  );
+  testWidgets('drill menu permits Maia work and queued premoves', (
+    tester,
+  ) async {
+    setImmediateMaiaPreferences({});
+    final f = DrillBoardFixture(white: true);
+    await f.mount(tester, const Size(390, 844));
+    await f.move(tester, 'd3d4');
+    await f.move(tester, 'd4d5'); // Queue a premove before opening Menu.
+    await menu(tester);
+    expect(f.board(tester).controller.premove?.uci, 'd4d5');
+    expect(f.controller.paused, false);
+    f.maia.reply('a7a6');
+    await tester.pumpAndSettle();
+    expect(f.controller.moves, ['d3d4', 'a7a6', 'd4d5']);
+    expect(f.maia.requests, hasLength(2));
+    expect(_inactiveClocks(tester), isFalse);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await f.close(tester);
+  });
 
   testWidgets('closing a drill menu preserves an already paused failure', (
     tester,
@@ -233,7 +225,6 @@ void main() {
       f.watches.first.millis = 1200;
       await tester.pump(const Duration(milliseconds: 200));
       expect(clockText(tester, 'white'), '0:28');
-      expect(find.text('Resume'), findsNothing);
       await f.close(tester);
       expect(wake.last, false);
     },
@@ -255,7 +246,7 @@ void main() {
             .takeBackMove,
       );
       expect(f.controller.moves, isEmpty);
-      expect(f.controller.remainingMillis, 30500);
+      expect(f.controller.remainingMillis, 28500);
       expect(f.controller.maiaRemainingMillis, 62000);
       expect(f.controller.clockActivated, true);
       expect(find.text('Move to start'), findsNothing);
@@ -292,10 +283,13 @@ void main() {
       expect(review.maiaElo, 1800);
       expect(review.secondMaiaElo, 2400);
       expect(review.gameAnalysisQuality, GameAnalysisQuality.balanced);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(f.controller.paused, false);
-      expect(find.text('Resume'), findsNothing);
+      expect(_inactiveClocks(tester), isFalse);
       expect(f.controller.pgn, contains('[%clk '));
       await f.close(tester);
     },
@@ -346,7 +340,7 @@ void main() {
     expect(f.controller.clockActivated, false);
     await f.move(tester, 'd3d4');
     expect(f.controller.clockActivated, true);
-    expect(f.controller.remainingMillis, 32000);
+    expect(f.controller.remainingMillis, 30000);
     await f.close(tester);
   });
 
@@ -360,12 +354,12 @@ void main() {
         'pgn': '1. e4 *',
         'elo': 1400,
       });
-      final before = await ActiveSessionStore.load();
+      final before = await loadActiveSession();
       final f = DrillBoardFixture(white: true);
       await f.mount(tester, const Size(390, 844));
       await f.move(tester, 'd3d4');
       await f.reply(tester, 'a7a6');
-      expect(await ActiveSessionStore.load(), before);
+      expect(await loadActiveSession(), before);
       expect(f.store.archives, isEmpty);
       await action(
         tester,
@@ -374,7 +368,7 @@ void main() {
       );
       expect(f.store.archives.length, 1);
       expect(f.store.archives.values.single['pgn'], contains('[%clk '));
-      expect(await ActiveSessionStore.load(), before);
+      expect(await loadActiveSession(), before);
       await f.close(tester);
     },
   );

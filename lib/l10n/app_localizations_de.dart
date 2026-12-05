@@ -1527,10 +1527,6 @@ class AppLocalizationsDe extends AppLocalizations {
       'Das Weiterspielen aus einer Stellung wird derzeit nur mit Chessnut-Brettern unterstützt.';
 
   @override
-  String get sessionRecovery =>
-      'Mobile Maia hat die Startseite geöffnet, um eine möglicherweise für einen Absturz verantwortliche Sitzung nicht erneut zu öffnen. Deine gespeicherten Partien und Einstellungen bleiben erhalten.';
-
-  @override
   String get saveDevDiagnostics => 'Dev-Diagnosedaten speichern…';
 
   @override
@@ -1956,7 +1952,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get gameSaveFailed =>
-      'Die Partie konnte nicht gespeichert werden. Die letzten Züge können verloren gehen, wenn die App geschlossen wird.';
+      'Die letzten Züge konnten nicht gespeichert werden.';
 
   @override
   String get boardPermissionSettings =>
@@ -1989,10 +1985,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get drillInitialTimeSeconds => 'Anfangszeit (Sekunden)';
-
-  @override
-  String get pgnTooManyMoves =>
-      'Die PGN enthält zu viele Züge (höchstens 2.000 Halbzüge pro Variante).';
 
   @override
   String confirmPgnImport(int count) {

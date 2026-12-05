@@ -1411,10 +1411,6 @@ class AppLocalizationsJa extends AppLocalizations {
       '指定した局面からの対局は、現在Chessnutのチェス盤のみ対応しています。';
 
   @override
-  String get sessionRecovery =>
-      'クラッシュの原因となった可能性があるセッションを再開せず、ホームを開きました。保存済みの対局と設定は保持されています。';
-
-  @override
   String get saveDevDiagnostics => 'Devの診断情報を保存…';
 
   @override
@@ -1796,8 +1792,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get play => '対局';
 
   @override
-  String get gameSaveFailed =>
-      '対局を保存できませんでした。アプリを閉じると、最後の保存以降の指し手が失われる可能性があります。';
+  String get gameSaveFailed => '直近の指し手を保存できませんでした。';
 
   @override
   String get boardPermissionSettings =>
@@ -1829,9 +1824,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get drillInitialTimeSeconds => '持ち時間（秒）';
-
-  @override
-  String get pgnTooManyMoves => 'PGN の指し手が多すぎます（各ラインの上限は2,000手）。';
 
   @override
   String confirmPgnImport(int count) {

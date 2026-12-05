@@ -2604,12 +2604,6 @@ abstract class AppLocalizations {
   /// **'Continuing from a position currently supports Chessnut boards only.'**
   String get continuationBoardUnsupported;
 
-  /// Home notice after suppressing an unsafe or interrupted automatic session restore. No games or settings are deleted.
-  ///
-  /// In en, this message translates to:
-  /// **'Mobile Maia opened Home to avoid reopening a session that may have caused a crash. Your saved games and settings have been kept.'**
-  String get sessionRecovery;
-
   /// Dev-only local diagnostic export. App-specific testing feature; automatic bounded recording, manual export, never telemetry.
   ///
   /// In en, this message translates to:
@@ -3288,10 +3282,10 @@ abstract class AppLocalizations {
   /// **'Play'**
   String get play;
 
-  /// Live game or route-handoff save failed. Warn that unsaved moves may be lost; the game remains playable and a later successful save clears the error episode.
+  /// Save failed during play or after leaving for Home/Back under #402. One-sentence storage message; the last good save remains and exit is allowed. Maia-specific UI: pinned Lichess offline storage logs failures without an equivalent message.
   ///
   /// In en, this message translates to:
-  /// **'Could not save the game. Your latest moves may be lost if the app closes.'**
+  /// **'Could not save the latest moves.'**
   String get gameSaveFailed;
 
   /// Android app-permission recovery for supported electronic boards; platform-specific wording, not a chess term.
@@ -3353,12 +3347,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Initial time (seconds)'**
   String get drillInitialTimeSeconds;
-
-  /// New PGN import exceeds the 2,000-ply per-line safety limit. Existing saved games retain their prior reader limits.
-  ///
-  /// In en, this message translates to:
-  /// **'PGN has too many moves (maximum 2,000 plies per line).'**
-  String get pgnTooManyMoves;
 
   /// Confirmation before Recent games imports a picked collection containing multiple games. A single picked game imports directly; external VIEW/SEND opens Analysis without saving to Recent.
   ///

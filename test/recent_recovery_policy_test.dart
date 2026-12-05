@@ -15,17 +15,14 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     root = await Directory.systemTemp.createTemp('maia-recent-policy-');
   });
-  tearDown(() async => root.delete(recursive: true));
+  tearDown(() async {
+    ActiveSessionStore.setTestRepository(null);
+    await root.delete(recursive: true);
+  });
 
   for (final (cause, kind) in [
     for (final cause in ['setup', 'tail', 'parent'])
-      for (final kind in [
-        'game',
-        'review',
-        'review-source',
-        'analysis',
-        'drill',
-      ])
+      for (final kind in ['game', 'review', 'review-source', 'drill'])
         (cause, kind),
     ('setup', 'drill-v3'),
   ]) {
@@ -53,12 +50,6 @@ void main() {
             ),
             if (bad['variations'] != null) 'variations': bad['variations'],
           },
-          'analysis' => {
-            'schema': 1,
-            'type': 'analysis',
-            'session': {'pgn': bad['pgn']},
-            if (bad['variations'] != null) 'variations': bad['variations'],
-          },
           _ => {
             ...recovery.drill(
               cause == 'setup'
@@ -74,7 +65,7 @@ void main() {
         await active.writeAsString(jsonEncode(original));
         final store = SessionRepository(directory);
         final before = await active.readAsBytes();
-        await store.recent(restoreBlocked: true);
+        await store.recent();
         expect(await active.readAsBytes(), before); // Listing is read-only.
         await expectLater(
           store.load(),
@@ -122,7 +113,7 @@ void main() {
             expect(await archive.readAsBytes(), archivedBytes);
           }
         } else {
-          expect(recent, isEmpty); // Approved Analysis/drill checkpoint loss.
+          expect(recent, isEmpty); // Approved drill checkpoint loss.
         }
         if (kind.startsWith('drill')) {
           await recovery.expectUnchanged(normalBefore);
@@ -163,23 +154,28 @@ void main() {
         await prefs.setString(key, jsonEncode(data));
       }
       final repository = SessionRepository(root);
-      await expectLater(
-        kind.startsWith('drill')
-            ? EndgameDrillStore().load()
-            : kind == 'analysis'
-            ? ActiveSessionStore.load()
-            : ActiveSessionStore.restoreOrMigrate(repository, prefs),
-        cause == 'setup' ? recovery.releasedSetup : recovery.releasedConversion,
-      );
       if (kind.startsWith('drill')) {
+        await expectLater(EndgameDrillStore().load(), recovery.releasedSetup);
         expect(await EndgameDrillStore().load(), isNull);
       } else {
+        ActiveSessionStore.setTestRepository(repository);
+        await ActiveSessionStore.prepareHome();
         expect(prefs.getString(key), isNull);
+        expect(await repository.load(), isNull);
+        if (kind == 'game') {
+          final entry = (await repository.recent()).single;
+          expect(entry.data, bad);
+          final before = recovery.snapshot(root, recursive: true);
+          await expectLater(
+            repository.open(entry.id),
+            recovery.failedConversion,
+          );
+          expect(recovery.snapshot(root, recursive: true), before);
+        } else {
+          expect(await repository.recent(), isEmpty); // Drop beta.8 Analysis.
+        }
       }
       expect(prefs.getInt(maiaPlayEloPreferenceKey), 1900);
-      if (kind == 'game') {
-        expect((await repository.recent()).single.data, bad);
-      }
       if (kind.startsWith('drill')) {
         expect(prefs.getString('activeSessionV1'), normal);
       }
@@ -217,19 +213,10 @@ void main() {
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('activeSessionV1', original);
         final before = recovery.snapshot(root, recursive: true);
-        if (future) {
-          expect(
-            await ActiveSessionStore.restoreOrMigrate(store, prefs),
-            isNull,
-          );
-          expect(prefs.getString('activeSessionV1'), original);
-        } else {
-          expect(
-            await ActiveSessionStore.restoreOrMigrate(store, prefs),
-            isNull,
-          );
-          expect(prefs.getString('activeSessionV1'), isNull);
-        }
+        ActiveSessionStore.setTestRepository(store);
+        await ActiveSessionStore.prepareHome();
+        expect(await store.load(), isNull);
+        expect(prefs.getString('activeSessionV1'), future ? original : isNull);
         expect(recovery.snapshot(root, recursive: true), before);
       },
     );

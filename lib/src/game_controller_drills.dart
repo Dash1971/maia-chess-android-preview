@@ -39,8 +39,7 @@ extension GameControllerDrills on GameController {
       initialized = true;
       _storageFailed = false;
     });
-    _resumeStartedGameWhenVisible = true;
-    if (_gameCanRun) resume();
+    if (_focused) resume();
   }
 
   Future<void> retryDrillSave() async {
@@ -62,27 +61,33 @@ extension GameControllerDrills on GameController {
   Future<bool> exitDrill({required bool home}) async {
     if (_startingGame || _leavingGame) return false;
     _leavingGame = true;
+    var exited = false;
     try {
-      if (_started) {
-        pause();
+      if (home && _started && drill!.hasUnsavedChanges) {
         await persistDrillGame();
         if (_disposed) return false;
       }
       if (home && !(await presentation?.confirmDrillExit() ?? false)) {
         return false;
       }
+      if (_started) {
+        pause();
+        await persistDrillGame();
+        if (_disposed) return false;
+      }
       // Back keeps the controller and its latest unsaved game in setup.
       if (_disposed) return false;
+      exited = true;
       presentation?.leaveDrill(home);
       return true;
     } finally {
       _leavingGame = false;
+      if (!exited) resume();
     }
   }
 
   Future<void> newDrillPosition({bool retry = false}) async {
     if (_startingGame || _storageBlocked) return;
-    if (_gameCanRun) _drillNeedsResume = false;
     _updateBoardUi(() => _startingGame = true);
     try {
       pause();
@@ -113,7 +118,7 @@ extension GameControllerDrills on GameController {
         _drillExitAfterPreparation = null;
         if (exitHome != null) {
           await exitDrill(home: exitHome);
-        } else if (_gameCanRun && !_storageFailed) {
+        } else {
           resume();
         }
       }
@@ -125,7 +130,6 @@ extension GameControllerDrills on GameController {
       _updateBoardUi(() => _storageFailed = false);
       presentation?.showMessage(_PlayMessage.drillSaved);
     } else if (!_disposed) {
-      pause();
       handleStorageFailure(
         const FileSystemException('Drill archive unavailable'),
         StackTrace.current,

@@ -31,6 +31,7 @@ Future<ControlledMaia> mountGame(
       ),
     ),
   );
+  await tester.openRecentGame();
   await waitForGameBoard(tester);
   expect(maia.requests, isEmpty);
   return maia;
@@ -124,10 +125,9 @@ void main() {
     );
     await movePair(tester, maia, 'h1h2', 'h8h7');
     expect(find.byKey(claimKey), findsOneWidget);
-    final saved = (await ActiveSessionStore.load())!;
+    final saved = (await loadActiveSession())!;
     expect(savedGameMoves(saved), hasLength(10));
     expect(saved['forcedResult'], isNull);
-    expect(saved['clockPaused'], isTrue);
     await disposeGame(tester);
   });
 
@@ -151,8 +151,8 @@ void main() {
     await queueMove(tester, 'a1b1');
     await tester.pumpAndSettle();
     expect(find.byKey(claimKey), findsOneWidget);
-    expect(maia.requests, hasLength(previous));
-    final saved = (await ActiveSessionStore.load())!;
+    expect(maia.requests, hasLength(previous + 1));
+    final saved = (await loadActiveSession())!;
     expect(savedGamePositions(saved)[1], contains(' w - d6 '));
     expect(savedGameMoves(saved), hasLength(10));
     await disposeGame(tester);
@@ -169,7 +169,7 @@ void main() {
         find.byKey(const ValueKey('game-actions-menu')),
       );
       await tester.tapAndSettle(find.text('Takeback'));
-      expect(savedGameMoves((await ActiveSessionStore.load())!), [
+      expect(savedGameMoves((await loadActiveSession())!), [
         'g1f3',
         'g8f6',
         'f3g1',
@@ -179,7 +179,7 @@ void main() {
       expect(find.byKey(claimKey), findsNothing);
       await movePair(tester, maia, 'f3g1', 'f6g8');
       expect(find.byKey(claimKey), findsOneWidget);
-      expect(savedGameMoves((await ActiveSessionStore.load())!), hasLength(8));
+      expect(savedGameMoves((await loadActiveSession())!), hasLength(8));
       await disposeGame(tester);
     },
   );
@@ -209,7 +209,7 @@ void main() {
               ? 'r4rk1/3p1p2/8/8/8/8/3P1P2/R4RK1 $turn - - 2 2'
               : '2kr3r/3p1p2/8/8/8/8/3P1P2/2KR3R $turn - - 2 2';
           expect(boardOf(tester).controller.fen, expected);
-          final saved = (await ActiveSessionStore.load())!;
+          final saved = (await loadActiveSession())!;
           expect(savedGameMoves(saved), [human, maiaMove]);
           final replay = AnalysisSession.fromPgn(saved['pgn'] as String);
           expect(replay.uciMoves, [human, maiaMove]);
@@ -224,10 +224,11 @@ void main() {
               ),
             ),
           );
+          await tester.openRecentGame();
           await waitForGameBoard(tester);
           expect(boardOf(tester).controller.fen, expected);
           expect(restored.requests, isEmpty);
-          expect(savedGameMoves((await ActiveSessionStore.load())!), [
+          expect(savedGameMoves((await loadActiveSession())!), [
             human,
             maiaMove,
           ]);

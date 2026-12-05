@@ -51,6 +51,7 @@ dependencies:
   crypto: ^3.0.7
   # Last upstream line using Flutter Material; 2.x requires material_ui migration.
   dynamic_color: 1.9.0
+  visibility_detector: 0.4.0+2
 
 dev_dependencies:
   file: 7.0.1

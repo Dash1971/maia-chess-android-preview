@@ -1545,10 +1545,6 @@ class AppLocalizationsRu extends AppLocalizations {
       'Продолжение игры из заданной позиции пока поддерживается только на досках Chessnut.';
 
   @override
-  String get sessionRecovery =>
-      'Mobile Maia открыл главный экран, чтобы не открывать повторно сеанс, который мог вызвать сбой. Сохранённые партии и настройки не удалены.';
-
-  @override
   String get saveDevDiagnostics => 'Сохранить диагностику Dev…';
 
   @override
@@ -1979,8 +1975,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get play => 'Игра';
 
   @override
-  String get gameSaveFailed =>
-      'Не удалось сохранить партию. Последние ходы могут быть потеряны при закрытии приложения.';
+  String get gameSaveFailed => 'Не удалось сохранить последние ходы.';
 
   @override
   String get boardPermissionSettings =>
@@ -2014,10 +2009,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get drillInitialTimeSeconds => 'Начальное время (секунды)';
-
-  @override
-  String get pgnTooManyMoves =>
-      'В PGN слишком много ходов (не более 2000 полуходов в линии).';
 
   @override
   String confirmPgnImport(int count) {

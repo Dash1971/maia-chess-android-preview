@@ -91,6 +91,7 @@ void main() {
           ),
         ),
       );
+      await tester.openRecentGame();
       expect(tester.takeException(), isNull);
       expect(
         tester.getSize(find.byType(cg.Chessboard)).shortestSide,

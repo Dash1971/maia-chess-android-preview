@@ -1,3 +1,4 @@
+import 'fixtures/widget_actions.dart';
 import 'fixtures/view.dart';
 
 import 'package:flutter/material.dart';
@@ -7,7 +8,7 @@ import 'package:maia_chess/l10n/app_localizations.dart';
 import 'package:maia_chess/src/lichess/widgets/clock.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'fixtures/launch_game.dart' show TestClock;
+import 'fixtures/launch_game.dart' show TestClock, ControlledMaia;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -102,20 +103,28 @@ void main() {
   testWidgets('live clock displays each tenth without skipping readings', (
     tester,
   ) async {
+    SharedPreferences.setMockInitialValues({'humanTiming': false});
     final watch = TestClock(0);
+    final maia = ControlledMaia();
     await ActiveSessionStore.save({
       'type': 'game',
       'recentState': 'incomplete',
-      'pgn': '1. e4 e5 *',
+      'pgn': '1. e4 *',
       'timePreset': 'blitz',
       'whiteMillis': 1500,
       'blackMillis': 180000,
       'clockPaused': true,
     });
     await tester.pumpWidget(
-      MaterialApp(home: GamePage(clockFactory: () => watch)),
+      MaterialApp(
+        home: GamePage(clockFactory: () => watch, maiaEvaluator: maia.call),
+      ),
     );
     await tester.pumpAndSettle();
+    await tester.openRecentGame();
+    maia.reply('e7e5');
+    await tester.pumpAndSettle();
+    expect(watch.isRunning, isTrue);
     final display = find.descendant(
       of: find.byKey(const ValueKey('white-clock')),
       matching: find.byType(Clock),

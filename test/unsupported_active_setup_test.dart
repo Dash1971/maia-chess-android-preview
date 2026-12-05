@@ -22,7 +22,10 @@ void main() {
     active = File('${root.path}/active.json');
     store = SessionRepository(root);
   });
-  tearDown(() async => root.delete(recursive: true));
+  tearDown(() async {
+    ActiveSessionStore.setTestRepository(null);
+    await root.delete(recursive: true);
+  });
 
   EndgameDrillController drillController() {
     final controller = EndgameDrillController(
@@ -170,10 +173,10 @@ void main() {
           );
           expect(controller.unsupportedCheckpoint, true);
         } else {
-          await expectLater(
-            ActiveSessionStore.restoreOrMigrate(store, prefs),
-            recovery.unsupportedFormat,
-          );
+          ActiveSessionStore.setTestRepository(store);
+          await ActiveSessionStore.prepareHome();
+          expect(await ActiveSessionStore.takeUnreadableNotice(), true);
+          expect(await ActiveSessionStore.takeUnreadableNotice(), false);
         }
         if (drill) {
           await expectLater(
@@ -184,6 +187,20 @@ void main() {
           expect(prefs.getString(key), original);
         }
         expect(await root.list().toList(), isEmpty);
+        if (!drill) {
+          await store.save(game(valid: true));
+          await ActiveSessionStore.prepareHome();
+          expect(prefs.getString(key), original);
+          expect(await store.load(), isNull);
+          expect((await store.recent()).single.data, game(valid: true));
+          expect(await ActiveSessionStore.takeUnreadableNotice(), false);
+          // A later process still preserves and notices the unknown preference.
+          ActiveSessionStore.setTestRepository(store);
+          await ActiveSessionStore.prepareHome();
+          expect(prefs.getString(key), original);
+          expect(await ActiveSessionStore.takeUnreadableNotice(), true);
+          expect(await ActiveSessionStore.takeUnreadableNotice(), false);
+        }
       },
     );
   }
@@ -256,17 +273,19 @@ void main() {
           envelope({...game(), if (!futurePreference) 'schema': 99}),
         );
         await active.writeAsString(raw);
-        await expectLater(
-          ActiveSessionStore.restoreOrMigrate(store, prefs),
-          recovery.releasedSetup,
-        );
+        ActiveSessionStore.setTestRepository(store);
+        await ActiveSessionStore.prepareHome();
         expect(
           prefs.getString('activeSessionV1'),
           futurePreference ? preference : isNull,
         );
         if (!futurePreference) await preserved(active, raw);
         expect(await store.load(), isNull);
-        expect((await store.recent()).single.data, game());
+        final entry = (await store.recent()).single;
+        expect(entry.data, game());
+        final before = recovery.snapshot(root, recursive: true);
+        await expectLater(store.open(entry.id), recovery.unsupportedSetup);
+        expect(recovery.snapshot(root, recursive: true), before);
       },
     );
   }
@@ -359,20 +378,22 @@ void main() {
       await prefs.setString('activeSessionV1', original);
       final blocker = File('${root.path}/games');
       await blocker.writeAsString('archive blocker');
+      ActiveSessionStore.setTestRepository(store);
       await expectLater(
-        ActiveSessionStore.restoreOrMigrate(store, prefs),
+        ActiveSessionStore.prepareHome(),
         throwsA(isA<FileSystemException>()),
       );
-      expect(prefs.getString('activeSessionV1'), original);
-      expect((await recovery.readJson(active))['data'], game());
-      await blocker.delete();
-      await expectLater(
-        ActiveSessionStore.restoreOrMigrate(store, prefs),
-        recovery.releasedSetup,
-      );
+      // The preference is removed only after its exact source is durable.
+      final saved = await recovery.readJson(active);
+      expect(saved['data'], jsonDecode(original));
       expect(prefs.getString('activeSessionV1'), isNull);
-      expect((await store.recent()).single.data, game());
+      await blocker.delete();
+      await ActiveSessionStore.prepareHome();
+      final entry = (await store.recent()).single;
+      expect(entry.id, saved['id']);
+      expect(entry.data, game());
       expect(await store.load(), isNull);
+      await expectLater(store.open(entry.id), recovery.unsupportedSetup);
     },
   );
 

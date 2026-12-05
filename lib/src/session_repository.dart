@@ -102,21 +102,23 @@ class RecentSession {
         : 'Completed';
   }
 
-  RecentGameOutcome get outcome => switch (resultLabel) {
-    'Incomplete' => RecentGameOutcome.incomplete,
-    '1/2-1/2' => RecentGameOutcome.draw,
-    '1-0' => switch (data['playerIsWhite']) {
-      true => RecentGameOutcome.win,
-      false => RecentGameOutcome.loss,
-      _ => RecentGameOutcome.unknown,
-    },
-    '0-1' => switch (data['playerIsWhite']) {
-      false => RecentGameOutcome.win,
-      true => RecentGameOutcome.loss,
-      _ => RecentGameOutcome.unknown,
-    },
-    _ => RecentGameOutcome.unknown,
-  };
+  RecentGameOutcome get outcome => data['importedPgn'] == true
+      ? RecentGameOutcome.unknown
+      : switch (resultLabel) {
+          'Incomplete' => RecentGameOutcome.incomplete,
+          '1/2-1/2' => RecentGameOutcome.draw,
+          '1-0' => switch (data['playerIsWhite']) {
+            true => RecentGameOutcome.win,
+            false => RecentGameOutcome.loss,
+            _ => RecentGameOutcome.unknown,
+          },
+          '0-1' => switch (data['playerIsWhite']) {
+            false => RecentGameOutcome.win,
+            true => RecentGameOutcome.loss,
+            _ => RecentGameOutcome.unknown,
+          },
+          _ => RecentGameOutcome.unknown,
+        };
 
   static bool _isFinalResult(String result) =>
       result == '1-0' || result == '0-1' || result == '1/2-1/2';
@@ -135,7 +137,7 @@ enum RecentGameOutcome {
     return switch (this) {
       win => Color(dark ? 0xff81c784 : 0xff286332),
       loss => Color(dark ? 0xffe99b98 : 0xffa13232),
-      draw => Color(dark ? 0xffd6bd69 : 0xff705900),
+      draw => Color(dark ? 0xffbdbdbd : 0xff616161),
       incomplete => Color(dark ? 0xff8cbbd9 : 0xff326480),
       unknown => null,
     };
@@ -178,7 +180,9 @@ Widget _recentResultSubtitle(
 }
 
 Color? _recentResultColor(BuildContext context, RecentSession game) =>
-    game.isIncomplete
+    game.data['importedPgn'] == true
+    ? null
+    : game.isIncomplete
     ? Theme.of(context).colorScheme.onSurfaceVariant
     : game.outcome.colorFor(Theme.of(context).brightness);
 
@@ -588,7 +592,10 @@ class SessionRepository {
           ? null
           : _recentGameData(entry['data'], includeLive: true);
       if (pgn != null) {
-        seen.add(data?['importFingerprint'] as String? ?? _pgnFingerprint(pgn));
+        seen.add(_pgnFingerprint(pgn));
+        if (data?['importFingerprint'] case final String fingerprint) {
+          seen.add(fingerprint);
+        }
       }
       completed++;
       report();
@@ -660,6 +667,13 @@ class SessionRepository {
   Future<bool> hasCheckpoint() =>
       _serial(() async => await _read(_active) != null);
 
+  Future<void> prepareHome() => _serial(() async {
+    final envelope = await _read(_active);
+    if (envelope?['data'] case {'type': 'game' || 'review' || 'analysis'}) {
+      await _startNew(checkSetup: false);
+    }
+  });
+
   Future<Map<String, dynamic>?> load() => _serial(() async {
     final envelope = await _loadActive();
     _rememberActive(envelope);
@@ -676,33 +690,11 @@ class SessionRepository {
 
   Future<void> save(Map<String, Object?> data) => _save(data);
 
-  Future<Map<String, dynamic>> migrateLegacyCheckpoint(
-    Map<String, dynamic> original,
-  ) async {
-    final history = GameHistory.gameData(original) == null
-        ? null
-        : GameHistory.fromLegacy(original);
-    Map<String, dynamic> converted;
-    try {
-      converted = safelyConvertLegacySessionTrees(original);
-    } catch (error) {
-      if (error is! SavedTreeConversionException &&
-          error is! UnsupportedCastlingSetupException) {
-        rethrow;
-      }
-      _validateRecoveryShape(original);
-      // Reuse the ordinary archive/release path; the preference stays until it succeeds.
-      await _save(
-        original,
-        originalHistory: history,
-        checkSetup: error is! UnsupportedCastlingSetupException,
-      );
-      await load();
-      rethrow;
-    }
-    await _save(converted, originalHistory: history);
-    return converted;
-  }
+  Future<void> migrateLegacyCheckpoint(Map<String, dynamic> original) => _save(
+    original,
+    originalHistory: GameHistory.fromLegacy(original),
+    checkSetup: false,
+  );
 
   Future<void> _save(
     Map<String, Object?> data, {
@@ -732,7 +724,7 @@ class SessionRepository {
     });
   }
 
-  /// Preserve the source identity/date as well as its data through child routes.
+  /// Preserve the source identity/date through a confirmed game continuation.
   Future<Future<void> Function()> preserveCheckpoint() async {
     final source = await _serial(() async {
       final envelope = await _read(_active);
@@ -836,9 +828,15 @@ class SessionRepository {
     }
   }
 
-  Future<void> startNew({DateTime? gameStartedAt}) => _serial(() async {
+  Future<void> startNew({DateTime? gameStartedAt}) =>
+      _serial(() => _startNew(gameStartedAt: gameStartedAt));
+
+  Future<void> _startNew({
+    DateTime? gameStartedAt,
+    bool checkSetup = true,
+  }) async {
     await _read(_active); // Preflight before archiving another generation.
-    await _archive();
+    await _archive(checkSetup: checkSetup);
     await _write(_active, {
       'version': 1,
       'id': gameStartedAt == null
@@ -847,11 +845,11 @@ class SessionRepository {
       'data': null,
       if (gameStartedAt != null)
         'gameHistory': GameHistory.started(gameStartedAt).toJson(),
-    });
+    }, checkSetup: checkSetup);
     final previous = File('${_active.path}.previous');
     if (await previous.exists()) await previous.delete();
     if (gameStartedAt == null) _activeId = null;
-  });
+  }
 
   Future<void> discardActive({bool keepArchive = false}) => _serial(() async {
     final envelope = await _read(_active);
@@ -897,10 +895,10 @@ class SessionRepository {
     return names;
   }
 
-  Future<List<RecentSession>> recent({bool restoreBlocked = false}) => _serial(
+  Future<List<RecentSession>> recent() => _serial(
     () => _inWorker
-        ? _recent(restoreBlocked: restoreBlocked)
-        : _runRecentWorker(directory.path, restoreBlocked).then((result) {
+        ? _recent()
+        : _runRecentWorker(directory.path).then((result) {
             _noteUnreadable(result.$2);
             return result.$1;
           }),
@@ -908,18 +906,17 @@ class SessionRepository {
 
   static Future<(List<RecentSession>, Set<String>)> _runRecentWorker(
     String root,
-    bool restoreBlocked,
   ) => Isolate.run(() async {
     final worker = SessionRepository._worker(Directory(root));
-    final result = await worker._recent(restoreBlocked: restoreBlocked);
+    final result = await worker._recent();
     return (result, worker._unsupportedFiles.keys.toSet());
   });
 
-  Future<List<RecentSession>> _recent({required bool restoreBlocked}) async {
+  Future<List<RecentSession>> _recent() async {
     final entries = <String, RecentSession>{};
-    void add(Map<String, dynamic>? envelope, {bool includeLive = false}) {
+    void add(Map<String, dynamic>? envelope) {
       if (envelope == null) return;
-      final data = _recentGameData(envelope['data'], includeLive: includeLive);
+      final data = _recentGameData(envelope['data'], includeLive: false);
       if (data == null) return;
       final id = envelope['id'] as String;
       entries[id] = RecentSession(
@@ -936,7 +933,7 @@ class SessionRepository {
     for (final name in await _archiveNames()) {
       add(await _read(File(name)));
     }
-    add(await _read(_active), includeLive: restoreBlocked);
+    add(await _read(_active));
     return entries.values.toList()..sort((a, b) {
       final day = (b.history.playedOn ?? '').compareTo(
         a.history.playedOn ?? '',
@@ -959,8 +956,7 @@ class SessionRepository {
     final imported = selected == null
         ? null
         : _recentGameData(selected['data']);
-    if (imported?['importedPgn'] == true &&
-        (imported?['recentState'] == 'incomplete')) {
+    if (imported?['importedPgn'] == true) {
       // Imported games are documents, not resumable Maia sessions. Validation
       // and Review opening must not rotate records or adjudicate their result.
       readSessionTree(imported!, imported['pgn'] as String);
@@ -1174,11 +1170,7 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
         AppDiagnostics.record('recent-games-import', error, stackTrace),
       );
       if (mounted) {
-        _showOperationError(
-          error is pg.PgnPlyLimitException
-              ? l10n(context).pgnTooManyMoves
-              : l10n(context).couldNotOpenPgn,
-        );
+        _showOperationError(l10n(context).couldNotOpenPgn);
       }
     } finally {
       if (mounted) setState(() => _busy = false);

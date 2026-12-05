@@ -63,7 +63,7 @@ void main() {
       await tapKey('continuation-use-board');
       expect(board.connects, 1);
       await tapKey('continuation-start-game');
-      var saved = (await ActiveSessionStore.load())!;
+      var saved = (await loadActiveSession())!;
       expect(savedGamePositions(saved), [target]);
       expect(saved['historyPrefix'], [before]);
       expect(saved['timePreset'], TimePreset.unlimited.name);
@@ -73,7 +73,7 @@ void main() {
       expect(board.leds.last, isNotEmpty);
       board.position(target);
       await tester.pumpAndSettle();
-      saved = (await ActiveSessionStore.load())!;
+      saved = (await loadActiveSession())!;
       expect(saved['chessnutResetPending'], isNull);
       dc.Position position = dc.Chess.fromSetup(dc.Setup.parseFen(target));
       expect(position.parseSan('exd6'), isNotNull);
@@ -81,7 +81,7 @@ void main() {
       board.position(position.fen);
       for (var n = 0; n < 300; n++) {
         await tester.pump(const Duration(milliseconds: 100));
-        saved = (await ActiveSessionStore.load())!;
+        saved = (await loadActiveSession())!;
         if (savedGameMoves(saved).length >= 2) break;
       }
       expect(savedGameMoves(saved).length, greaterThanOrEqualTo(2));

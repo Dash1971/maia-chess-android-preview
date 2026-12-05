@@ -22,7 +22,10 @@ void main() {
     directory = await Directory.systemTemp.createTemp('maia-history-');
     store = SessionRepository(directory);
   });
-  tearDown(() async => directory.delete(recursive: true));
+  tearDown(() async {
+    ActiveSessionStore.setTestRepository(null);
+    await directory.delete(recursive: true);
+  });
 
   Future<File> fixture(
     String id,
@@ -205,7 +208,8 @@ void main() {
       'activeSessionV1': jsonEncode(game('2020.02.29')),
     });
     final prefs = await SharedPreferences.getInstance();
-    await ActiveSessionStore.restoreOrMigrate(store, prefs);
+    ActiveSessionStore.setTestRepository(store);
+    await ActiveSessionStore.prepareHome();
     expect(prefs.getString('activeSessionV1'), isNull);
     final history = (await store.recent()).single.history;
     expect(history.playedOn, '2020-02-29');
@@ -270,8 +274,10 @@ void main() {
       SharedPreferences.setMockInitialValues({
         'activeSessionV1': jsonEncode(game(null)),
       });
-      final prefs = await SharedPreferences.getInstance();
-      await ActiveSessionStore.restoreOrMigrate(store, prefs);
+      ActiveSessionStore.setTestRepository(store);
+      await ActiveSessionStore.prepareHome();
+      final entry = (await store.recent()).single;
+      await store.open(entry.id);
       await store.save(game('2024.02.29'));
       expect(
         (await SessionRepository(directory).recent()).single.history.playedOn,
@@ -424,14 +430,11 @@ void main() {
           );
           await fixture('future-game', '2022.01.01', active: true);
           final before = recovery.snapshot(directory, recursive: true);
-          await expectLater(
-            switch (action) {
-              'deleteMany' => store.deleteMany(['safe-game', 'future-game']),
-              'discardActive' => store.discardActive(),
-              _ => store.delete('future-game'),
-            },
-            recovery.unsupportedFormat,
-          );
+          await expectLater(switch (action) {
+            'deleteMany' => store.deleteMany(['safe-game', 'future-game']),
+            'discardActive' => store.discardActive(),
+            _ => store.delete('future-game'),
+          }, recovery.unsupportedFormat);
           expect(recovery.snapshot(directory, recursive: true), before);
           expect(store.takeUnreadableNotice(), true);
         },
@@ -609,15 +612,27 @@ void main() {
         SharedPreferences.setMockInitialValues({'activeSessionV1': raw});
         final prefs = await SharedPreferences.getInstance();
         if (existingFile) await store.save(game('2024.01.01'));
-        final loaded = await ActiveSessionStore.restoreOrMigrate(store, prefs);
-        expect(loaded?['pgn'], existingFile ? contains('2024.01.01') : isNull);
+        ActiveSessionStore.setTestRepository(store);
+        await ActiveSessionStore.prepareHome();
+        expect(await store.load(), isNull);
+        final recent = await store.recent();
+        if (existingFile) {
+          expect(recent.single.data['pgn'], contains('2024.01.01'));
+        } else {
+          expect(recent, isEmpty);
+        }
         expect(prefs.getString('activeSessionV1'), raw);
+        expect(await ActiveSessionStore.takeUnreadableNotice(), true);
+        expect(await ActiveSessionStore.takeUnreadableNotice(), false);
         await store.save(game('2025.01.01'));
+        await ActiveSessionStore.prepareHome();
+        expect(await store.load(), isNull);
         expect(
-          (await ActiveSessionStore.restoreOrMigrate(store, prefs))!['pgn'],
-          contains('2025.01.01'),
+          (await store.recent()).map((entry) => entry.data['pgn']),
+          contains(contains('2025.01.01')),
         );
         expect(prefs.getString('activeSessionV1'), raw);
+        expect(await ActiveSessionStore.takeUnreadableNotice(), false);
       },
     );
   }

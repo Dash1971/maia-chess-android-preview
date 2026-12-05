@@ -121,9 +121,18 @@ downgrades or preservation of metadata by old app versions.
 
 ## Saved analysis
 
-Completed full-game evaluations and quality NAGs are stored in the same PGN and
-game/session identity. Root comments and main-line move annotations survive the
-Review callback and existing save/export paths; no analysis database or sidecar
+Under [#394 Change E](https://github.com/Dash1971/maia-chess-android-preview/issues/394),
+Preview source keeps every Analysis Board only in memory. Navigation and flips
+neither serialize PGN nor write checkpoints. Old beta.8 standalone Analysis
+checkpoints are dropped without conversion; ordinary legacy game readers stay.
+Only confirmed Continue from here transfers the active save to a real game.
+This source policy is not yet published.
+
+For saved games in Recent, changed variations, annotations and completed computer
+analysis are written to that game's record. Cursor movement and board flips do
+not change the record. Completed full-game evaluations and quality NAGs are stored
+in the same PGN and game identity. Root comments and main-line move annotations survive the
+Review content callback and existing save/export paths; no analysis database or sidecar
 is introduced. Reopening reconstructs the graph from annotations. An import
 missing only the initial score can obtain that score without rewriting its
 existing annotations or running full analysis. Partial analysis work is not a
@@ -156,17 +165,17 @@ supported annotations, not live clocks, motor sessions or all app preferences.
 ## Native schema and conversion
 
 Preview 2.7 uses session schema 2 and a native tree record with version 2, complete
-editable PGN and sibling-index playedPath. Checkpoint currentPath uses ordinals
-in its corresponding tree. Game Review protects played moves from deletion
+editable PGN and sibling-index playedPath. Beta.8 Analysis/Review checkpoints
+also stored an ordinal currentPath; Preview source no longer writes them.
+Game Review protects played moves from deletion
 (D64), so it no longer writes or needs the draft sourcePath replay anchor. Envelope/history versions remain 1; drill
 checkpoints use version 3. Released schema 1/old drill
 versions 1/2 use their supported readers. Earlier unreleased native version 1 is
 rejected, not supported by a second ID decoder. Old apps reject schema 2; portable
 PGN is the interchange route and arbitrary downgrades are not promised.
 
-New Analysis/Review checkpoints store the editable tree once, without a duplicate
-serialized analysis session. Ordinary game snapshots derive played positions and
-moves from that tree rather than writing redundant arrays. Drill records retain
+Ordinary game snapshots store the editable tree once and derive played positions
+and moves from it rather than writing redundant arrays. Drill records retain
 the arrays their existing progress logic consumes. Supported old session/PGN and
 array inputs remain readable; this does not add a downgrade guarantee. The played
 PGN and full editable tree remain distinct where their endpoints differ.
@@ -209,6 +218,10 @@ active-checkpoint follow-up is merged through #359; the completed beta.7 qualifi
 [#337](https://github.com/Dash1971/maia-chess-android-preview/pull/337).
 No new decoder/support-export service is selected. A single honest warning must
 allow startup/queued PGN delivery to complete without claiming unavailable recovery.
+
+The following table records the beta.8 checkpoint policy. Under #394, known
+Analysis checkpoints are dropped without conversion and no new Analysis/Review
+checkpoints are written. Ordinary game and selected Recent readers remain.
 
 | Known legacy conversion failure (D57) or unsupported active checkpoint (D58) | Selected retained data and accepted loss |
 | --- | --- |
@@ -276,29 +289,35 @@ require their checkpoint write to succeed; motor commands are not sent after a
 failed prerequisite save. A failed Game → Analysis save unwinds its temporary
 Review pause and preserves the prior clock pause state. D61 remains the exit rule.
 
-A normal Android background SIGKILL restores saved clock readings under D60;
-only a SIGNALED exit whose recorded importance is foreground/visible counts as a
-possible failed restore. Real crash/ANR/native/init failures still block. Package
-updates ignore stale restore markers, with the package's last-update timestamp
-supporting devices without the newer exit-reason value. A genuine existing block
-remains until the user chooses. Show the crash notice only on the launch creating
-the block and the D57/D58 recovery notice only when the recovery happens.
-The native boundary uses Android's documented [exit importance](https://developer.android.com/reference/android/app/ApplicationExitInfo#getImportance())
-and [package update timestamp](https://developer.android.com/reference/android/content/pm/PackageInfo#lastUpdateTime).
+Under [#394](https://github.com/Dash1971/maia-chess-android-preview/issues/394),
+launch always opens Home. An ordinary game left in the active slot, including a
+Review's source game, is archived through the existing Leave game transition as
+Incomplete before its active slot is cleared, including an unplayed standard game.
+Startup does not parse PGN to suppress empty entries; explicit Leave game retains
+its existing empty-game discard behavior.
+Saved clock readings, game identity,
+date, moves and notes are retained. The user resumes from Recent games; the app
+does not classify an Android exit as a crash or maintain automatic-restore markers.
+Old Analysis checkpoints are discarded without reopening or converting their trees;
+Analysis is memory-only and starts fresh.
+Drill checkpoints remain in their separate existing resume flow. Legacy conversion
+runs when selected; the unreadable-item policy in D65 remains unchanged.
 
 
-## Child Analysis checkpoints (D67, deferred)
+<a id="child-analysis-checkpoints-d67-deferred"></a>
 
-Durable child Analysis/editor/chooser stacks are deferred to
-[#380](https://github.com/Dash1971/maia-chess-android-preview/issues/380), outside
-this bug-fix scope. The draft auxiliary writer, saved frames, visit metadata and
-route reconstruction are removed; they are not an active saved format.
+## Analysis navigation (D63/D67)
 
-D63 keeps child navigation in memory. The current source checkpoint is saved
-before opening a child, and live Back returns to that source/editor/chooser.
-After process death, the ordinary source checkpoint restores by its existing
-rules; child edits, editor drafts and chooser search/scroll state are not rebuilt.
-Passive opening of an imported Review still writes no archive or new checkpoint.
-Continue-playing restart behavior is unchanged: the played game restores alone.
-See the historical [D67 decision](LICHESS_DIFFERENCES.md#saved-analysis-child-stacks)
-and the source-only restart and live-navigation canonical tests.
+[#394 Change E](https://github.com/Dash1971/maia-chess-android-preview/issues/394)
+replaces the deferred checkpoint proposal. Root, child and mid-game Analysis,
+editor drafts and chooser navigation stay in memory. Live Back retains the
+same source screen; Android process death loses that Analysis. No source
+Analysis checkpoint is saved or copied for a view-only route. Before covering a
+live game with Analysis, its current clock readings are saved in the ordinary
+game record. Changed saved-game Review content is committed on leaving or
+backgrounding the screen.
+
+Only confirmed Continue from here starts a saved game and transfers the active
+slot. Back restores its source game; Home archives the appropriate played games.
+After restart, played games are available in Recent under the Home-first policy.
+See [D63 and D67](LICHESS_DIFFERENCES.md#saved-analysis-child-stacks).

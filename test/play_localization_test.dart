@@ -1,3 +1,4 @@
+import 'fixtures/saved_game.dart';
 import 'package:chessground/chessground.dart' as cg;
 import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
@@ -53,6 +54,7 @@ void main() {
         ),
       ),
     );
+    await tester.openRecentGame();
     expect(find.text('Chessnut未接続'), findsOneWidget);
     await tester.tapAndSettle(
       find.byKey(const ValueKey('chessnut-inline-reconnect')),
@@ -68,7 +70,7 @@ void main() {
     await tester.tapAndSettle(
       find.widgetWithText(ListTile, 'Jugar en la aplicación'),
     );
-    final saved = await ActiveSessionStore.load();
+    final saved = await loadActiveSession();
     expect(saved!['pgn'], contains('1. e4 e5 2. Nf3 Nc6'));
     expect(saved['status'], 'Your move.');
     expect(saved['statusCode'], 'yourMove');
@@ -110,7 +112,7 @@ void main() {
     board.onMove!(dc.NormalMove.fromUci('g6g7'));
     await tester.pumpAndSettle();
     expect(find.text('White is victorious'), findsOneWidget);
-    final before = await ActiveSessionStore.load();
+    final before = await loadActiveSession();
     locale.value = const Locale('es');
     await tester.pumpAndSettle();
     final strings = await AppLocalizations.delegate.load(const Locale('es'));
@@ -122,7 +124,7 @@ void main() {
       find.byKey(const ValueKey('game-conclusion-dialog')),
       findsOneWidget,
     );
-    final after = await ActiveSessionStore.load();
+    final after = await loadActiveSession();
     expect(after!['pgn'], before!['pgn']);
     expect(after['statusCode'], before['statusCode']);
     expect(tester.takeException(), isNull);
@@ -161,6 +163,7 @@ void main() {
           ),
         ),
       );
+      await tester.openRecentGame();
       expect(
         tester
             .widget<Text>(
@@ -187,7 +190,7 @@ void main() {
             .toPlainText(),
         '0:09.5',
       );
-      expect((await ActiveSessionStore.load())!['whiteMillis'], 9500);
+      expect((await loadActiveSession())!['whiteMillis'], 9500);
       expect(tester.takeException(), isNull);
       await tester.pumpWidgetAndSettle(const SizedBox.shrink());
     },

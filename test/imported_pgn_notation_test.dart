@@ -51,16 +51,6 @@ Future<void> mount(
               editableMainline: false,
               evaluator: (_) => pending.future,
               maiaEvaluator: (_, _) async => null,
-              onSessionChanged: (tree, _, _) async {
-                if (initialTree != null) {
-                  await ActiveSessionStore.save({
-                    'schema': 2,
-                    'type': 'game',
-                    'tree': tree.toJson(),
-                    'pgn': tree.exportPlayed(),
-                  });
-                }
-              },
               onHome: () => true,
             ),
     ),
@@ -123,28 +113,23 @@ void main() {
     );
   }
 
-  testWidgets(
-    'Analysis checkpoint reopens readable prose and exact glyph data',
-    (tester) async {
-      await mount(tester, source, standalone: true);
-      await tester.ensureVisible(find.text('e4!⩲'));
-      await tester.tapAndSettle(find.text('e4!⩲'));
-      final saved = (await ActiveSessionStore.load())!;
-      final tree = NativeTree.fromJson(saved['tree'] as Map);
-      final pgn = tree.export();
-      final parsed = dc.PgnGame.parsePgn(pgn);
-      expect(parsed.headers['Event'], 'Explanations');
-      expect(parsed.moves.children.first.data.nags, [1, 14]);
-      expect(parsed.moves.children.first.children.first.data.nags, [999]);
-      expect(pgn, contains('[%clk 0:05:00]'));
-      await tester.pumpWidget(const SizedBox.shrink());
-      await mount(tester, pgn, standalone: true);
-      expect(find.text('Root 日本語'), findsOneWidget);
-      expect(find.text('Nested explanation'), findsOneWidget);
-      expect(find.text('e4!⩲'), findsOneWidget);
-      await tester.pumpWidget(const SizedBox.shrink());
-    },
-  );
+  testWidgets('PGN round trip keeps readable prose and exact glyph data', (
+    tester,
+  ) async {
+    final tree = NativeTree.fromPgn(source);
+    final pgn = tree.export();
+    final parsed = dc.PgnGame.parsePgn(pgn);
+    expect(parsed.headers['Event'], 'Explanations');
+    expect(parsed.moves.children.first.data.nags, [1, 14]);
+    expect(parsed.moves.children.first.children.first.data.nags, [999]);
+    expect(pgn, contains('[%clk 0:05:00]'));
+    await tester.pumpWidget(const SizedBox.shrink());
+    await mount(tester, pgn, standalone: true);
+    expect(find.text('Root 日本語'), findsOneWidget);
+    expect(find.text('Nested explanation'), findsOneWidget);
+    expect(find.text('e4!⩲'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   testWidgets(
     'reanalysis and analysis-free export preserve readable explanations',
@@ -240,12 +225,6 @@ void main() {
       'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1',
     );
     expect(tree.playedPath.size, 1);
-    expect(
-      NativeTree.fromJson((await ActiveSessionStore.load())!['tree'] as Map)
-          .playedPath
-          .size,
-      1,
-    );
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -275,12 +254,6 @@ void main() {
       dc.kInitialFEN,
     );
     expect(tree.playedPath.isEmpty, isTrue);
-    expect(
-      NativeTree.fromJson((await ActiveSessionStore.load())!['tree'] as Map)
-          .playedPath
-          .isEmpty,
-      isTrue,
-    );
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
