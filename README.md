@@ -326,10 +326,12 @@ Both Lichess projects are credited and linked in the app's About screen.
 Opening names and ECO codes come from the CC0
 [Lichess chess-openings dataset](https://github.com/lichess-org/chess-openings),
 pinned to the source revision recorded in
-[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). Analysis Board interactions
-are also informed by the open-source
-[Lichess Mobile analysis experience](https://github.com/lichess-org/mobile).
-Mobile Maia is independently implemented and is not affiliated with Lichess.
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). Mobile Maia also includes copied and adapted
+[Lichess Mobile](https://github.com/lichess-org/mobile) code under GPL-3.0,
+including pause/resume focus handling, clocks, move-tree helpers and annotation
+symbols in [`lib/src/lichess/`](lib/src/lichess/UPSTREAM.md). Analysis Board
+interactions also follow the Lichess Mobile experience. Mobile Maia is not
+affiliated with Lichess.
 
 Chessnut support uses Chessnut's
 [published e-board API](https://github.com/chessnutech/Chessnut_eBoards) and
@@ -357,6 +359,12 @@ moves, with Dart feature extraction and background model inference. The pinned
 upstream revision and license details are recorded in
 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
+Offline diagram recognition uses
+[Open Board Scanner](https://github.com/Dash1971/open-board-scanner), including
+adapted scanning code and bundled recognition models under AGPL-3.0-only.
+The [scanner guide](docs/BOARD_SCANNER_27.md) records model sources, training
+disclosures and recognition limits.
+
 The double-press NEW GAME Chessnut e-board behavior was inspired by [MoveAPiece](https://github.com/egdels/moveapiece) by [egdels](https://github.com/egdels).
 
 The **Max variety in opening** idea is credited to
@@ -372,8 +380,9 @@ licensed under the [GNU Affero General Public License v3.0 only](LICENSE)
 Mobile Maia Preview as a combined application is distributed under
 AGPL-3.0-only. Individual third-party components retain their respective
 copyright notices and licenses, notably Maia-3 (AGPL-3.0),
-Stockfish/multistockfish (GPL-3.0), dartchess (GPL-3.0), and adapted
-En Croissant code (GPL-3.0). See
+Stockfish/multistockfish (GPL-3.0), dartchess (GPL-3.0), Lichess Mobile
+(GPL-3.0), adapted En Croissant code (GPL-3.0), Open Board Scanner
+(AGPL-3.0-only), and Open Brilly Finder (AGPL-3.0-only). See
 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
 This is an independent community project and is not an official Maia Chess,
