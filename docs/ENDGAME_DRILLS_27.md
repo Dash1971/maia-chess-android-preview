@@ -2,7 +2,7 @@
 
 # Endgame drills — Preview 2.7
 
-Published in [Preview 2.7.0-beta.5](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.5); first introduced in beta.1. Stable promotion is separate. See
+Published in [Preview 2.7.0-beta.5](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.5); first introduced in beta.1 and also released in [Stable 2.7.0](https://github.com/Dash1971/maia-chess-android/releases/tag/v2.7.0). See
 [issue #285 and the reviewed specification](https://github.com/Dash1971/maia-chess-android-preview/issues/285#issuecomment-7250859581).
 Beta.5 uses the direct Home shortcut described in [Home layout](HOME_LAYOUT_27.md). Beta.4 uses the Home tools menu introduced by [scanner PR #283](https://github.com/Dash1971/maia-chess-android-preview/pull/283).
 

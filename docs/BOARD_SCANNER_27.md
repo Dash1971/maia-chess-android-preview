@@ -2,7 +2,7 @@
 
 # Offline board scanning — Preview 2.7
 
-Published in [2.7.0-beta.1](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.1). [Release qualification and limits](releases/preview-2.7.0-beta.1.md) records installed ARM64 checks and maintainer authorization. [Planned for Stable 2.7](decisions/2026-11-30-board-scanner-stable.md).
+Published in [2.7.0-beta.1](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.1). [Release qualification and limits](releases/preview-2.7.0-beta.1.md) records installed ARM64 checks and maintainer authorization. Also released in [Stable 2.7.0](https://github.com/Dash1971/maia-chess-android/releases/tag/v2.7.0) on its [accepted disclosed basis](decisions/2026-11-30-board-scanner-stable.md).
 
 In Board Editor, tap the outlined camera beside Share, then **Take a photo** or
 **Choose a photo**. Recognition reads the image locally and loads the pieces into

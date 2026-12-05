@@ -24,7 +24,7 @@ licensing and downstream redistribution remain unresolved; the
 [support decision](decisions/2026-11-22-electronic-board-support.md) explains the distinction
 from GPL-licensed protocol references. Older APKs retain their original payloads.
 
-The former camera/image prototype remains withdrawn. [Preview 2.7 beta.1](BOARD_SCANNER_27.md) publishes Open Board Scanner with Home and Board Editor entry points after exact-source Android qualification. The scanner is [planned for Stable 2.7 on its disclosed licensing basis](decisions/2026-11-30-board-scanner-stable.md). See the [roadmap](../README.md#roadmap).
+The former camera/image prototype remains withdrawn. [Preview 2.7 beta.1](BOARD_SCANNER_27.md) publishes Open Board Scanner with Home and Board Editor entry points after exact-source Android qualification. The scanner is also released in Stable 2.7 on its [accepted disclosed basis](decisions/2026-11-30-board-scanner-stable.md). See the [roadmap](../README.md#roadmap).
 
 ## Development and promotion
 
@@ -46,7 +46,7 @@ separate lightweight procedure and identity. Both require immediate owned-output
 cleanup at the point specified in their procedures.
 
 [Testing Preview](TESTING_PREVIEW.md#from-preview-to-stable) explains promotion.
-[Stable 2.6.0](https://github.com/Dash1971/maia-chess-android/releases/tag/v2.6.0) is published on GitHub and Zapstore after separate exact-source qualification. For F-Droid and other distribution progress, see [Stable distribution status](https://github.com/Dash1971/maia-chess-android/blob/main/docs/BUILD_CHANNELS.md). Dev remains unchanged; Preview 2.7 additions await separate Stable promotion.
+[Stable 2.7.0](https://github.com/Dash1971/maia-chess-android/releases/tag/v2.7.0) is published on GitHub and Zapstore after separate exact-source qualification and promotes the reviewed Preview beta.9 behavior. F-Droid publication is pending; see [Stable distribution status](https://github.com/Dash1971/maia-chess-android/pull/122#issuecomment-7435635923). Dev remains unchanged.
 See [release records](releases/README.md) and [historical channel records](releases/HISTORY.md)
 for dated evidence.
 

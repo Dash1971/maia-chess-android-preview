@@ -3,15 +3,15 @@
 Implemented in [PR #300](https://github.com/Dash1971/maia-chess-android-preview/pull/300).
 Published in [Preview 2.7.0-beta.5](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.5) after exact-source qualification and installed production-APK checks. Beta.4 and PR #297 did not include this layout.
 
-- The play card contains side, rating, time control and Start game.
+- The play card contains side, rating, time control and Play.
 - Analysis Board and Recent games are full-width actions outside the play card.
 - Endgame drills and Scan board share a smaller row, stacking for narrow layouts
   or large text. Labels wrap and use existing ten-language translations.
 - Settings and Bluetooth are 56 dp icon buttons with accessible tooltips.
   Connected boards use the accent color and a connected dot.
-- Landscape retains two columns. Short landscape phones keep Start at the
+- Landscape retains two columns. Short landscape phones keep Play at the
   bottom of the play card. Taller layouts, including tablets, top-align the
-  columns and keep the card at content height, with Start just below time control.
+  columns and keep the card at content height, with Play just below time control.
   Right-side shortcuts scroll above the fixed footer.
 - Bluetooth opens a scrollable native bottom sheet. **Connect board** starts the
   existing discovery/connection flow; the separate board-mode switch is removed.
@@ -20,9 +20,9 @@ Published in [Preview 2.7.0-beta.5](https://github.com/Dash1971/maia-chess-andro
   again. **Choose another board** remains available whenever board mode is active,
   including while connecting or after failure, and starts a fresh discovery.
   **Play in app** also restores on-screen play, including during discovery.
-- When board mode prevents Start, a tappable status beneath Start opens the sheet.
+- When board mode prevents Play, a tappable status beneath Play opens the sheet.
   It distinguishes connection status, required physical-position confirmation and
-  an incorrect/missing starting position. Start's existing safety checks remain.
+  an incorrect/missing starting position. Play's existing safety checks remain.
 - The sheet retains board selection, readiness, battery, Chessnut sounds and
   required motor setup confirmation. Live events refresh the sheet. Existing
   connection/protocol handlers and all ten catalogs' current labels are reused.
@@ -30,8 +30,9 @@ Published in [Preview 2.7.0-beta.5](https://github.com/Dash1971/maia-chess-andro
 Drill entry, scanner entry, Recent games, settings and game launch use their
 existing handlers. Gameplay, custom time controls and storage safeguards remain.
 
-Stable 2.6 has no drills/scanner shortcuts to port. This Preview feature reaches
-Stable through separate 2.7 promotion; shared build tooling is unchanged.
+This Home layout and its drills/scanner shortcuts are also released in
+[Stable 2.7.0](https://github.com/Dash1971/maia-chess-android/releases/tag/v2.7.0).
+The dated Preview verification below retains its original scope.
 
 <a id="one-tap-dismissal--draft-follow-up"></a>
 
