@@ -179,6 +179,8 @@ all preservation comparisons still run afterward. Persistent unreadable data,
 an unchanged timestamp, or an invalid envelope fails the check. Tool unit tests
 cover both recovery and failure, using a fake clock without real sleeps.
 
+For a Home-first baseline, add `--baseline-home-first`; Stable 2.6 leaves that flag off. The candidate always reopens through Home → Recent. An unrelated unopened archive must stay byte-identical; the selected game can undergo its approved conversion. Unit/driver checks do not replace the real signed upgrade.
+
 Repeat with `--fixture tool/hardening/fixtures/incomplete_game.pgn` and a new
 output directory to check the included unfinished-game case as well.
 `--fixture tool/hardening/fixtures/checkmate.pgn` checks natural result restoration,

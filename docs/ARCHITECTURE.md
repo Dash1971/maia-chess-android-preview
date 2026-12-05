@@ -1,7 +1,5 @@
 # Architecture map
 
-The reviewed #403 batch is published for testing in [Preview beta.9](releases/preview-2.7.0-beta.9.md). That release records full exact-source native/build/signing/installed qualification and cleanup. Dated measurements below retain their original scope; Stable promotion remains separate.
-
 Most Flutter UI and session code shares one Dart library: `lib/main.dart` includes
 `lib/src/` part files. The endgame position generator and Brilliant classifier
 are independent pure-Dart libraries. Keep UI, game ownership and asynchronous
@@ -25,7 +23,7 @@ This map describes Preview 2.7 source and selected contracts. The [owner registe
 controls design choices; [UPSTREAM.md](../lib/src/lichess/UPSTREAM.md) owns exact
 source hashes, adaptations, dependencies and notices. Preserve the current Maia
 UI (D48); small appearance-preserving helpers do not authorize a Lichess screen
-port. D58's active-checkpoint follow-up is merged through #359; beta.7 qualification and publication are complete; see [release evidence](releases/preview-2.7.0-beta.7.md). [Channel status](BUILD_CHANNELS.md) records publication separately.
+port. D58's active-checkpoint follow-up is merged through #359; beta.7 qualification and publication are complete; see [release evidence](https://github.com/Dash1971/maia-chess-android-preview/blob/c601bafb8cb0b53ab2dab6057b94a92744d41b0b/docs/releases/preview-2.7.0-beta.7.md). [Channel status](BUILD_CHANNELS.md) records publication separately.
 
 Preview 2.7 loads a checksum-verified Open Brilly Finder model, then runs
 feature extraction and tree inference in the cancellable classification isolate.
@@ -43,15 +41,14 @@ cleanup followed by rejection of effective nonstandard castling setups, with
 originals preserved; selected reopening/export still rejects unsupported setups.
 D58 frees only known unusable active checkpoints through the
 [Recent-only boundary](session-storage.md#selected-recent-only-failure-recovery);
-future formats retain rejection/no-write protection.
+D65 skips and preserves future-format files so normal use can continue; an actual active-slot replacement first preserves unsupported generations.
 
 D47 allows current-position threefold/50-move claims, without intended-move or
 arbiter UI. D59 automatically ends e-board games at threefold after normal
 physical-move confirmation, including a restored position after reconnect.
 Phone-only threefold and all 50-move claims remain unchanged; Maia does not claim.
 A decline suppresses repeat prompts
-while leaving the eligible menu action available. Claim dialogs pause clocks,
-add no move/increment and resolve before queued premoves; physical Maia delivery
+while leaving the eligible menu action available. Claim dialogs keep clocks running and recheck eligibility on confirmation; they add no move/increment and resolve before queued premoves; physical Maia delivery
 must be confirmed first. Mandatory fivefold/150 halfmoves ends play, with mate
 precedence and the existing side-specific timeout-material rule. Repetition uses
 actual surviving native positions, turn, castling and legal EP, excluding counters
@@ -80,8 +77,7 @@ claim that upstream's controller was copied. Only the clock kernel is ported.
 Invalidate stale replies before changing game ownership. Check node admission
 before clock handoff/tree mutation; existing children remain playable at capacity.
 A rejected move creates no increment, move or result. Maia failure retains Retry;
-a successful failure-clearing Takeback invokes guarded resume, while intentional
-pause/manual drill Resume stays intact. Physical restoration blocks every Maia
+a successful failure-clearing Takeback invokes guarded resume, while actual focus loss still pauses. Physical restoration blocks every Maia
 request until the existing matched-position callback clears its latch. A committed
 physical human move releases its input transaction before awaiting check feedback.
 Existing motor/session/lease guards, untimed physical games and channel policy
@@ -157,9 +153,7 @@ history and Elo; source/path/revision guards still govern publication.
 LocalGameClock retains upstream Duration elapsed flush/reset, one stopwatch and
 100 ms updates. Fractional remainders survive; only clock listeners receive ticks.
 Flags win before increment/move admission, including a flag found during pause.
-Ordinary first moves (also arbitrary-FEN/zero-move restores) are free and receive
-no increment. Drill inspection ends on the first legal player move and includes
-its configured first increment; Maia receives the human allowance plus 30 seconds.
+The first legal move after starting or resuming an ordinary game or drill starts its clock without increment, following Lichess. Later moves add increment. Maia receives the human drill allowance plus 30 seconds.
 D04's optional premove penalty replaces this turn/resume interval's elapsed cost
 with exactly 100 ms; penalty-off uses ordinary elapsed. A flagged clock cannot revive.
 
@@ -170,19 +164,9 @@ Historical paired readings remain exact or unknown; imported PGN clocks never in
 endings freeze the committed post-increment pair without charging the next side.
 Restore unfinished games from their saved pair, without process-dead wall-time
 charges or invented time; retain completed outcomes and truthful savedAt metadata.
-The ordinary running phase derives from the played path, while drill activation
-keeps its existing field. Derived positions/uciMoves still serve the shared upgrade
-verifier and drill DTO tests; removing those writes needs coordinated verifier/
-fixture changes in both channels, not a silent format change.
+The native tree and playedPath replace redundant ordinary-game positions/uciMoves writes; the existing upgrade verifier reads either representation and validates the actual recorded line. Drill DTOs retain their own bounded data contract.
 
-Normal inactive/hidden states suppress fresh input/feedback but keep time billing;
-actual background/opaque route coverage pauses. Normal passive menus/Flip keep
-clocks running. Drill menus pause and resume only that previously running attempt;
-Settings/Review/failure/replacement/background cannot be resumed by a stale menu.
-Real drill backgrounding latches explicit Resume, even before move one or during
-preparation. Retry/New position clears it only at foreground command entry; later
-backgrounding can set it again. Real pause cancels premoves; temporary inactive/
-hidden states retain already-authorized intent while the game remains running.
+Normal games and drills use the copied Lichess FocusDetector. Actual foreground/route loss suspends time, input and Maia work, then visible return resumes automatically. Menus, sheets, claim dialogs and promotion keep time running; there is no explicit background Resume button. Transient inactive/hidden states follow the detector's upstream treatment. A small e-board lifecycle hook cancels native interactions without replacing focus ownership. Focus loss retains queued premoves; invalid/stale queues are still rejected by the normal execution guards.
 
 Existing player rows keep theme colors and sizing. Low-time styling starts at
 12.5% of each side's initial allowance, floored to seconds and clamped to 10–60 seconds.

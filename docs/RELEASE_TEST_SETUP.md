@@ -122,8 +122,7 @@ rather than copying a prior release's scripts and assumptions:
 - Preview opens Home after a process restart. Background the app normally and
   observe the expected saved checkpoint before stopping it; do not read or alter
   obsolete automatic-restore marker preferences. Interrupted ordinary games
-  appear in Recent as Incomplete on the next launch. Current Stable still uses
-  its documented restore guards until the reviewed app changes are promoted.
+  appear in Recent as Incomplete on the next launch. Published Stable 2.6 still uses its documented restore guards; the Stable 2.7 candidate follows Home → Recent reopening. The canonical upgrade verifier supports this directly; use `--baseline-home-first` only when the baseline already uses that launch policy.
 - `persisted_snapshot(..., phase='current'|'archive')` makes the persistence phase
   explicit. A `current` request fails if its matching live checkpoint is absent,
   tombstoned or unusable; it never falls back to an archive. After Home/clear,

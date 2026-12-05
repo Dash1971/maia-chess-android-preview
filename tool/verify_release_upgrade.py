@@ -19,6 +19,8 @@ import xml.etree.ElementTree as ET
 
 import chess.pgn
 
+from android_release_ui import open_recent_game
+
 from release_common import (apk_identity, file_digest, require, run,
                             sdk_arguments, sdk_tools, write_report)
 
@@ -187,7 +189,7 @@ def restored_ui_ready(xml, elo, completed):
     labels = [node.get('content-desc', '') + node.get('text', '')
               for node in ET.fromstring(xml).iter('node')]
     return any(f'Maia3 {elo}elo' in label for label in labels) or (
-        completed and 'Analysis Board' in labels)
+        completed and any(title in labels for title in ('Analysis Board', 'Game review')))
 
 
 def check_baseline(fixture, before):
@@ -263,11 +265,25 @@ def verify(args, report):
     appdir = '/data/user/0/' + args.package
     sessions = appdir + '/files/sessions'
     targets = ('active.json', 'games/' + fixture['id'] + '.json')
+    untouched = 'games/release-upgrade-unopened.json'
 
     def read_raw(name='active.json'):
         return command('exec-out', 'cat', sessions + '/' + name)
 
-    def wait_saved(previous):
+    def snapshot():
+        shell('uiautomator', 'dump', '/sdcard/maia-release-check.xml')
+        return command('exec-out', 'cat', '/sdcard/maia-release-check.xml')
+
+    def select(node):
+        bounds = list(map(int, re.findall(r'-?\d+', node.get('bounds', ''))))
+        require(len(bounds) == 4, 'Selected row has no observed bounds.')
+        shell('input', 'tap', str((bounds[0] + bounds[2]) // 2), str((bounds[1] + bounds[3]) // 2))
+
+    def wait_saved(previous, *, home_first=False):
+        if home_first:
+            title = ('Player — Maia ' + str(fixture['data']['elo']) if fixture['data']['playerIsWhite']
+                     else 'Maia ' + str(fixture['data']['elo']) + ' — Player')
+            open_recent_game(snapshot, select, title, timeout=args.timeout)
         deadline = time.monotonic() + args.timeout
         # Neither live nor naturally finished games must rewrite a checkpoint
         # merely on opening. Background the real restored UI to request a save.
@@ -332,11 +348,19 @@ def verify(args, report):
             shell('chown', '-R', uid + ':' + uid, sessions)
             shell('chcon', '-R', context, sessions)
             launch(identities[0])
-            before = wait_saved(fixture['updatedAt'])
+            before = wait_saved(fixture['updatedAt'], home_first=args.baseline_home_first)
             write_report(args.output / 'before.json', before)
             check_baseline(fixture, before)
             shell('am', 'force-stop', args.package)
             raw = {name: read_raw(name) for name in targets}
+            unrelated = args.output / 'unopened.json'
+            unopened = json.loads(raw[targets[1]])
+            unopened['id'] = 'release-upgrade-unopened'
+            write_report(unrelated, unopened)
+            command('push', unrelated, sessions + '/' + untouched)
+            shell('chown', uid + ':' + uid, sessions + '/' + untouched)
+            shell('chcon', context, sessions + '/' + untouched)
+            untouched_raw = read_raw(untouched)
             stage('Installing candidate and comparing saved game')
             command('install', '--no-incremental', '-r', signed[1], timeout=180)
             require(all(read_raw(name) == data for name, data in raw.items()),
@@ -344,14 +368,14 @@ def verify(args, report):
             require(shell('stat', '-c', '%u', appdir).decode().strip() == uid, 'App UID changed during update.')
             command('logcat', '-c')
             report['candidate_launch'] = launch(identities[1])
-            after = wait_saved(before['updatedAt'])
+            after = wait_saved(before['updatedAt'], home_first=True)
             write_report(args.output / 'after.json', after)
             report.update(check_restored(before, after))
             # Archives are snapshots, not live mirrors of the active game.
             # Preserve the original bytes, then exercise restoration of that
             # archived snapshot through the app's normal checkpoint reader.
             archive_raw = read_raw(targets[1])
-            require(archive_raw == raw[targets[1]], 'An unopened archived game changed.')
+            require(read_raw(untouched) == untouched_raw, 'An unopened archived game changed.')
             stage('Restoring archived snapshot')
             shell('am', 'force-stop', args.package)
             archive_source = args.output / 'archived-original.json'
@@ -360,7 +384,7 @@ def verify(args, report):
             shell('chown', uid + ':' + uid, sessions + '/active.json')
             shell('chcon', context, sessions + '/active.json')
             launch(identities[1])
-            from_archive = wait_saved(json.loads(archive_raw)['updatedAt'])
+            from_archive = wait_saved(json.loads(archive_raw)['updatedAt'], home_first=True)
             write_report(args.output / 'archive-restored.json', from_archive)
             check_restored(before, from_archive)
             require(canonical_pgn(from_archive['data']['pgn']) == canonical_pgn(after['data']['pgn']),
@@ -368,7 +392,7 @@ def verify(args, report):
             stage('Checking force-stop and restart')
             shell('am', 'force-stop', args.package)
             launch(identities[1])
-            restored = wait_saved(from_archive['updatedAt'])
+            restored = wait_saved(from_archive['updatedAt'], home_first=True)
             check_restored(after, restored)
             require(canonical_pgn(restored['data']['pgn']) == canonical_pgn(after['data']['pgn']), 'Restart changed the corrected PGN.')
             write_report(args.output / 'restarted.json', restored)
@@ -376,7 +400,9 @@ def verify(args, report):
             (args.output / 'logcat.log').write_bytes(logs)
             require(b'FATAL EXCEPTION' not in logs and b'Unhandled Exception' not in logs,
                     'Crash/exception found in the isolated emulator logcat; inspect logcat.log.')
+            require(read_raw(untouched) == untouched_raw, 'An unopened archive changed after restart.')
             report.update(files_unchanged_before_launch=True, archive_preserved=True,
+                          candidate_home_first=True,
                           archived_snapshot_restored=True,
                           saved_game_preserved=True, restart_pgn_unchanged=True)
     finally:
@@ -401,6 +427,8 @@ def main():
     parser.add_argument('--candidate-apk', type=Path, required=True)
     parser.add_argument('--serial', required=True, help='Explicit disposable ARM64 AOSP emulator ID.')
     parser.add_argument('--fixture', type=Path, default=FIXTURE)
+    parser.add_argument('--baseline-home-first', action='store_true',
+                        help='Baseline already opens Home; restore the fixture through Recent too.')
     parser.add_argument('--output', type=Path, required=True, help='New or empty directory for diagnostics.')
     parser.add_argument('--allow-reset-test-app', action='store_true')
     parser.add_argument('--timeout', type=int, default=30, choices=range(1, 61), metavar='SECONDS')

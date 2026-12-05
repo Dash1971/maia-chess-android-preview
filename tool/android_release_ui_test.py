@@ -24,6 +24,33 @@ class Clock:
 
 
 class UiTests(unittest.TestCase):
+    def test_home_first_restore_selects_the_observed_recent_row(self):
+        states = [xml({'text': 'Analysis Board'}, {'text': 'Recent games'}),
+                  xml({'text': 'Recent games'}, {'content-desc': 'Unknown date\nPlayer — Maia 700\nIncomplete'})]
+        clicks = []
+        def select(node):
+            clicks.append(node.get('text') or node.get('content-desc'))
+            if len(clicks) == 1: states.pop(0)
+        u.open_recent_game(lambda: states[0], select, 'Player — Maia 700')
+        self.assertEqual(clicks, ['Recent games', 'Unknown date\nPlayer — Maia 700\nIncomplete'])
+
+    def test_restore_does_not_select_a_different_or_offscreen_game(self):
+        for row in ({'text': 'Player — Maia 800'},
+                    {'text': 'Player — Maia 700', 'bounds': '[16,930][300,970]'}):
+            states = [xml({'text': 'Analysis Board'}, {'text': 'Recent games'}), xml(row)]
+            clicks = []; clock = Clock()
+            def select(node): clicks.append(node); states.pop(0)
+            with self.subTest(row=row), self.assertRaises(TimeoutError):
+                u.open_recent_game(lambda: states[0], select, 'Player — Maia 700',
+                                   timeout=1, clock=clock.now, sleep=clock.sleep)
+            self.assertEqual(len(clicks), 1)
+
+    def test_restore_rejects_ambiguous_rows(self):
+        states = [xml({'text': 'Analysis Board'}, {'text': 'Recent games'}),
+                  xml({'text': 'Player — Maia 700\n1-0'}, {'text': 'Player — Maia 700\n0-1'})]
+        with self.assertRaisesRegex(ValueError, 'ambiguous'):
+            u.open_recent_game(lambda: states[0], lambda n: states.pop(0), 'Player — Maia 700')
+
     def test_label_below_viewport_is_not_tapped(self):
         root = ET.fromstring(xml({'text': 'Save', 'bounds': '[16,930][300,970]'}, {'text': 'Save'}))
         self.assertEqual(u.visible_label(root, 'Save').get('bounds'), '[16,120][300,170]')
