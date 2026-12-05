@@ -15,7 +15,7 @@ supersedes #373's en-passant clearing after placement/turn changes. Preview sour
 again retains the raw selection on scans, manual edits and side changes, matching
 the pinned Lichess editor. Analysis/play still use dartchess's normalized position,
 which drops inapplicable targets. The editor UI, other metadata and orientation
-are unchanged. This source correction is not yet published.
+are unchanged. This correction is published in Preview beta.9.
 
 ## What was studied
 

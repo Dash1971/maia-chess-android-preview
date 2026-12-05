@@ -6,7 +6,7 @@ Scope and implementation originated in [Preview #61](https://github.com/Dash1971
 and [#267](https://github.com/Dash1971/maia-chess-android-preview/pull/267).
 
 Under [#394 Change E](https://github.com/Dash1971/maia-chess-android-preview/issues/394),
-Preview source saves changed content only from saved-game Review, once when
+Preview beta.9 saves changed content only from saved-game Review, once when
 leaving or backgrounding that screen. Standalone,
 child and mid-game Analysis stay in memory; explicit PGN export remains available.
 

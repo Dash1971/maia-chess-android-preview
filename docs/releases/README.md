@@ -51,3 +51,5 @@ a new release. Use [channel status](../BUILD_CHANNELS.md) for current publicatio
 - [Preview 2.7.0-beta.7 publication and cleanup](preview-2.7.0-beta.7.md)
 
 - [Preview 2.7.0-beta.8 publication and cleanup](preview-2.7.0-beta.8.md)
+
+- [Preview 2.7.0-beta.9 publication and cleanup](preview-2.7.0-beta.9.md)

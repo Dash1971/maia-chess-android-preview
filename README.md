@@ -2,7 +2,7 @@
 
 > **Prerelease channel:** Preview is the testing channel for future Mobile Maia
 > changes. It has a separate Android package and can be installed beside Stable.
-> Preview 2.7.0-beta.8 fixes save recovery and legacy takebacks, PGN import, Analysis navigation, electronic-board error recovery and gameplay/UI regressions. Earlier Preview features carry forward ahead of Stable 2.6.0.
+> Preview 2.7.0-beta.9 opens Home on launch, keeps interrupted games in Recent, makes Analysis memory-only, and improves PGN Review, focus/clocks and save-failure handling. Stable 2.7 promotion remains separate.
 > Future Preview features may change or be withdrawn before a Stable release.
 
 Mobile Maia is an offline-first Android chess app for playing against
@@ -29,7 +29,7 @@ Report reproducible bugs in the tracker for the channel you use; see
 
 ## Current Preview status
 
-[Preview 2.7.0-beta.8](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.8) is published with the **79M Maia-3 model**. This bug-fix release improves legacy saves and recovery, PGN collections and annotations, Analysis editing and Back navigation, board connection errors and gameplay/UI behavior. See [qualification, public-download verification and cleanup](docs/releases/preview-2.7.0-beta.8.md). Earlier Preview features remain available; Stable 2.7 promotion is separate.
+[Preview 2.7.0-beta.9](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.9) is published with the **79M Maia-3 model**. Launch opens Home; interrupted games remain in Recent. Analysis is memory-only and starts fresh after returning Home or a process restart; existing beta.8 Analysis state is intentionally discarded without conversion. Saved games/settings remain supported. Imported games open from Recent in Game review, saved Review changes commit at screen boundaries, and ordinary Home/Back exits remain available after save failures. In-app PGN pickers remain; external Open-with/Share intake is removed. See [qualification, public verification and cleanup](docs/releases/preview-2.7.0-beta.9.md).
 
 These 2.7 additions are available for Preview testing ahead of [Stable 2.6.0](https://github.com/Dash1971/maia-chess-android/releases/tag/v2.6.0). Grand Kingdom remains supported with passed user acceptance; Pegasus and the former scanner prototype remain withdrawn.
 Use [Stable distribution status](https://github.com/Dash1971/maia-chess-android/blob/main/docs/BUILD_CHANNELS.md)
@@ -116,6 +116,10 @@ We would particularly like to hear from **Arabic, Hebrew, and Farsi (Persian) sp
 **Lichess alignment — published in Preview beta.7**
 
 Editable variations, improved play clocks, explicit draw claims, multi-game PGN selection, imported comments/symbols and improved editor/continuation handoffs are available to test. Approved Maia navigation, drill and board policies remain. [Architecture and boundaries](docs/ARCHITECTURE.md); [release evidence](docs/releases/preview-2.7.0-beta.7.md). Complete convergence remains tracked separately.
+
+**Home, Analysis and saved-game changes — published in Preview beta.9**
+
+Home-first startup, memory-only Analysis, content-only saved Review updates, focus-aware clock/premove behavior, imported-game Review/identity, editor en passant selection and best-effort ordinary exits are available to test. The existing 79M model and earlier Preview capabilities carry forward. [Release notes](docs/releases/preview-2.7.0-beta.9.md).
 
 **Under consideration: candidate moves and a rating explorer**
 

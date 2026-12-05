@@ -127,4 +127,4 @@ scans and side changes. Preview source now retains that raw selection like the
 Analysis/play still use dartchess's normalized legal position: valid captures
 remain available, and inapplicable targets cannot create phantom captures.
 Clear board and Rotate position 180° still clear their old metadata.
-This correction is not yet published; Stable promotion remains separate.
+This correction is published in Preview beta.9; Stable promotion remains separate.

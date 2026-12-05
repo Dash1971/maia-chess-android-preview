@@ -32,6 +32,8 @@ This is a regular-game bug fix as well as a drill improvement. Keep that scope
 explicit when preparing Stable 2.7 notes. Preview beta.1 and Stable 2.6.0 do not
 contain this fix. See the [drill timing reference](../ENDGAME_DRILLS_27.md).
 
-Published for testing in [Preview 2.7.0-beta.8](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.8); still awaiting separate Stable promotion.
+Published for testing in [Preview 2.7.0-beta.9](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.9); still awaiting separate Stable promotion.
 
 Preview beta.8 also qualifies legacy JSON takeback repairs, save/recovery handling, PGN collections, Analysis editing/navigation, board error recovery and gameplay/UI fixes from #363, #365 and #374–#379. Carry these reviewed Preview fixes through the planned promotion; this document does not publish Stable.
+
+Preview beta.9 additionally publishes the reviewed #403 batch: Home-first startup/Recent interrupted games, memory-only Analysis, content-only Review saves, imported-game Review/identity, Lichess focus handling, editor en passant selection and best-effort ordinary exits after write failure. Existing beta.8 Analysis state is intentionally dropped without conversion. External PGN VIEW/SEND intake is removed; in-app imports remain. Carry these app changes through the planned Stable promotion rather than duplicate parallel app PRs.

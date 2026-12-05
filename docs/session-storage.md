@@ -122,11 +122,11 @@ downgrades or preservation of metadata by old app versions.
 ## Saved analysis
 
 Under [#394 Change E](https://github.com/Dash1971/maia-chess-android-preview/issues/394),
-Preview source keeps every Analysis Board only in memory. Navigation and flips
+Preview beta.9 keeps every Analysis Board only in memory. Navigation and flips
 neither serialize PGN nor write checkpoints. Old beta.8 standalone Analysis
 checkpoints are dropped without conversion; ordinary legacy game readers stay.
 Only confirmed Continue from here transfers the active save to a real game.
-This source policy is not yet published.
+This policy is published in Preview beta.9.
 
 For saved games in Recent, changed variations, annotations and completed computer
 analysis are written to that game's record. Cursor movement and board flips do
@@ -278,7 +278,9 @@ including Recent reopening/export. D58 separately permits the active-checkpoint
 handling above so normal use continues; it does not treat the setup as valid,
 clear effective rights or add Chess960. Future-format preservation still runs first.
 
-## Save failures and Android process exits — draft fixes
+<a id="save-failures-and-android-process-exits--draft-fixes"></a>
+
+## Save failures and Android process exits — Preview beta.9
 
 Routine live-game autosaves report the first failed write in an episode without
 freezing play or erasing the last good save. A successful save resets that notice,
