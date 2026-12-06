@@ -314,3 +314,9 @@ explicit reduction from Lichess's external-document support. Keep its singleTop
 launch mode. Recent games → Import PGN and Analysis → Open PGN file retain their
 existing picker, parser, chooser and Analysis flow, including D63/D66/D68.
 The singleTask and isolated-viewer proposals in closed, unmerged #392 do not ship.
+
+## Scanner photo recovery — Preview 2.8 draft
+
+| Decision | Behavior | Basis |
+| --- | --- | --- |
+| D69 — Direct owner decision, December 6 | **Recover the picker photo at startup.** Use Lichess's image_picker source/downscale flow, then call retrieveLostData once on the root Home startup. A returned photo opens the existing scanner/editor; empty or failed recovery does nothing. No saved route/draft restoration. | [#414 owner decision](https://github.com/Dash1971/maia-chess-android-preview/issues/414#issuecomment-7456654783). The pinned Lichess flow does not request lost data. [Full comparison](BOARD_SCANNER_LICHESS_AUDIT.md#preview-28-draft--photo-recovery-414); host regressions cover the handoff, while Android process-kill acceptance remains pending. |

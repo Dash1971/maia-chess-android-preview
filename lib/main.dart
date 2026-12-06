@@ -24,6 +24,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/semantics.dart' show OrdinalSortKey;
 import 'package:intl/intl.dart' show NumberFormat;
 import 'package:multistockfish/multistockfish.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -356,7 +357,7 @@ class _MaiaChessAppState extends State<MaiaChessApp>
               selectedCode: _language.selectedCode,
               persistenceFailed: _language.persistenceFailed,
               onChanged: _setLanguage,
-              child: const GamePage(),
+              child: const GamePage(recoverScannerOnStartup: true),
             ),
           ),
         ),

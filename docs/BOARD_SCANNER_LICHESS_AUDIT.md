@@ -8,6 +8,35 @@ The corrections below are implemented in merged **Preview PR #305**, following
 [#304](https://github.com/Dash1971/maia-chess-android-preview/pull/304).
 Published in [Preview 2.7.0-beta.6](releases/preview-2.7.0-beta.6.md) after exact-source qualification. Stable promotion remains separate; beta.5 retains its older behavior.
 
+## Preview 2.8 draft — photo recovery (#414)
+
+The source now uses `image_picker 1.2.4` with locked Android implementation
+`0.8.13+25`, the same Android pin studied below. Camera/gallery, 1288-pixel
+maximum width/height and `requestFullMetadata: false` follow the pinned Lichess
+photo dialog. The existing source sheet, offline reader, error dialog, Back,
+placement/orientation and editor→analysis/play handoff remain the same.
+
+The [owner decision](https://github.com/Dash1971/maia-chess-android-preview/issues/414#issuecomment-7456654783)
+adds startup `retrieveLostData()`, which the pinned Lichess flow lacks. A returned
+photo opens the same scanner/editor flow; empty or failed recovery does nothing.
+This opens a fresh editor, not a restored route or draft (#380). A late result
+cannot cover another screen. Resumable games are untouched.
+
+The custom Android camera/gallery launch, grants, result callback and saved
+capture filename are removed. `BoardScanWorker` retains only bounded private-file
+preparation and offline inference; its busy check preserves the existing
+single-job feedback before opening the picker. It consumes only a plugin-returned
+file inside app cache, deletes that copy after preparation, and never deletes a
+gallery original. Picker permissions/grants and process-death bookkeeping now
+belong to the plugin. The app's scanner FileProvider path is removed.
+
+Host tests cover the plugin options, success/cancel, recovery/empty/error, late
+recovery, game preservation and existing full editor flow. Native JVM doubles
+cover preparation/inference failures, retry, cache boundaries and cleanup. The
+Android camera-open → `am kill` → photo Done acceptance test, normal capture,
+cancel and gallery must still pass on the future 2.8 build. This draft does not
+claim device qualification or change the accepted model/licensing basis.
+
 ## Source follow-up after beta.7
 
 [Change D in the December 4 owner plan](https://github.com/Dash1971/maia-chess-android-preview/issues/394)
@@ -56,7 +85,7 @@ The review follows the whole source path rather than just the camera button:
 | Engine/model distribution | ChessQueries Lite v6 INT8, about 34 MiB, downloaded on first use after consent. | Intentional: the separately accepted Open Board Scanner finder/reader models, about 3.5 MB, stay bundled and offline. No new download screen, permission or model substitution. See the existing [inclusion decision](decisions/2026-11-30-board-scanner-stable.md). |
 | Image pipeline | Picker bounds 1288 px, engine resize to 644 square, tensor math in an isolate; assumes a board-only image. | Intentional model-specific difference: bounded Android decode to ≤1600 px, two finder passes, perspective correction and four reader orientations on a native worker. Keep the qualified model's geometry/input contract. These different workloads can affect latency; this review does not establish the cause of the Pixel delay. |
 | Session lifetime | Lazily loads a reader session and retains it while the editor watches the auto-disposed provider. | Intentional existing policy: close scanner sessions after each scan instead of retaining them alongside Maia. Repeated startup cost is now measurable. Caching or preprocessing optimization needs phone timing/memory evidence; neither is claimed here. |
-| Privacy and recovery | Upstream fine logging includes placement/orientation; generic warnings can include raw errors/stacks. | Intentional, owner-requested difference: fixed stage/outcome/failure categories and durations only, in bounded local diagnostics. No photo, FEN, orientation, token, URI, EXIF or raw error data. Existing private-image cleanup, EXIF orientation handling, memory/native-error recovery and stale camera-result discard remain. |
+| Privacy and recovery | Upstream fine logging includes placement/orientation; generic warnings can include raw errors/stacks. | Intentional, owner-requested difference: fixed stage/outcome/failure categories and durations only, in bounded local diagnostics. No photo, FEN, orientation, token, URI, EXIF or raw error data. Private-image cleanup, EXIF orientation handling and memory/native-error recovery remain. The 2.8 draft replaces stale camera-result discard with plugin-based photo recovery. |
 | Position rotation / continuation | Ordinary view flip; Lichess-specific variants and play destinations. | Retain Maia's existing Rotate position 180° correction separately from view flip, and the shared Maia/electronic-board continuation flow. Those product capabilities are not replaced by Lichess's variants/challenges. |
 
 ## Adjacent editor parity gaps
@@ -112,8 +141,7 @@ editor flow; it is not a regression to undo.
 
 The scan UI, parsing bridge and editor/analysis handoffs have focused regression
 coverage, including both viewing sides, all ten languages at 200% text, error
-Close/Back and late results after dismissal. Native gallery intents and fallback
-are checked with explicit JVM Android substitutes; generated fixtures exercise
+Close/Back and late results after dismissal. For the 2.8 draft the plugin owns gallery intents; explicit JVM Android substitutes check only our retained preparation/inference worker; generated fixtures exercise
 the real Kotlin geometry/model pipeline. Counts and final checks are recorded
 in [the scanner guide](BOARD_SCANNER_27.md#lichess-reference-audit--draft-follow-up).
 
