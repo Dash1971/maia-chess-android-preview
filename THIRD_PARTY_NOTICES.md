@@ -450,7 +450,9 @@ section 13. The existing bundled GPL license text is available in license inform
 > IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 > CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-## Flutter image_picker (Preview 2.8 draft)
+<a id="flutter-image_picker-preview-28-draft"></a>
+
+## Flutter image_picker (Preview beta.10)
 
 Photo capture and selection use [image_picker 1.2.4](https://pub.dev/packages/image_picker/versions/1.2.4),
 with `image_picker_android 0.8.13+25` locked in pubspec.lock. Source:
