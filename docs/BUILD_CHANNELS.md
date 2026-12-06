@@ -1,13 +1,13 @@
 # Build channels and promotion status
 
-Updated December 5, 2026. This page owns current Preview/Dev status.
+Updated December 7, 2026 (JST). This page owns current Preview/Dev status.
 Stable's own [channel and distribution status](https://github.com/Dash1971/maia-chess-android/blob/main/docs/BUILD_CHANNELS.md)
 and [release procedure](https://github.com/Dash1971/maia-chess-android/blob/main/docs/RELEASING.md)
 are authoritative for Stable publication.
 
 | Channel | Published release | Package / model | Scope |
 | --- | --- | --- | --- |
-| Preview | [2.7.0-beta.9 / code2709](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.9) | `com.dash1971.maia_chess.preview`, gold icon, 79M | Home-first startup and interrupted games in Recent; memory-only Analysis/content-only Review; imported-game Review, focus/clocks, editor and best-effort save-failure exits. |
+| Preview | [2.7.0-beta.10 / code2710](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.10) | `com.dash1971.maia_chess.preview`, gold icon, 79M | Camera recovery, movetext-only PGN results, repetition-aware Stockfish analysis and About credits; earlier 2.7 behavior retained. |
 | Dev | [2.6.0-alpha.2-dev](https://github.com/Dash1971/maia-chess-android-preview-dev/releases) | `com.dash1971.maia_chess.preview.dev`, red icon, 5M | Historical snapshot retaining the former scanner prototype. Future builds follow current source policy. Automatic detailed tracing is Dev-only. |
 
 Both install beside blue-icon Stable with separate app data. PGN transfers games
@@ -122,3 +122,7 @@ for dated evidence.
 ## Preview 2.7 beta.4 publication
 
 [2.7.0-beta.4](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.4) publishes #297 through release #298 after full exact-source CI, byte-identical independent Linux reproduction, established signing/reconstruction, ARM64/79M qualification, actual beta.3 signed upgrade and installed changed-feature checks. Public downloads were verified and all task-owned bulk was cleaned before this documentation pass. [Evidence](releases/preview-2.7.0-beta.4.md). Stable and Dev publications are unchanged.
+
+## Preview beta.10 delivery
+
+[Qualification and public verification](releases/preview-2.7.0-beta.10.md) are complete; task-owned build/test/signing output has been cleaned. [Stable 2.7.1 #129](https://github.com/Dash1971/maia-chess-android/pull/129) remains a draft pending phone testing and separate Stable qualification.
