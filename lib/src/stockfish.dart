@@ -29,7 +29,7 @@ enum GameAnalysisQuality {
       values.firstWhere((value) => value.name == name, orElse: () => fast);
 }
 
-/// Initial position and actual native-tree steps, following Lichess EvalWork.
+/// Lichess EvalWork / Engine._positionCommand @ d675ab834b246d1fffdb8b4e7ee770738929533d.
 /// Immutable: queued searches must not observe subsequent tree/navigation edits.
 class StockfishHistory {
   StockfishHistory(NativeTree tree, UciPath path) {
@@ -48,29 +48,18 @@ class StockfishHistory {
   }
   late final String initialFen;
   late final String fen;
-  late final List<String> uciMoves;
+  late final Iterable<String> uciMoves;
 
-  StockfishHistory._(
-    this.initialFen,
-    this.fen,
-    List<String> moves,
-    int length,
-  ) {
-    // Each batch prefix shares one immutable line instead of retaining O(n²)
-    // move strings. Materialize only the prefix needed by a search.
-    uciMoves = _StockfishMovePrefix(moves, length);
-  }
+  StockfishHistory._(this.initialFen, this.fen, this.uciMoves);
 
   static List<StockfishHistory> line(NativeTree tree) {
     final moves = List<String>.unmodifiable(tree.uciMoves);
-    final nodes = tree.playedNodes.toList(growable: false);
     return [
-      for (var i = 0; i < nodes.length; i++)
+      for (final (i, node) in tree.playedNodes.indexed)
         StockfishHistory._(
           tree.root.position.fen,
-          nodes[i].position.fen,
-          moves,
-          i,
+          node.position.fen,
+          moves.take(i),
         ),
     ];
   }
@@ -80,24 +69,6 @@ class StockfishHistory {
     initialFen,
     if (uciMoves.isNotEmpty) ...['moves', ...uciMoves],
   ].join(' ');
-}
-
-class _StockfishMovePrefix extends ListBase<String> {
-  _StockfishMovePrefix(this.moves, this.length);
-  final List<String> moves;
-  @override
-  final int length;
-  @override
-  set length(int value) => throw UnsupportedError('Immutable history');
-  @override
-  String operator [](int index) {
-    RangeError.checkValidIndex(index, this);
-    return moves[index];
-  }
-
-  @override
-  void operator []=(int index, String value) =>
-      throw UnsupportedError('Immutable history');
 }
 
 abstract interface class StockfishEngineHandle {
@@ -221,7 +192,7 @@ class StockfishAnalyzer {
     bool verifyAnnotation = false,
     StockfishHistory? history,
   }) => _queue.add(
-    fen,
+    history?.fen ?? fen,
     scope: scope,
     background: background,
     configuration: _StockfishRequest(
@@ -334,11 +305,6 @@ class StockfishAnalyzer {
     fen = fen.trim();
     AnalysisSession.validateFen(fen);
     final history = request?.history;
-    if (history != null && history.fen != fen) {
-      throw const FormatException(
-        'Analysis history does not reach the requested position',
-      );
-    }
     dc.Position position = dc.Chess.fromSetup(dc.Setup.parseFen(fen));
     if (position.isCheckmate) {
       final whiteToMove = fen.split(' ')[1] == 'w';

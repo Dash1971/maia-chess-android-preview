@@ -901,7 +901,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get aboutReviewCredits =>
-      'चालों का वर्गीकरण En Croissant पर आधारित है। अद्भुत चालों की पहचान के लिए Open Brilly Finder का उपयोग होता है। (Open Brilly Finder: AGPL-3.0-only.)';
+      'चालों का वर्गीकरण En Croissant पर आधारित है। अद्भुत चालों की पहचान के लिए Open Brilly Finder (AGPL-3.0-only) का उपयोग होता है।';
 
   @override
   String get aboutLicence =>

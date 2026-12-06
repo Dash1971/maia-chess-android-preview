@@ -904,7 +904,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get aboutReviewCredits =>
-      'La clasificación de jugadas se basa en En Croissant. Las jugadas brillantes usan Open Brilly Finder. (Open Brilly Finder: AGPL-3.0-only.)';
+      'La clasificación de jugadas se basa en En Croissant. Las jugadas brillantes usan Open Brilly Finder (AGPL-3.0-only).';
 
   @override
   String get aboutLicence =>

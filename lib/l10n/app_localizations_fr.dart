@@ -899,7 +899,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get aboutReviewCredits =>
-      'La classification des coups repose sur En Croissant. Les excellents coups sont détectés avec Open Brilly Finder. (Open Brilly Finder: AGPL-3.0-only.)';
+      'La classification des coups repose sur En Croissant. Les excellents coups sont détectés avec Open Brilly Finder (AGPL-3.0-only).';
 
   @override
   String get aboutLicence =>

@@ -17,9 +17,11 @@ void main() {
     expect(a.positionCommand, isNot(b.positionCommand));
     expect(a.positionCommand, endsWith('moves g1f3 g8f6 b1c3 b8c6'));
     expect(b.positionCommand, endsWith('moves b1c3 b8c6 g1f3 g8f6'));
-    expect(() => a.uciMoves.add('e2e4'), throwsUnsupportedError);
+    final prefixes = StockfishHistory.line(first);
     first.playedPath = first.playedPath.truncate(0);
     expect(a.uciMoves.length, 4);
+    expect(prefixes.map((h) => h.uciMoves.length), [0, 1, 2, 3, 4]);
+    expect(prefixes.last.uciMoves, a.uciMoves);
     final engine = SessionEngine();
     final analyzer = StockfishAnalyzer.withFactory(engine.create);
     try {
@@ -45,17 +47,22 @@ void main() {
     expect(end.positionCommand, '${root.positionCommand} moves e1g1 e8c8');
   });
 
-  test('mismatched target is rejected without searching', () async {
+  test('history supplies the target as well as its moves', () async {
     final tree = NativeTree.fromPgn('1. e4 *');
     final history = StockfishHistory(tree, tree.playedPath);
-    final engine = SessionEngine();
+    final engine = SessionEngine()
+      ..searchOutput = ['info depth 12 score cp 42 pv e7e5', 'bestmove e7e5'];
     final analyzer = StockfishAnalyzer.withFactory(engine.create);
     try {
-      await expectLater(
-        analyzer.evaluate(tree.root.position.fen, history: history),
-        throwsFormatException,
+      await analyzer.evaluate(tree.root.position.fen, history: history);
+      expect(engine.commands.where((c) => c.startsWith('position ')), [
+        history.positionCommand,
+      ]);
+      // The history ends with Black to move; a root-FEN target would be +42.
+      expect(
+        (await analyzer.evaluate('unused', history: history)).evaluation,
+        -42,
       );
-      expect(engine.commands.where((c) => c.startsWith('go ')), isEmpty);
     } finally {
       await analyzer.close();
       await engine.output.close();

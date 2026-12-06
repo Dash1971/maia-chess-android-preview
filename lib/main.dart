@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:collection';
 import 'dart:convert';
 import 'dart:isolate';
 import 'dart:io';
@@ -116,6 +115,7 @@ Future<void> main() async {
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks([
       'Mobile Maia / Maia-3',
+      'Open Brilly Finder',
     ], await rootBundle.loadString('LICENSE'));
     yield LicenseEntryWithLineBreaks([
       'Mobile Maia third-party notices',
@@ -132,9 +132,6 @@ Future<void> main() async {
     yield LicenseEntryWithLineBreaks([
       'Open Board Scanner model and training disclosures',
     ], await rootBundle.loadString('assets/board_scanner/MODEL-LICENSE.md'));
-    yield LicenseEntryWithLineBreaks([
-      'Open Brilly Finder',
-    ], await rootBundle.loadString('LICENSE'));
   });
   LicenseRegistry.addLicense(() async* {
     for (final file in [

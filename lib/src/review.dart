@@ -314,8 +314,6 @@ class _ReviewPageState extends State<ReviewPage>
 
   StockfishHistory get _selectedStockfishHistory =>
       StockfishHistory(_tree, _selectedPath);
-  StockfishHistory _stockfishHistoryAt(int ply) =>
-      StockfishHistory(_tree, _tree.playedPath.truncate(ply));
 
   Future<StockfishReview> _evaluateSelected(StockfishHistory history) {
     final fen = history.fen;
@@ -1112,15 +1110,15 @@ class _ReviewPageState extends State<ReviewPage>
       // Let init/resume start its normal selected-position request first.
       await Future<void>.value();
       if (!current()) return;
+      final rootHistory = StockfishHistory(_tree, UciPath.empty);
       StockfishReview? cached;
       if (widget.evaluator != null) {
         try {
-          await _pendingVariationReviews[_stockfishHistoryAt(0)
-              .positionCommand];
+          await _pendingVariationReviews[rootHistory.positionCommand];
         } catch (_) {
           // Batch evaluation below owns its independent retry/error handling.
         }
-        cached = _variationReviewCache[_stockfishHistoryAt(0).positionCommand];
+        cached = _variationReviewCache[rootHistory.positionCommand];
       }
       if (!current()) return;
       final initial =
@@ -1128,7 +1126,7 @@ class _ReviewPageState extends State<ReviewPage>
           await (widget.evaluator?.call(line.positions.first) ??
               _stockfish.evaluate(
                 line.positions.first,
-                history: _stockfishHistoryAt(0),
+                history: rootHistory,
                 scope: _batchScope,
                 background: true,
                 gameAnalysisQuality: widget.gameAnalysisQuality,

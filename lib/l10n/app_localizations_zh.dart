@@ -812,7 +812,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get aboutReviewCredits =>
-      '着法评级基于 En Croissant，妙着判定使用 Open Brilly Finder。 (Open Brilly Finder: AGPL-3.0-only.)';
+      '着法评级基于 En Croissant，妙着判定使用 Open Brilly Finder（AGPL-3.0-only）。';
 
   @override
   String get aboutLicence =>

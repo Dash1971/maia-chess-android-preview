@@ -50,16 +50,7 @@ class BoardScanWorker(private val activity: Activity) {
                 require(source.length() in 1..MAX_BYTES.toLong()) { "scan_too_large" }
                 val file = File(directory, "${UUID.randomUUID()}.jpg")
                 target = file
-                source.inputStream().use { input ->
-                    file.outputStream().use { output ->
-                        val buffer = ByteArray(32768); var bytes = 0
-                        while (true) {
-                            val n = input.read(buffer); if (n < 0) break
-                            bytes += n; require(bytes <= MAX_BYTES) { "scan_too_large" }
-                            output.write(buffer, 0, n)
-                        }
-                    }
-                }
+                require(source.renameTo(file)) { "scan_read_failed" }
                 val bitmap = decode(file)
                 val preview = try {
                     val thumb = Bitmap.createScaledBitmap(bitmap,

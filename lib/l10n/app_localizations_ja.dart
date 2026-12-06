@@ -820,7 +820,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get aboutReviewCredits =>
-      '指し手の評価はEn Croissantを基にしています。妙手の判定にはOpen Brilly Finderを使用しています。 (Open Brilly Finder: AGPL-3.0-only.)';
+      '指し手の評価はEn Croissantを基にしています。妙手の判定にはOpen Brilly Finder（AGPL-3.0-only）を使用しています。';
 
   @override
   String get aboutLicence =>
