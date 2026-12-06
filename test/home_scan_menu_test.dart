@@ -189,6 +189,26 @@ void main() {
     expect(await loadActiveSession(), before);
   });
 
+  testWidgets('starting a game during recovery discards the photo', (
+    tester,
+  ) async {
+    final returned = Completer<LostDataResponse>();
+    final plugin = TestImagePicker(onRecover: () => returned.future);
+    await mount(tester, recover: true, picker: plugin);
+    await tester.tapAndSettle(find.byKey(const ValueKey('home-start-game')));
+    expect(find.byKey(const ValueKey('game-home-button')), findsOneWidget);
+    returned.complete(
+      LostDataResponse(
+        type: RetrieveType.image,
+        files: [XFile('/private/cache/recovered.jpg')],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(BoardEditorPage), findsNothing);
+    expect(find.byKey(const ValueKey('game-home-button')), findsOneWidget);
+    expect(discarded, ['home-image']);
+  });
+
   testWidgets('late startup recovery cannot cover a screen already opened', (
     tester,
   ) async {

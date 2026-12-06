@@ -342,7 +342,11 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
       if (widget.recoverScannerOnStartup) {
         final image = await widget.scanner.recover();
         if (image == null) return;
-        if (!mounted || ModalRoute.of(context)?.isCurrent != true) {
+        if (!mounted ||
+            ModalRoute.of(context)?.isCurrent != true ||
+            _controller._started ||
+            _controller._startingGame ||
+            _controller._settingsOpen) {
           await widget.scanner.discard(image);
           return;
         }

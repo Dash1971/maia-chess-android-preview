@@ -74,6 +74,22 @@ fun main(args: Array<String>) {
             } finally { ScanFaults.hook = {}; images.close() }
         }
     }
+    // A failed cache rename reports once, cleans the source and allows retry.
+    val renameWorker = BoardScanWorker(Activity(cache, AssetManager(assets)))
+    val blocked = File(cache, "board-scan")
+    try {
+        check(blocked.delete())
+        blocked.writeText("block rename destination")
+        val source = File(cache, "plugin-photo.jpg").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        val reply = Reply()
+        renameWorker.prepare(source.path, reply)
+        check(reply.await().error == "scan_read_failed")
+        check(!source.exists())
+        check(blocked.delete() && blocked.mkdir())
+        renameWorker.discard(token(renameWorker))
+        check(blocked.listFiles()!!.isEmpty())
+        checks++
+    } finally { renameWorker.close() }
     val directory = File(cache, "board-scan")
     val stale = File(directory, "abcdef-123.jpg").apply { writeText("old scanner photo") }
     val restored = BoardScanWorker(Activity(cache, AssetManager(assets)))
