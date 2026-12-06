@@ -8,6 +8,8 @@ The corrections below are implemented in merged **Preview PR #305**, following
 [#304](https://github.com/Dash1971/maia-chess-android-preview/pull/304).
 Published in [Preview 2.7.0-beta.6](releases/preview-2.7.0-beta.6.md) after exact-source qualification. Stable promotion remains separate; beta.5 retains its older behavior.
 
+<a id="preview-28-draft--photo-recovery-414"></a>
+
 ## Preview beta.10 candidate — photo recovery (#414)
 
 See [D69](LICHESS_DIFFERENCES.md#scanner-photo-recovery--preview-28-draft)
