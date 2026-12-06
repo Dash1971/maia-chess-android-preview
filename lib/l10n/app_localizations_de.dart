@@ -906,7 +906,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get aboutReviewCredits =>
-      'Die Zugbewertungen basieren auf En Croissant. Brillante Züge werden mit Open Brilly Finder erkannt. (Open Brilly Finder: AGPL-3.0-only.)';
+      'Die Zugbewertungen basieren auf En Croissant. Brillante Züge werden mit Open Brilly Finder (AGPL-3.0-only) erkannt.';
 
   @override
   String get aboutLicence =>

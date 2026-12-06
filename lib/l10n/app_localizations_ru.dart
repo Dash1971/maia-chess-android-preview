@@ -923,7 +923,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get aboutReviewCredits =>
-      'Оценки ходов основаны на En Croissant. Для определения отличных ходов используется Open Brilly Finder. (Open Brilly Finder: AGPL-3.0-only.)';
+      'Оценки ходов основаны на En Croissant. Для определения отличных ходов используется Open Brilly Finder (AGPL-3.0-only).';
 
   @override
   String get aboutLicence =>

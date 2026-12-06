@@ -1143,7 +1143,7 @@
   "@aboutBoardCredits": {
     "description": "Play help, about or error message: Board interface, default brown theme, and Cburnett pieces are provided by Lichess Flutter Chessground. Local Stockfish support uses Lichess multistockfish."
   },
-  "aboutReviewCredits": "Move grades build on En Croissant. Brilliant moves use Open Brilly Finder. (Open Brilly Finder: AGPL-3.0-only.)",
+  "aboutReviewCredits": "Move grades build on En Croissant. Brilliant moves use Open Brilly Finder (AGPL-3.0-only).",
   "@aboutReviewCredits": {
     "description": "About credits: En Croissant remains the basis for move grades; Brilliant detection uses Open Brilly Finder. Project names stay unchanged in translation."
   },

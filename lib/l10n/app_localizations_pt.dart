@@ -912,7 +912,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get aboutReviewCredits =>
-      'A classificação dos lances se baseia no En Croissant. As jogadas excelentes são identificadas com o Open Brilly Finder. (Open Brilly Finder: AGPL-3.0-only.)';
+      'A classificação dos lances se baseia no En Croissant. As jogadas excelentes são identificadas com o Open Brilly Finder (AGPL-3.0-only).';
 
   @override
   String get aboutLicence =>

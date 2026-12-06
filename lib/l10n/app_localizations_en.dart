@@ -887,7 +887,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutReviewCredits =>
-      'Move grades build on En Croissant. Brilliant moves use Open Brilly Finder. (Open Brilly Finder: AGPL-3.0-only.)';
+      'Move grades build on En Croissant. Brilliant moves use Open Brilly Finder (AGPL-3.0-only).';
 
   @override
   String get aboutLicence =>

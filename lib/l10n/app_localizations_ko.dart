@@ -822,7 +822,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get aboutReviewCredits =>
-      '수의 등급은 En Croissant를 기반으로 합니다. 매우 좋은 수 판정에는 Open Brilly Finder를 사용합니다. (Open Brilly Finder: AGPL-3.0-only.)';
+      '수의 등급은 En Croissant를 기반으로 합니다. 매우 좋은 수 판정에는 Open Brilly Finder(AGPL-3.0-only)를 사용합니다.';
 
   @override
   String get aboutLicence =>
