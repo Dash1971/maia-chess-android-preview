@@ -450,6 +450,15 @@ section 13. The existing bundled GPL license text is available in license inform
 > IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 > CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+## Flutter image_picker (Preview 2.8 draft)
+
+Photo capture and selection use [image_picker 1.2.4](https://pub.dev/packages/image_picker/versions/1.2.4),
+with `image_picker_android 0.8.13+25` locked in pubspec.lock. Source:
+[Flutter packages](https://github.com/flutter/packages/tree/72fcf09ad26494caf6c4a94e16898ad6b7b31d23/packages/image_picker).
+Both use BSD-3-Clause; their full notices are included by Flutter's generated
+package license registry. The plugin owns temporary camera grants and Android
+lost-photo recovery. Open Board Scanner model terms and disclosures are unchanged.
+
 <a id="open-board-scanner-preview-27-draft"></a>
 
 ## Open Board Scanner (Preview 2.7)
@@ -501,12 +510,3 @@ under GPL-3.0. The symbol slice removes theme dependencies while retaining the
 upstream symbol values and unknown-code behavior. The complete GPL text is
 bundled in `lib/src/lichess/LICENSE` and registered in About. Exact hashes and
 adaptations are in `lib/src/lichess/UPSTREAM.md`.
-
-## Flutter image_picker (Preview 2.8 draft)
-
-Photo capture and selection use [image_picker 1.2.4](https://pub.dev/packages/image_picker/versions/1.2.4),
-with `image_picker_android 0.8.13+25` locked in pubspec.lock. Source:
-[Flutter packages](https://github.com/flutter/packages/tree/72fcf09ad26494caf6c4a94e16898ad6b7b31d23/packages/image_picker).
-Both use BSD-3-Clause; their full notices are included by Flutter's generated
-package license registry. The plugin owns temporary camera grants and Android
-lost-photo recovery. Open Board Scanner model terms and disclosures are unchanged.
