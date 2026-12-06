@@ -66,14 +66,15 @@ covers features already released in Stable.
 
 ## Roadmap
 
-**2.8 development — draft Preview work**
+**2.7.1 patch cycle — Preview beta.10 preparation**
 
-The next cycle targets camera-result recovery after Android process death
+The merged patch set adds camera-result recovery after Android process death
 ([#414](https://github.com/Dash1971/maia-chess-android-preview/issues/414)),
 clearer About credits ([#413](https://github.com/Dash1971/maia-chess-android-preview/issues/413)),
 movetext-only imported results ([#406](https://github.com/Dash1971/maia-chess-android-preview/issues/406)),
 and Stockfish move-history context ([#395](https://github.com/Dash1971/maia-chess-android-preview/issues/395)).
-Source review and qualification precede the first 2.8 build. Stable 2.7 is unchanged.
+Preview beta.10 is being qualified for phone testing. Stable 2.7.1 promotion is
+being prepared separately; Stable 2.7.0 remains the published version.
 
 
 **Lichess parity and continued upstream alignment**

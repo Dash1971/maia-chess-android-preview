@@ -315,7 +315,9 @@ launch mode. Recent games → Import PGN and Analysis → Open PGN file retain t
 existing picker, parser, chooser and Analysis flow, including D63/D66/D68.
 The singleTask and isolated-viewer proposals in closed, unmerged #392 do not ship.
 
-## Scanner photo recovery — Preview 2.8 draft
+<a id="scanner-photo-recovery--preview-28-draft"></a>
+
+## Scanner photo recovery — 2.7.1 patch cycle
 
 | Decision | Behavior | Basis |
 | --- | --- | --- |

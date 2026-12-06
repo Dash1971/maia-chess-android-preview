@@ -725,7 +725,7 @@ image. The pinned Lichess catalogs have no equivalent. All ten catalogs use
 context-specific wording and no estimated finish time. Translations remain
 provisional pending native review.
 
-## About credits — Preview 2.8 draft
+## About credits — Preview beta.10 candidate
 
 The two new project attribution paragraphs have no pinned Lichess equivalent.
 All ten catalogs retain project names and SPDX identifiers, with contextual
