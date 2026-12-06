@@ -114,6 +114,7 @@ Future<void> main() async {
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks([
       'Mobile Maia / Maia-3',
+      'Open Brilly Finder',
     ], await rootBundle.loadString('LICENSE'));
     yield LicenseEntryWithLineBreaks([
       'Mobile Maia third-party notices',
@@ -122,6 +123,14 @@ Future<void> main() async {
       'Lichess Mobile offline code',
       'dartchess',
     ], await rootBundle.loadString('lib/src/lichess/LICENSE'));
+  });
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks([
+      'Open Board Scanner',
+    ], await rootBundle.loadString('assets/board_scanner/LICENSE.txt'));
+    yield LicenseEntryWithLineBreaks([
+      'Open Board Scanner model and training disclosures',
+    ], await rootBundle.loadString('assets/board_scanner/MODEL-LICENSE.md'));
   });
   LicenseRegistry.addLicense(() async* {
     for (final file in [
@@ -171,6 +180,9 @@ final maiaRouteObserver = RouteObserver<PageRoute<dynamic>>();
 
 const maiaEngineChannel = MethodChannel('maia_chess/engine');
 const maiaProjectUrl = 'https://github.com/CSSLab/maia3';
+const lichessMobileProjectUrl = 'https://github.com/lichess-org/mobile';
+const openBoardScannerProjectUrl =
+    'https://github.com/Dash1971/open-board-scanner';
 const lichessChessgroundUrl =
     'https://github.com/lichess-org/flutter-chessground';
 const lichessMultistockfishUrl =

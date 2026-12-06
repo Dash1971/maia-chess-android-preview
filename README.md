@@ -66,6 +66,16 @@ covers features already released in Stable.
 
 ## Roadmap
 
+**2.8 development — draft Preview work**
+
+The next cycle targets camera-result recovery after Android process death
+([#414](https://github.com/Dash1971/maia-chess-android-preview/issues/414)),
+clearer About credits ([#413](https://github.com/Dash1971/maia-chess-android-preview/issues/413)),
+movetext-only imported results ([#406](https://github.com/Dash1971/maia-chess-android-preview/issues/406)),
+and Stockfish move-history context ([#395](https://github.com/Dash1971/maia-chess-android-preview/issues/395)).
+Source review and qualification precede the first 2.8 build. Stable 2.7 is unchanged.
+
+
 **Lichess parity and continued upstream alignment**
 
 The [2.7 convergence tracker](https://github.com/Dash1971/maia-chess-android-preview/issues/324)
@@ -331,7 +341,7 @@ pinned to the source revision recorded in
 [Lichess Mobile](https://github.com/lichess-org/mobile) code under GPL-3.0,
 including pause/resume focus handling, clocks, move-tree helpers and annotation
 symbols in [`lib/src/lichess/`](lib/src/lichess/UPSTREAM.md). Analysis Board
-interactions also follow the Lichess Mobile experience. Mobile Maia is not
+interactions also follow the Lichess Mobile experience. The About screen credits and links Lichess Mobile directly. Mobile Maia is not
 affiliated with Lichess.
 
 Chessnut support uses Chessnut's
@@ -363,6 +373,7 @@ upstream revision and license details are recorded in
 Offline diagram recognition uses
 [Open Board Scanner](https://github.com/Dash1971/open-board-scanner), including
 adapted scanning code and bundled recognition models under AGPL-3.0-only.
+About links the scanner project; View licenses includes its model/training disclosures offline.
 The [scanner guide](docs/BOARD_SCANNER_27.md) records model sources, training
 disclosures and recognition limits.
 
