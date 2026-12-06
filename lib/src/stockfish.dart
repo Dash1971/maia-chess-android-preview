@@ -29,6 +29,77 @@ enum GameAnalysisQuality {
       values.firstWhere((value) => value.name == name, orElse: () => fast);
 }
 
+/// Initial position and actual native-tree steps, following Lichess EvalWork.
+/// Immutable: queued searches must not observe subsequent tree/navigation edits.
+class StockfishHistory {
+  StockfishHistory(NativeTree tree, UciPath path) {
+    initialFen = tree.root.position.fen;
+    var before = tree.root.position;
+    final moves = <String>[];
+    for (final branch in tree.root.branchesOn(path)) {
+      moves.add(standardUci(before, branch.sanMove.move));
+      before = branch.position;
+    }
+    if (moves.length != path.size) {
+      throw const FormatException('Invalid analysis path');
+    }
+    fen = before.fen;
+    uciMoves = List.unmodifiable(moves);
+  }
+  late final String initialFen;
+  late final String fen;
+  late final List<String> uciMoves;
+
+  StockfishHistory._(
+    this.initialFen,
+    this.fen,
+    List<String> moves,
+    int length,
+  ) {
+    // Each batch prefix shares one immutable line instead of retaining O(n²)
+    // move strings. Materialize only the prefix needed by a search.
+    uciMoves = _StockfishMovePrefix(moves, length);
+  }
+
+  static List<StockfishHistory> line(NativeTree tree) {
+    final moves = List<String>.unmodifiable(tree.uciMoves);
+    final nodes = tree.playedNodes.toList(growable: false);
+    return [
+      for (var i = 0; i < nodes.length; i++)
+        StockfishHistory._(
+          tree.root.position.fen,
+          nodes[i].position.fen,
+          moves,
+          i,
+        ),
+    ];
+  }
+
+  String get positionCommand => [
+    'position fen',
+    initialFen,
+    if (uciMoves.isNotEmpty) ...['moves', ...uciMoves],
+  ].join(' ');
+}
+
+class _StockfishMovePrefix extends ListBase<String> {
+  _StockfishMovePrefix(this.moves, this.length);
+  final List<String> moves;
+  @override
+  final int length;
+  @override
+  set length(int value) => throw UnsupportedError('Immutable history');
+  @override
+  String operator [](int index) {
+    RangeError.checkValidIndex(index, this);
+    return moves[index];
+  }
+
+  @override
+  void operator []=(int index, String value) =>
+      throw UnsupportedError('Immutable history');
+}
+
 abstract interface class StockfishEngineHandle {
   Stream<String> get stdout;
 
@@ -148,6 +219,7 @@ class StockfishAnalyzer {
     GameAnalysisQuality? gameAnalysisQuality,
     Object? analysisSession,
     bool verifyAnnotation = false,
+    StockfishHistory? history,
   }) => _queue.add(
     fen,
     scope: scope,
@@ -156,6 +228,7 @@ class StockfishAnalyzer {
       gameAnalysisQuality,
       analysisSession,
       verifyAnnotation,
+      history,
     ),
   );
 
@@ -170,6 +243,7 @@ class StockfishAnalyzer {
     required List<ClassifiedMove> classifiedMoves,
     required MaiaInferenceScope scope,
     required bool Function() isCurrent,
+    List<StockfishHistory>? histories,
   }) async {
     final result = scores.toList();
     final plies = MoveClassifier.confirmationPlies(
@@ -208,6 +282,7 @@ class StockfishAnalyzer {
               gameAnalysisQuality: quality,
               analysisSession: session,
               verifyAnnotation: true,
+              history: histories?[index],
             ),
           );
         }
@@ -258,6 +333,12 @@ class StockfishAnalyzer {
   }) async {
     fen = fen.trim();
     AnalysisSession.validateFen(fen);
+    final history = request?.history;
+    if (history != null && history.fen != fen) {
+      throw const FormatException(
+        'Analysis history does not reach the requested position',
+      );
+    }
     dc.Position position = dc.Chess.fromSetup(dc.Setup.parseFen(fen));
     if (position.isCheckmate) {
       final whiteToMove = fen.split(' ')[1] == 'w';
@@ -321,7 +402,7 @@ class StockfishAnalyzer {
         _analysisSession = request?.session;
       }
       if (!_queue.canRunActive) throw const AnalysisCancelled();
-      engine.stdin = 'position fen $fen';
+      engine.stdin = history?.positionCommand ?? 'position fen $fen';
       _searching = true;
       engine.stdin =
           (request?.verifyAnnotation == true
@@ -514,10 +595,16 @@ class StockfishAnnotationConfirmation {
 }
 
 class _StockfishRequest {
-  const _StockfishRequest(this.quality, this.session, this.verifyAnnotation);
+  const _StockfishRequest(
+    this.quality,
+    this.session,
+    this.verifyAnnotation,
+    this.history,
+  );
   final GameAnalysisQuality? quality;
   final Object? session;
   final bool verifyAnnotation;
+  final StockfishHistory? history;
 }
 
 /// Search provenance stays in memory; full FEN/PV traces are test tooling only.

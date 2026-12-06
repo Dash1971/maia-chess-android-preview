@@ -510,3 +510,10 @@ under GPL-3.0. The symbol slice removes theme dependencies while retaining the
 upstream symbol values and unknown-code behavior. The complete GPL text is
 bundled in `lib/src/lichess/LICENSE` and registered in About. Exact hashes and
 adaptations are in `lib/src/lichess/UPSTREAM.md`.
+
+## In-app attribution — Preview 2.8
+
+About links Lichess Mobile, Open Board Scanner and Open Brilly Finder directly.
+View licenses includes the existing GPL/AGPL texts and the bundled scanner model
+and training-source disclosures. These visible credits do not change component
+licenses or Mobile Maia’s combined AGPL-3.0-only license.

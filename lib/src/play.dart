@@ -937,6 +937,21 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
             label: Text(l10n(context).maiaProjectSource),
           ),
           const SizedBox(height: 8),
+          Text(l10n(context).aboutLichessCredits),
+          TextButton.icon(
+            onPressed: () =>
+                _openExternalLink(context, lichessMobileProjectUrl),
+            icon: const Icon(Icons.open_in_new),
+            label: const Text('Lichess Mobile'),
+          ),
+          Text(l10n(context).aboutScannerCredits),
+          TextButton.icon(
+            onPressed: () =>
+                _openExternalLink(context, openBoardScannerProjectUrl),
+            icon: const Icon(Icons.open_in_new),
+            label: const Text('Open Board Scanner'),
+          ),
+          const SizedBox(height: 8),
           Text(l10n(context).aboutBoardCredits),
           TextButton.icon(
             onPressed: () => _openExternalLink(context, lichessChessgroundUrl),
