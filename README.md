@@ -2,7 +2,7 @@
 
 > **Prerelease channel:** Preview is the testing channel for future Mobile Maia
 > changes. It has a separate Android package and can be installed beside Stable.
-> Preview 2.7.0-beta.9 opens Home on launch, keeps interrupted games in Recent, makes Analysis memory-only, and improves PGN Review, focus/clocks and save-failure handling. These reviewed changes are also released in Stable 2.7.0.
+> Preview 2.7.0-beta.10 adds camera recovery, imported-game result fixes, repetition-aware Stockfish analysis and clearer credits, targeting Stable 2.7.1.
 > Future Preview features may change or be withdrawn before a Stable release.
 
 Mobile Maia is an offline-first Android chess app for playing against
@@ -29,9 +29,9 @@ Report reproducible bugs in the tracker for the channel you use; see
 
 ## Current Preview status
 
-[Preview 2.7.0-beta.9](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.9) is published with the **79M Maia-3 model**. Launch opens Home; interrupted games remain in Recent. Analysis is memory-only and starts fresh after returning Home or a process restart; existing beta.8 Analysis state is intentionally discarded without conversion. Saved games/settings remain supported. Imported games open from Recent in Game review, saved Review changes commit at screen boundaries, and ordinary Home/Back exits remain available after save failures. In-app PGN pickers remain; external Open-with/Share intake is removed. See [qualification, public verification and cleanup](docs/releases/preview-2.7.0-beta.9.md).
+[Preview 2.7.0-beta.10](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.7.0-beta.10) is published with the **79M Maia-3 model**. It adds camera recovery, movetext-only PGN results, repetition-aware Stockfish analysis and clearer About credits. [Qualification, public verification and cleanup](docs/releases/preview-2.7.0-beta.10.md).
 
-These reviewed 2.7 additions are also released in [Stable 2.7.0](https://github.com/Dash1971/maia-chess-android/releases/tag/v2.7.0), following its separate qualification. Grand Kingdom remains supported with passed user acceptance; Pegasus and the former scanner prototype remain withdrawn.
+The earlier 2.7 features are also released in [Stable 2.7.0](https://github.com/Dash1971/maia-chess-android/releases/tag/v2.7.0), following its separate qualification. Grand Kingdom remains supported with passed user acceptance; Pegasus and the former scanner prototype remain withdrawn.
 Use [Stable distribution status](https://github.com/Dash1971/maia-chess-android/blob/main/docs/BUILD_CHANNELS.md)
 for GitHub, F-Droid and Zapstore delivery.
 
@@ -66,15 +66,15 @@ covers features already released in Stable.
 
 ## Roadmap
 
-**2.7.1 patch cycle — Preview beta.10 preparation**
+**2.7.1 patch cycle — available in Preview beta.10**
 
 The merged patch set adds camera-result recovery after Android process death
 ([#414](https://github.com/Dash1971/maia-chess-android-preview/issues/414)),
 clearer About credits ([#413](https://github.com/Dash1971/maia-chess-android-preview/issues/413)),
 movetext-only imported results ([#406](https://github.com/Dash1971/maia-chess-android-preview/issues/406)),
 and Stockfish move-history context ([#395](https://github.com/Dash1971/maia-chess-android-preview/issues/395)).
-Preview beta.10 is being qualified for phone testing. Stable 2.7.1 promotion is
-being prepared separately; Stable 2.7.0 remains the published version.
+Preview beta.10 is published for phone testing. [Stable 2.7.1 promotion](https://github.com/Dash1971/maia-chess-android/pull/129)
+remains draft; Stable 2.7.0 is the published version.
 
 
 **Lichess parity and continued upstream alignment**

@@ -10,7 +10,7 @@ Published in [Preview 2.7.0-beta.6](releases/preview-2.7.0-beta.6.md) after exac
 
 <a id="preview-28-draft--photo-recovery-414"></a>
 
-## Preview beta.10 candidate — photo recovery (#414)
+## Preview beta.10 — photo recovery (#414)
 
 See [D69](LICHESS_DIFFERENCES.md#scanner-photo-recovery--preview-28-draft)
 for the approved recovery difference and [third-party notices](../THIRD_PARTY_NOTICES.md#flutter-image_picker-preview-28-draft)
@@ -120,7 +120,7 @@ editor flow; it is not a regression to undo.
 
 The scan UI, parsing bridge and editor/analysis handoffs have focused regression
 coverage, including both viewing sides, all ten languages at 200% text, error
-Close/Back and late results after dismissal. For the beta.10 candidate the plugin owns gallery intents; explicit JVM Android substitutes check only our retained preparation/inference worker; generated fixtures exercise
+Close/Back and late results after dismissal. For the beta.10 release the plugin owns gallery intents; explicit JVM Android substitutes check only our retained preparation/inference worker; generated fixtures exercise
 the real Kotlin geometry/model pipeline. Counts and final checks are recorded
 in [the scanner guide](BOARD_SCANNER_27.md#lichess-reference-audit--draft-follow-up).
 
