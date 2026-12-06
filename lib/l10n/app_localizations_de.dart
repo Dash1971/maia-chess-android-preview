@@ -2006,5 +2006,5 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get aboutScannerCredits =>
-      'Die Offline-Bretterkennung verwendet Code und Modelle von Open Board Scanner (AGPL-3.0-only). Angaben zu Modellen und Trainingsquellen stehen unter Lizenzen anzeigen.';
+      'Die Offline-Bretterkennung verwendet Code und Modelle von Open Board Scanner (AGPL-3.0-only). Angaben zu Modellen und Trainingsquellen stehen unter Lizenzen ansehen.';
 }

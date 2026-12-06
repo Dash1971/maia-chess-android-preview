@@ -309,6 +309,12 @@ void main() {
       expect(find.byType(AboutDialog), findsOneWidget);
       expect(find.text(strings.aboutLichessCredits), findsOneWidget);
       expect(find.text(strings.aboutScannerCredits), findsOneWidget);
+      if (locale.languageCode == 'de') {
+        final label = MaterialLocalizations.of(
+          tester.element(find.byType(AboutDialog)),
+        ).viewLicensesButtonLabel;
+        expect(strings.aboutScannerCredits, contains(label));
+      }
       expect(find.text(strings.aboutIndependent), findsOneWidget);
       for (final name in [
         'Lichess Mobile',
