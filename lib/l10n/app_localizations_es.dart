@@ -2015,4 +2015,16 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get aboutScannerCredits =>
       'El reconocimiento de tableros sin conexión usa código y modelos de Open Board Scanner (AGPL-3.0-only). La información sobre los modelos y los datos de entrenamiento está en Ver licencias.';
+
+  @override
+  String get classificationBook => 'De libro';
+
+  @override
+  String get classificationBookHelp =>
+      'Una jugada conocida de la teoría de aperturas.';
+
+  @override
+  String bookMoveCountAction(String side, String count) {
+    return 'Siguiente jugada de libro ($side, $count)';
+  }
 }

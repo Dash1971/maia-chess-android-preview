@@ -2012,4 +2012,16 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get aboutScannerCredits =>
       'O reconhecimento de tabuleiros offline usa código e modelos do Open Board Scanner (AGPL-3.0-only). As informações sobre os modelos e as fontes de treinamento estão em Ver licenças.';
+
+  @override
+  String get classificationBook => 'Teórico';
+
+  @override
+  String get classificationBookHelp =>
+      'Um lance conhecido da teoria de aberturas.';
+
+  @override
+  String bookMoveCountAction(String side, String count) {
+    return 'Próximo lance teórico ($side, $count)';
+  }
 }

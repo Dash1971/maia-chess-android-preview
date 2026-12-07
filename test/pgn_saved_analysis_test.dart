@@ -68,6 +68,7 @@ ReviewPage review(
 }
 
 void main() {
+  setUpAll(OpeningNames.load);
   group('Core behavior', () {
     TestWidgetsFlutterBinding.ensureInitialized();
     setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -462,7 +463,7 @@ void main() {
           tester
               .widget<AnalysisGraph>(find.byType(AnalysisGraph))
               .classifications,
-          hasLength(6),
+          isEmpty,
         );
         final stop = find.byKey(const ValueKey('cancel-computer-analysis'));
         await tester.ensureVisible(stop);
@@ -479,7 +480,7 @@ void main() {
           tester
               .widget<AnalysisGraph>(find.byType(AnalysisGraph))
               .classifications,
-          hasLength(6),
+          isEmpty,
         );
         await start(2);
         jobs[1].complete(const [
@@ -487,15 +488,12 @@ void main() {
         ]);
         await tester.pumpAndSettle();
         await flushReviewContent(tester);
-        expect(
-          pgn_fixture.read(saved!).classifications.single.classification,
-          MoveClassification.blunder,
-        );
+        expect(pgn_fixture.read(saved!).classifications, isEmpty);
         expect(
           tester
               .widget<AnalysisGraph>(find.byType(AnalysisGraph))
               .classifications,
-          hasLength(1),
+          isEmpty,
         );
         await start(3);
         jobs[2].complete(const []);
@@ -898,7 +896,17 @@ void main() {
             expect(graph.scores.last.mate, 3);
           } else {
             expect(graph.scores.last.evaluation, -33);
-            expect(graph.classifications, hasLength(2));
+            expect(graph.classifications, isEmpty);
+            expect(
+              tester
+                  .widget<MoveClassificationSummary>(
+                    find.byType(MoveClassificationSummary),
+                  )
+                  .book
+                  .lastPly,
+              2,
+            );
+            expect(pgn_fixture.read(imported).classifications, hasLength(2));
           }
           await tester.pumpWidgetAndSettle(const SizedBox.shrink());
         },
@@ -930,7 +938,17 @@ void main() {
         final graph = tester.widget<AnalysisGraph>(find.byType(AnalysisGraph));
         expect(graph.scores.map((s) => s.evaluation), [53, 22, -33]);
         expect(roots, 2);
-        expect(graph.classifications, hasLength(2));
+        expect(graph.classifications, isEmpty);
+        expect(
+          tester
+              .widget<MoveClassificationSummary>(
+                find.byType(MoveClassificationSummary),
+              )
+              .book
+              .lastPly,
+          2,
+        );
+        expect(pgn_fixture.read(imported).classifications, hasLength(2));
         await tester.pumpWidgetAndSettle(const SizedBox.shrink());
       },
     );

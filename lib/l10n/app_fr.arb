@@ -544,5 +544,8 @@
   "continuePlaying": "Continuer à jouer",
   "clearAnalysisConfirmation": "Effacer tous les coups et toutes les variantes ?",
   "aboutLichessCredits": "Contient du code adapté de Lichess Mobile pour le focus de l’écran, les pendules et l’arbre des coups (GPL-3.0).",
-  "aboutScannerCredits": "La reconnaissance hors ligne utilise le code et les modèles d’Open Board Scanner (AGPL-3.0-only). Les informations sur les modèles et les sources d’entraînement figurent dans Afficher les licences."
+  "aboutScannerCredits": "La reconnaissance hors ligne utilise le code et les modèles d’Open Board Scanner (AGPL-3.0-only). Les informations sur les modèles et les sources d’entraînement figurent dans Afficher les licences.",
+  "classificationBook": "Théorique",
+  "classificationBookHelp": "Un coup connu de la théorie des ouvertures.",
+  "bookMoveCountAction": "Coup théorique suivant ({side}, {count})"
 }

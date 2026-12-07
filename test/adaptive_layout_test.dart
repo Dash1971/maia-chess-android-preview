@@ -367,6 +367,7 @@ void main() {
   });
   group('Lifecycle and recovery', () {
     TestWidgetsFlutterBinding.ensureInitialized();
+    setUpAll(OpeningNames.load);
     setUpAll(() async {
       final directory = Platform.environment['MAIA_FONT_DIR'];
       if (directory == null) return;

@@ -2003,4 +2003,16 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get aboutScannerCredits =>
       'La reconnaissance hors ligne utilise le code et les modèles d’Open Board Scanner (AGPL-3.0-only). Les informations sur les modèles et les sources d’entraînement figurent dans Afficher les licences.';
+
+  @override
+  String get classificationBook => 'Théorique';
+
+  @override
+  String get classificationBookHelp =>
+      'Un coup connu de la théorie des ouvertures.';
+
+  @override
+  String bookMoveCountAction(String side, String count) {
+    return 'Coup théorique suivant ($side, $count)';
+  }
 }

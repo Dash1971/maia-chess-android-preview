@@ -544,5 +544,8 @@
   "continuePlaying": "Weiterspielen",
   "clearAnalysisConfirmation": "Alle Züge und Varianten löschen?",
   "aboutLichessCredits": "Enthält angepassten Code von Lichess Mobile für den Bildschirmfokus, Schachuhren und den Variantenbaum (GPL-3.0).",
-  "aboutScannerCredits": "Die Offline-Bretterkennung verwendet Code und Modelle von Open Board Scanner (AGPL-3.0-only). Angaben zu Modellen und Trainingsquellen stehen unter Lizenzen ansehen."
+  "aboutScannerCredits": "Die Offline-Bretterkennung verwendet Code und Modelle von Open Board Scanner (AGPL-3.0-only). Angaben zu Modellen und Trainingsquellen stehen unter Lizenzen ansehen.",
+  "classificationBook": "Theorie",
+  "classificationBookHelp": "Ein bekannter Zug aus der Eröffnungstheorie.",
+  "bookMoveCountAction": "Nächster Theoriezug ({side}, {count})"
 }

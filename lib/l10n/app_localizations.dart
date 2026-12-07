@@ -3383,6 +3383,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Offline board recognition uses Open Board Scanner code and models (AGPL-3.0-only). Model and training-source disclosures are in View licenses.'**
   String get aboutScannerCredits;
+
+  /// Book opening-theory review metadata; translated from Mute PR #19; not a PGN quality NAG.
+  ///
+  /// In en, this message translates to:
+  /// **'Book'**
+  String get classificationBook;
+
+  /// Book opening-theory review metadata; translated from Mute PR #19; not a PGN quality NAG.
+  ///
+  /// In en, this message translates to:
+  /// **'A known opening theory move.'**
+  String get classificationBookHelp;
+
+  /// Accessible action for the next Book move for one side, with wraparound. Count is localized before interpolation.
+  ///
+  /// In en, this message translates to:
+  /// **'Next Book move ({side}, {count})'**
+  String bookMoveCountAction(String side, String count);
 }
 
 class _AppLocalizationsDelegate
