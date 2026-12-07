@@ -32,7 +32,7 @@ approval of all prose. Automated catalog and layout checks cannot do that either
 
 1. Use the [pinned Lichess mobile catalogs](https://github.com/lichess-org/mobile/tree/99dd3e0e4859afc7de37290b3f1905045af92004/lib/l10n)
    first for equivalent chess concepts and UI actions in the correct context.
-   Preserve upstream wording in `lichess-terminology.json`; record justified
+   Preserve upstream wording in the Lichess source catalogs; record justified
    adaptations instead of rewriting that source evidence.
 2. For platform concepts without a suitable Lichess translation, use official
    localized Google/Android documentation. If a generic upstream adjective is

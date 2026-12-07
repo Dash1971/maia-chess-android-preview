@@ -7,8 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 
-import 'pgn_collection_hardening_test.dart'
-    show ControlledImportRepository, game;
+import 'pgn_collection_import_test.dart' show ControlledImportRepository, game;
 import 'recent_games_pgn_export_test.dart' show annotated, incomplete, setup;
 
 void main() {

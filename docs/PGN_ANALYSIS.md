@@ -110,7 +110,7 @@ on reanalysis, mates and custom starting positions, incomplete/malformed tags,
 played prefixes, size limits, reopen without a full rerun, cancellation,
 existing-record persistence, Save/Share and collection export with and without
 analysis, storage failure and all ten locales at 320 pixels with 200% text.
-`test/pgn_analysis_review_regressions_test.dart` covers imports missing only the
+`test/pgn_saved_analysis_test.dart` covers imports missing only the
 initial score, custom Black-to-move positions, incomplete/malformed tags,
 selected-position cancellation, background/resume, engine toggling, late results
 after reanalysis/disposal and responsive Copy PGN on both screens with a PGN over

@@ -6,21 +6,6 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 
-void main() {
-  final override = Platform.environment['MAIA_CLASSIFICATION_CORPUS'];
-  for (final file
-      in override == null
-          ? [
-              'test/fixtures/classification/stockfish18-fast.json',
-              'test/fixtures/classification/stockfish18-balanced-thorough.json',
-              'test/fixtures/classification/stockfish-light-fast.json',
-              'test/fixtures/classification/stockfish-light-balanced-thorough.json',
-            ]
-          : [override]) {
-    group(file, () => verifyCorpus(file));
-  }
-}
-
 void verifyCorpus(String file) {
   final corpus =
       jsonDecode(File(file).readAsStringSync()) as Map<String, dynamic>;
@@ -197,4 +182,38 @@ void verifyCorpus(String file) {
       timeout: const Timeout(Duration(minutes: 2)),
     );
   }
+}
+
+void main() {
+  group('Core behavior', () {
+    final override = Platform.environment['MAIA_CLASSIFICATION_CORPUS'];
+    for (final file
+        in override == null
+            ? [
+                'test/fixtures/classification/stockfish18-fast.json',
+                'test/fixtures/classification/stockfish18-balanced-thorough.json',
+                'test/fixtures/classification/stockfish-light-fast.json',
+                'test/fixtures/classification/stockfish-light-balanced-thorough.json',
+              ]
+            : [override]) {
+      group(file, () => verifyCorpus(file));
+    }
+  });
+  group('Position boundaries', () {
+    test('audit: classify the first Black move from its actual side', () {
+      const fen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 17';
+      final game = playSan(dc.Chess.fromSetup(dc.Setup.parseFen(fen)), 'e5');
+      final result = MoveClassifier.classify(
+        scores: const [
+          StockfishReview(0, 'e7e5'),
+          StockfishReview(500, 'e2e4'),
+        ],
+        positions: [fen, game.fen],
+        uciMoves: ['e7e5'],
+      );
+      expect(result, hasLength(1));
+      expect(result.single.classification, MoveClassification.blunder);
+      expect(result.single.whiteMoved, isFalse);
+    });
+  });
 }

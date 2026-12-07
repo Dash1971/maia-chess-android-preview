@@ -274,5 +274,5 @@ status come from [channel status](BUILD_CHANNELS.md), not file names alone.
 
 Tests live in `test/` (Dart/widget), `integration_test/` (installed app),
 `android/native_test/` (native policies) and `tool/*_test.py` (release tooling).
-Use [the testing guide](../tool/hardening/README.md) for commands. Controlled
+Use [the contribution guide](../CONTRIBUTING.md#checks) for commands. Controlled
 transports and widget renders do not establish physical Bluetooth acceptance.
