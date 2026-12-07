@@ -24,31 +24,18 @@ or publish another channel.
 4. Report each PR's CI and merge status separately. Preserve channel-specific
    source, signing, model and publication requirements.
 
-The following operator files are shared verbatim:
+For the owner-requested cleanup in [Preview #428](https://github.com/Dash1971/maia-chess-android-preview/issues/428),
+Stable receives the same cleanup at its next planned promotion. Its current
+release procedure remains authoritative until then. This is an explicit exception
+to the usual immediate tooling companion rule. Stable main `cdd92e49` was
+inspected; its F-Droid recipe calls only the retained reproducibility/model
+helpers. No Stable app changes or publication are included.
 
-- `tool/ci_changes.py`
-- `tool/ci_changes_test.py`
-- `tool/review_chess_upstream.py`
-- `tool/review_chess_upstream_test.py`
-- `docs/CHESS_UPSTREAM_REVIEW.md`
-- `tool/requirements-release-test.txt`
-- `tool/setup_release_tests.py`
-- `tool/release_test_preflight.py`
-- `tool/release_test_setup_test.py`
-- `tool/android_release_ui.py`
-- `tool/hardening/android_release/FastDump.java`
-- `docs/RELEASE_TEST_SETUP.md`
-- `tool/pgn_android_manifest_test.py`
-- `tool/build_workspace.py`
-- `tool/build_workspace_test.py`
-- `docs/BUILD_WORKSPACE.md`
-- `docs/SHARED_BUILD_PROCESS.md`
-
-Compare these files before submitting a change. Apply common safeguards to the
-existing wrappers; do not replace a channel's wrapper with another channel's.
-Both CI suites discover the shared Python tests through `*_test.py`.
-
-The shared PGN manifest regression covers the in-app-only PGN policy in Stable 2.7 and current Preview; earlier Stable 2.6 retains its older routing. It runs through normal Python test discovery.
+The retained shared build helpers are `build_workspace.py`, the three
+`prepare_reproducible_*` helpers, `verify_gradle_wrapper.py`, `verify_model.py`,
+`verify_release_apk.py` and its payload/license helpers, plus `run_ci_gradle.py`.
+Keep their applicable mechanics aligned at promotion while preserving channel
+identities and release gates.
 
 ## Lichess source tracking
 
@@ -85,26 +72,8 @@ channel identities and fail-closed packaging checks when synchronizing tooling.
 
 Gradle-resolving CI jobs restore the existing pinned setup-java action’s Gradle cache, keyed by Android build scripts/wrapper and the Pub lockfile. Cache reuse does not change dependency versions, source guards or independent reproduction. The shared `tool/run_ci_gradle.py` retries only a failed Gradle dependency-resolution section containing HTTP429, at most three identical commands with30/60-second delays. Successful commands and compile/source/security failures are not retried. Per-attempt logs and exit status remain release/audit evidence. No mirror, lock refresh, signing change or app promotion is added. The cold-cache first run still depends on upstream availability.
 
-## Documentation-only CI
+## Continuous integration
 
-PRs and main pushes that change only `README.md`, `CONTRIBUTING.md`,
-`SECURITY.md`, `PRIVACY.md`, `REPRODUCIBLE_BUILDS.md`, `MODEL_PROVENANCE.md`
-or Markdown beneath `docs/` run the existing documentation-link checks and the
-CI routing tests, without installing Flutter or resolving Android dependencies.
-`AGENTS.md`, images, store metadata, app assets, tooling, workflows and unknown
-paths retain full checks. In particular, `THIRD_PARTY_NOTICES.md` is bundled in
-the APK and is not treated as documentation-only. Any allowlisted document or
-directory referenced by the app manifest also retains full checks.
-
-The shared classifier reads the complete Git diff, including deletions and both
-sides of renames. Symlinks/executable files, empty or unavailable comparisons,
-unexpected merge parents and malformed events cannot enable the fast path.
-PRs compare the validated merge commit to its base; multi-commit pushes fetch a
-missing comparison commit when necessary. Manual workflows always run full
-checks, including each channel's existing release jobs when requested.
-
-The existing `test` status remains an always-run gate: documentation failures,
-classification-job failures and required app-test failures/cancellations cannot
-turn into a green check merely because another job was skipped. Stable retains
-its separate dependency audit for every non-documentation run. No release or
-publication gate is removed, and Android APK builds remain manual-only.
+Every push and pull request runs the same localization generation, analyzer and
+Flutter tests. There is no documentation classifier or aggregate gate job.
+The optional manual Android job remains the canonical Linux build path.

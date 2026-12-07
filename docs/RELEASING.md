@@ -7,12 +7,6 @@ own [authoritative procedure](https://github.com/Dash1971/maia-chess-android/blo
 
 ## Preview
 
-The canonical wrapper and manual Android CI automatically perform the
-[source-bound chess dependency review](CHESS_UPSTREAM_REVIEW.md). Manual release
-CI requires a concrete deferral rationale for each behind package through its
-`chessground_rationale` / `dartchess_rationale` inputs. Keep the dated receipt in
-release evidence; this supplements the complete dependency/security review.
-
 1. Check free space on all build/test hosts; reuse shared tools and caches.
 2. The release operator or agent must review upstream security advisories and
    available updates before each release, without waiting for a user reminder.
@@ -21,10 +15,8 @@ release evidence; this supplements the complete dependency/security review.
    packages. Record the check date, versions, advisory/release sources and what
    was upgraded or deferred, with reasons, in the release evidence. Investigate
    known security findings before release; do not update every dependency blindly.
-   Complete the [Lichess offline-core sync review](../lib/src/lichess/UPSTREAM.md#release-cycle-sync)
-   in the same release cycle: pin the inspected current upstream commit, compare
-   inventoried files and record changes taken or declined/deferred with reasons.
-   An empty inventory or a bootstrap comparison is not a completed core sync.
+   Check upstream manually when updating dependencies or ported Lichess code.
+   A build requires no dependency-deferral receipt.
 3. Prepare the version and release notes. Review all living docs and synchronize
    affected feature pages using [shared ownership](SHARED_BUILD_PROCESS.md#documentation-paths-and-promotion-sync),
    then freeze the full source commit.
@@ -36,14 +28,13 @@ release evidence; this supplements the complete dependency/security review.
 6. Sign the verified Linux APK with the existing Preview key. Verify package,
    version, model, payloads, approved board artwork/license notices, signature continuity and signature reconstruction
    from the independent unsigned APK using the release verification tools.
-7. Run the full Preview native suite on an ARM64 Android emulator for the exact
-   candidate source, using the real 79M model. Test the actual signed upgrade
+7. Owner and Claude manually check the exact candidate on an ARM64 Android
+   emulator or phone using the real 79M model. Check gameplay, analysis, storage,
+   sharing, restart recovery and changed features. Test the actual signed upgrade
    from the preceding Preview release and preservation of games/settings, plus
    changed features. Use an Apple Silicon Mac or another suitable host; a Mac
    integration-test build does not replace the qualified Linux release APK.
-8. Run `"$MAIA_OPERATOR_PYTHON" tool/review_chess_upstream.py --validate-publication /absolute/evidence/chess-upstream-review.json`
-   immediately before publication; require success (exact clean source, review
-   within 24 hours and reasons for behind packages). Publish the signed APK,
+8. Publish the signed APK,
    release notes, `SHA256SUMS.txt` and compact verification
    evidence as a GitHub prerelease in this Preview repository. See
    [download verification](VERIFY_DOWNLOAD.md) for the public checksum format.
@@ -62,19 +53,14 @@ Preview CI enforces the reviewed Gradle pin and dependency lockfile; it currentl
 has no separate Stable-style dependency/advisory-audit job. A passing build or an
 older review is not evidence that current upstream advisories were checked.
 
-GitHub runs code analysis, chess/game and storage regressions, settings/layout
-and translation checks, board restrictions/native policies and verification-tool
-tests. It does not run the full Android native suite or signed-upgrade checks.
-Emulator tests exercise real Maia/Stockfish, gameplay/analysis, Android storage,
-sharing, restart recovery and upgrade preservation. Real Bluetooth, LEDs, board
-buttons and motors still need physical hardware acceptance. Preview publication
-does not publish Stable, F-Droid or Zapstore. Board support follows the current
+GitHub runs localization generation, static analysis and the full Flutter app
+test suite on every push and pull request. Its optional manual Android job builds
+the canonical unsigned Linux APK. It does not install or exercise the app.
+Manual emulator/phone checks cover real Maia/Stockfish, gameplay/analysis,
+Android storage, sharing, restart recovery and upgrade preservation. Bluetooth,
+LEDs, board buttons and motors need hardware checks. Preview publication does
+not publish Stable, F-Droid or Zapstore. Board support follows the current
 support policy; automatic diagnostics remain Dev-only.
-
-Commands and detailed acceptance criteria remain in
-[RELEASE_CHECKS.md](../tool/hardening/RELEASE_CHECKS.md) and the
-[hardening guide](../tool/hardening/README.md). Preserve the full Preview native
-suite gate; Dev's 5M smoke tests cannot substitute for it.
 
 ## Dev
 
@@ -106,12 +92,6 @@ required for Dev. No separate post-publication download gate should be added to
 cleanup. Routine tests still apply to source changes; a lightweight publication
 is not evidence of Preview or Stable readiness. Preserve channel identities, the current board-support policy and Dev-only
 automatic diagnostics.
-
-## Operator test environment
-
-Before expensive qualification, follow [Release test setup](RELEASE_TEST_SETUP.md)
-for complete dependencies, host/device/focus diagnostics and safe scheduling.
-It supplements this channel procedure and does not waive or replace its gates.
 
 ## Living documentation review
 

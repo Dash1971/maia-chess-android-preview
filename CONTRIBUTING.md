@@ -33,33 +33,24 @@ official Preview and Dev have separate app data. See [Testing Preview](docs/TEST
 
 ## Checks
 
-README and guide-only Markdown changes use [documentation-only CI](docs/SHARED_BUILD_PROCESS.md#documentation-only-ci).
-You can check their local links without installing Flutter:
+Every push runs the same app checks:
 
 ```sh
-python3 -m unittest discover -s tool -p documentation_links_test.py
-```
-
-Code, tooling, app inputs and manual release runs retain the full checks below.
-
-```sh
-flutter gen-l10n
+flutter pub get --enforce-lockfile
 python3 tool/check_localization.py
-python3 tool/check_lichess_terminology.py
+flutter gen-l10n
+git diff --exit-code -- lib/l10n pubspec.lock
 flutter analyze
 flutter test --reporter expanded
 ```
 
-CI additionally checks generated localization drift, native policies and release
-verification tools. Use [the testing guide](tool/hardening/README.md) and the
-[shared operator setup](docs/RELEASE_TEST_SETUP.md) for those Python/native tests.
 A debug run is not a release. APK publication follows this channel's
-[release procedure](docs/RELEASING.md), including all reproduction and signing gates.
+[release procedure](docs/RELEASING.md), including reproduction and signing checks.
 
 ## Translations and pull requests
 
 Edit language ARBs, not generated Dart. Follow [localization review](docs/L10N_REVIEW.md),
-[native chess-player review](docs/NATIVE_REVIEW.md) and the pinned Lichess terminology.
+[native chess-player review](docs/NATIVE_REVIEW.md) and Lichess's app and website catalogs.
 Keep placeholders and ICU syntax; test changed layouts and request native review.
 
 Before opening a PR:

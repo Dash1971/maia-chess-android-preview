@@ -2,7 +2,6 @@ name: Checks
 on:
   pull_request:
   push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       build_android:
@@ -12,93 +11,26 @@ on:
       expected_source_sha:
         description: Full source commit expected for the Android release build
         type: string
-        required: true
-      chessground_rationale:
-        description: Dated deferral reason if Chessground is behind Pub or Lichess
-        type: string
-      dartchess_rationale:
-        description: Dated deferral reason if dartchess is behind Pub or Lichess
-        type: string
 permissions:
   contents: read
 jobs:
-  changes:
-    runs-on: ubuntu-24.04
-    outputs:
-      docs_only: ${{ steps.classify.outputs.docs_only }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 2
-      - name: Classify the complete Git change
-        id: classify
-        run: python3 tool/ci_changes.py classify
-  documentation:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Check documentation links and docs-only routing
-        run: |
-          python3 -m unittest discover -s tool -p documentation_links_test.py
-          python3 -m unittest discover -s tool -p ci_changes_test.py
-  test:
-    if: always()
-    needs: [changes, documentation, app-tests]
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Require all applicable checks
-        env:
-          DOCS_ONLY: ${{ needs.changes.outputs.docs_only }}
-          CLASSIFICATION_RESULT: ${{ needs.changes.result }}
-          DOCUMENTATION_RESULT: ${{ needs.documentation.result }}
-          APP_TESTS_RESULT: ${{ needs.app-tests.result }}
-        run: python3 tool/ci_changes.py gate
   app-tests:
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Verify Flutter pins and reproducibility guards
-        run: python3 -m unittest discover -s tool -p 'prepare_reproducible_flutter_sdk_test.py'
-      - name: Verify reviewed Gradle security pin
-        run: python3 tool/verify_gradle_wrapper.py
-      - name: Verify approved board artwork and license notices
-        run: python3 tool/check_board_style_assets.py
-      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
-        with:
-          distribution: temurin
-          java-version: '17'
-      - name: Test native board transport and sampling share policies
-        timeout-minutes: 5
-        run: tool/test_board_native.sh
       - name: Install pinned Flutter
         run: |
           git clone --depth 1 --branch 3.47.8 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
           test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = 737ba8f885dc774b53b442759999a312c9461e4e
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
       - run: flutter pub get --enforce-lockfile
-      - name: Verify localization catalogs and generated code
+      - name: Generate localization code
         run: |
-          flutter gen-l10n
           python3 tool/check_localization.py
-          python3 tool/check_lichess_terminology.py
+          flutter gen-l10n
           git diff --exit-code -- lib/l10n pubspec.lock
       - run: flutter analyze
       - run: flutter test --reporter expanded
-      - name: Verify Preview board policy and settings
-        run: flutter test --flavor preview test/preview_board_channel_test.dart test/board_reset_widget_test.dart test/home_settings_layout_test.dart test/maia_settings_help_layout_test.dart --reporter expanded
-      - name: Verify Stable board promotion restrictions
-        run: |
-          flutter test --flavor stable test/preview_board_channel_test.dart --reporter expanded
-          flutter test --flavor '' test/preview_board_channel_test.dart --reporter expanded
-      - name: Test release verification tools
-        run: |
-          python3 -m venv "$RUNNER_TEMP/release-checks-venv"
-          "$RUNNER_TEMP/release-checks-venv/bin/pip" install -r tool/requirements-release-test.txt
-          "$RUNNER_TEMP/release-checks-venv/bin/python" tool/release_test_preflight.py --check-dependencies
-          "$RUNNER_TEMP/release-checks-venv/bin/python" -m unittest discover -s tool -p '*_test.py'
   android:
     if: github.event_name == 'workflow_dispatch' && inputs.build_android
     runs-on: ubuntu-24.04
@@ -124,17 +56,6 @@ jobs:
         run: |
           set -euo pipefail
           test "$EXPECTED_SOURCE_SHA" = "$(git rev-parse HEAD)"
-      - name: Install pinned review tools
-        run: |
-          python3 -m venv "$RUNNER_TEMP/release-checks-venv"
-          "$RUNNER_TEMP/release-checks-venv/bin/pip" install -r tool/requirements-release-test.txt
-          echo "MAIA_OPERATOR_PYTHON=$RUNNER_TEMP/release-checks-venv/bin/python" >> "$GITHUB_ENV"
-      - name: Review current chess dependencies before build preparation
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          MAIA_CHESSGROUND_RATIONALE: ${{ inputs.chessground_rationale }}
-          MAIA_DARTCHESS_RATIONALE: ${{ inputs.dartchess_rationale }}
-        run: '"$MAIA_OPERATOR_PYTHON" tool/review_chess_upstream.py --require-decisions'
       - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
         with:
           distribution: temurin
@@ -152,8 +73,6 @@ jobs:
       - run: python3 tool/verify_model.py
       - name: Build release APK
         shell: bash
-        env:
-          MAIA_CHESS_REVIEW_RECEIPT: ${{ github.workspace }}/release-checks/chess-upstream-review.json
         run: |
           set -o pipefail
           mkdir -p release-checks

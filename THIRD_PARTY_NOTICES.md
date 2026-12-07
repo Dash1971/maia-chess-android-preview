@@ -67,10 +67,7 @@ Mobile Maia's Game Review move-classification and sacrifice-detection
 heuristics are adapted and translated to Dart from the linked En Croissant
 source. Mobile Maia modifies the upstream implementation with
 background-isolate execution, conservative annotation evidence checks in all analysis modes and
-app-specific review integration. The independent test reference under
-`tool/hardening/classification/reference` also includes the upstream scoring,
-annotation and material-search functions. The
-adapted code remains subject to GPL-3.0; Mobile Maia as a combined application
+app-specific review integration. The adapted code remains subject to GPL-3.0; Mobile Maia as a combined application
 is distributed under AGPL-3.0-only as permitted by section 13 of AGPL-3.0.
 
 ## Maia-3
@@ -230,10 +227,8 @@ the current application; the historical attribution is retained below.
 - Copyright: Lichess contributors and community translators
 - License: GNU General Public License v3.0 or later
 
-Shared chess and UI terminology is adapted from these catalogs. The exact
-reference strings and context adaptations are recorded in
-`docs/lichess-terminology.json`; review and maintenance are documented in
-`docs/LICHESS_TERMINOLOGY.md`. The adapted material remains subject to GPL-3.0;
+Shared chess and UI terminology is adapted from these catalogs. Review equivalent labels against the linked source catalogs in context.
+The adapted material remains subject to GPL-3.0;
 Mobile Maia as a combined application is distributed under AGPL-3.0-only as
 permitted by section 13 of AGPL-3.0.
 

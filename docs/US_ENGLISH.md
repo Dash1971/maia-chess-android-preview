@@ -4,8 +4,7 @@ The owner selected US English on December 2, 2026; see D51 in the
 [decision register](LICHESS_DIFFERENCES.md). App-owned English labels, help,
 accessibility text, documentation and GitHub prose use American spelling.
 Other languages retain their own translations. Lichess remains the behavior
-and terminology reference: record a US spelling adaptation in the existing
-terminology reference when an equivalent upstream English label requires one.
+and terminology reference: record a US spelling adaptation during normal review when an equivalent upstream English label requires one.
 Do not rewrite the pinned source quotation to make it match the adaptation.
 
 The paired audit read tracked UTF-8 text, including all ten catalogs, first-party

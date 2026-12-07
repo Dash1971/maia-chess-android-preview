@@ -13,7 +13,6 @@ Start with the [app README](../README.md), [Stable user guide](https://github.co
 - [All-language translation scrub — 2 December 2026](TRANSLATION_SCRUB_2026_12_02.md)
 - [Model provenance](../MODEL_PROVENANCE.md)
 - [Testing Preview and promotion to Stable](TESTING_PREVIEW.md)
-- [Feature coverage and canonical test suites](TEST_COVERAGE.md)
 
 ## Build and release
 
@@ -21,9 +20,7 @@ Start with the [app README](../README.md), [Stable user guide](https://github.co
 - [Release procedure](RELEASING.md)
 - [Reproducible builds](../REPRODUCIBLE_BUILDS.md)
 - [Shared process and ownership](SHARED_BUILD_PROCESS.md)
-- [Operator test setup](RELEASE_TEST_SETUP.md)
 - [Build storage and cleanup](BUILD_WORKSPACE.md)
-- [Hardening tests](../tool/hardening/README.md) and [release verification](../tool/hardening/RELEASE_CHECKS.md)
 
 ## Feature and design references
 
@@ -47,7 +44,6 @@ Start with the [app README](../README.md), [Stable user guide](https://github.co
 - [Electronic-board testing](ELECTRONIC_BOARD_DEV.md)
 - [Grand Kingdom support and testing](ELECTRONIC_BOARD_GRAND_KINGDOM_26.md)
 - [Native electronic-board protocol evidence](ELECTRONIC_BOARD_NATIVE_PROTOCOL.md)
-- [Lichess terminology baseline — 2026-10-06](LICHESS_TERMINOLOGY.md)
 - [Maia move-history input](MAIA_MOVE_HISTORY.md)
 - [Optional Maia score](MAIA_SCORE.md)
 - [Saved analysis in PGN](PGN_ANALYSIS.md)

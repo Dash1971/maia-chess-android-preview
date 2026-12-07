@@ -20,16 +20,12 @@ or reset choices with the owner before choosing an approach; do not retain a
 divergent design or add behavior workarounds solely to keep old saves alive.
 
 
-Lichess is authoritative in **every supported language** where the chess concept
-or UI action has a direct equivalent. Read `docs/LICHESS_TERMINOLOGY.md` and use
-the pinned reference in `docs/lichess-terminology.json`. Preserve app-specific
-meaning and document context adaptations; do not blindly copy Lichess branding
-or change Mobile Maia's classification algorithms to match a translated label.
-Update related help/accessibility text as well as the visible label. Run
-`python3 tool/check_lichess_terminology.py`, the existing localization checks,
-and the localization widget tests after editing catalogs. New equivalent terms
-need a reference entry; unsupported upstream translations need a reasoned
-native-language fallback, not English.
+Lichess is authoritative for direct equivalents in every supported language.
+Use its app and website catalogs in context, adapting US English spelling.
+Preserve Maia-specific meaning and review translations and accessibility text
+normally. Run Flutter localization generation, analysis and relevant app tests;
+do not restore terminology inventories, documentation gates, tool self-tests or
+release-test harnesses removed under owner issue #428.
 
 For platform settings without a suitable Lichess equivalent, consult official
 localized Google/Android documentation. For AI sampling vocabulary such as
@@ -125,11 +121,10 @@ reason for any intentional difference. Preserve channel-specific behavior and
 Stable's authoritative release gates. Shared tooling changes do not authorize
 an app promotion or publication.
 
-Before expensive qualification, follow `docs/RELEASE_TEST_SETUP.md` for the
-complete operator environment and host/emulator readiness checks. Reuse the
-checked-in bounded UI helper rather than rebuilding an ad hoc driver during
-publication. Distinguish driver/environment failures from app failures; retain
-diagnostics and rerun affected checks without waiving exact-source gates.
+Owner and Claude check releases manually on emulators and phones. Retain exact
+source, reproduction, signing, upgrade/data preservation and cleanup checks.
+Check upstream manually when updating dependencies; builds require no written
+dependency-deferral receipt.
 
 ## Release and workspace cleanup
 
@@ -197,7 +192,7 @@ Use US English for app-owned English UI/help, documentation and GitHub prose,
 including issue/PR titles and descriptions. Keep other locales in their own
 languages. Lichess remains the behavior and terminology reference; adapt an
 English spelling to US English where needed and document that context adaptation
-in the terminology reference rather than changing the pinned upstream evidence.
+during normal review.
 Preserve identifiers, URLs, public anchors, exact quotations, legal text and
 verbatim upstream copies. See [the English audit](docs/US_ENGLISH.md) for scope
 and retained exceptions.

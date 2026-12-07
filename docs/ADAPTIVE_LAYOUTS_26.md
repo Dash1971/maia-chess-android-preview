@@ -108,7 +108,7 @@ regressions remain part of verification. Screenshot generation is optional via
 
 The four new headings have no direct equivalent in the pinned Lichess mobile
 catalog. Their native-language fallbacks and context are recorded in
-[the terminology notes](LICHESS_TERMINOLOGY.md); the translation review remains
+[the terminology notes](https://github.com/lichess-org/mobile/tree/main/lib/l10n); the translation review remains
 provisional where native review has not occurred.
 
 The signed APK checks covered phone/tablet and constrained window sizes,

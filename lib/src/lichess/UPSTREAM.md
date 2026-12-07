@@ -164,7 +164,7 @@ countdown/lifecycle implementation.
 
 The low-time call site is pinned at
 [`offline_computer_game_screen.dart` lines 576–586](https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/lib/src/view/offline_computer/offline_computer_game_screen.dart#L576-L586).
-New equivalent labels come from the recorded terminology catalog pin, by key.
+New equivalent labels come from the Lichess source catalogs in context.
 
 ## Local Stockfish handoff
 
