@@ -1206,7 +1206,7 @@ class _ReviewPageState extends State<ReviewPage>
       _tree,
       uciMoves: line.uciMoves,
     ).classifications;
-    setState(() {
+    _setGraphState(() {
       _cancelClassificationJob();
       _fullAnalysisGeneration++;
       _pgnNeedsInitialScore = false;
@@ -1261,7 +1261,7 @@ class _ReviewPageState extends State<ReviewPage>
                   await evaluate(i))
             : await evaluate(i);
         if (!mounted || generation != _fullAnalysisGeneration) return;
-        setState(() => scores.add(review));
+        _setGraphState(() => scores.add(review));
       } catch (error, stackTrace) {
         if (!mounted || generation != _fullAnalysisGeneration) return;
         unawaited(
@@ -1273,7 +1273,7 @@ class _ReviewPageState extends State<ReviewPage>
     }
     if (!mounted || generation != _fullAnalysisGeneration) return;
     if (scores.length != positions.length) {
-      setState(() {
+      _setGraphState(() {
         _analysisError ??= _ReviewAnalysisStatus.failed;
         _pendingFullScores = null;
       });
@@ -1283,7 +1283,7 @@ class _ReviewPageState extends State<ReviewPage>
     // Stockfish's complete graph and accuracy are already useful. Publish
     // them immediately instead of making the user wait for the separate
     // annotation heuristic, which can take a few more seconds on a phone.
-    setState(() {
+    _setGraphState(() {
       _analysisError = null;
       _graphScores = List.unmodifiable(scores);
       _graphLine = line;
@@ -1345,7 +1345,7 @@ class _ReviewPageState extends State<ReviewPage>
         scores
           ..clear()
           ..addAll(confirmed);
-        setState(() => _graphScores = List.unmodifiable(scores));
+        _setGraphState(() => _graphScores = List.unmodifiable(scores));
       }
       final customClassifier = widget.classifier;
       final List<ClassifiedMove> classifications;
@@ -1376,7 +1376,7 @@ class _ReviewPageState extends State<ReviewPage>
       final computed = classifications
           .where((move) => !excludedPlies.contains(move.ply))
           .toList();
-      setState(() => _graphClassifications = computed);
+      _setGraphState(() => _graphClassifications = computed);
       _savePgnAnalysis(scores, computed);
     } on MoveClassificationCancelled {
       // Stop, navigation, or a changed graph already owns the visible state.
@@ -1385,10 +1385,10 @@ class _ReviewPageState extends State<ReviewPage>
       unawaited(
         AppDiagnostics.record('move-classification', error, stackTrace),
       );
-      setState(() => _analysisError = _ReviewAnalysisStatus.failed);
+      _setGraphState(() => _analysisError = _ReviewAnalysisStatus.failed);
     }
     if (!mounted || generation != _fullAnalysisGeneration) return;
-    setState(() {
+    _setGraphState(() {
       _pendingFullScores = null;
       _fullAnalysisClassifying = false;
     });
@@ -1398,7 +1398,7 @@ class _ReviewPageState extends State<ReviewPage>
     if (!_fullAnalysisRunning) return;
     _stockfish.cancel(_batchScope);
     _cancelClassificationJob();
-    setState(() {
+    _setGraphState(() {
       _fullAnalysisGeneration++;
       _pendingFullScores = null;
       _fullAnalysisClassifying = false;
@@ -3107,6 +3107,70 @@ class _ReviewPageState extends State<ReviewPage>
     ),
   );
 
+  StateSetter? _graphSheetRefresh;
+
+  void _setGraphState(VoidCallback changes) {
+    setState(changes);
+    _graphSheetRefresh?.call(() {});
+  }
+
+  Future<void> _expandGraph() async {
+    if (_graphSheetRefresh != null) return;
+    _graphSheetRefresh = (_) {};
+    try {
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        showDragHandle: true,
+        builder: (sheetContext) => FractionallySizedBox(
+          heightFactor: .9,
+          child: StatefulBuilder(
+            builder: (context, refresh) {
+              _graphSheetRefresh = refresh;
+              void select(int ply) {
+                Navigator.pop(sheetContext);
+                _showMainPly(ply);
+              }
+
+              return Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(left: 16, right: 4, top: 4),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            l10n(context).computerAnalysis,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                        ),
+                        IconButton(
+                          key: const ValueKey('close-expanded-analysis'),
+                          tooltip: l10n(context).close,
+                          icon: const Icon(Icons.close),
+                          onPressed: () => Navigator.pop(sheetContext),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      key: const ValueKey('expanded-computer-analysis'),
+                      child: _graphContent(onSelected: select, expanded: true),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      );
+    } finally {
+      _graphSheetRefresh = null;
+    }
+  }
+
   Widget _graphTab({bool scrollable = true}) {
     final content = _graphContent();
     return scrollable
@@ -3118,7 +3182,8 @@ class _ReviewPageState extends State<ReviewPage>
         : content;
   }
 
-  Widget _graphContent() {
+  Widget _graphContent({ValueChanged<int>? onSelected, bool expanded = false}) {
+    final select = onSelected ?? _showMainPly;
     final scores = _graphScores;
     final line = _graphLine;
     if (scores != null && line != null) {
@@ -3126,9 +3191,23 @@ class _ReviewPageState extends State<ReviewPage>
         padding: const EdgeInsets.all(8),
         child: Column(
           children: [
-            AccuracySummary(
-              scores: scores,
-              startsWithWhite: line.positions.first.split(' ')[1] == 'w',
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: AccuracySummary(
+                    scores: scores,
+                    startsWithWhite: line.positions.first.split(' ')[1] == 'w',
+                  ),
+                ),
+                if (!expanded)
+                  IconButton(
+                    key: const ValueKey('expand-computer-analysis'),
+                    tooltip: l10n(context).expandAnalysis,
+                    icon: const Icon(Icons.open_in_full),
+                    onPressed: _expandGraph,
+                  ),
+              ],
             ),
             const SizedBox(height: 8),
             AnalysisGraph(
@@ -3136,7 +3215,8 @@ class _ReviewPageState extends State<ReviewPage>
               positions: line.positions,
               classifications: _visibleClassifications,
               selectedPly: _selectedComputerAnalysisPly,
-              onSelected: _showMainPly,
+              onSelected: select,
+              height: expanded ? 180 : 130,
             ),
             const SizedBox(height: 8),
             if (_fullAnalysisRunning) ...[
@@ -3166,7 +3246,7 @@ class _ReviewPageState extends State<ReviewPage>
                 moves: _visibleClassifications,
                 book: _displayBook,
                 selectedPly: _selectedComputerAnalysisPly,
-                onSelected: _showMainPly,
+                onSelected: select,
               ),
             if (_analysisError != null) ...[
               const SizedBox(height: 8),

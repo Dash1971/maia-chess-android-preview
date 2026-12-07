@@ -2042,4 +2042,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String bookMoveCountAction(String side, String count) {
     return 'Следующий теоретический ход ($side, $count)';
   }
+
+  @override
+  String get expandAnalysis => 'Развернуть анализ';
 }

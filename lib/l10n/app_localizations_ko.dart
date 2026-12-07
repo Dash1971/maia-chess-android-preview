@@ -1864,4 +1864,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String bookMoveCountAction(String side, String count) {
     return '다음 정석 수 ($side, $count)';
   }
+
+  @override
+  String get expandAnalysis => '분석 확대';
 }

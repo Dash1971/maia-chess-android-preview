@@ -2027,4 +2027,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String bookMoveCountAction(String side, String count) {
     return 'Siguiente jugada de libro ($side, $count)';
   }
+
+  @override
+  String get expandAnalysis => 'Ampliar análisis';
 }

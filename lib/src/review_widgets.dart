@@ -1644,6 +1644,7 @@ class AnalysisGraph extends StatelessWidget {
     required this.classifications,
     required this.selectedPly,
     required this.onSelected,
+    this.height = 130,
     super.key,
   });
 
@@ -1652,6 +1653,7 @@ class AnalysisGraph extends StatelessWidget {
   final List<ClassifiedMove> classifications;
   final int selectedPly;
   final ValueChanged<int> onSelected;
+  final double height;
 
   @override
   Widget build(BuildContext context) {
@@ -1687,7 +1689,7 @@ class AnalysisGraph extends StatelessWidget {
             ),
           ),
           SizedBox(
-            height: 130,
+            height: height,
             width: double.infinity,
             child: LayoutBuilder(
               builder: (context, constraints) => GestureDetector(

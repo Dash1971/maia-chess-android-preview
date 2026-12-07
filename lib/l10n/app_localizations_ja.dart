@@ -1857,4 +1857,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String bookMoveCountAction(String side, String count) {
     return '次の定跡手（$side、$count）';
   }
+
+  @override
+  String get expandAnalysis => '解析を拡大';
 }

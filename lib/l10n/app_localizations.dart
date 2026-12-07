@@ -3401,6 +3401,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Next Book move ({side}, {count})'**
   String bookMoveCountAction(String side, String count);
+
+  /// Computer analysis: open its overview in a modal sheet; owner-approved addition in #435.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand analysis'**
+  String get expandAnalysis;
 }
 
 class _AppLocalizationsDelegate

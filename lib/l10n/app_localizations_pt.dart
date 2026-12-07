@@ -2024,4 +2024,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String bookMoveCountAction(String side, String count) {
     return 'Próximo lance teórico ($side, $count)';
   }
+
+  @override
+  String get expandAnalysis => 'Ampliar análise';
 }

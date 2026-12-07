@@ -2004,4 +2004,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String bookMoveCountAction(String side, String count) {
     return 'Next Book move ($side, $count)';
   }
+
+  @override
+  String get expandAnalysis => 'Expand analysis';
 }

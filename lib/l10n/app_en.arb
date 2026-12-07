@@ -2549,5 +2549,9 @@
         "type": "String"
       }
     }
+  },
+  "expandAnalysis": "Expand analysis",
+  "@expandAnalysis": {
+    "description": "Computer analysis: open its overview in a modal sheet; owner-approved addition in #435."
   }
 }

@@ -2010,4 +2010,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String bookMoveCountAction(String side, String count) {
     return 'अगली ओपनिंग सिद्धांत की चाल ($side, $count)';
   }
+
+  @override
+  String get expandAnalysis => 'विश्लेषण बड़ा करें';
 }
