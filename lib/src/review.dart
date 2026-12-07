@@ -1157,7 +1157,7 @@ class _ReviewPageState extends State<ReviewPage>
                 gameAnalysisQuality: widget.gameAnalysisQuality,
               ));
       if (!current()) return;
-      setState(() {
+      _setGraphState(() {
         _graphScores = [initial, ...moveScores];
         _pgnNeedsInitialScore = false;
         _refreshBookReview();
@@ -1169,7 +1169,7 @@ class _ReviewPageState extends State<ReviewPage>
     } catch (error, stack) {
       if (!current()) return;
       unawaited(AppDiagnostics.record('pgn-initial-evaluation', error, stack));
-      setState(() => _analysisError = _ReviewAnalysisStatus.failed);
+      _setGraphState(() => _analysisError = _ReviewAnalysisStatus.failed);
     }
   }
 
@@ -1179,7 +1179,7 @@ class _ReviewPageState extends State<ReviewPage>
   ) {
     try {
       final line = _computerAnalysisLine;
-      setState(
+      _setGraphState(
         () => PgnAnalysisAnnotations.write(
           _tree,
           scores: scores,
