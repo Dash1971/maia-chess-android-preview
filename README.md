@@ -21,27 +21,37 @@ For Obtainium, add this repository URL and enable prereleases. Stable has its ow
 [installation and user guide](https://github.com/Dash1971/maia-chess-android/blob/main/docs/USER_GUIDE.md),
 including F-Droid and Zapstore instructions.
 
-## Use the app
+## Guides
 
-- Play Maia at target-player ratings 600–2600, with optional human timing, opening variety and sampling controls. These ratings describe modeled human play, not calibrated competitive strength.
-- Review saved games or open the in-memory Analysis Board. Compare Stockfish with one or two independently rated Maia analyses, edit variations, and export PGN with or without computer annotations. Saved-game Review retains content edits; standalone Analysis is lost when closed or killed.
-- Import individual or multiple PGN games through Recent games or Analysis. The shared input limit is 5 MiB; duplicate imports are skipped. PGN carries chess content, not preferences or live board/clock state.
-- Practice sixteen endgame drills on the normal game board. Use the explicit Save action to retain an attempt.
-- Scan a selected photo or camera image through Home or Board Editor. Scanning targets 2D diagrams; check the placement, orientation, side and castling rights before continuing. Processing is local, with temporary image copies deleted afterward.
-- Choose board/piece designs, appearance, clocks and ten interface languages in Settings. Sampling capture is optional, local and manually exported.
+- [Play and clocks](docs/PLAY_AND_CLOCKS.md): start a game, use premoves and game controls, and resume saved clock readings.
+- [Analysis and Review](docs/ANALYSIS_AND_REVIEW.md): compare Maia/Stockfish, explore variations and run computer analysis.
+- [PGN and Recent games](docs/PGN_AND_RECENT_GAMES.md): import, browse, recover and export games with supported annotations.
+- [Board scanner](docs/BOARD_SCANNER.md): read a diagram photo into the editor and check the result.
+- [Electronic boards](docs/ELECTRONIC_BOARDS.md): connect Chessnut or Grand Kingdom and use their supported workflows.
+- [Drills](docs/DRILLS.md): choose an endgame goal, practice, resume and explicitly save an attempt.
+- [Maia settings](docs/MAIA_SETTINGS.md): understand ratings, sampling, move history, timing and local capture.
 
-The [Stable user guide](https://github.com/Dash1971/maia-chess-android/blob/main/docs/USER_GUIDE.md)
-explains the shared controls. Preview-specific changes are described in its
-release notes. [Privacy](PRIVACY.md) and [third-party notices](THIRD_PARTY_NOTICES.md)
-cover local data, permissions and model/artwork licensing.
+The [architecture](docs/ARCHITECTURE.md) explains implementation ownership.
+[Privacy](PRIVACY.md) and [third-party notices](THIRD_PARTY_NOTICES.md) cover local
+data, permissions and licensing.
+
+## Preview roadmap
+
+The current Preview development focus is 2.8:
+
+- [Book move labels and review counts](https://github.com/Dash1971/maia-chess-android-preview/issues/366).
+- [An expanded computer-analysis overview](https://github.com/Dash1971/maia-chess-android-preview/issues/435).
+- Smaller [CI/tooling](https://github.com/Dash1971/maia-chess-android-preview/issues/428), [documentation](https://github.com/Dash1971/maia-chess-android-preview/issues/433) and [obsolete-board code](https://github.com/Dash1971/maia-chess-android-preview/issues/439).
+
+These are Preview work, not a promise about an installed Stable build. See the
+[latest release notes](https://github.com/Dash1971/maia-chess-android-preview/releases)
+for published behavior.
 
 ## Electronic board support
 
-Chessnut Air/Go and Pro are supported. Grand Kingdom supports standard-position,
-untimed games with assisted Maia promotion; interrupted motor sessions, takebacks
-and midgame restores continue on the phone. Arbitrary-position continuation is
-Chessnut-only. Pegasus support is withdrawn because initialization licensing
-remains unresolved. Bluetooth hardware is optional for ordinary phone play.
+Chessnut Air/Go and Pro, and Grand Kingdom are supported within the limits in
+[Electronic boards](docs/ELECTRONIC_BOARDS.md). Bluetooth hardware is optional
+for ordinary phone play.
 
 ## Build
 

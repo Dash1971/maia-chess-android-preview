@@ -4,68 +4,68 @@ Current owner-approved Maia choices and their reasons; follow Lichess plumbing
 elsewhere. D70 and D71 describe the approved 2.8 changes in their separate feature
 PRs; release availability comes from the channel release notes.
 
-- D01: Hold arrows escape nested variations and reach/reveal mainline endpoints, preserving fast navigation in the fixed Maia layout.
-- D02: Analysis keeps board, engine output, controls and move scrolling in independent regions so navigating long games does not hide assistance.
-- D03: An optional second independently rated Maia shares the bundled model/queue, allowing human-style comparisons without another model.
-- D04: Optional multiple premoves and a fixed 100 ms charge preserve configurable phone play; physical-board games do not queue premoves.
-- D05: History, analysis, restores and takebacks are silent; phone sound/haptics remain independent and avoid duplicating physical-board feedback.
-- D06: The master assistance switch hides Stockfish and both Maia outputs, including late/cached suggestions, rather than exposing extra visibility settings.
-- D07: Chessnut and Grand Kingdom are supported; Grand Kingdom uses standard untimed starts, one-shot motor sessions and assisted promotion because arbitrary-position motor replay is unsupported.
-- D08: The editor supports offline standard chess and Maia continuation, without variant or online challenge flows.
-- D09: A fixed offline licensed artwork catalog, independent board/piece selectors and Brown/Cburnett defaults keep distribution and contrast predictable.
-- D10: Drills share normal gameplay and focus handling, with explicit saving, first-move clock activation without increment and Maia allowance +30 seconds for practice.
-- D11: Maia analysis shows raw legal-move probabilities as top three plus Other; gameplay sampling settings do not distort the comparison.
-- D12: Split source-colored arrows distinguish Stockfish and the two Maia suggestions, including agreement, rather than encode move quality.
-- D13: Optional expected score uses P(win)+half P(draw) in the existing title area with each analysis rating for both sides; it is not literal win probability.
-- D14: Continue from here starts from the selected position/history using Play defaults and per-dialog overrides, keeping the source game and Home preferences separate.
-- D15: Completed evaluations and quality NAGs are portable PGN annotations; explicit reruns replace quality grades after classification, and export can omit analysis without changing saved content.
-- D16: Unfinished full-game analysis resumes only while its Review survives; finished scores stay in memory across foreground loss without a process-restart checkpoint.
-- D17: Fast is the default full-game analysis quality for casual use; selected-position analysis and gameplay keep their own budgets.
-- D18: Local Open Brilly Finder supplies Brilliant classifications while existing other grades retain their meaning, adding offline Maia review guidance.
-- D19: Engines and models are bundled for offline operation; there is no model/download manager or website-book substitution.
-- D20: Stable/Preview bundle Maia 79M for prediction accuracy; separate Dev uses 5M for smaller development builds.
-- D21: Confirmed endgame draw offers use local Stockfish and bounded material/evaluation rules, giving Maia play a practical draw-offer flow.
-- D22: Separate Play/analysis ratings range from 600–2600 in 100-point steps and describe modeled players rather than calibrated competitive Elo.
-- D23: Fresh defaults use Play/primary analysis 1500, optional second analysis 2600/off, Temperature 1, Top-P .95 and maximum opening variety on for varied human-style play.
-- D24: Gameplay sampling uses 0–1 sliders; Temperature zero selects an argmax and disables Top-P while preserving its saved value.
-- D25: Maximum opening variety uses Temperature/Top-P 1/1 through full move 5, then configured settings, without rewriting preferences.
-- D26: Sampling help explains likelihood, repertoire and quality in one scrollable explanation, avoiding extra Simple/Technical modes.
-- D27: Opening replies and probabilities come from the model alone, preserving offline model behavior rather than blending website repertoire data.
-- D28: Optional move history is off by default and uses up to eight real historical boards when enabled, retaining compatible model inputs and per-game context.
-- D29: Opt-in local sampling capture records actual decisions without changing inference/RNG, keeps up to ten captured games within a byte cap, and exports only on request.
-- D30: Optional human pacing is on by default; inference counts toward the target delay while real game clocks continue running.
-- D31: Fixed green dark appearance is the default; System/Light/Dark, system accents and pure-black options preserve chess semantic colors.
-- D32: Home and Settings retain Maia play/analysis controls and compact grouping; dismissing an unavailable board restores phone play without bypassing connected setup safety.
-- D33: A second physical NEW GAME press within 2.5 seconds confirms the normal reset; placement guidance and phone continuation preserve board safety.
-- D34: Chessnut can continue a selected analysis position after exact placement confirmation, preserving history/settings and keeping connection ownership shared.
-- D35: Pegasus is withdrawn because initialization and redistribution permissions remain unresolved.
-- D36: Detailed automatic board tracing is Dev-only; ordinary diagnostics stay bounded/local and explicitly exported to preserve privacy.
-- D37: Bundled Open Board Scanner targets 2D diagrams offline, retaining its disclosed training basis and excluding training images/checkpoints.
-- D38: Scanner output enters the shared editor, preserving editable FEN metadata and orientation; extra Home access and stage/timing feedback make the offline flow usable.
-- D39: Drill entry shows setup, unfinished attempts can resume, and completed attempts save explicitly; dismissible results and reset preserve practice control.
-- D41: Back from Recent Review returns to the same list/scroll, supporting browsing saved games without losing position.
-- D42: Saved games retain original identity/date and historical clocks; imported results use neutral colors because player identity cannot be inferred safely.
-- D43: Launch opens Home and archives interrupted ordinary games as Incomplete, so users choose recovery from Recent rather than resume automatically.
-- D44: Recent supports atomic collection import with duplicate skipping and read-only selected/all export, preserving annotations within the shared 5 MiB limit.
-- D47: Phone threefold/50-move draws use reached-position claims; mandatory fivefold/75-move draws remain automatic, avoiding an intended-next-move tournament UI.
-- D48: Lichess plumbing changes preserve Mobile Maia’s established Home, fixed analysis panes and Maia controls rather than imply a UI redesign.
-- D50: Known legacy JSON takeback branches convert into the native tree when selected, keeping older games usable without retaining parallel tree implementations.
-- D51: App-owned English uses US spelling, preserving the owner’s language choice while retaining verbatim upstream/legal text.
-- D52: The universal APK retains armeabi-v7a, arm64-v8a and x86_64 to support existing devices.
-- D55: Existing Stockfish PV rows play their first legal move through normal variation navigation; additional search/line controls remain outside the compact UI.
-- D56: After standard castling cleanup, unsupported nonstandard king/rook rights are rejected rather than silently changed or treated as Chess960.
-- D57: Known legacy conversion failures use the existing Recent recovery path rather than an opaque-generation/ZIP recovery subsystem.
-- D58: An unusable active checkpoint cannot lock normal play; ordinary games are archived before clearing, while unsupported Analysis/drill progress may be dropped.
-- D59: Electronic-board games draw automatically on confirmed reached threefold to avoid an extra phone claim during physical play.
-- D60: Recent resumes saved clock readings without charging closed-app time, waiting for the next move before activation.
-- D61: Ordinary Home/Back exits save best effort and warn on failure without blocking navigation; the last committed checkpoint remains recoverable.
-- D62: Normal games and drills share Lichess FocusDetector; visible foreground loss pauses work, while menus/dialogs and promotion keep clocks running.
-- D63: PGN/editor analysis opens in-memory child screens, preserving the source route; only explicit Continue transfers ownership to a new game.
-- D64: Game Review protects actual played moves while allowing variation edits, so analysis cannot erase the recorded game.
-- D65: Unreadable future-format items are skipped and preserved with a notice, allowing other games and normal play to remain available.
-- D66: PGN imports/edits have node/depth/input bounds but no separate line-ply cap, allowing long standard games to remain navigable.
-- D67: Standalone Analysis is never saved/restored; saved-game Review persists content edits to that game, not cursor movements or flips.
-- D68: PGN honors UTF-8/UTF-16 BOMs, otherwise strict UTF-8 then Windows-1252, retaining common legacy files while rejecting binary input.
-- D69: A picker photo recovered after process death opens the scanner only while Home is current and idle; it does not restore a saved route/draft.
-- D70: Book labels known opening theory through the last named position, using the bundled opening table and Mute-style display/counts; explicit reruns replace quality grades and Book labels are never serialized.
-- D71: Expanded computer analysis reuses the graph/summary in a transient bottom sheet while the default layout retains the board and Stockfish/Maia lines together.
+- D01: <a id="d01"></a> Hold arrows escape nested variations and reach/reveal mainline endpoints, preserving fast navigation in the fixed Maia layout.
+- D02: <a id="d02"></a> Analysis keeps board, engine output, controls and move scrolling in independent regions so navigating long games does not hide assistance.
+- D03: <a id="d03"></a> An optional second independently rated Maia shares the bundled model/queue, allowing human-style comparisons without another model.
+- D04: <a id="d04"></a> Optional multiple premoves and a fixed 100 ms charge preserve configurable phone play; physical-board games do not queue premoves.
+- D05: <a id="d05"></a> History, analysis, restores and takebacks are silent; phone sound/haptics remain independent and avoid duplicating physical-board feedback.
+- D06: <a id="d06"></a> The master assistance switch hides Stockfish and both Maia outputs, including late/cached suggestions, rather than exposing extra visibility settings.
+- D07: <a id="d07"></a> Chessnut and Grand Kingdom are supported; Grand Kingdom uses standard untimed starts, one-shot motor sessions and assisted promotion because arbitrary-position motor replay is unsupported.
+- D08: <a id="d08"></a> The editor supports offline standard chess and Maia continuation, without variant or online challenge flows.
+- D09: <a id="d09"></a> A fixed offline licensed artwork catalog, independent board/piece selectors and Brown/Cburnett defaults keep distribution and contrast predictable.
+- D10: <a id="d10"></a> Drills share normal gameplay and focus handling, with explicit saving, first-move clock activation without increment and Maia allowance +30 seconds for practice.
+- D11: <a id="d11"></a> Maia analysis shows raw legal-move probabilities as top three plus Other; gameplay sampling settings do not distort the comparison.
+- D12: <a id="d12"></a> Split source-colored arrows distinguish Stockfish and the two Maia suggestions, including agreement, rather than encode move quality.
+- D13: <a id="d13"></a> Optional expected score uses P(win)+half P(draw) in the existing title area with each analysis rating for both sides; it is not literal win probability.
+- D14: <a id="d14"></a> Continue from here starts from the selected position/history using Play defaults and per-dialog overrides, keeping the source game and Home preferences separate.
+- D15: <a id="d15"></a> Completed evaluations and quality NAGs are portable PGN annotations; explicit reruns replace quality grades after classification, and export can omit analysis without changing saved content.
+- D16: <a id="d16"></a> Unfinished full-game analysis resumes only while its Review survives; finished scores stay in memory across foreground loss without a process-restart checkpoint.
+- D17: <a id="d17"></a> Fast is the default full-game analysis quality for casual use; selected-position analysis and gameplay keep their own budgets.
+- D18: <a id="d18"></a> Local Open Brilly Finder supplies Brilliant classifications while existing other grades retain their meaning, adding offline Maia review guidance.
+- D19: <a id="d19"></a> Engines and models are bundled for offline operation; there is no model/download manager or website-book substitution.
+- D20: <a id="d20"></a> Stable/Preview bundle Maia 79M for prediction accuracy; separate Dev uses 5M for smaller development builds.
+- D21: <a id="d21"></a> Confirmed endgame draw offers use local Stockfish and bounded material/evaluation rules, giving Maia play a practical draw-offer flow.
+- D22: <a id="d22"></a> Separate Play/analysis ratings range from 600–2600 in 100-point steps and describe modeled players rather than calibrated competitive Elo.
+- D23: <a id="d23"></a> Fresh defaults use Play/primary analysis 1500, optional second analysis 2600/off, Temperature 1, Top-P .95 and maximum opening variety on for varied human-style play.
+- D24: <a id="d24"></a> Gameplay sampling uses 0–1 sliders; Temperature zero selects an argmax and disables Top-P while preserving its saved value.
+- D25: <a id="d25"></a> Maximum opening variety uses Temperature/Top-P 1/1 through full move 5, then configured settings, without rewriting preferences.
+- D26: <a id="d26"></a> Sampling help explains likelihood, repertoire and quality in one scrollable explanation, avoiding extra Simple/Technical modes.
+- D27: <a id="d27"></a> Opening replies and probabilities come from the model alone, preserving offline model behavior rather than blending website repertoire data.
+- D28: <a id="d28"></a> Optional move history is off by default and uses up to eight real historical boards when enabled, retaining compatible model inputs and per-game context.
+- D29: <a id="d29"></a> Opt-in local sampling capture records actual decisions without changing inference/RNG, keeps up to ten captured games within a byte cap, and exports only on request.
+- D30: <a id="d30"></a> Optional human pacing is on by default; inference counts toward the target delay while real game clocks continue running.
+- D31: <a id="d31"></a> Fixed green dark appearance is the default; System/Light/Dark, system accents and pure-black options preserve chess semantic colors.
+- D32: <a id="d32"></a> Home and Settings retain Maia play/analysis controls and compact grouping; dismissing an unavailable board restores phone play without bypassing connected setup safety.
+- D33: <a id="d33"></a> A second physical NEW GAME press within 2.5 seconds confirms the normal reset; placement guidance and phone continuation preserve board safety.
+- D34: <a id="d34"></a> Chessnut can continue a selected analysis position after exact placement confirmation, preserving history/settings and keeping connection ownership shared.
+- D35: <a id="d35"></a> Pegasus is withdrawn because initialization and redistribution permissions remain unresolved.
+- D36: <a id="d36"></a> Detailed automatic board tracing is Dev-only; ordinary diagnostics stay bounded/local and explicitly exported to preserve privacy.
+- D37: <a id="d37"></a> Bundled Open Board Scanner targets 2D diagrams offline, retaining its disclosed training basis and excluding training images/checkpoints.
+- D38: <a id="d38"></a> Scanner output enters the shared editor, preserving editable FEN metadata and orientation; extra Home access and stage/timing feedback make the offline flow usable.
+- D39: <a id="d39"></a> Drill entry shows setup, unfinished attempts can resume, and completed attempts save explicitly; dismissible results and reset preserve practice control.
+- D41: <a id="d41"></a> Back from Recent Review returns to the same list/scroll, supporting browsing saved games without losing position.
+- D42: <a id="d42"></a> Saved games retain original identity/date and historical clocks; imported results use neutral colors because player identity cannot be inferred safely.
+- D43: <a id="d43"></a> Launch opens Home and archives interrupted ordinary games as Incomplete, so users choose recovery from Recent rather than resume automatically.
+- D44: <a id="d44"></a> Recent supports atomic collection import with duplicate skipping and read-only selected/all export, preserving annotations within the shared 5 MiB limit.
+- D47: <a id="d47"></a> Phone threefold/50-move draws use reached-position claims; mandatory fivefold/75-move draws remain automatic, avoiding an intended-next-move tournament UI.
+- D48: <a id="d48"></a> Lichess plumbing changes preserve Mobile Maia’s established Home, fixed analysis panes and Maia controls rather than imply a UI redesign.
+- D50: <a id="d50"></a> Known legacy JSON takeback branches convert into the native tree when selected, keeping older games usable without retaining parallel tree implementations.
+- D51: <a id="d51"></a> App-owned English uses US spelling, preserving the owner’s language choice while retaining verbatim upstream/legal text.
+- D52: <a id="d52"></a> The universal APK retains armeabi-v7a, arm64-v8a and x86_64 to support existing devices.
+- D55: <a id="d55"></a> Existing Stockfish PV rows play their first legal move through normal variation navigation; additional search/line controls remain outside the compact UI.
+- D56: <a id="d56"></a> After standard castling cleanup, unsupported nonstandard king/rook rights are rejected rather than silently changed or treated as Chess960.
+- D57: <a id="d57"></a> Known legacy conversion failures use the existing Recent recovery path rather than an opaque-generation/ZIP recovery subsystem.
+- D58: <a id="d58"></a> An unusable active checkpoint cannot lock normal play; ordinary games are archived before clearing, while unsupported Analysis/drill progress may be dropped.
+- D59: <a id="d59"></a> Electronic-board games draw automatically on confirmed reached threefold to avoid an extra phone claim during physical play.
+- D60: <a id="d60"></a> Recent resumes saved clock readings without charging closed-app time, waiting for the next move before activation.
+- D61: <a id="d61"></a> Ordinary Home/Back exits save best effort and warn on failure without blocking navigation; the last committed checkpoint remains recoverable.
+- D62: <a id="d62"></a> Normal games and drills share Lichess FocusDetector; visible foreground loss pauses work, while menus/dialogs and promotion keep clocks running.
+- D63: <a id="d63"></a> PGN/editor analysis opens in-memory child screens, preserving the source route; only explicit Continue transfers ownership to a new game.
+- D64: <a id="d64"></a> Game Review protects actual played moves while allowing variation edits, so analysis cannot erase the recorded game.
+- D65: <a id="d65"></a> Unreadable future-format items are skipped and preserved with a notice, allowing other games and normal play to remain available.
+- D66: <a id="d66"></a> PGN imports/edits have node/depth/input bounds but no separate line-ply cap, allowing long standard games to remain navigable.
+- D67: <a id="d67"></a> Standalone Analysis is never saved/restored; saved-game Review persists content edits to that game, not cursor movements or flips.
+- D68: <a id="d68"></a> PGN honors UTF-8/UTF-16 BOMs, otherwise strict UTF-8 then Windows-1252, retaining common legacy files while rejecting binary input.
+- D69: <a id="d69"></a> A picker photo recovered after process death opens the scanner only while Home is current and idle; it does not restore a saved route/draft.
+- D70: <a id="d70"></a> Book labels known opening theory through the last named position, using the bundled opening table and Mute-style display/counts; explicit reruns replace quality grades and Book labels are never serialized.
+- D71: <a id="d71"></a> Expanded computer analysis reuses the graph/summary in a transient bottom sheet while the default layout retains the board and Stockfish/Maia lines together.
