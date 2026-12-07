@@ -150,11 +150,11 @@
   },
   "temperature": "Temperature",
   "@temperature": {
-    "description": "AI sampling temperature: rescales legal-move logits before softmax; not physical device temperature. At zero Maia selects an argmax. Use the same localized term in help, value announcements and HTML reports. Official localized AI terminology sources: docs/TRANSLATION_QUALITY_REVIEW.md."
+    "description": "AI sampling temperature: rescales legal-move logits before softmax; not physical device temperature. At zero Maia selects an argmax. Use the same localized term in help, value announcements and HTML reports. Use the established localized AI sampling term in context."
   },
   "topP": "Top-P",
   "@topP": {
-    "description": "Top-P (nucleus sampling): retain the smallest highest-probability candidate set whose cumulative probability reaches P, including the crossing move. Keep the conventional Top-P identifier. Not a per-move percentage cutoff. Official AI terminology sources: docs/TRANSLATION_QUALITY_REVIEW.md."
+    "description": "Top-P (nucleus sampling): retain the smallest highest-probability candidate set whose cumulative probability reaches P, including the crossing move. Keep the conventional Top-P identifier. Not a per-move percentage cutoff. Use the established localized AI sampling term in context."
   },
   "maxOpeningVariety": "Max variety in opening",
   "@maxOpeningVariety": {
@@ -1754,15 +1754,15 @@
   },
   "appearanceLight": "Light",
   "@appearanceLight": {
-    "description": "Light appearance mode, not brightness intensity or piece color. Lichess baseline with documented Google platform-wording adaptations in docs/TRANSLATION_QUALITY_REVIEW.md."
+    "description": "Light appearance mode, not brightness intensity or piece color. Follow the Lichess theme action in its platform context."
   },
   "appearanceDark": "Dark",
   "@appearanceDark": {
-    "description": "Dark appearance mode, not literal black or piece color. Pure-black backgrounds are a separate setting. Lichess baseline with documented Google platform-wording adaptations in docs/TRANSLATION_QUALITY_REVIEW.md."
+    "description": "Dark appearance mode, not literal black or piece color. Pure-black backgrounds are a separate setting. Follow the Lichess theme action in its platform context."
   },
   "appearanceSystemDefault": "System default",
   "@appearanceSystemDefault": {
-    "description": "System-default option in the THEME selector only. Follow device light/dark brightness; independent of language, Android accent colors and pure-black backgrounds. Lichess deviceTheme where available; sourced fallback in docs/TRANSLATION_QUALITY_REVIEW.md."
+    "description": "System-default option in the THEME selector only. Follow device light/dark brightness; independent of language, Android accent colors and pure-black backgrounds. Use Lichess deviceTheme wording where available."
   },
   "boardSettings": "Board",
   "@boardSettings": {

@@ -22,18 +22,18 @@ the actual APK manifest. Bluetooth hardware is optional for phone-only play.
 
 - Games and preferences stay in app-private storage. Android app backup is
   disabled. Export important games as PGN for transfer or safekeeping.
-- [Sampling capture](docs/SAMPLING_DATA.md) is opt-in and local, with a bounded
+- Sampling capture is opt-in and local, with a bounded
   retention policy. Exports may contain your players, games and move choices.
 - Copy/save diagnostics is an explicit user action. Review files before putting
   them in a public report. Automatic detailed tracing is a Dev-only feature.
-- The [Preview 2.7 scanner](docs/BOARD_SCANNER_27.md) reads selected photos and camera images locally. It uses temporary private files and scoped URI grants, then deletes its copies after use. Images are not uploaded or added to diagnostics. Android supplies the camera and image picker; no camera or broad media/storage permission is added. Scanning is published in Preview 2.7.0-beta.1; Stable 2.6 does not include it.
+- The offline scanner reads selected photos and camera images locally. It uses temporary private files and scoped URI grants, then deletes its copies after use. Images are not uploaded or added to diagnostics. Android supplies the camera and image picker; no camera or broad media/storage permission is added.
 
 The declared permissions are in
 [`AndroidManifest.xml`](android/app/src/main/AndroidManifest.xml); final APK
 qualification also checks merged/transitive permissions.
 
-Scanner diagnostics (draft Preview follow-up, not in beta.5) store only fixed
+Scanner diagnostics store only fixed
 processing stages, elapsed/per-stage durations, and success/failure categories
 in the existing bounded local diagnostic log. They exclude image data, tokens,
 paths/URIs, EXIF, recognized positions and raw scanner errors. They are shared
-only when you explicitly copy diagnostics. See [scanner details](docs/BOARD_SCANNER_27.md#progress-and-local-diagnostics--draft-follow-up).
+only when you explicitly copy diagnostics.

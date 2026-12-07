@@ -1,4 +1,4 @@
-// Local Maia game owner; behavior comparison: ../../docs/LOCAL_GAME_CONTROLLER.md.
+// Local Maia game owner; behavior comparison: ../../docs/ARCHITECTURE.md#game-ownership-and-lifecycle.
 // dart format width=100
 part of '../main.dart';
 

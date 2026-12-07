@@ -1,7 +1,7 @@
 part of '../main.dart';
 
 /// Standard-chess draft state. Illegal/incomplete positions remain editable.
-/// Interaction reference: Lichess mobile v0.30.1 (see docs/BOARD_EDITOR.md).
+/// Interaction reference: Lichess mobile v0.30.1 (see docs/LICHESS_DIFFERENCES.md).
 class BoardEditorDraft {
   BoardEditorDraft(String fen) {
     load(fen);
