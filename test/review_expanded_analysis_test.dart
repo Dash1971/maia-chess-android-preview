@@ -89,12 +89,15 @@ void main() {
         of: graph,
         matching: find.byType(GestureDetector),
       );
-      await tester.tapAt(tester.getBottomRight(gesture) - const Offset(1, 30));
+      await tester.tapAt(
+        tester.getTopLeft(gesture) +
+            Offset(tester.getSize(gesture).width / 4, 30),
+      );
       await tester.pumpAndSettle();
       expect(sheet, findsNothing);
       expect(
         tester.widget<AnalysisGraph>(find.byType(AnalysisGraph)).selectedPly,
-        4,
+        1,
       );
       await open();
       final count = find.descendant(
