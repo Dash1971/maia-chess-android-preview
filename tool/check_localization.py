@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check catalog keys and ICU placeholder names before generating Dart.
+"""Check catalog keys, ICU placeholders and translation safeguards.
 
 This complements Flutter's ICU parser and widget tests. It does not establish
 linguistic quality or prove that every runtime error has been localized.
@@ -11,8 +11,28 @@ import re
 from pathlib import Path
 
 LOCALES = ('en', 'ja', 'zh', 'ko', 'es', 'de', 'fr', 'ru', 'hi', 'pt')
+# Product/protocol names and deliberate technical terminology are not prose.
+IDENTICAL_ALLOWED = {
+    # Shared technical names, brands, or templates containing no English prose.
+    'topP': {'ja', 'zh', 'ko', 'es', 'de', 'fr', 'ru', 'hi', 'pt'},
+    'topPValue': {'ja', 'zh', 'ko', 'es', 'de', 'fr', 'ru', 'hi', 'pt'},
+    'maiaOpponentRating': {'ja', 'zh', 'ko', 'es', 'de', 'fr', 'ru', 'hi', 'pt'},
+    'chessnutBattery': {'ja', 'zh', 'ko', 'es', 'de', 'fr', 'ru', 'hi', 'pt'},
+    'recentGameSummary': {'ja', 'zh', 'ko', 'es', 'de', 'fr', 'ru', 'hi', 'pt'},
+    'maiaProbabilitySemantics': {'ja', 'zh', 'ko', 'es', 'de', 'fr', 'ru', 'hi', 'pt'},
+    # The manufacturer name remains Chessnut in every language.
+    'chessnutBoard': {'ja', 'zh', 'ko', 'es', 'de', 'fr', 'ru', 'hi', 'pt'},
+    # Native words/initials that share their spelling with English.
+    'menu': {'fr', 'pt'},  # Native Menu matches the pinned Lichess catalogs.
+    'start': {'de'},
+    'whiteShort': {'de'},
+    'licence': {'fr'},
+    'minutes': {'fr'},
+    'positionNumber': {'fr'},
+}
 ARGUMENT = re.compile(r'\{([A-Za-z][A-Za-z0-9_]*)(?=\s*[,}])')
 
+CANONICAL_TOKENS = {'aboutLicence': ('AGPL-3.0-only',), 'chessnutBoard': ('Chessnut',)}
 
 def unique_object(pairs):
     result = {}
@@ -51,6 +71,18 @@ def check(root):
             used = set(ARGUMENT.findall(message))
             if expected != used:
                 errors.append(f'{lang}.{key}: placeholders {sorted(used)} != {sorted(expected)}')
+            if lang != 'en' and message == data['en'][key] and lang not in IDENTICAL_ALLOWED.get(key, set()):
+                errors.append(f'{lang}.{key}: untranslated English (or add a justified technical exception)')
+            # Whole-message equality misses English terms embedded in translated
+            # prose (previously present in the Japanese/CJK/Hindi HTML reports).
+            # Top-P, softmax and API identifiers remain canonical technical names.
+            if (lang != 'en' and isinstance(catalog.get('temperature'), str)
+                    and catalog['temperature'].casefold() != 'temperature'
+                    and re.search(r'(?<![A-Za-z])temperature(?![A-Za-z])', message, re.I)):
+                errors.append(f'{lang}.{key}: untranslated Temperature term; use the localized sampling label')
+            for token in CANONICAL_TOKENS.get(key, ()):
+                if token not in message:
+                    errors.append(f'{lang}.{key}: missing canonical identifier {token}')
     return errors
 
 

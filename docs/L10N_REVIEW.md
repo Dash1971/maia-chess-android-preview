@@ -29,7 +29,7 @@ For every UI text change:
 4. Run `flutter analyze` and `flutter test`. Commit ARBs, generated Dart, the updated CSV, and relevant regression tests together.
 5. Inspect changed screens in the Dev app, including a compact screen and 200% text. Host widget tests use test fonts; they cannot establish real CJK glyph quality. Request native-speaker review before describing a translation as approved.
 
-CI checks catalog parity, nonempty messages, duplicate JSON keys, placeholder preservation, translator descriptions, unexpected identical English text, CSV synchronization, generated-file drift, and removal of the old English-string lookup. It also runs the regression suite. These checks catch structural errors, not incorrect grammar or every possible untranslated runtime message. Review new UI call sites as part of code review.
+CI checks catalog parity, nonempty messages, duplicate JSON keys, placeholder preservation, unexpected identical English text (with explicit exceptions), embedded English “temperature”, canonical license/product names, and generated-file drift. It also runs the app regression suite. CSV comparison and translator-description checks are excluded under the [owner decision](https://github.com/Dash1971/maia-chess-android-preview/pull/437#issuecomment-7497587668). These checks cannot establish correct grammar or find every untranslated runtime message. Review new UI call sites as part of code review.
 
 ## Language selection and state
 
