@@ -1223,7 +1223,7 @@
       }
     }
   },
-  "analysisQualityDetails": "Depth {depth} · up to {seconds, plural, one{{seconds} second} other{{seconds} seconds}} per position, plus up to {extraSeconds, plural, one{{extraSeconds} second} other{{extraSeconds} seconds}} checking standout moves.",
+  "analysisQualityDetails": "Depth {depth} · up to {seconds, plural, one{{seconds} second} other{{seconds} seconds}} per position.",
   "@analysisQualityDetails": {
     "description": "Localized play label with numeric display values or canonical chess moves.",
     "placeholders": {
@@ -1232,11 +1232,6 @@
         "example": "1"
       },
       "seconds": {
-        "type": "num",
-        "example": "1",
-        "format": "decimalPattern"
-      },
-      "extraSeconds": {
         "type": "num",
         "example": "1",
         "format": "decimalPattern"

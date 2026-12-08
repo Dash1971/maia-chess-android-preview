@@ -255,7 +255,7 @@
   "secondAnalysisRatingValue": "2つ目の解析用Maiaのレーティング：{rating}",
   "premovesList": "プリムーブ：{moves}",
   "maiaOpponentRating": "Maia3 {rating} Elo",
-  "analysisQualityDetails": "深さ{depth}・1局面あたり最大{seconds}秒、注目すべき手の確認にさらに最大{extraSeconds}秒。",
+  "analysisQualityDetails": "深さ {depth} · 各局面最大{seconds}秒。",
   "chessnutBattery": "{percent}%{charging, select, yes{ ⚡} other{}}",
   "chessnutBluetoothUnavailable": "この端末ではBluetoothを利用できません。",
   "chessnutPermissionPending": "Bluetoothの権限を許可してからボードに再接続してください。",

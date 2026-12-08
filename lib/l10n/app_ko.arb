@@ -255,7 +255,7 @@
   "secondAnalysisRatingValue": "두 번째 Maia 분석 레이팅: {rating}",
   "premovesList": "미리두기: {moves}",
   "maiaOpponentRating": "Maia3 {rating} Elo",
-  "analysisQualityDetails": "깊이 {depth} · 포지션당 최대 {seconds}초, 눈에 띄는 수 확인에 추가로 최대 {extraSeconds}초.",
+  "analysisQualityDetails": "깊이 {depth} · 포지션당 최대 {seconds}초.",
   "chessnutBattery": "{percent}%{charging, select, yes{ ⚡} other{}}",
   "chessnutBluetoothUnavailable": "이 기기에서 Bluetooth를 사용할 수 없습니다.",
   "chessnutPermissionPending": "Bluetooth 권한을 허용한 다음 보드에 다시 연결하세요.",

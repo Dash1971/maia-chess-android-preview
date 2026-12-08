@@ -1336,47 +1336,6 @@ class _ReviewPageState extends State<ReviewPage>
           ? await OpenBrillyFinderAssets.load()
           : null;
       if (!mounted || generation != _fullAnalysisGeneration) return;
-      var materialCache = <String, int>{};
-      if (widget.evaluator == null && widget.classifier == null) {
-        // Identify actual provisional awards before spending the small engine
-        // budget. Retain only deterministic material values for the final pass;
-        // no worker or engine scores survive from a previous analysis run.
-        final provisionalJob = MoveClassifier.startOffMainIsolate(
-          scores: scores,
-          positions: positions,
-          uciMoves: line.uciMoves,
-          requireReliableComparisons: false,
-          exchangeModelJson: exchangeModel,
-          excludedPlies: excludedPlies,
-        );
-        _classificationJob = provisionalJob;
-        final List<ClassifiedMove> provisional;
-        try {
-          provisional = await provisionalJob.result;
-          materialCache = provisionalJob.materialCache;
-        } finally {
-          await provisionalJob.terminated;
-          if (identical(_classificationJob, provisionalJob)) {
-            _classificationJob = null;
-          }
-        }
-        if (!mounted || generation != _fullAnalysisGeneration) return;
-        final confirmed = await _stockfish.confirmAnnotations(
-          quality: quality,
-          scores: scores,
-          positions: positions,
-          uciMoves: line.uciMoves,
-          classifiedMoves: provisional,
-          histories: histories,
-          scope: _batchScope,
-          isCurrent: () => mounted && generation == _fullAnalysisGeneration,
-        );
-        if (!mounted || generation != _fullAnalysisGeneration) return;
-        scores
-          ..clear()
-          ..addAll(confirmed);
-        _setGraphState(() => _graphScores = List.unmodifiable(scores));
-      }
       final customClassifier = widget.classifier;
       final List<ClassifiedMove> classifications;
       if (customClassifier != null) {
@@ -1390,7 +1349,6 @@ class _ReviewPageState extends State<ReviewPage>
           scores: scores,
           positions: positions,
           uciMoves: line.uciMoves,
-          materialCache: materialCache,
           exchangeModelJson: exchangeModel,
           excludedPlies: excludedPlies,
         );

@@ -143,7 +143,10 @@ void main() {
       find.byKey(const ValueKey('home-settings-button')),
     );
     expect(field().initialValue, GameAnalysisQuality.fast);
-    expect(find.textContaining('checking standout moves'), findsOneWidget);
+    expect(
+      find.text('Depth 12 · up to 0.5 seconds per position.'),
+      findsOneWidget,
+    );
 
     await tester.tapAndSettle(
       find.byKey(const ValueKey('settings-back-button')),

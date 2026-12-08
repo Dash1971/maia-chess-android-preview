@@ -255,7 +255,7 @@
   "secondAnalysisRatingValue": "दूसरे Maia इंजन की विश्लेषण रेटिंग: {rating}",
   "premovesList": "पहले से चुनी गयी चालें: {moves}",
   "maiaOpponentRating": "Maia3 {rating}elo",
-  "analysisQualityDetails": "गहराई {depth} · हर स्थिति पर अधिकतम {seconds} सेकंड, और उल्लेखनीय चालें जाँचने के लिए अधिकतम {extraSeconds} अतिरिक्त सेकंड।",
+  "analysisQualityDetails": "गहराई {depth} · हर स्थिति पर अधिकतम {seconds} सेकंड।",
   "chessnutBattery": "{percent}%{charging, select, yes{ ⚡} other{}}",
   "chessnutBluetoothUnavailable": "इस डिवाइस पर Bluetooth उपलब्ध नहीं है।",
   "chessnutPermissionPending": "Bluetooth की अनुमति दें, फिर बोर्ड दोबारा जोड़ें।",

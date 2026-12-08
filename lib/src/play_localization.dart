@@ -284,9 +284,4 @@ String localizedAnalysisQualityDescription(
 ) => l10n(context).analysisQualityDetails(
   displayNumber(context, quality.depth),
   quality.moveTimeMs / 1000,
-  switch (quality) {
-    GameAnalysisQuality.fast => 3,
-    GameAnalysisQuality.balanced => 6,
-    GameAnalysisQuality.thorough => 9,
-  },
 );

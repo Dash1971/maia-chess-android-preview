@@ -70,13 +70,6 @@ void verifyCorpus(String file) {
                       quality: GameAnalysisQuality.fromStoredName(
                         game['quality'] as String?,
                       ),
-                      previousLines:
-                          parser.previous?.lines
-                              .map(
-                                (l) => l.forWhite(board.turn == dc.Side.black),
-                              )
-                              .toList() ??
-                          const [],
                     ),
             ),
           );
@@ -108,53 +101,16 @@ void verifyCorpus(String file) {
           actual[label.ply - 1] = symbols[label.classification]!;
         }
         expect(actual, game['annotations'], reason: jsonEncode(traces));
-        // The raw oracle intentionally has no confidence policy. Also replay
-        // real production provenance, ensuring only actual awards can consume
-        // the bounded confirmation budget and weak evidence never earns one.
-        final moves = (game['moves'] as List).cast<String>();
-        final materialCache = <String, int>{};
-        final provisional = MoveClassifier.classify(
+        // Production evidence uses exactly the same EC rules as the oracle.
+        final production = MoveClassifier.classify(
           scores: productionScores,
           positions: positions,
-          uciMoves: moves,
-          requireReliableComparisons: false,
-          materialCache: materialCache,
+          uciMoves: (game['moves'] as List).cast<String>(),
         );
         expect(
-          provisional.map((m) => [m.ply, m.classification]),
+          production.map((m) => [m.ply, m.classification]),
           labels.map((m) => [m.ply, m.classification]),
         );
-        final candidates = MoveClassifier.confirmationPlies(
-          scores: productionScores,
-          positions: positions,
-          uciMoves: moves,
-          classifiedMoves: provisional,
-        );
-        for (final ply in candidates) {
-          expect(actual[ply - 1], anyOf('!', '!!'));
-        }
-        final conservative = MoveClassifier.classify(
-          scores: productionScores,
-          positions: positions,
-          uciMoves: moves,
-          materialCache: materialCache,
-        );
-        for (final label in conservative.where(
-          (m) =>
-              m.classification == MoveClassification.brilliant ||
-              m.classification == MoveClassification.good,
-        )) {
-          expect(
-            MoveClassifier.hasReliableAnnotation(
-              scores: productionScores,
-              positions: positions,
-              uciMoves: moves,
-              ply: label.ply,
-              classification: label.classification,
-            ),
-            isTrue,
-          );
-        }
         if (game['name'] == 'byrne-fischer-1956' && game['quality'] == 'fast') {
           expect(
             actual[22],

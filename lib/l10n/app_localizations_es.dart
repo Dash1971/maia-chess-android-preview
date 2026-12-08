@@ -952,15 +952,10 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String analysisQualityDetails(String depth, num seconds, num extraSeconds) {
+  String analysisQualityDetails(String depth, num seconds) {
     final intl.NumberFormat secondsNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
     final String secondsString = secondsNumberFormat.format(seconds);
-    final intl.NumberFormat extraSecondsNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String extraSecondsString = extraSecondsNumberFormat.format(
-      extraSeconds,
-    );
 
     String _temp0 = intl.Intl.pluralLogic(
       seconds,
@@ -968,13 +963,7 @@ class AppLocalizationsEs extends AppLocalizations {
       other: '$secondsString segundos',
       one: '$secondsString segundo',
     );
-    String _temp1 = intl.Intl.pluralLogic(
-      extraSeconds,
-      locale: localeName,
-      other: '$extraSecondsString segundos adicionales',
-      one: '$extraSecondsString segundo adicional',
-    );
-    return 'Profundidad $depth · hasta $_temp0 por posición y hasta $_temp1 para comprobar jugadas destacadas.';
+    return 'Profundidad $depth · hasta $_temp0 por posición.';
   }
 
   @override

@@ -868,17 +868,12 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String analysisQualityDetails(String depth, num seconds, num extraSeconds) {
+  String analysisQualityDetails(String depth, num seconds) {
     final intl.NumberFormat secondsNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
     final String secondsString = secondsNumberFormat.format(seconds);
-    final intl.NumberFormat extraSecondsNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String extraSecondsString = extraSecondsNumberFormat.format(
-      extraSeconds,
-    );
 
-    return '深さ$depth・1局面あたり最大$secondsString秒、注目すべき手の確認にさらに最大$extraSecondsString秒。';
+    return '深さ $depth · 各局面最大$secondsString秒。';
   }
 
   @override
