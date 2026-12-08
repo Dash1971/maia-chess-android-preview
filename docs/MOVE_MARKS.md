@@ -127,7 +127,7 @@ This test is unchanged. It is different from Open Brilly Finder’s concrete exc
 
 Mute’s browser and Mobile Maia’s Android app run different Stockfish builds. Search budgets, platform speed and engine versions can change the live scores and therefore a mark, even when the classification rules match exactly. The examples above use recorded Stockfish 18 snapshots, not a promise that a fresh analysis reproduces their numbers or a judgment that the human move deserves that mark at every depth.
 
-Imported PGN annotations are preserved as written. Reopening an old analysis does not rewrite its original grades. Explicit computer reanalysis replaces evaluations and, once classification finishes, quality marks; comments, clock tags, variations and other annotations remain. A Book display label can cover an imported quality mark without deleting that mark from the original export.
+Opening or exporting imported PGN keeps its annotations as written; reopening an old analysis does not rewrite the original grades. Mute retains genuine imported marks when recomputing its separate computer badges. In Mobile Maia, explicitly rerunning computer analysis replaces mainline evaluations and, once classification finishes, quality NAGs; comments, clock tags, variations and positional annotations remain. Until that explicit rerun, Mobile Maia exports the original marks. A Book display label can cover an imported quality mark without deleting it from the original export.
 
 ## Sources and diagrams
 
