@@ -38,7 +38,6 @@ PRs; release availability comes from the channel release notes.
 - D32: <a id="d32"></a> Home and Settings retain Maia play/analysis controls and compact grouping; dismissing an unavailable board restores phone play without bypassing connected setup safety.
 - D33: <a id="d33"></a> A second physical NEW GAME press within 2.5 seconds confirms the normal reset; placement guidance and phone continuation preserve board safety.
 - D34: <a id="d34"></a> Chessnut can continue a selected analysis position after exact placement confirmation, preserving history/settings and keeping connection ownership shared.
-- D35: <a id="d35"></a> Pegasus is withdrawn because initialization and redistribution permissions remain unresolved.
 - D36: <a id="d36"></a> Detailed automatic board tracing is Dev-only; ordinary diagnostics stay bounded/local and explicitly exported to preserve privacy.
 - D37: <a id="d37"></a> Bundled Open Board Scanner targets 2D diagrams offline, retaining its disclosed training basis and excluding training images/checkpoints.
 - D38: <a id="d38"></a> Scanner output enters the shared editor, preserving editable FEN metadata and orientation; extra Home access and stage/timing feedback make the offline flow usable.
