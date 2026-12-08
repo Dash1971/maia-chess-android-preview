@@ -274,6 +274,24 @@ class NativeTree {
     return _exportsWithinDepth();
   });
 
+  /// Saved-game Review never puts a side line ahead of a played move (D64), so
+  /// a promotion that would reorder the played line is not offered.
+  bool promoteKeepsPlayedLine(UciPath path, {required bool toMainline}) =>
+      _withSavedOrder(path, () {
+        final before = [
+          for (final node in root.nodesOn(playedPath))
+            node.children.firstOrNull,
+        ];
+        root.promoteAt(path, toMainline: toMainline);
+        var index = 0;
+        for (final node in root.nodesOn(playedPath)) {
+          if (!identical(node.children.firstOrNull, before[index++])) {
+            return false;
+          }
+        }
+        return true;
+      });
+
   /// Editable promotion adopts the affected line; game Review keeps its
   /// recorded endpoint even when its visible variations are reordered.
   void promote(

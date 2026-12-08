@@ -63,7 +63,7 @@ PRs; release availability comes from the channel release notes.
 - D64: <a id="d64"></a> Game Review protects actual played moves while allowing variation edits, so analysis cannot erase the recorded game.
 - D65: <a id="d65"></a> Unreadable future-format items are skipped and preserved with a notice, allowing other games and normal play to remain available.
 - D66: <a id="d66"></a> PGN imports/edits have node/depth/input bounds but no separate line-ply cap, allowing long standard games to remain navigable.
-- D67: <a id="d67"></a> Standalone Analysis is never saved/restored; saved-game Review persists content edits to that game, not cursor movements or flips.
+- D67: <a id="d67"></a> Mobile Maia is offline only, with no account or Studies, so saved-game Review keeps the player's edits (side lines, comments, analysis) in that game, where Lichess keeps them in server Studies. Standalone Analysis is never saved/restored; cursor movements and flips are not saved. D64 keeps the played game fixed.
 - D68: <a id="d68"></a> PGN honors UTF-8/UTF-16 BOMs, otherwise strict UTF-8 then Windows-1252, retaining common legacy files while rejecting binary input.
 - D69: <a id="d69"></a> A picker photo recovered after process death opens the scanner only while Home is current and idle; it does not restore a saved route/draft.
 - D70: <a id="d70"></a> Book labels known opening theory through the last named position, using the bundled opening table and Mute-style display/counts; explicit reruns replace quality grades and Book labels are never serialized.

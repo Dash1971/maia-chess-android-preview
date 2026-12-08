@@ -934,16 +934,20 @@ class _ReviewPageState extends State<ReviewPage>
                 ),
                 onTap: () => Navigator.pop(context, 'collapse'),
               ),
-              ListTile(
-                leading: const Icon(Icons.expand_less),
-                title: Text(l10n(context).promoteVariation),
-                onTap: () => Navigator.pop(context, 'promote'),
-              ),
-              ListTile(
-                leading: const Icon(Icons.check),
-                title: Text(l10n(context).makeMainLine),
-                onTap: () => Navigator.pop(context, 'mainline'),
-              ),
+              if (widget.editableMainline ||
+                  _tree.promoteKeepsPlayedLine(selectedPath, toMainline: false))
+                ListTile(
+                  leading: const Icon(Icons.expand_less),
+                  title: Text(l10n(context).promoteVariation),
+                  onTap: () => Navigator.pop(context, 'promote'),
+                ),
+              if (widget.editableMainline ||
+                  _tree.promoteKeepsPlayedLine(selectedPath, toMainline: true))
+                ListTile(
+                  leading: const Icon(Icons.check),
+                  title: Text(l10n(context).makeMainLine),
+                  onTap: () => Navigator.pop(context, 'mainline'),
+                ),
             ],
             if (widget.editableMainline ||
                 !_tree.playedPath.contains(selectedPath))
