@@ -74,28 +74,29 @@ void main() {
     },
   );
 
-  test(
-    'a file that cannot be read keeps every old file and is retried',
-    () async {
-      await writeOldGame(directory, 'games/1-1.json', '1-1', '1. e4 *');
-      final broken = File('${directory.path}/games/2-2.json');
-      await broken.writeAsString('{broken');
+  test('a file that cannot be read is kept and retried; a moved game stays deleted', () async {
+    await writeOldGame(directory, 'games/1-1.json', '1-1', '1. e4 *');
+    final broken = File('${directory.path}/games/2-2.json');
+    await broken.writeAsString('{broken');
 
-      final store = SessionRepository(directory);
-      expect((await store.recent()).single.data['pgn'], '1. e4 *');
-      expect(store.takeUpdateFailedNotice(), isTrue);
-      expect(await File('${directory.path}/games/1-1.json').exists(), isTrue);
-      expect(await broken.exists(), isTrue);
+    final store = SessionRepository(directory);
+    expect((await store.recent()).single.data['pgn'], '1. e4 *');
+    expect(store.takeUpdateFailedNotice(), isTrue);
+    // The moved game's old file is gone; only the unreadable one stays.
+    expect(await File('${directory.path}/games/1-1.json').exists(), isFalse);
+    expect(await broken.exists(), isTrue);
 
-      // The next launch tries again, skipping the game already moved.
-      await writeOldGame(directory, 'games/2-2.json', '2-2', '1. d4 *');
-      final relaunched = SessionRepository.forTesting(directory);
-      final games = await relaunched.recent();
-      expect(games.map((game) => game.id), unorderedEquals(['1-1', '2-2']));
-      expect(relaunched.takeUpdateFailedNotice(), isFalse);
-      expect(await Directory('${directory.path}/games').exists(), isFalse);
-    },
-  );
+    // The user deletes the moved game before the next launch.
+    await store.delete('1-1');
+
+    // The next launch tries again and doesn't bring the deleted game back.
+    await writeOldGame(directory, 'games/2-2.json', '2-2', '1. d4 *');
+    final relaunched = SessionRepository.forTesting(directory);
+    final games = await relaunched.recent();
+    expect(games.map((game) => game.id), ['2-2']);
+    expect(relaunched.takeUpdateFailedNotice(), isFalse);
+    expect(await Directory('${directory.path}/games').exists(), isFalse);
+  });
 
   test(
     'a saved game that cannot be read is skipped and left in place',
@@ -127,4 +128,33 @@ void main() {
       expect(rows.single['data'], '{broken');
     },
   );
+
+  test('a game larger than one Android database read stays readable', () async {
+    // Over 3 MB stored: past Android's ~2 MB row limit, so it's read in pieces.
+    // Accented letters and emoji check that pieces join on whole characters.
+    final note = List.filled(200000, 'Nota é ♞ 🙂 ').join();
+    await writeOldGame(directory, 'games/1-1.json', '1-1', '1. e4 {$note} *');
+    await writeOldGame(directory, 'games/2-2.json', '2-2', '1. d4 *');
+    final store = SessionRepository(directory);
+    expect((await store.recent()).map((game) => game.id).toSet(), {
+      '1-1',
+      '2-2',
+    });
+    expect(await store.readPgnForExport('1-1'), contains(note));
+    expect((await store.open('1-1'))!['pgn'], contains(note));
+    final imported = await store.importCollection(
+      await PgnCollection.parse('1. e4 {$note} *\n\n1. c4 *'),
+    );
+    expect(imported.duplicates, 1);
+    expect(imported.imported, 1);
+  });
+
+  test('a live-game file that cannot be read is no live game', () async {
+    final store = SessionRepository(directory);
+    await store.save({'type': 'game', 'pgn': '1. e4 *'});
+    final active = '${directory.path}/active.json';
+    await Process.run('chmod', ['a-r', active]);
+    addTearDown(() => Process.run('chmod', ['u+r', active]));
+    expect(await SessionRepository(directory).load(), isNull);
+  });
 }

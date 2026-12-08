@@ -423,13 +423,8 @@ class SessionRepository {
     final String source;
     try {
       source = await file.readAsString();
-    } on FileSystemException catch (error) {
-      if (error.osError == null) return null; // Not valid UTF-8 text.
-      if (error.osError!.errorCode == 2) return null; // Not found.
-      if (error.osError!.errorCode == 21) return null; // Is a directory.
-      rethrow; // An unreadable save must not be treated as missing.
-    } on FormatException {
-      return null; // Not valid UTF-8 text.
+    } on Exception {
+      return null; // As in Lichess, a file that can't be read is no save.
     }
     final (envelope, unsupported) = _inline
         ? _tryDecode(source)
@@ -457,15 +452,50 @@ class SessionRepository {
     }
   }
 
+  /// Android returns at most about 2 MB per row, and an imported game can be
+  /// larger, so `data` is read in pieces and joined.
+  static const _piece = 250000;
+  static Future<Map<String, String>> _readData(
+    sql.DatabaseExecutor db, {
+    String? id,
+  }) async {
+    final rows = await db.query(
+      _table,
+      columns: [
+        'id',
+        'substr(data, 1, $_piece) AS head',
+        'length(data) AS size',
+      ],
+      where: id == null ? null : 'id = ?',
+      whereArgs: id == null ? null : [id],
+    );
+    return {
+      for (final row in rows) row['id'] as String: await _joinPieces(db, row),
+    };
+  }
+
+  static Future<String> _joinPieces(
+    sql.DatabaseExecutor db,
+    Map<String, Object?> row,
+  ) async {
+    final size = row['size'] as int;
+    if (size <= _piece) return row['head'] as String;
+    final text = StringBuffer(row['head'] as String);
+    for (var start = _piece + 1; start <= size; start += _piece) {
+      final rows = await db.query(
+        _table,
+        columns: ['substr(data, $start, $_piece) AS piece'],
+        where: 'id = ?',
+        whereArgs: [row['id']],
+      );
+      text.write(rows.single['piece'] as String);
+    }
+    return text.toString();
+  }
+
   Future<Map<String, dynamic>?> _readRow(String id) async {
     _checkId(id);
-    final rows = await (await _db).query(
-      _table,
-      columns: ['data'],
-      where: 'id = ?',
-      whereArgs: [id],
-    );
-    final source = rows.firstOrNull?['data'] as String?;
+    final source = (await _readData(await _db, id: id))[id];
     if (source == null) return null;
     final envelope = _tryDecode(source).$1;
     // A row that can't be read is left in place, with the existing notice.
@@ -564,7 +594,7 @@ class SessionRepository {
         }
       }
       var complete = true;
-      final moved = <String>{};
+      final moved = <String, String>{}; // old file name -> game id
       await db.transaction((txn) async {
         for (final name in names) {
           final envelope =
@@ -580,20 +610,21 @@ class SessionRepository {
             _row(id, envelope['updatedAt'] as String?, jsonEncode(envelope)),
             conflictAlgorithm: sql.ConflictAlgorithm.ignore,
           );
-          moved.add(id);
+          moved[name] = id;
         }
       });
 
-      // The check: every game is in the database and reads back.
-      for (final id in moved) {
-        final rows = await db.query(
-          _table,
-          columns: ['data'],
-          where: 'id = ?',
-          whereArgs: [id],
-        );
-        final source = rows.firstOrNull?['data'] as String?;
-        if (source == null || _tryDecode(source).$1 == null) complete = false;
+      // The check: a game's old files go once its row reads back, so a game
+      // deleted later can't come back on a retry. The rest stay for next launch.
+      for (final MapEntry(key: name, value: id) in moved.entries) {
+        final source = (await _readData(db, id: id))[id];
+        if (source == null || _tryDecode(source).$1 == null) {
+          complete = false;
+          continue;
+        }
+        for (final file in [File(name), File('$name.previous')]) {
+          if (await file.exists()) await file.delete();
+        }
       }
       if (!complete) {
         _updateFailedNotice = true;
@@ -608,7 +639,7 @@ class SessionRepository {
         await folder.delete(recursive: true);
       }
     } catch (error, stack) {
-      // Keep every old file; the next launch tries again.
+      // Keep the remaining old files; the next launch tries again.
       _updateFailedNotice = true;
       unawaited(AppDiagnostics.record('saved-games-update', error, stack));
     } finally {
@@ -656,8 +687,7 @@ class SessionRepository {
     final batch =
         'import-${now.microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 30)}';
     final existing = [
-      for (final row in await db.query(_table, columns: ['data']))
-        row['data'] as String,
+      ...(await _readData(db)).values,
       if (await _readActive() case final active?) jsonEncode(active),
     ];
     final port = ReceivePort();
@@ -1028,11 +1058,8 @@ class SessionRepository {
 
   Future<List<RecentSession>> recent() => _serial(() async {
     final rows = [
-      for (final row in await (await _db).query(
-        _table,
-        columns: ['id', 'data'],
-      ))
-        (row['id'] as String, row['data'] as String),
+      for (final MapEntry(:key, :value) in (await _readData(await _db)).entries)
+        (key, value),
     ];
     final (games, unreadable) = _inline
         ? _recentFrom(rows)
