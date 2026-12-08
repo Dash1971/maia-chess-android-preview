@@ -42,7 +42,7 @@ without first exporting important games.
   channel. Do not bypass certificate/security warnings.
 - **Board not found:** close other apps using the board, check power/Bluetooth,
   grant the version-appropriate nearby-device permission, and follow the
-  [board guide](ELECTRONIC_BOARD_DEV.md).
+  [supported-board summary](../README.md#electronic-board-support).
 - **Permission denied:** grant the requested Bluetooth permission in Android
   settings. Older Android BLE discovery also requires location permission;
   this is not location tracking. See [Privacy](../PRIVACY.md).

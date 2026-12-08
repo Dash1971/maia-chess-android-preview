@@ -12,11 +12,9 @@ The authoritative files are [`.fvmrc`](.fvmrc), the
 [Gradle wrapper](android/gradle/wrapper/gradle-wrapper.properties), and their
 reviewed guards in `tool/prepare_reproducible_flutter_sdk.py` and
 `tool/verify_gradle_wrapper.py`. JDK 17, Android SDK 36 and the pinned Flutter
-NDK remain required. See the [20 November Gradle review](docs/gradle-security-2026-11-20.md).
+NDK remain required.
 
-The 3.47.5 and 9.8.1 discussion below records how the workarounds and original
-security pin were introduced. It does not override the current pins. Do not
-change an old release tag or substitute today's SDK when reproducing that tag.
+Do not change an old release tag or substitute today's SDK when reproducing that tag.
 
 ## Build mechanics
 
@@ -79,7 +77,7 @@ refuses any unexpected Flutter revision or source shape.
 
 ## Verification
 
-Follow [build storage and cleanup](docs/BUILD_WORKSPACE.md) on every build,
+Follow [build storage and cleanup](docs/RELEASING.md#workspace-and-cleanup) on every build,
 signing and test host. The build wrappers run a disk preflight on Mac and Linux.
 Keep artifacts until the published download is verified, then clean task-owned
 intermediates and bulk output while
@@ -96,32 +94,10 @@ compare the reconstructed APK byte-for-byte with the published APK.
 
 <a id="gradle-security-pin"></a>
 
-## Historical Gradle 9.8.1 security update
+## Pinned tools and F-Droid
 
-This section records the original update. Current pins are listed above.
-
-That update selected Gradle **9.8.1** with verification of its official distribution SHA-256.
-CI and the local release script run `python3 tool/verify_gradle_wrapper.py`
-before using Gradle. This offline check prevents an accidental rollback to the
-vulnerable 9.3.1 pin even when advisory indexes have not caught up. When changing
-Gradle, update the wrapper and the reviewed version/checksum in that check
-only after upstream security and build compatibility review.
-
-Gradle 9.8.1 fixes GHSA-mvvg-497x-hmj8, GHSA-xwqc-3h47-hg64 and
-GHSA-j5m7-59rp-24f5. See the
-[upstream release notes](https://docs.gradle.org/9.8.1/release-notes.html).
-That update retained Flutter 3.47.5, AGP 9.1.0, Kotlin 2.4.20 and Java 17;
-no app dependency, engine, model or version is changed. Final-release
-qualification must still use its exact source commit.
-
-The current canonical F-Droid recipe invokes Flutter, which uses the source
-repository's Gradle wrapper. It does not pin Gradle 9.3.1 independently, so this
-wrapper update does not require changing the inherited recipe. Verify that
-assumption again against live canonical metadata at publication; do not replace
-historical release tags or change already-published artifacts.
-
-## Flutter 3.47.8 security pin — 2026-10-25
-
-The 25 October update selected Flutter **3.47.8**, full revision `737ba8f885dc774b53b442759999a312c9461e4e`, with Dart **3.13.7**, to address [GHSA-frr6-h895-5pxp](https://github.com/dart-lang/sdk/security/advisories/GHSA-frr6-h895-5pxp). Earlier sections document the original 3.47.5 backport. Review of 3.47.8 confirms that the guarded asset-variant sorting backport and stable package-URI workaround are still required. The revision/source-shape guards remain strict and the old vulnerable SDK revision is rejected. Independent Linux equality and signature reconstruction remain required for releases; this pin update does not waive any qualification gate or authorize another channel’s publication.
-
-The `.fvmrc` version, every CI installer and SDK preparation helper select the same reviewed SDK. Offline consistency tests run before SDK installation and in the full Python suite; they reject installer/revision drift and do not replace release reproduction.
+The checked-out .fvmrc, wrapper and preparation helpers select the required
+Flutter/Gradle revisions and official checksums. Update pins only with compatible
+build verification. The canonical F-Droid recipe uses the repository's wrapper,
+model check and reproducibility preparations; check its actual recipe when
+changing those interfaces. Preserve old release tags for reproduction.

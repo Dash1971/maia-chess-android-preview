@@ -33,7 +33,7 @@ enum BoardDesign {
   final cg.ChessboardColorScheme scheme;
 }
 
-/// This allowlist is matched to the filtered package and its provenance manifest.
+/// This allowlist is matched to the filtered package and third-party notices.
 enum PieceDesign {
   cburnett('Cburnett', cg.PieceSet.cburnett),
   merida('Merida', cg.PieceSet.merida),

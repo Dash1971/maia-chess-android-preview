@@ -1,7 +1,5 @@
 import 'fixtures/view.dart';
 
-import 'dart:convert';
-import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:chessground/chessground.dart' as cg;
@@ -69,22 +67,35 @@ void main() {
   testWidgets('every approved piece and board asset is available offline', (
     tester,
   ) async {
-    final manifest = jsonDecode(
-      File('docs/board-style-assets.json').readAsStringSync(),
-    ) as Map;
-    final paths = (manifest['files'] as List)
-        .cast<Map>()
-        .where((f) => (f['path'] as String).startsWith('assets/'))
-        .map((f) => f['path'] as String)
+    final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
+    final paths = manifest
+        .listAssets()
+        .where((path) => path.startsWith('packages/chessground/assets/'))
         .toSet();
+    expect(paths, isNotEmpty);
     for (final path in paths) {
-      final bytes = await rootBundle.load('packages/chessground/$path');
+      final bytes = await rootBundle.load(path);
       expect(bytes.lengthInBytes, greaterThan(0));
+      for (final variant in manifest.getAssetVariants(path)!) {
+        final bytes = await rootBundle.load(variant.key);
+        expect(bytes.lengthInBytes, greaterThan(0));
+      }
     }
     for (final pieces in PieceDesign.values) {
       expect(pieces.assets.length, 12);
       for (final image in pieces.assets.values) {
-        expect(paths, contains(image.assetName));
+        expect(paths, contains(image.keyName));
+      }
+    }
+    for (final board in BoardDesign.values) {
+      for (final background in [
+        board.scheme.background,
+        board.scheme.whiteCoordBackground,
+        board.scheme.blackCoordBackground,
+      ]) {
+        if (background is cg.ImageChessboardBackground) {
+          expect(paths, contains(background.image.keyName));
+        }
       }
     }
   });

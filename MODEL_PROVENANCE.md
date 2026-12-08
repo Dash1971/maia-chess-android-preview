@@ -1,8 +1,8 @@
 # Maia-3 model provenance
 
-Preview 2.7.0-beta.1 also includes two pinned Open Board Scanner models. Their
-source, hashes, license, training disclosures and Stable 2.7 inclusion decision are documented in
-[Board Scanner 2.7](docs/BOARD_SCANNER_27.md#model-and-scope).
+The offline board scanner uses two pinned Open Board Scanner models; see
+[their model pins below](#open-board-scanner) and the
+[license/training disclosure](assets/board_scanner/MODEL-LICENSE.md).
 
 The official Preview flavor bundles **79M**; red-icon Dev bundles **5M**.
 `pubspec.yaml` scopes the assets by flavor, and Android's BuildConfig selects
@@ -25,15 +25,13 @@ Preview uses the same ONNX artifact: 316,034,244 bytes, SHA-256
 - ONNX SHA-256: `ddae2aa893b5ca7ec94d24178871f1c337d09fd72ff38abe8d76b8ecf08cb942`.
 - License reference: the upstream [model card](https://huggingface.co/UofTCSSLab/Maia3-5M/blob/b6559de2398d7140b985f28fd2c19fb5e47ddabe/README.md) directs code/weights licensing to the [Maia-3 repository](https://github.com/CSSLab/maia3/blob/1e13597c42d4858b7cfd7cfdae01e297263364b2/LICENSE), which provides AGPL-3.0. Its CC-BY-4.0 reference is for the paper. See [third-party notices](THIRD_PARTY_NOTICES.md).
 
-The checkpoint reference was inspected on 24 November 2026. The bundled ONNX
-hash is enforced by `tool/verify_model.py` and the Android pre-build guard.
+The bundled ONNX hash is enforced by `tool/verify_model.py` and the Android pre-build guard.
 The 79M byte-identical re-export record is not a new 5M re-export verification.
 
 For a new export, follow the pinned Python/source setup in Stable's procedure,
 verify the selected checkpoint hash, and pass `--model maia3-5m` with the 5M
 output path to `tool/export_maia3_onnx.py`. Run its PyTorch/ONNX parity checks
-and compare artifact hashes before proposing an asset change. Qualification
-must use the actual flavor/model, with the full 79M suite for official Preview.
+and compare artifact hashes before proposing an asset change. Check the actual flavor/model on device, using 79M for official Preview.
 
 <a id="open-brilly-finder--preview-27-draft"></a>
 
@@ -53,6 +51,24 @@ This is a separate move-classification model, not a replacement Maia engine.
 
 Runtime loading checks the asset's byte count and SHA-256. Dart inference is
 checked against all 360 upstream parity fixtures. See the
-[integration contract](docs/OPEN_BRILLY_FINDER_27.md) and
 [third-party notices](THIRD_PARTY_NOTICES.md). No training stack, engine binary,
 Node package or research corpus is added to the application bundle.
+
+## Open Board Scanner
+
+The scanner adapts the [Open Board Scanner pipeline](https://github.com/Dash1971/open-board-scanner/tree/5c2b9bea9788ba8b8daeb48d22b98c665c34f4ef)
+with INT8 weights from [models-v4](https://github.com/Dash1971/open-board-scanner/releases/tag/models-v4).
+Existing ONNX Runtime performs board finding, perspective correction and piece reading.
+
+| Asset | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `boardfinder-v1-int8.onnx` | 1,428,260 | `92df98ca72bf8c9c67196a134188b3cc005681d35262724172ba61f705625f4f` |
+| `boardnet-v7-int8.onnx` | 2,030,975 | `b33235d84673b3f35e75edf8a307a073926d57e971b46785cc4fd0435f55139d` |
+
+The model payload totals 3,459,235 bytes. Code/weights are declared AGPL-3.0-only;
+retain the complete [license](assets/board_scanner/LICENSE.txt) and
+[training-source disclosure](assets/board_scanner/MODEL-LICENSE.md), including
+noncommercial artwork, copyrighted diagrams and v7 book sources. Training images
+and intermediate checkpoints are excluded from this repository and APK. This
+accepted disclosure is not an independent claim that every training source has
+open terms. Scanning targets printed/onscreen 2D diagrams, not physical 3D boards.

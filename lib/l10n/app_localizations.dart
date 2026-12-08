@@ -336,13 +336,13 @@ abstract class AppLocalizations {
   /// **'About Temperature and Top-P'**
   String get aboutTemperatureAndTopP;
 
-  /// AI sampling temperature: rescales legal-move logits before softmax; not physical device temperature. At zero Maia selects an argmax. Use the same localized term in help, value announcements and HTML reports. Official localized AI terminology sources: docs/TRANSLATION_QUALITY_REVIEW.md.
+  /// AI sampling temperature: rescales legal-move logits before softmax; not physical device temperature. At zero Maia selects an argmax. Use the same localized term in help, value announcements and HTML reports. Use the established localized AI sampling term in context.
   ///
   /// In en, this message translates to:
   /// **'Temperature'**
   String get temperature;
 
-  /// Top-P (nucleus sampling): retain the smallest highest-probability candidate set whose cumulative probability reaches P, including the crossing move. Keep the conventional Top-P identifier. Not a per-move percentage cutoff. Official AI terminology sources: docs/TRANSLATION_QUALITY_REVIEW.md.
+  /// Top-P (nucleus sampling): retain the smallest highest-probability candidate set whose cumulative probability reaches P, including the crossing move. Keep the conventional Top-P identifier. Not a per-move percentage cutoff. Use the established localized AI sampling term in context.
   ///
   /// In en, this message translates to:
   /// **'Top-P'**
@@ -2298,19 +2298,19 @@ abstract class AppLocalizations {
   /// **'Theme'**
   String get appearanceTheme;
 
-  /// Light appearance mode, not brightness intensity or piece color. Lichess baseline with documented Google platform-wording adaptations in docs/TRANSLATION_QUALITY_REVIEW.md.
+  /// Light appearance mode, not brightness intensity or piece color. Follow the Lichess theme action in its platform context.
   ///
   /// In en, this message translates to:
   /// **'Light'**
   String get appearanceLight;
 
-  /// Dark appearance mode, not literal black or piece color. Pure-black backgrounds are a separate setting. Lichess baseline with documented Google platform-wording adaptations in docs/TRANSLATION_QUALITY_REVIEW.md.
+  /// Dark appearance mode, not literal black or piece color. Pure-black backgrounds are a separate setting. Follow the Lichess theme action in its platform context.
   ///
   /// In en, this message translates to:
   /// **'Dark'**
   String get appearanceDark;
 
-  /// System-default option in the THEME selector only. Follow device light/dark brightness; independent of language, Android accent colors and pure-black backgrounds. Lichess deviceTheme where available; sourced fallback in docs/TRANSLATION_QUALITY_REVIEW.md.
+  /// System-default option in the THEME selector only. Follow device light/dark brightness; independent of language, Android accent colors and pure-black backgrounds. Use Lichess deviceTheme wording where available.
   ///
   /// In en, this message translates to:
   /// **'System default'**

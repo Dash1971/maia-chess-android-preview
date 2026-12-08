@@ -1,113 +1,88 @@
-# Preview and Dev release procedure
+# Preview and Dev releases
 
-Use this guide for Preview and Dev releases. Channel identities and acceptance
-limits are in [BUILD_CHANNELS.md](BUILD_CHANNELS.md); host/disk safeguards and
-cleanup commands are in [BUILD_WORKSPACE.md](BUILD_WORKSPACE.md). Stable uses its
-own [authoritative procedure](https://github.com/Dash1971/maia-chess-android/blob/main/docs/RELEASING.md).
+Use the [channel identities](BUILD_CHANNELS.md) and the version/pins in the
+checked-out commit. Stable follows its own
+[release procedure](https://github.com/Dash1971/maia-chess-android/blob/main/docs/RELEASING.md).
+A build-only request remains build-only; do not publish another channel.
 
 ## Preview
 
-1. Check free space on all build/test hosts; reuse shared tools and caches.
-2. The release operator or agent must review upstream security advisories and
-   available updates before each release, without waiting for a user reminder.
-   Check Flutter/Dart, Gradle/AGP/Kotlin and Android tools, locked Pub packages,
-   ONNX Runtime, Stockfish, Maia model/inference sources and pinned chess/UI
-   packages. Record the check date, versions, advisory/release sources and what
-   was upgraded or deferred, with reasons, in the release evidence. Investigate
-   known security findings before release; do not update every dependency blindly.
-   Check upstream manually when updating dependencies or ported Lichess code.
-   A build requires no dependency-deferral receipt.
-3. Prepare the version and release notes. Review all living docs and synchronize
-   affected feature pages using [shared ownership](SHARED_BUILD_PROCESS.md#documentation-paths-and-promotion-sync),
-   then freeze the full source commit.
-4. Run GitHub Checks on that exact commit, including the manual unsigned Android
-   build (`build_android=true`, `expected_source_sha=<full SHA>`). Require the
-   test and Android jobs to pass and verify the run's source SHA.
-5. Independently build that same source on Linux using the pinned release wrapper.
-   Compare unsigned APK SHA-256 values with GitHub: require an exact match.
-6. Sign the verified Linux APK with the existing Preview key. Verify package,
-   version, model, payloads, approved board artwork/license notices, signature continuity and signature reconstruction
-   from the independent unsigned APK using the release verification tools.
-7. Owner and Claude manually check the exact candidate on an ARM64 Android
-   emulator or phone using the real 79M model. Check gameplay, analysis, storage,
-   sharing, restart recovery and changed features. Test the actual signed upgrade
-   from the preceding Preview release and preservation of games/settings, plus
-   changed features. Use an Apple Silicon Mac or another suitable host; a Mac
-   integration-test build does not replace the qualified Linux release APK.
-8. Publish the signed APK,
-   release notes, `SHA256SUMS.txt` and compact verification
-   evidence as a GitHub prerelease in this Preview repository. See
-   [download verification](VERIFY_DOWNLOAD.md) for the public checksum format.
-9. Download the public APK and verify its hash, established signer and payloads
-   against the qualified artifact. Record the channel status and evidence.
-10. Stop task-owned processes and clean bulk output on every participating host.
-    Retain compact evidence, shared caches and signing keys.
-11. Complete a documentation pass: update the README and roadmap where appropriate,
-    mark delivered work, identify work awaiting Stable promotion and link the
-    release notes/status. Record changes or that no update was needed. Preview
-    has no screenshot-maintenance requirement. Do not delay cleanup for docs.
+1. Check the workspace budget below. Reuse shared SDKs/caches and keep one task-owned scratch directory with compact evidence outside the repository.
+2. Check upstream security advisories and dependency updates before every Preview release without waiting for a reminder; a passing lockfile check is not that review. Investigate findings and make upgrade/deferral decisions. Prepare the version and GitHub release notes, then freeze the complete source SHA. Keep release/audit/status history out of the repository.
+3. Require app CI and dispatch the manual Android job on that exact source with build_android=true and expected_source_sha set to the full SHA. The canonical unsigned APK builds on Linux.
+4. Independently build the same clean source on another Linux host with the pinned toolchain and tool/build_android_release.sh. Require identical unsigned APK SHA-256 hashes.
+5. Sign the verified Linux APK with the existing Preview key, without rebuilding. Verify identity/version, model, ABI/alignment, payloads, signature continuity and signature reconstruction from the independent unsigned APK. Use tool/verify_release_apk.py; preserve bundled license texts and notices.
+6. Owner and Claude manually check the exact candidate on an ARM64 emulator/phone with the real 79M model: gameplay, Maia/Stockfish analysis, storage/sharing, restart recovery, changed features and a signed upgrade from the preceding Preview preserving games/settings. Bluetooth/LED/button/motor behavior needs physical hardware checks.
+7. Publish the signed APK, notes, SHA256SUMS.txt and compact artifact verification information as a GitHub prerelease in this Preview repository.
+8. Download the public APK and verify hash, established signer and payloads against the qualified artifact. Follow [download verification](VERIFY_DOWNLOAD.md).
+9. Immediately stop task-owned processes and clean generated output on every build/signing/test host. Retain compact source/model/APK hashes and results outside the repository; cleanup does not wait for another PR.
 
-The agent handling the release owns the upstream review in step 2 and records
-its results as part of the release. Do not ask the user to initiate this check.
-Preview CI enforces the reviewed Gradle pin and dependency lockfile; it currently
-has no separate Stable-style dependency/advisory-audit job. A passing build or an
-older review is not evidence that current upstream advisories were checked.
-
-GitHub runs localization generation, static analysis and the full Flutter app
-test suite on every push and pull request. Its optional manual Android job builds
-the canonical unsigned Linux APK. It does not install or exercise the app.
-Manual emulator/phone checks cover real Maia/Stockfish, gameplay/analysis,
-Android storage, sharing, restart recovery and upgrade preservation. Bluetooth,
-LEDs, board buttons and motors need hardware checks. Preview publication does
-not publish Stable, F-Droid or Zapstore. Board support follows the current
-support policy; automatic diagnostics remain Dev-only.
+GitHub app checks run localization generation, analysis and Flutter tests. They
+neither install the Android app nor qualify a signed upgrade. Preview does not
+publish Stable, F-Droid or Zapstore. See [reproducible builds](../REPRODUCIBLE_BUILDS.md).
 
 ## Dev
 
-A Dev release request includes publication to the separate
-[Dev repository](https://github.com/Dash1971/maia-chess-android-preview-dev) by
-default. A build-only request remains build-only. This repository is the canonical
-source; the Dev repository is a release feed, not a second source/build pipeline.
+A Dev release request includes the separate
+[Dev release feed](https://github.com/Dash1971/maia-chess-android-preview-dev) by
+default. This repository remains the source.
 
-1. Check free space and reuse the existing shared tools/caches.
-2. Review security concerns relevant to the changes. Dev does not require the
-   complete per-release Preview/Stable upstream review.
-3. Run relevant automated checks for the changes; record the source commit and
-   results. Do not add full release qualification solely to publish a Dev build.
-4. Build once on a suitable host with `tool/build_android_snapshot.sh`: ARM64-only,
-   release mode, 5M model and the existing development signing identity. Keep the
-   separate Dev package and use a new version/code for a new published snapshot.
-5. Install that APK on a suitable phone or emulator and smoke-test the changed
-   functionality. Check upgrade/data behavior when changes affect it; retain
-   development-signature continuity for existing Dev installs.
-6. Publish that tested APK as a prerelease in the Dev repository by default, with
-   brief change notes, the canonical source SHA and known limitations. Confirm
-   the release/upload command succeeded and record the release URL.
-7. Stop task-owned processes and clean temporary output; keep compact source,
-   APK/model hashes and test/publication notes.
+1. Check free space and run relevant automated checks. Record the source and results; do not impose Preview's full qualification solely for Dev.
+2. Build once with tool/build_android_snapshot.sh: ARM64, release mode, 5M model and the existing development signer/package. Use a new version/code for a new snapshot.
+3. Install on a suitable phone/emulator and smoke-test the changed behavior. Check data upgrades where affected.
+4. Publish as a Dev prerelease with brief notes, canonical source SHA and known limitations. Confirm upload success.
+5. Stop task-owned processes and clean bulk output after retaining compact results and hashes.
 
-No second matching build, full 79M suite, production signing, F-Droid/Zapstore
-qualification, screenshot pass, or published-APK re-download/verification is
-required for Dev. No separate post-publication download gate should be added to
-cleanup. Routine tests still apply to source changes; a lightweight publication
-is not evidence of Preview or Stable readiness. Preserve channel identities, the current board-support policy and Dev-only
-automatic diagnostics.
+Dev needs no second matching build, full 79M qualification, production signing,
+F-Droid/Zapstore checks, screenshot maintenance or post-publication re-download.
+Preserve its development identity and Dev-only detailed diagnostics.
 
-## Living documentation review
+## Workspace and cleanup
 
-Review every repository-maintained living Markdown page before source freeze,
-including feature guides and shared operator docs. Use the search below as a
-review list, not an automatic word ban:
+Reuse shared SDK/JDK/Flutter/Gradle/pub installations. Canonical builds and
+independent reproduction remain Linux. Before builds, large downloads or emulator
+creation, check free disk space on the target volume against the expected work
+and an adequate reserve. Monitor disk use and stop before consuming that reserve;
+follow the wrapper preflight and never bypass its guards.
+
+Create a new scratch directory outside the checkout and record its owner, host,
+checkout, expected growth and emulator/container names. Keep keys/shared tools
+outside scratch, full models/APKs/archives/intermediates inside it, and compact
+verification information outside the repository and scratch. Example:
 
 ```sh
-git grep -n -i -E 'candidate|draft|unmerged|pending|not published|this (source )?PR' -- '*.md' ':!third_party/**'
+python3 tool/build_workspace.py init --scratch /absolute/task-results/bulk
+python3 tool/build_workspace.py preflight
 ```
 
-For the version being released, replace stale proposal/PR narration with current
-behavior and synchronize affected counterparts using [shared documentation
-ownership](SHARED_BUILD_PROCESS.md#documentation-paths-and-promotion-sync).
-Dated records retain their original outcomes; add a dated status note when needed.
-Future proposals and genuine pending approvals or store publication remain explicit.
-Keep the published-download version and actual distribution status accurate until
-publication succeeds. Include release-facing edits in the frozen commit before
-qualification, then repeat this review after publication for status changes.
+After public-download verification (Preview) or successful upload (Dev), stop
+only task-owned processes and inspect the checked cleanup plan before applying:
+
+```sh
+python3 tool/build_workspace.py clean --scratch /absolute/task-results/bulk
+python3 tool/build_workspace.py clean --scratch /absolute/task-results/bulk \
+  --apply --builds-stopped --publication-verified \
+  --evidence /absolute/task-results/verification.json \
+  --report /absolute/task-results/cleanup.json
+```
+
+Use --abandoned instead of --publication-verified for failed/canceled or finished
+unpublished test output, retaining diagnostics first. Omit --scratch to clean
+only this checkout's generated directories. Use canonical absolute paths.
+The tool protects tracked files, signing material and nested checkouts; inspect
+refusals rather than widening deletion scope. Remove owned remote containers and
+emulator registrations separately after stopping them.
+
+Preserve source/history/tags, keys, shared caches, active models and other tasks'
+work. Remove task-owned model/APK copies; do not archive full model binaries per
+release. Retain pinned LFS references and checksums. Record removed paths, disk
+space before/after, and any active output's owner, retention reason and expiry.
+Remove task-owned build output, copied APKs and test emulators after verification,
+and record cleanup and retained output in the release PR. Safely retire completed
+checkouts only after their source is preserved.
+
+## Branch cleanup
+
+After a verified release, delete merged PR branches and temporary release branches
+once a release tag preserves their source and they have no unique unmerged work.
+Keep automatic deletion of merged branches enabled; preserve release tags.

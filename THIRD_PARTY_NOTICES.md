@@ -49,9 +49,8 @@ The EasyLinkSDK license notice follows:
 - Upstream license: GPL-3.0-or-later, as stated in its [pinned README](https://github.com/greghope667/square-off-remote/blob/c64fc4d99d70071707ebd1acd16442eb3d0a6083/README.md#license); [license text](https://github.com/greghope667/square-off-remote/blob/c64fc4d99d70071707ebd1acd16442eb3d0a6083/LICENSE)
 
 This implementation is the Grand Kingdom wire-protocol reference for Mobile
-Maia's Android/Dart adapter. No Python runtime is bundled. See
-[protocol evidence](docs/ELECTRONIC_BOARD_NATIVE_PROTOCOL.md) for the command
-mapping and supported workflows.
+Maia's Android/Dart adapter. No Python runtime is bundled. The linked pinned source records the command mapping; supported workflows are
+described in the README.
 
 ## En Croissant
 
@@ -72,8 +71,9 @@ is distributed under AGPL-3.0-only as permitted by section 13 of AGPL-3.0.
 
 ## Maia-3
 
-The optional Maia score follows the upstream expected-score definition. Pinned
-outcome-channel and website references are in [docs/MAIA_SCORE.md](docs/MAIA_SCORE.md).
+The optional Maia score is P(win) + half P(draw), using side-to-move loss/draw/win
+logits and White-perspective conversion for display. Source: [Maia-3 uci.py](https://github.com/CSSLab/maia3/blob/1e13597c42d4858b7cfd7cfdae01e297263364b2/maia3/uci.py),
+with the same convention in the [Maia website](https://github.com/CSSLab/maia-platform-frontend/blob/a6e52f5c811ee18863cb2f0e81f2433a5b9905de/src/lib/engine/maia.ts).
 
 - Project: <https://github.com/CSSLab/maia3>
 - Model: <https://huggingface.co/UofTCSSLab/Maia3-79M>
@@ -100,8 +100,8 @@ build instructions are available in the linked repositories.
 ## Flutter Chessground
 
 - Project: <https://github.com/lichess-org/flutter-chessground>
-- Copyright: Lichess contributors
-- License: GNU General Public License v3.0
+- Copyright: Lichess contributors (the flutter-chessground authors)
+- License: GNU General Public License v3.0 (GPL-3.0-only)
 
 The game board uses the unmodified Chessground 11.1.0 renderer, with a filtered
 offline artwork catalog. Brown and Cburnett remain the default designs.
@@ -145,8 +145,8 @@ Mobile Maia remains AGPL-3.0-only as permitted by section 13 of AGPL-3.0.
 
 The four audio clips are unmodified files from the pinned Lichess Mobile
 revision. Mobile Maia uses them for accepted moves, captures, rejected input,
-and game completion. The event mapping and app-specific suppression rules are
-recorded in [`docs/game-feedback-reference.md`](docs/game-feedback-reference.md).
+and game completion. History/replay, analysis and physical-board phone feedback
+are suppressed to avoid repeated or duplicate sound.
 Audio playback is implemented in Mobile Maia with Android's platform
 `SoundPool` API; no third-party audio plugin is included.
 Mobile Maia as a combined application remains distributed under
@@ -161,8 +161,7 @@ AGPL-3.0-only as permitted by section 13 of AGPL-3.0.
 
 `lib/src/lichess/model/common/chess.dart` contains the unchanged notation and
 promotion helper excerpt from upstream lines 59–81, with an import/notice wrapper.
-[The source inventory](lib/src/lichess/UPSTREAM.md) records the full-file and
-excerpt hashes. Maia's model/SAN boundary in `lib/src/standard_chess.dart` and
+[Source notes](lib/src/lichess/UPSTREAM.md) describe the local adaptations. Maia's model/SAN boundary in `lib/src/standard_chess.dart` and
 its draw policy in `lib/src/offline_rules.dart` are app-owned code, not copied
 Lichess source. The ChangeNotifier in `lib/src/game_controller.dart` and its command parts are
 local Maia code; the upstream controller is a behavior reference only. No upstream
@@ -186,8 +185,8 @@ temporarily repairs record boundaries and draw-result metadata around those
 public APIs; it does not implement move or annotation grammar.
 The verified dependency license bytes match
 [lib/src/lichess/LICENSE](lib/src/lichess/LICENSE), bundled and registered in
-About. [The inventory](lib/src/lichess/UPSTREAM.md) records the inspected API source
-and temporary adapter separately from copied Lichess code. The combined app
+About. [Source notes](lib/src/lichess/UPSTREAM.md) distinguish the public parser
+and Maia adapter from copied Lichess code. The combined app
 remains AGPL-3.0-only.
 
 ## Lichess chess opening names
@@ -261,8 +260,9 @@ commit `6acd24eeec642c146a26b414ecb9211008ddf6a2`. All previously approved
 artwork and notices are unchanged from the reviewed 10.1.1 catalog. Its renderer remains GPL-3.0;
 only its asset declarations have been filtered. Asset-specific terms follow
 [Lila COPYING.md at `995e7ccc4a719bf45923202a1e8d55121df78283`](https://github.com/lichess-org/lila/blob/995e7ccc4a719bf45923202a1e8d55121df78283/COPYING.md).
-The exact source paths, Git blobs, SHA-256 hashes, exclusions and changes are
-recorded in `docs/board-style-assets.json` in the app source.
+Packaged board textures come from `public/images/board` and pieces from
+`public/piece/<set>` at the linked source revision. The complete included catalog
+is attributed below; the app tests exercise the bundled assets directly.
 
 | Artwork | Author | License |
 | --- | --- | --- |
@@ -462,8 +462,8 @@ lost-photo recovery. Open Board Scanner model terms and disclosures are unchange
 
 - Source: [Open Board Scanner](https://github.com/Dash1971/open-board-scanner/tree/5c2b9bea9788ba8b8daeb48d22b98c665c34f4ef), revision `5c2b9bea9788ba8b8daeb48d22b98c665c34f4ef`.
 - Android `BoardScanCore.kt` adapts `boardscan/pipeline.py` and `boardscan/geometry.py`.
-- Code and published `models-v4` weights: AGPL-3.0-only. The complete [license](assets/board_scanner/LICENSE.txt), [weight license/training disclosure](assets/board_scanner/MODEL-LICENSE.md) and [model pins](docs/BOARD_SCANNER_27.md#model-and-scope) are retained with the app.
-- The model notice discloses noncommercial artwork, copyrighted diagram photos/scans, app screenshots, artwork of unstated terms, and publisher/teacher PDFs, including the additional v7 book sources. Training images and intermediate training checkpoints are excluded from Mobile Maia’s repository and APK. See the [Stable 2.7 inclusion decision](docs/decisions/2026-11-30-board-scanner-stable.md).
+- Code and published `models-v4` weights: AGPL-3.0-only. The complete [license](assets/board_scanner/LICENSE.txt), [weight license/training disclosure](assets/board_scanner/MODEL-LICENSE.md) and [model pins](MODEL_PROVENANCE.md#open-board-scanner) are retained with the app.
+- The model notice discloses noncommercial artwork, copyrighted diagram photos/scans, app screenshots, artwork of unstated terms, and publisher/teacher PDFs, including the additional v7 book sources. Training images and intermediate training checkpoints are excluded from Mobile Maia’s repository and APK. This disclosed training basis is accepted for Mobile Maia; it is not a claim of F-Droid adjudication.
 
 ## Maia-3 Dev 5M conversion
 
