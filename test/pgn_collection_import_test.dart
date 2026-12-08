@@ -318,22 +318,24 @@ void main() {
       'a greater-than-2-MiB exported collection imports completely',
       () async {
         const prefix = '[Event "Large"]\n\n';
-        // Each game is just under the 750 KB per-game import limit.
-        final game = '$prefix{${'x' * 700000}} 1. e4 *';
+        // Each game is just under the 450 KB per-game import limit.
+        final game = '$prefix{${'x' * 400000}} 1. e4 *';
         final exported = await RecentGamesPgn.export([
           'a',
           'b',
           'c',
           'd',
+          'e',
+          'f',
         ], (id) async => game.replaceFirst('Large', 'Large $id'));
         expect(utf8.encode(exported).length, greaterThan(2 * 1024 * 1024));
         expect(
           (await store.importCollection(await PgnCollection.parse(exported)))
               .imported,
-          4,
+          6,
         );
         final recent = await SessionRepository(dir).recent();
-        expect(recent, hasLength(4));
+        expect(recent, hasLength(6));
         for (final entry in recent) {
           expect(entry.isIncomplete, isTrue);
           expect(await store.readPgnForExport(entry.id), contains('1. e4 *'));

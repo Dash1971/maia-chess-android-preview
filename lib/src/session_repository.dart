@@ -446,7 +446,7 @@ class SessionRepository {
 
   // -- Saved games (database rows) --------------------------------------------
 
-  static const _maxGameBytes = 750000;
+  static const _maxGameBytes = 450000;
 
   static void _checkId(String id) {
     if (!RegExp(r'^[0-9a-z-]+$').hasMatch(id)) {
@@ -739,8 +739,8 @@ class SessionRepository {
     final selected = <int>[];
     var tooLarge = 0;
     for (var i = 0; i < collection.games.length; i++) {
-      // Android reads at most about 2 MB per saved row. A saved row can be about
-      // twice the PGN, so skip games over 750 KB.
+      // Android reads at most about 2 MB per saved row. Escaped quotes can double
+      // the PGN, and a re-save stores it twice, so skip games over 450 KB.
       if (utf8.encode(collection.games[i]).length > _maxGameBytes) {
         tooLarge++;
       } else if (seen.add(_pgnFingerprint(collection.games[i]))) {
