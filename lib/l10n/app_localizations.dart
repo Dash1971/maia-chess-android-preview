@@ -1647,8 +1647,8 @@ abstract class AppLocalizations {
   /// Localized play label with numeric display values or canonical chess moves.
   ///
   /// In en, this message translates to:
-  /// **'Depth {depth} · up to {seconds, plural, one{{seconds} second} other{{seconds} seconds}} per position, plus up to {extraSeconds, plural, one{{extraSeconds} second} other{{extraSeconds} seconds}} checking standout moves.'**
-  String analysisQualityDetails(String depth, num seconds, num extraSeconds);
+  /// **'Depth {depth} · up to {seconds, plural, one{{seconds} second} other{{seconds} seconds}} per position.'**
+  String analysisQualityDetails(String depth, num seconds);
 
   /// Localized play label with numeric display values or canonical chess moves.
   ///

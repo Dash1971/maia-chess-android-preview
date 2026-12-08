@@ -255,7 +255,7 @@
   "secondAnalysisRatingValue": "Elo del segundo Maia: {rating}",
   "premovesList": "Movimientos anticipados: {moves}",
   "maiaOpponentRating": "Maia3 {rating} Elo",
-  "analysisQualityDetails": "Profundidad {depth} · hasta {seconds, plural, one{{seconds} segundo} other{{seconds} segundos}} por posición y hasta {extraSeconds, plural, one{{extraSeconds} segundo adicional} other{{extraSeconds} segundos adicionales}} para comprobar jugadas destacadas.",
+  "analysisQualityDetails": "Profundidad {depth} · hasta {seconds, plural, one{{seconds} segundo} other{{seconds} segundos}} por posición.",
   "chessnutBattery": "{percent}%{charging, select, yes{ ⚡} other{}}",
   "chessnutBluetoothUnavailable": "Bluetooth no está disponible en este dispositivo.",
   "chessnutPermissionPending": "Permite el acceso a Bluetooth y vuelve a conectar el tablero.",

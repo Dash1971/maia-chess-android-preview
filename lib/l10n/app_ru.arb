@@ -255,7 +255,7 @@
   "secondAnalysisRatingValue": "Второй рейтинг Maia для анализа: {rating}",
   "premovesList": "Предварительные ходы: {moves}",
   "maiaOpponentRating": "Maia3 {rating}elo",
-  "analysisQualityDetails": "Глубина {depth} · до {seconds} с на позицию и ещё до {extraSeconds} с на проверку выдающихся ходов.",
+  "analysisQualityDetails": "Глубина {depth} · до {seconds} с на позицию.",
   "chessnutBattery": "{percent}%{charging, select, yes{ ⚡} other{}}",
   "chessnutBluetoothUnavailable": "Bluetooth недоступен на этом устройстве.",
   "chessnutPermissionPending": "Разрешите доступ к Bluetooth, затем подключите доску заново.",

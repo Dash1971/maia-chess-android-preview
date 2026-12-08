@@ -17,7 +17,7 @@ void main() {
       'exchangeBrilliant': 0,
       'added': 0,
       'removed': 0,
-      'strictBeforeConfirmation': 0,
+      'productionAwards': 0,
     };
     final changed = <Map<String, Object?>>[];
     final elapsed = <String, int>{
@@ -133,8 +133,8 @@ void main() {
             totals['exchangeBrilliant']! + newB.length;
         totals['added'] = totals['added']! + newB.difference(oldB).length;
         totals['removed'] = totals['removed']! + oldB.difference(newB).length;
-        totals['strictBeforeConfirmation'] =
-            totals['strictBeforeConfirmation']! +
+        totals['productionAwards'] =
+            totals['productionAwards']! +
             strict
                 .where((m) => m.classification == MoveClassification.brilliant)
                 .length;
@@ -159,7 +159,7 @@ void main() {
       }
     }
     stdout.writeln(
-      'MOBILE_MAIA_COMPARISON ${jsonEncode({'totals': totals, 'hostTiming': elapsed, 'changed': changed, 'limitation': 'Recorded engine snapshots; no independent Brilliant ground truth. Strict column excludes new confirmation searches.'})}',
+      'MOBILE_MAIA_COMPARISON ${jsonEncode({'totals': totals, 'hostTiming': elapsed, 'changed': changed, 'limitation': 'Recorded engine snapshots; no independent Brilliant ground truth. Production and raw evidence use the same classifier rules.'})}',
     );
   }, timeout: const Timeout(Duration(minutes: 3)));
 

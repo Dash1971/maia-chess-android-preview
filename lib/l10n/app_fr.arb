@@ -255,7 +255,7 @@
   "secondAnalysisRatingValue": "Classement du second Maia pour l’analyse : {rating}",
   "premovesList": "Pré-coups : {moves}",
   "maiaOpponentRating": "Maia3 {rating}elo",
-  "analysisQualityDetails": "Profondeur {depth} · jusqu’à {seconds} s par position, plus jusqu’à {extraSeconds} s pour vérifier les coups remarquables.",
+  "analysisQualityDetails": "Profondeur {depth} · jusqu’à {seconds} s par position.",
   "chessnutBattery": "{percent} %{charging, select, yes{ ⚡} other{}}",
   "chessnutBluetoothUnavailable": "Le Bluetooth n’est pas disponible sur cet appareil.",
   "chessnutPermissionPending": "Accordez les autorisations Bluetooth, puis reconnectez l’échiquier.",

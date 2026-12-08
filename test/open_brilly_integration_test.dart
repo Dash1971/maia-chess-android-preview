@@ -93,14 +93,12 @@ window(
 
 List<ClassifiedMove> classify(
   ({List<String> positions, List<String> moves, List<StockfishReview> scores})
-  w, {
-  bool reliable = true,
-}) => MoveClassifier.classify(
+  w,
+) => MoveClassifier.classify(
   scores: w.scores,
   positions: w.positions,
   uciMoves: w.moves,
   exchangeModelJson: modelJson,
-  requireReliableComparisons: reliable,
 );
 
 void main() {
@@ -195,65 +193,22 @@ void main() {
       expect(result.last.ply, 2);
       expect(result.last.classification, MoveClassification.brilliant);
       expect(result.last.whiteMoved, color == 'w');
-      expect(
-        MoveClassifier.confirmationPlies(
-          scores: w.scores,
-          positions: w.positions,
-          uciMoves: w.moves,
-          classifiedMoves: result,
-        ),
-        isEmpty,
-      );
     });
   }
-  test(
-    'provisional new award uses the existing two-search confirmation budget',
-    () {
-      final w = window(positive, provenance: true, stable: false);
-      final provisional = classify(w, reliable: false);
-      expect(provisional.last.classification, MoveClassification.brilliant);
-      expect(provisional.last.annotationReliable, false);
-      expect(
-        classify(w)
-            .where((m) => m.classification == MoveClassification.brilliant),
-        isEmpty,
+  for (final (key, error) in [
+    ('178103271399:41', MoveClassification.dubious),
+  ]) {
+    test('Exchange may override an EC ${error.name} on recorded evidence', () {
+      final w = window(rows.firstWhere((r) => r['key'] == key));
+      final ec = MoveClassifier.classify(
+        scores: w.scores,
+        positions: w.positions,
+        uciMoves: w.moves,
       );
-      expect(
-        MoveClassifier.confirmationPlies(
-          scores: w.scores,
-          positions: w.positions,
-          uciMoves: w.moves,
-          classifiedMoves: provisional,
-        ),
-        [2],
-      );
-      w.scores[1] = w.scores[1].withAnnotationConfirmation(
-        StockfishAnnotationConfirmation(
-          before: w.scores[1],
-          after: w.scores[2],
-        ),
-      );
+      expect(ec.last.classification, error);
       expect(classify(w).last.classification, MoveClassification.brilliant);
-    },
-  );
-  test('a counterexample overrides apparent iterative stability without changing graph scores', () {
-    final w = window(positive, provenance: true);
-    final bad = review([
-      {
-        'cp': -9000,
-        'moves': [w.scores[2].bestMove],
-      },
-    ], provenance: true);
-    w.scores[1] = w.scores[1].withAnnotationConfirmation(
-      StockfishAnnotationConfirmation(before: w.scores[1], after: bad),
-    );
-    expect(
-      classify(w)
-          .where((m) => m.classification == MoveClassification.brilliant),
-      isEmpty,
-    );
-    expect(w.scores[2].evaluation, 0);
-  });
+    });
+  }
   for (final missing in [
     'before',
     'after',
@@ -262,7 +217,6 @@ void main() {
     'illegal',
     'mismatch',
     'incomplete',
-    'mixed quality',
   ]) {
     test('$missing evidence never fabricates a Brilliant', () {
       final w = window(positive, provenance: true);
@@ -305,21 +259,6 @@ void main() {
               complete: false,
               reset: true,
               quality: GameAnalysisQuality.fast,
-            ),
-          );
-        case 'mixed quality':
-          w.scores[2] = StockfishReview(
-            0,
-            w.scores[2].bestMove,
-            lines: w.scores[2].lines,
-            evidence: StockfishSearchEvidence(
-              depth: 14,
-              nodes: null,
-              timeMs: 1000,
-              complete: true,
-              reset: true,
-              quality: GameAnalysisQuality.balanced,
-              previousLines: w.scores[2].lines,
             ),
           );
       }

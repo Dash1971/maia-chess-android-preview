@@ -954,17 +954,12 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String analysisQualityDetails(String depth, num seconds, num extraSeconds) {
+  String analysisQualityDetails(String depth, num seconds) {
     final intl.NumberFormat secondsNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
     final String secondsString = secondsNumberFormat.format(seconds);
-    final intl.NumberFormat extraSecondsNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String extraSecondsString = extraSecondsNumberFormat.format(
-      extraSeconds,
-    );
 
-    return 'Tiefe $depth · bis zu $secondsString s pro Stellung, zusätzlich bis zu $extraSecondsString s zur Prüfung herausragender Züge.';
+    return 'Tiefe $depth · bis zu $secondsString s pro Stellung.';
   }
 
   @override

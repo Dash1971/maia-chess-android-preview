@@ -870,17 +870,12 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String analysisQualityDetails(String depth, num seconds, num extraSeconds) {
+  String analysisQualityDetails(String depth, num seconds) {
     final intl.NumberFormat secondsNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
     final String secondsString = secondsNumberFormat.format(seconds);
-    final intl.NumberFormat extraSecondsNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String extraSecondsString = extraSecondsNumberFormat.format(
-      extraSeconds,
-    );
 
-    return '깊이 $depth · 포지션당 최대 $secondsString초, 눈에 띄는 수 확인에 추가로 최대 $extraSecondsString초.';
+    return '깊이 $depth · 포지션당 최대 $secondsString초.';
   }
 
   @override

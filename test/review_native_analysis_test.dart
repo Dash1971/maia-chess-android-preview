@@ -19,7 +19,6 @@ class _BudgetAnalyzer extends StockfishAnalyzer {
   final interactive = Completer<StockfishReview>();
   final histories = <StockfishHistory?>[];
   final budgets = <GameAnalysisQuality?>[];
-  final annotationBudgets = <GameAnalysisQuality>[];
   Completer<StockfishReview>? nextBatch;
   bool failNextBatch = false;
 
@@ -30,7 +29,6 @@ class _BudgetAnalyzer extends StockfishAnalyzer {
     bool background = false,
     GameAnalysisQuality? gameAnalysisQuality,
     Object? analysisSession,
-    bool verifyAnnotation = false,
     StockfishHistory? history,
   }) {
     budgets.add(gameAnalysisQuality);
@@ -48,21 +46,6 @@ class _BudgetAnalyzer extends StockfishAnalyzer {
     return holdInteractive
         ? interactive.future
         : Future.value(const StockfishReview(900, 'e2e4'));
-  }
-
-  @override
-  Future<List<StockfishReview>> confirmAnnotations({
-    required GameAnalysisQuality quality,
-    required List<StockfishReview> scores,
-    required List<String> positions,
-    required List<String> uciMoves,
-    required List<ClassifiedMove> classifiedMoves,
-    required MaiaInferenceScope scope,
-    required bool Function() isCurrent,
-    List<StockfishHistory>? histories,
-  }) async {
-    annotationBudgets.add(quality);
-    return List.of(scores);
   }
 }
 
@@ -191,7 +174,7 @@ void main() {
               analyzer.budgets.skip(before).whereType<GameAnalysisQuality>(),
               hasLength(2),
             );
-            expect(analyzer.annotationBudgets.last, chosen);
+
             final next = analyzer.budgets.length;
             await tester.ensureVisible(_runButton());
             await tester.tap(_runButton());
@@ -199,10 +182,6 @@ void main() {
             expect(
               analyzer.budgets.skip(next).whereType<GameAnalysisQuality>(),
               everyElement(GameAnalysisQuality.balanced),
-            );
-            expect(
-              analyzer.annotationBudgets.last,
-              GameAnalysisQuality.balanced,
             );
             final prefs = await SharedPreferences.getInstance();
             expect(prefs.getString('gameAnalysisQualityV1'), 'balanced');
@@ -267,7 +246,6 @@ void main() {
           );
           await tester.tap(_runButton());
           await _finished(tester);
-          expect(analyzer.annotationBudgets.last, GameAnalysisQuality.balanced);
         } finally {
           await tester.pumpWidget(const SizedBox.shrink());
           await analyzer.close();
@@ -277,7 +255,7 @@ void main() {
   }
 
   testWidgets(
-    'one-off quality survives background interruption through classification',
+    'one-off quality survives background interruption through completion',
     (tester) async {
       final analyzer = _BudgetAnalyzer();
       final gate = Completer<StockfishReview>();
@@ -307,11 +285,10 @@ void main() {
           analyzer.budgets.whereType<GameAnalysisQuality>(),
           everyElement(GameAnalysisQuality.thorough),
         );
-        expect(analyzer.annotationBudgets, [GameAnalysisQuality.thorough]);
+
         await tester.ensureVisible(_runButton());
         await tester.tap(_runButton());
         await _finished(tester);
-        expect(analyzer.annotationBudgets.last, GameAnalysisQuality.balanced);
       } finally {
         if (!gate.isCompleted) gate.complete(const StockfishReview(0, 'e2e4'));
         tester.binding.handleAppLifecycleStateChanged(
@@ -378,7 +355,6 @@ void main() {
           analyzer.budgets.skip(before).whereType<GameAnalysisQuality>(),
           everyElement(GameAnalysisQuality.balanced),
         );
-        expect(analyzer.annotationBudgets.last, GameAnalysisQuality.balanced);
       } finally {
         if (!gate.isCompleted) gate.complete(const StockfishReview(0, 'e2e4'));
         await tester.pumpWidget(const SizedBox.shrink());
