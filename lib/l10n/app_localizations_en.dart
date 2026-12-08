@@ -1877,10 +1877,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scanStillProcessing => 'Still processing on your device…';
 
   @override
-  String get scanFinishingPrevious =>
-      'Finishing the previous scan. Try again shortly.';
-
-  @override
   String get claimADraw => 'Claim a draw';
 
   @override

@@ -513,7 +513,6 @@
   "scanStageProgress": "{total}단계 중 {current}단계",
   "scanElapsed": "경과 시간: {seconds}초",
   "scanStillProcessing": "기기에서 계속 처리하고 있습니다…",
-  "scanFinishingPrevious": "이전 스캔을 마무리하고 있습니다. 잠시 후 다시 시도하세요.",
   "claimADraw": "무승부 처리",
   "threefoldRepetition": "3회 동형반복",
   "fiftyMovesWithoutProgress": "진전 없이 50수 소모",

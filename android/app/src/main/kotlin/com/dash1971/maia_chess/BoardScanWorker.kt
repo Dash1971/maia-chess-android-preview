@@ -9,7 +9,7 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.util.concurrent.Executors
 
-/** image_picker supplies a temporary copy; recognition and cleanup share one call. */
+/** The caller retains the picked photo until its preview dialog closes. */
 class BoardScanWorker(private val activity: Activity, private val stage: (String) -> Unit) {
     companion object { private const val MAX_SIDE = 1600 }
     private val io = Executors.newSingleThreadExecutor()
@@ -17,11 +17,10 @@ class BoardScanWorker(private val activity: Activity, private val stage: (String
 
     fun scan(path: String?, reply: MethodChannel.Result) {
         io.execute {
-            var source: File? = null
             var reading: BoardScanCore.Reading? = null
             var error: String? = null
             try {
-                source = File(requireNotNull(path))
+                val source = File(requireNotNull(path))
                 require(source.length() in 1..16L * 1024 * 1024) { "scan_too_large" }
                 stage("preparing_photo")
                 val image = decode(source)
@@ -40,7 +39,7 @@ class BoardScanWorker(private val activity: Activity, private val stage: (String
             } catch (failure: Exception) {
                 error = if (failure.message == "no_board") "scan_no_board"
                     else if (failure.message == "scan_too_large") "scan_too_large" else "scan_read_failed"
-            } finally { source?.delete() }
+            }
             activity.runOnUiThread {
                 val result = reading
                 if (closed || error != null || result == null) {

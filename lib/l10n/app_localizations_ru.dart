@@ -1917,10 +1917,6 @@ class AppLocalizationsRu extends AppLocalizations {
       'Обработка на вашем устройстве продолжается…';
 
   @override
-  String get scanFinishingPrevious =>
-      'Предыдущее сканирование ещё завершается. Повторите попытку чуть позже.';
-
-  @override
   String get claimADraw => 'Потребовать ничью';
 
   @override

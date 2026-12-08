@@ -1895,10 +1895,6 @@ class AppLocalizationsDe extends AppLocalizations {
       'Die Verarbeitung auf deinem Gerät läuft weiter…';
 
   @override
-  String get scanFinishingPrevious =>
-      'Der vorherige Scan wird noch abgeschlossen. Versuche es gleich erneut.';
-
-  @override
   String get claimADraw => 'Remis beanspruchen';
 
   @override

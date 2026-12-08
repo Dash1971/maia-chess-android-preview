@@ -333,7 +333,6 @@ class _BoardEditorPageState extends State<BoardEditorPage> {
       if (mounted) {
         final strings = l10n(context);
         final message = switch (error) {
-          PlatformException(code: 'scan_busy') => strings.scanFinishingPrevious,
           PlatformException(code: 'scan_no_board') => strings.scanNoBoard,
           PlatformException(code: 'scan_too_large') =>
             strings.scanImageTooLarge,

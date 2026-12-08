@@ -1901,10 +1901,6 @@ class AppLocalizationsPt extends AppLocalizations {
       'O processamento continua no seu dispositivo…';
 
   @override
-  String get scanFinishingPrevious =>
-      'Finalizando a leitura anterior. Tente novamente em instantes.';
-
-  @override
   String get claimADraw => 'Reivindicar empate';
 
   @override

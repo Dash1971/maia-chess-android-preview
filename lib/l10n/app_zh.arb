@@ -513,7 +513,6 @@
   "scanStageProgress": "第 {current} 步，共 {total} 步",
   "scanElapsed": "已用时：{seconds} 秒",
   "scanStillProcessing": "仍在你的设备上处理…",
-  "scanFinishingPrevious": "正在完成上一次扫描。请稍后重试。",
   "claimADraw": "宣布和棋",
   "threefoldRepetition": "三次重复局面",
   "fiftyMovesWithoutProgress": "五十步规则",

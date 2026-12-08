@@ -3192,12 +3192,6 @@ abstract class AppLocalizations {
   /// **'Still processing on your device…'**
   String get scanStillProcessing;
 
-  /// Board scanner: a previous native image/recognition job still owns the scanner after its UI was dismissed. Re-entry is temporarily busy; this is not a failure of a newly selected photo. No estimated remaining time.
-  ///
-  /// In en, this message translates to:
-  /// **'Finishing the previous scan. Try again shortly.'**
-  String get scanFinishingPrevious;
-
   /// Claim the draw in the current position, including after your own move.
   ///
   /// In en, this message translates to:

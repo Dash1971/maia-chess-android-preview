@@ -141,11 +141,13 @@ void main() {
       await mount(tester);
       await choose(tester);
       expect(find.text(message), findsOneWidget);
+      expect(photo.existsSync(), isTrue);
       await tester.tapAndSettle(find.text('Close'));
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 30)),
       );
       await tester.pumpAndSettle();
+      expect(photo.existsSync(), isFalse);
       await copy(tester);
       expect(clipboard, original);
       error = null;
@@ -187,6 +189,7 @@ void main() {
       await tester.pumpAndSettle();
       pending!.complete({'placement': placement, 'whiteAtBottom': true});
       await tester.pumpAndSettle();
+      expect(photo.existsSync(), isFalse);
       await copy(tester);
       expect(clipboard, original);
       expect(scans, 1);
