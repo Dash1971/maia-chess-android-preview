@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 import 'package:maia_chess/l10n/app_localizations.dart';
 import 'package:maia_chess/src/lichess/widgets/clock.dart';
+import 'package:visibility_detector/visibility_detector.dart';
 
 import 'drill_board_interaction_test.dart' show DrillBoardFixture;
 import 'fixtures/immediate_maia_preferences.dart';
@@ -226,6 +227,25 @@ void main() {
       f.watches.first.millis = 1200;
       await tester.pump(const Duration(milliseconds: 200));
       expect(clockText(tester, 'white'), '0:28');
+      // Review keeps the screen on, and the live game keeps it on after,
+      // with the device's batched focus reports (D73).
+      final visibility = VisibilityDetectorController.instance;
+      visibility.updateInterval = const Duration(milliseconds: 500);
+      addTearDown(() => visibility.updateInterval = Duration.zero);
+      await action(
+        tester,
+        AppLocalizations.of(tester.element(find.byType(GamePage)))!
+            .analysisBoard,
+      );
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(ReviewPage), findsOneWidget);
+      expect(wake.last, true);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(ReviewPage), findsNothing);
+      expect(wake.last, true);
+      visibility.updateInterval = Duration.zero;
       await f.close(tester);
       expect(wake.last, false);
     },

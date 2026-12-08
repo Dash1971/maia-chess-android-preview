@@ -104,6 +104,7 @@ part 'src/board_editor.dart';
 part 'src/board_scan.dart';
 part 'src/review.dart';
 part 'src/review_widgets.dart';
+part 'src/screen_wake_lock.dart';
 part 'src/stockfish.dart';
 part 'src/maia.dart';
 part 'src/maia_score.dart';
