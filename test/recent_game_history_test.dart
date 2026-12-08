@@ -66,6 +66,25 @@ void main() {
     },
   );
 
+  test(
+    'a saved drill sorts by its start time and is marked as a drill',
+    () async {
+      final morning = DateTime(2026, 12, 8, 9);
+      final evening = DateTime(2026, 12, 8, 19);
+      await fixture(
+        'morning-game',
+        '2026.12.08',
+        history: GameHistory.started(morning).toJson(),
+      );
+      final drill = 'drill-${evening.microsecondsSinceEpoch}-7';
+      await store.saveDrill(drill, game('2026.12.08'));
+      final recent = await store.recent();
+      expect(recent.map((e) => e.id), [drill, 'morning-game']);
+      expect(recent.first.history.startedAt, evening.toUtc());
+      expect(recent.map((e) => e.isDrill), [true, false]);
+    },
+  );
+
   test('open, review notes, restart and archive preserve inferred history and order', () async {
     await fixture('older', '2020.02.29');
     await fixture('newer', '2021.01.03');
