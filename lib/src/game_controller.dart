@@ -474,10 +474,7 @@ class GameController extends ChangeNotifier {
     final isBoardSave =
         savedBoard == 'chessnut-go' ||
         (savedBoard == 'squareOff' && BoardChannelPolicy.supports(appFlavor, BoardKind.squareOff));
-    // Removed Dev adapters still restore their saved game on the phone,
-    // without reviving a physical connection or a stale board clock.
-    final wasPhysicalBoardSave = isBoardSave || savedBoard == 'pegasus';
-    final preset = wasPhysicalBoardSave ? TimePreset.unlimited : storedPreset;
+    final preset = isBoardSave ? TimePreset.unlimited : storedPreset;
     final wasUsingChessnut = _useChessnutGo;
     cancelDrawClaim();
     presentation?.resetGameView();

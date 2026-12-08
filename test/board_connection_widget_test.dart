@@ -188,7 +188,6 @@ void main() {
         ('Smart Chess', 'Chessnut'),
         ('Chessnut Airship', 'Chessnut'),
         ('Chessnut GoPlus', 'Chessnut'),
-        ('DGT Pegasus', 'Chessnut'),
         ('', 'Chessnut'),
       ]) {
         expect(
@@ -199,10 +198,6 @@ void main() {
       expect(
         electronicBoardDisplayName(t, BoardKind.chessnut, null),
         'Chessnut',
-      );
-      expect(
-        electronicBoardDisplayName(t, null, 'DGT Pegasus'),
-        t.chessboardDeviceName,
       );
       expect(
         electronicBoardDisplayName(t, BoardKind.squareOff, null),
