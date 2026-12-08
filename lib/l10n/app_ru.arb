@@ -547,5 +547,6 @@
   "aboutScannerCredits": "Распознавание доски без интернета использует код и модели Open Board Scanner (AGPL-3.0-only). Сведения о моделях и источниках обучающих данных доступны в разделе «Лицензии».",
   "classificationBook": "Теория",
   "classificationBookHelp": "Известный ход из теории дебютов.",
-  "bookMoveCountAction": "Следующий теоретический ход ({side}, {count})"
+  "bookMoveCountAction": "Следующий теоретический ход ({side}, {count})",
+  "expandAnalysis": "Развернуть анализ"
 }

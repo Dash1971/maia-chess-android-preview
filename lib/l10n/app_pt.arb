@@ -547,5 +547,6 @@
   "aboutScannerCredits": "O reconhecimento de tabuleiros offline usa código e modelos do Open Board Scanner (AGPL-3.0-only). As informações sobre os modelos e as fontes de treinamento estão em Ver licenças.",
   "classificationBook": "Teórico",
   "classificationBookHelp": "Um lance conhecido da teoria de aberturas.",
-  "bookMoveCountAction": "Próximo lance teórico ({side}, {count})"
+  "bookMoveCountAction": "Próximo lance teórico ({side}, {count})",
+  "expandAnalysis": "Ampliar análise"
 }

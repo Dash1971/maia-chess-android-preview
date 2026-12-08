@@ -547,5 +547,6 @@
   "aboutScannerCredits": "Die Offline-Bretterkennung verwendet Code und Modelle von Open Board Scanner (AGPL-3.0-only). Angaben zu Modellen und Trainingsquellen stehen unter Lizenzen ansehen.",
   "classificationBook": "Theorie",
   "classificationBookHelp": "Ein bekannter Zug aus der Eröffnungstheorie.",
-  "bookMoveCountAction": "Nächster Theoriezug ({side}, {count})"
+  "bookMoveCountAction": "Nächster Theoriezug ({side}, {count})",
+  "expandAnalysis": "Analyse vergrößern"
 }

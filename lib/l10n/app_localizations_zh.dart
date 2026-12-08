@@ -1825,4 +1825,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String bookMoveCountAction(String side, String count) {
     return '下一个定式着法（$side，$count）';
   }
+
+  @override
+  String get expandAnalysis => '展开分析';
 }

@@ -2015,4 +2015,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String bookMoveCountAction(String side, String count) {
     return 'Coup théorique suivant ($side, $count)';
   }
+
+  @override
+  String get expandAnalysis => 'Agrandir l’analyse';
 }

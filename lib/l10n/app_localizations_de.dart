@@ -2019,4 +2019,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String bookMoveCountAction(String side, String count) {
     return 'Nächster Theoriezug ($side, $count)';
   }
+
+  @override
+  String get expandAnalysis => 'Analyse vergrößern';
 }

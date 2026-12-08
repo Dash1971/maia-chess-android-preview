@@ -547,5 +547,6 @@
   "aboutScannerCredits": "El reconocimiento de tableros sin conexión usa código y modelos de Open Board Scanner (AGPL-3.0-only). La información sobre los modelos y los datos de entrenamiento está en Ver licencias.",
   "classificationBook": "De libro",
   "classificationBookHelp": "Una jugada conocida de la teoría de aperturas.",
-  "bookMoveCountAction": "Siguiente jugada de libro ({side}, {count})"
+  "bookMoveCountAction": "Siguiente jugada de libro ({side}, {count})",
+  "expandAnalysis": "Ampliar análisis"
 }
