@@ -18,6 +18,7 @@ class RecentSession {
   final DateTime updatedAt;
   final Map<String, dynamic> data;
   bool get isIncomplete => resultLabel == 'Incomplete';
+  bool get isDrill => data['drillAttemptId'] is String;
 
   /// Read only the header block, never Result-like text in comments/variations.
   /// Null means ambiguous/malformed; '*' means no completed result is known.
@@ -964,8 +965,13 @@ class SessionRepository {
             'drill-${id.split('-')[1]}-${BigInt.parse('$digest', radix: 16)}';
         previous = await _readRow(destination);
       }
+      // A drill id carries its start time, so it sorts among that day's games.
+      final started = DateTime.fromMicrosecondsSinceEpoch(
+        int.parse(id.split('-')[1]),
+      );
       await _writeRow(
         _withHistory({
+          'gameHistory': GameHistory.started(started).toJson(),
           ...?previous,
           'version': 1,
           'id': destination,
@@ -1210,6 +1216,43 @@ class SessionRepository {
       await _deleteRows(targets);
     });
   }
+}
+
+/// Saved drills get a small Endgame drills icon, like Lichess marks the kind
+/// of game at the start of each history row.
+Widget _recentGameTitle(
+  BuildContext context,
+  RecentSession game, {
+  TextAlign? textAlign,
+  int? maxLines,
+  TextOverflow? overflow,
+  TextStyle? style,
+}) {
+  final title = game.localizedTitle(context);
+  return Text.rich(
+    TextSpan(
+      children: [
+        if (game.isDrill)
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.only(end: 4),
+              child: Icon(
+                Icons.adjust,
+                size: MediaQuery.textScalerOf(context).scale(14),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                semanticLabel: l10n(context).endgameDrills,
+              ),
+            ),
+          ),
+        TextSpan(text: title),
+      ],
+    ),
+    textAlign: textAlign,
+    maxLines: maxLines,
+    overflow: overflow,
+    style: style,
+  );
 }
 
 class RecentGamesPage extends StatefulWidget {
@@ -1637,7 +1680,7 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
                               onChanged: (_) => _toggleSelection(game.id),
                             )
                           : null,
-                      title: Text(game.localizedTitle(context)),
+                      title: _recentGameTitle(context, game),
                       subtitle: _recentResultSubtitle(
                         context,
                         game,
@@ -1768,8 +1811,9 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
                                   title: Row(
                                     children: [
                                       Expanded(
-                                        child: Text(
-                                          game.localizedTitle(context),
+                                        child: _recentGameTitle(
+                                          context,
+                                          game,
                                           textAlign: TextAlign.center,
                                           maxLines: 2,
                                           overflow: TextOverflow.ellipsis,
