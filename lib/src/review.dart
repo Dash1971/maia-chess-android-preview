@@ -185,6 +185,7 @@ class _ReviewPageState extends State<ReviewPage>
   bool _flipped = false;
   final _adaptiveReviewBoardKey = GlobalKey();
   List<StockfishReview>? _pendingFullScores;
+  GameAnalysisQuality? _fullAnalysisQuality;
   bool get _fullAnalysisRunning => _pendingFullScores != null;
   bool _fullAnalysisClassifying = false;
   int get _fullAnalysisCompleted => _pendingFullScores?.length ?? 0;
@@ -1063,6 +1064,7 @@ class _ReviewPageState extends State<ReviewPage>
     _cancelClassificationJob();
     _fullAnalysisGeneration++;
     _pendingFullScores = null;
+    _fullAnalysisQuality = null;
     _fullAnalysisClassifying = false;
     _graphScores = null;
     _pgnNeedsInitialScore = false;
@@ -1199,8 +1201,35 @@ class _ReviewPageState extends State<ReviewPage>
     }
   }
 
-  Future<void> _analyzeFullGame() async {
+  Future<void> _chooseFullAnalysisQuality(BuildContext buttonContext) async {
+    final generation = _fullAnalysisGeneration;
+    final button = buttonContext.findRenderObject()! as RenderBox;
+    final overlay =
+        Overlay.of(buttonContext).context.findRenderObject()! as RenderBox;
+    final quality = await showMenu<GameAnalysisQuality>(
+      context: buttonContext,
+      position: RelativeRect.fromRect(
+        button.localToGlobal(Offset.zero, ancestor: overlay) & button.size,
+        Offset.zero & overlay.size,
+      ),
+      items: [
+        for (final quality in GameAnalysisQuality.values)
+          CheckedPopupMenuItem(
+            value: quality,
+            checked: quality == widget.gameAnalysisQuality,
+            child: Text(localizedAnalysisQuality(context, quality)),
+          ),
+      ],
+    );
+    if (!mounted || generation != _fullAnalysisGeneration || quality == null) {
+      return;
+    }
+    await _analyzeFullGame(quality: quality);
+  }
+
+  Future<void> _analyzeFullGame({GameAnalysisQuality? quality}) async {
     if (!_engineEnabled || !_foreground || _fullAnalysisRunning) return;
+    quality ??= widget.gameAnalysisQuality;
     final line = _computerAnalysisLine;
     final previousMarks = PgnAnalysisAnnotations.read(
       _tree,
@@ -1214,9 +1243,9 @@ class _ReviewPageState extends State<ReviewPage>
       _graphLine = line;
       _graphClassifications = previousMarks;
       _pendingFullScores = [];
+      _fullAnalysisQuality = quality;
       _analysisError = null;
     });
-    final quality = widget.gameAnalysisQuality;
     unawaited(
       AppDiagnostics.recordEvent(
         'stockfish-full-analysis-start quality=${quality.name} '
@@ -1232,7 +1261,7 @@ class _ReviewPageState extends State<ReviewPage>
     final generation = ++_fullAnalysisGeneration;
     final line = _computerAnalysisLine;
     final positions = line.positions;
-    final quality = widget.gameAnalysisQuality;
+    final quality = _fullAnalysisQuality!;
     final analysisSession = Object();
     final histories = StockfishHistory.line(_tree);
     Future<StockfishReview> evaluate(int index) =>
@@ -1276,6 +1305,7 @@ class _ReviewPageState extends State<ReviewPage>
       _setGraphState(() {
         _analysisError ??= _ReviewAnalysisStatus.failed;
         _pendingFullScores = null;
+        _fullAnalysisQuality = null;
       });
       return;
     }
@@ -1390,6 +1420,7 @@ class _ReviewPageState extends State<ReviewPage>
     if (!mounted || generation != _fullAnalysisGeneration) return;
     _setGraphState(() {
       _pendingFullScores = null;
+      _fullAnalysisQuality = null;
       _fullAnalysisClassifying = false;
     });
   }
@@ -1401,6 +1432,7 @@ class _ReviewPageState extends State<ReviewPage>
     _setGraphState(() {
       _fullAnalysisGeneration++;
       _pendingFullScores = null;
+      _fullAnalysisQuality = null;
       _fullAnalysisClassifying = false;
       _analysisError = _ReviewAnalysisStatus.stopped;
     });
@@ -2844,6 +2876,7 @@ class _ReviewPageState extends State<ReviewPage>
         _cancelClassificationJob();
         _fullAnalysisGeneration++;
         _pendingFullScores = null;
+        _fullAnalysisQuality = null;
         _fullAnalysisClassifying = false;
       }
     });
@@ -3267,10 +3300,16 @@ class _ReviewPageState extends State<ReviewPage>
               ),
             ],
             const SizedBox(height: 8),
-            TextButton.icon(
-              onPressed: _fullAnalysisRunning ? null : _analyzeFullGame,
-              icon: const Icon(Icons.refresh),
-              label: Text(l10n(context).runAnalysis),
+            Builder(
+              builder: (buttonContext) => TextButton.icon(
+                key: const ValueKey('rerun-computer-analysis'),
+                onPressed: _fullAnalysisRunning ? null : _analyzeFullGame,
+                onLongPress: _fullAnalysisRunning
+                    ? null
+                    : () => _chooseFullAnalysisQuality(buttonContext),
+                icon: const Icon(Icons.refresh),
+                label: Text(l10n(context).runAnalysis),
+              ),
             ),
           ],
         ),
@@ -3320,11 +3359,14 @@ class _ReviewPageState extends State<ReviewPage>
               ),
             ],
             const SizedBox(height: 12),
-            FilledButton.icon(
-              key: const ValueKey('run-computer-analysis'),
-              onPressed: _analyzeFullGame,
-              icon: const Icon(Icons.analytics_outlined),
-              label: Text(l10n(context).runAnalysis),
+            Builder(
+              builder: (buttonContext) => FilledButton.icon(
+                key: const ValueKey('run-computer-analysis'),
+                onPressed: _analyzeFullGame,
+                onLongPress: () => _chooseFullAnalysisQuality(buttonContext),
+                icon: const Icon(Icons.analytics_outlined),
+                label: Text(l10n(context).runAnalysis),
+              ),
             ),
           ],
         ],
