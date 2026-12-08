@@ -1,8 +1,6 @@
 <a id="brilliant-moves-mute-exchange"></a>
 # How moves are marked
 
-The simplified classifier is not released yet; [Mobile Maia #431](https://github.com/Dash1971/maia-chess-android-preview/issues/431) and [Mute #444](https://github.com/Dash1971/mute-chess/issues/444) track its availability.
-
 Both apps use **En Croissant v0.15.0** for `??`, `?`, `?!`, `!` and `!?`, and **Open Brilly Finder (Mute Exchange)** for `!!`. Book labels take priority in the review display. There is no additional double check or rule that a mistake cannot be Brilliant.
 
 ## Inputs and order
@@ -98,6 +96,8 @@ Mover’s scores: **-174 → -197 cp**; win chance **34.51% → 32.62%**; loss *
 ### 2. En Croissant’s !! falls back to !?
 
 **A move En Croissant would mark `!!` becomes `!?` when Open Brilly Finder does not award Brilliant and the after-score is above −200 cp.**
+
+At −200 cp or below it gets no mark. This is the same condition as En Croissant's own `!?` rule ([score.ts L114](https://github.com/franciscoBSalgueiro/en-croissant/blob/v0.15.0/src/utils/score.ts#L114)). A move En Croissant marks `!!` already lost 5 points or less, so it can never be `?!`, `?` or `??`.
 
 ![Byrne–Fischer, before Black’s 19...Ne2+](move-marks/ne2.svg)
 

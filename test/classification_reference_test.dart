@@ -70,13 +70,6 @@ void verifyCorpus(String file) {
                       quality: GameAnalysisQuality.fromStoredName(
                         game['quality'] as String?,
                       ),
-                      previousLines:
-                          parser.previous?.lines
-                              .map(
-                                (l) => l.forWhite(board.turn == dc.Side.black),
-                              )
-                              .toList() ??
-                          const [],
                     ),
             ),
           );

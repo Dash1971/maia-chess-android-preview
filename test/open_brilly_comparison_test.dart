@@ -81,13 +81,6 @@ void main() {
                       quality: GameAnalysisQuality.fromStoredName(
                         run['quality'] as String?,
                       ),
-                      previousLines:
-                          parser.previous?.lines
-                              .map(
-                                (l) => l.forWhite(game.turn == dc.Side.black),
-                              )
-                              .toList() ??
-                          const [],
                     ),
             ),
           );

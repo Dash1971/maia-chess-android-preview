@@ -77,9 +77,6 @@ void main() {
               'lines': [
                 for (final l in score.lines) [l.evaluation, l.mate, l.moves],
               ],
-              'previous': [
-                for (final l in score.evidence?.previousLines ?? <StockfishLine>[]) [l.evaluation, l.mate, l.moves],
-              ],
             })}',
           );
         }

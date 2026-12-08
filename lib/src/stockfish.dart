@@ -303,11 +303,6 @@ class StockfishAnalyzer {
           complete: snapshots.completed != null,
           reset: reset,
           quality: request?.quality,
-          previousLines:
-              snapshots.previous?.lines
-                  .map((line) => line.forWhite(blackToMove))
-                  .toList(growable: false) ??
-              const [],
         ),
       );
     } on AnalysisCancelled {
@@ -449,7 +444,6 @@ class StockfishSearchEvidence {
     required this.complete,
     required this.reset,
     required this.quality,
-    this.previousLines = const [],
   });
   final int depth;
   final int? nodes;
@@ -457,7 +451,6 @@ class StockfishSearchEvidence {
   final bool complete;
   final bool reset;
   final GameAnalysisQuality? quality;
-  final List<StockfishLine> previousLines;
 }
 
 class StockfishSnapshot {
@@ -476,7 +469,6 @@ class StockfishSearchSnapshots {
   final Map<int, StockfishLine> _pending = {};
   int _depth = -1;
   StockfishSnapshot? completed;
-  StockfishSnapshot? previous;
   StockfishSnapshot? primary;
 
   void add(String line) {
@@ -535,7 +527,6 @@ class StockfishSearchSnapshots {
       return;
     }
     if (completed == null || depth >= completed!.depth) {
-      if (completed != null && depth > completed!.depth) previous = completed;
       completed = StockfishSnapshot(
         depth,
         List.unmodifiable(lines),

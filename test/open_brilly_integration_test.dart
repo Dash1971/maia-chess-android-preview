@@ -19,11 +19,7 @@ final rows =
             as List)
         .cast<Map<String, dynamic>>();
 
-StockfishReview review(
-  List<dynamic> data, {
-  bool provenance = false,
-  bool stable = true,
-}) {
+StockfishReview review(List<dynamic> data, {bool provenance = false}) {
   final lines = [
     for (final dynamic l in data)
       StockfishLine(
@@ -45,18 +41,13 @@ StockfishReview review(
             complete: true,
             reset: true,
             quality: GameAnalysisQuality.fast,
-            previousLines: stable ? lines : const [],
           )
         : null,
   );
 }
 
 ({List<String> positions, List<String> moves, List<StockfishReview> scores})
-window(
-  Map<String, dynamic> row, {
-  bool provenance = false,
-  bool stable = true,
-}) {
+window(Map<String, dynamic> row, {bool provenance = false}) {
   final w = row['window'] as Map<String, dynamic>;
   final positions = (w['positions'] as List).cast<String>().toList();
   final p = dc.Chess.fromSetup(dc.Setup.parseFen(positions.first));
@@ -85,8 +76,8 @@ window(
     scores: [
       // The preceding engine score is irrelevant to the Exchange decision.
       const StockfishReview(0, ''),
-      review(w['beforeLines'] as List, provenance: provenance, stable: stable),
-      review(w['afterLines'] as List, provenance: provenance, stable: stable),
+      review(w['beforeLines'] as List, provenance: provenance),
+      review(w['afterLines'] as List, provenance: provenance),
     ],
   );
 }
