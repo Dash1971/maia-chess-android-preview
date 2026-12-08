@@ -15,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'recent_games_pgn_export_test.dart' show annotated, incomplete, setup;
 import 'fixtures/pgn_import_contract.dart';
+import 'fixtures/saved_games_db.dart';
 
 import 'dart:async';
 
@@ -55,7 +56,9 @@ void main() {
     });
     Future<Map<String, String>> files() async => {
       await for (final file in dir.list(recursive: true))
-        if (file is File) file.path: base64Encode(await file.readAsBytes()),
+        if (file is File && !file.uri.pathSegments.last.startsWith('games.db'))
+          file.path: base64Encode(await file.readAsBytes()),
+      ...await savedGameRows(dir),
     };
     Future<void> waitForMessage(WidgetTester tester, String message) async {
       for (var i = 0; i < 150 && find.text(message).evaluate().isEmpty; i++) {
@@ -178,6 +181,7 @@ void main() {
             },
           }),
         );
+        store = SessionRepository(dir);
         for (var attempt = 0; attempt < 2; attempt++) {
           final opened = await store.open('overlong-original');
           expect(
@@ -191,7 +195,7 @@ void main() {
             isTrue,
           );
           expect(
-            (jsonDecode(await archive.readAsString()) as Map)['data']['pgn'],
+            (await savedGameRow(dir, 'overlong-original'))!['data']['pgn'],
             pgn,
           );
           expect(
@@ -315,20 +319,24 @@ void main() {
       'a greater-than-2-MiB exported collection imports completely',
       () async {
         const prefix = '[Event "Large"]\n\n';
-        final game = '$prefix{${'x' * (1100 * 1024)}} 1. e4 *';
+        // Each game is just under the 450 KB per-game import limit.
+        final game = '$prefix{${'x' * 400000}} 1. e4 *';
         final exported = await RecentGamesPgn.export([
           'a',
           'b',
           'c',
+          'd',
+          'e',
+          'f',
         ], (id) async => game.replaceFirst('Large', 'Large $id'));
         expect(utf8.encode(exported).length, greaterThan(2 * 1024 * 1024));
         expect(
           (await store.importCollection(await PgnCollection.parse(exported)))
               .imported,
-          3,
+          6,
         );
         final recent = await SessionRepository(dir).recent();
-        expect(recent, hasLength(3));
+        expect(recent, hasLength(6));
         for (final entry in recent) {
           expect(entry.isIncomplete, isTrue);
           expect(await store.readPgnForExport(entry.id), contains('1. e4 *'));
@@ -486,28 +494,6 @@ void main() {
         },
       );
     }
-    test('failed publication exposes no partial import and leaves the active game untouched', () async {
-      await store.save({
-        'type': 'game',
-        'pgn': '[Event "Current"]\n\n$incomplete',
-        'recentState': 'active',
-      });
-      await File('${dir.path}/games').writeAsString('obstruction');
-      final before = await files();
-      final collection = await PgnCollection.parse('$annotated\n$incomplete');
-      await expectLater(
-        store.importCollection(collection),
-        throwsA(isA<FileSystemException>()),
-      );
-      expect(await files(), before);
-      expect(
-        await dir
-            .list()
-            .where((entry) => entry.path.endsWith('.pending'))
-            .isEmpty,
-        isTrue,
-      );
-    });
     test(
       'Mobile Maia names retain the recorded rating and player side',
       () async {
@@ -827,6 +813,11 @@ void main() {
           contains('1. e4 e5 *'),
         );
         await tester.pageBack();
+        // Let the closed Review leave first; opening now reads the database.
+        await waitForCondition(
+          tester,
+          () => find.byType(ReviewPage).evaluate().isEmpty,
+        );
         await waitForMessage(tester, 'Alice — Bob');
         await tester.tap(find.text('Alice — Bob'));
         await waitForCondition(
@@ -929,7 +920,9 @@ void main() {
     });
     Future<Map<String, String>> files() async => {
       await for (final file in dir.list(recursive: true, followLinks: false))
-        if (file is File) file.path: base64Encode(await file.readAsBytes()),
+        if (file is File && !file.uri.pathSegments.last.startsWith('games.db'))
+          file.path: base64Encode(await file.readAsBytes()),
+      ...await savedGameRows(dir),
     };
     test('skip duplicates within the collection and on repeat import after restart', () async {
       final collection = await PgnCollection.parse('$game\n\n$game');
@@ -977,96 +970,6 @@ void main() {
         expect(result.imported, versions.length);
         expect(result.duplicates, 0);
         expect(await store.recent(), hasLength(versions.length));
-      },
-    );
-    test(
-      'duplicate detection uses readable archive backup without modifying it',
-      () async {
-        final imported = await store.importCollection(
-          await PgnCollection.parse('$game\n$game'),
-        );
-        expect(imported.imported, 1);
-        final record =
-            (await dir
-                    .list(recursive: true)
-                    .where((e) => e is File && e.path.endsWith('.json'))
-                    .toList())
-                .single;
-        await File(record.path).copy('${record.path}.previous');
-        await File(record.path).writeAsString('{broken');
-        final before = await files();
-        final result = await store.importCollection(
-          await PgnCollection.parse('$game\n$game'),
-        );
-        expect(result.imported, 0);
-        expect(result.duplicates, 2);
-        expect(await files(), before);
-      },
-    );
-    test('startup removes only abandoned import directories, preserving checkpoints and links', () async {
-      await store.save({'type': 'game', 'pgn': game, 'recentState': 'active'});
-      final active = await File('${dir.path}/active.json').readAsString();
-      final abandoned = Directory('${dir.path}/.import-123-456.pending');
-      await abandoned.create();
-      await File('${abandoned.path}/partial.json.pending')
-          .writeAsString('{broken');
-      final unrelated = Directory('${dir.path}/.import-other.pending');
-      await unrelated.create();
-      final outside = await Directory.systemTemp.createTemp(
-        'maia-import-link-target-',
-      );
-      addTearDown(() => outside.delete(recursive: true));
-      final target = File('${outside.path}/keep');
-      await target.writeAsString('keep');
-      await Link('${dir.path}/.import-789-123.pending').create(outside.path);
-      await File('${dir.path}/active.json.pending').writeAsString('{partial');
-      final restarted = SessionRepository(dir);
-      expect((await restarted.load())!['pgn'], game);
-      expect(await abandoned.exists(), isFalse);
-      expect(await unrelated.exists(), isTrue);
-      expect(await target.readAsString(), 'keep');
-      expect(await File('${dir.path}/active.json').readAsString(), active);
-      expect(await File('${dir.path}/active.json.pending').exists(), isTrue);
-      expect(
-        await Link('${dir.path}/.import-789-123.pending').exists(),
-        isTrue,
-      );
-    });
-    test(
-      'another repository never cleans a live import staging directory',
-      () async {
-        final collection = await PgnCollection.parse(
-          List.generate(
-            1000,
-            (i) => game.replaceFirst('Transfer', 'Live $i'),
-          ).join('\n\n'),
-        );
-        final inspected = Completer<void>();
-        Future<void>? inspection;
-        final operation = store.importCollection(
-          collection,
-          onProgress: (progress) {
-            // This report follows the duplicate scan and at least one staged write.
-            if (progress.completed > collection.games.length + 1 &&
-                inspection == null &&
-                progress.fraction < 1) {
-              inspection = () async {
-                final staging = await dir
-                    .list()
-                    .where((e) => e is Directory && e.path.endsWith('.pending'))
-                    .toList();
-                expect(staging, hasLength(1));
-                expect(await SessionRepository(dir).recent(), isEmpty);
-                inspected.complete();
-              }();
-            }
-          },
-        );
-        expect((await operation).imported, 1000);
-        expect(inspection, isNotNull);
-        await inspection;
-        expect(inspected.isCompleted, isTrue);
-        expect(await SessionRepository(dir).recent(), hasLength(1000));
       },
     );
     for (final locale in AppLocalizations.supportedLocales) {

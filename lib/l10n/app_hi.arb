@@ -265,6 +265,8 @@
   "dateUnknown": "तारीख अज्ञात",
   "savedGameVersionUnsupported": "यह सहेजा गया डेटा असमर्थित प्रारूप में है। इसे खोलने के लिए Mobile Maia को अपडेट करें। डेटा सुरक्षित रखा गया है।",
   "gameStorageFailed": "सहेजे गए खेलों के संग्रहण तक पहुँचा नहीं जा सका। कृपया दोबारा कोशिश करें।",
+  "savedGamesUpdating": "आपके सहेजे गए खेल अपडेट हो रहे हैं…",
+  "savedGamesUpdateFailed": "कुछ सहेजे गए खेल अपडेट नहीं हो सके। वे सुरक्षित हैं और अगली बार फिर से कोशिश की जाएगी।",
   "recentWinResult": "जीत ({result})",
   "recentLossResult": "हार ({result})",
   "recentDrawResult": "ड्रॉ ({result})",

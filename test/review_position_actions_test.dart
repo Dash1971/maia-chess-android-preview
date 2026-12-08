@@ -14,6 +14,7 @@ import 'package:chessground/chessground.dart' as cg;
 import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'fixtures/saved_games_db.dart';
 import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -613,23 +614,6 @@ void main() {
   }
 
   test(
-    'checkpoint restore preserves an unreadable child and restores its source',
-    () async {
-      await repository.save({'type': 'game', 'pgn': _pgn});
-      final restore = await repository.preserveCheckpoint();
-      final future = jsonEncode({'version': 2, 'id': 'future', 'data': null});
-      await File('${directory.path}/active.json').writeAsString(future);
-      await restore();
-      expect((await repository.load())!['pgn'], _pgn);
-      final preserved = directory.listSync().whereType<File>().singleWhere(
-        (file) => file.path.contains('.unreadable-'),
-      );
-      expect(await preserved.readAsString(), future);
-      expect(repository.takeUnreadableNotice(), true);
-    },
-  );
-
-  test(
     'failed child archive preserves the current and original games',
     () async {
       await repository.save({'type': 'game', 'pgn': _pgn});
@@ -638,9 +622,9 @@ void main() {
       await repository.startNew(gameStartedAt: DateTime.utc(2026, 12, 2));
       await repository.save({'type': 'game', 'pgn': '1. d4 *'});
       final child = envelope();
-      await Directory('${directory.path}/games/${child['id']}.json.pending')
-          .create(recursive: true);
-      await expectLater(restore(), throwsA(isA<FileSystemException>()));
+      await blockSavedGameWrites(repository);
+      await expectLater(restore(), throwsA(anything));
+      await allowSavedGameWrites(repository);
       expect(envelope(), child);
       expect(await repository.readPgnForExport(original['id'] as String), _pgn);
     },

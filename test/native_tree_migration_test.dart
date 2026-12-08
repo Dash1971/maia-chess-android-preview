@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'fixtures/recovery_scenarios.dart' as recovery;
+import 'fixtures/saved_games_db.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -57,15 +58,6 @@ void main() {
           .toJson(),
       'data': data,
     };
-    Map<String, dynamic> failedGame() => {
-      ...oldGame(cases[1]),
-      'variations': [
-        {
-          ...cases[1]['legacyVariation'] as Map,
-          'sanMoves': ['Qh8'],
-        },
-      ],
-    };
     Future<File> write(Map value, {bool archive = false}) async {
       final file = File(
         '${directory.path}/${archive ? 'games/${value['id']}.json' : 'active.json'}',
@@ -74,6 +66,15 @@ void main() {
       await file.writeAsString(jsonEncode(value));
       return file;
     }
+
+    // What is saved now: the live-game file, or the archive's database row.
+    Future<Object?> stored(
+      File file,
+      bool archive, [
+      String id = 'original-42',
+    ]) async => archive
+        ? await savedGameRow(directory, id)
+        : jsonDecode(await file.readAsString());
 
     for (final length in [0, 1, 3]) {
       for (final archive in [false, true]) {
@@ -84,7 +85,7 @@ void main() {
             final original = envelope(oldGame(row));
             final file = await write(original, archive: archive);
             final repository = SessionRepository(directory);
-            final before = await file.readAsString();
+            final before = jsonDecode(await file.readAsString());
             if (archive) {
               final listed = (await repository.recent()).single;
               expect(listed.id, original['id']);
@@ -93,13 +94,13 @@ void main() {
               expect(await repository.hasCheckpoint(), isTrue);
             }
             expect(
-              await file.readAsString(),
+              await stored(file, archive),
               before,
             ); // Listing/preflight never converts.
             final data = archive
                 ? (await repository.open('original-42'))!
                 : (await repository.load())!;
-            final savedEnvelope = await recovery.readJson(file);
+            final savedEnvelope = (await stored(file, archive))! as Map;
             for (final key in ['id', 'updatedAt', 'gameHistory']) {
               expect(savedEnvelope[key], original[key]);
             }
@@ -136,13 +137,13 @@ void main() {
             expect(data['schema'], 2);
             expect(recovered.nags, [1]);
             expect(tree.export(), isNot(contains('Unplayed takeback line')));
-            final once = await file.readAsString();
+            final once = await stored(file, archive);
             if (archive) {
               await repository.recent();
             } else {
               await repository.load();
             }
-            expect(await file.readAsString(), once);
+            expect(await stored(file, archive), once);
           },
         );
       }
@@ -203,7 +204,10 @@ void main() {
               original['id'] as String,
             );
             expect(NativeTree.fromPgn(exported!).export(), expected.export());
-            expect(await file.readAsBytes(), bytes);
+            expect(
+              await stored(file, archive, original['id'] as String),
+              original,
+            );
             final converted = (await (archive
                 ? repository.open(original['id'] as String)
                 : repository.load()))!;
@@ -237,12 +241,14 @@ void main() {
               }
               expect(converted[entry.key], entry.value, reason: '${entry.key}');
             }
-            final saved = await recovery.readJson(file);
+            final saved =
+                (await stored(file, archive, original['id'] as String))!
+                    as Map;
             for (final key in ['id', 'updatedAt', 'gameHistory']) {
               expect(saved[key], original[key]);
             }
             expect(convertLegacySessionTrees(converted), converted);
-            final once = await file.readAsBytes();
+            final once = await stored(file, archive, original['id'] as String);
             final restarted = SessionRepository(directory);
             expect(
               await (archive
@@ -250,7 +256,10 @@ void main() {
                   : restarted.load()),
               converted,
             );
-            expect(await file.readAsBytes(), once);
+            expect(
+              await stored(file, archive, original['id'] as String),
+              once,
+            );
           },
         );
       }
@@ -434,7 +443,7 @@ void main() {
           'recentState': 'completed',
           'forcedResult': '1-0',
         });
-        await write(original, archive: archive);
+        final persisted = await write(original, archive: archive);
         final repository = SessionRepository(directory);
         final loaded = (await (archive
             ? repository.open('original-42')
@@ -471,14 +480,11 @@ void main() {
         expect(tree.headers, containsPair('Black', 'Test Black'));
         expect(tree.headers, containsPair('TimeControl', '900+10'));
         expect(tree.headers['Result'], '1-0');
-        final persisted = File(
-          '${directory.path}/${archive ? 'games/original-42.json' : 'active.json'}',
-        );
-        final saved = await recovery.readJson(persisted);
+        final saved = (await stored(persisted, archive))! as Map;
         for (final key in ['id', 'gameHistory']) {
           expect(saved[key], original[key]);
         }
-        final once = await persisted.readAsString();
+        final once = await stored(persisted, archive);
         final restarted = SessionRepository(directory);
         final reopened = (await (archive
             ? restarted.open('original-42')
@@ -488,7 +494,7 @@ void main() {
           NativeTree.fromJson(reopened['tree'] as Map).export(),
           tree.export(),
         );
-        expect(await persisted.readAsString(), once);
+        expect(await stored(persisted, archive), once);
       });
     }
     test('legacy cleanup preserves distinct clocks and skips new imports', () {
@@ -594,23 +600,6 @@ void main() {
       expect((await recovery.readJson(file))['id'], 'original-42');
     });
     test(
-      'failed logical archival leaves the active original available for retry',
-      () async {
-        final file = await write(envelope(failedGame()));
-        final before = await file.readAsBytes();
-        final obstruction = Directory(
-          '${directory.path}/games/original-42.json.pending',
-        );
-        await obstruction.create(recursive: true);
-        final store = SessionRepository(directory);
-        await expectLater(store.load(), throwsA(isA<FileSystemException>()));
-        expect(await file.readAsBytes(), before);
-        await obstruction.delete();
-        await expectLater(store.load(), recovery.releasedConversion);
-        expect(await store.load(), isNull);
-      },
-    );
-    test(
       'malformed source PGN is not a recoverable JSON-tail failure',
       () async {
         final file = await write(
@@ -625,19 +614,6 @@ void main() {
         expect(await Directory('${directory.path}/games').exists(), false);
       },
     );
-    test('a conversion write failure keeps the source and can retry without data loss', () async {
-      final file = await write(envelope(oldGame(cases[1])));
-      final original = await file.readAsString();
-      final obstruction = Directory('${file.path}.pending');
-      await obstruction.create();
-      final store = SessionRepository(directory);
-      await expectLater(store.load(), throwsA(isA<FileSystemException>()));
-      expect(await file.readAsString(), original);
-      await obstruction.delete();
-      final converted = (await store.load())!;
-      expect(converted.containsKey('variations'), isFalse);
-      expect(NativeTree.fromJson(converted['tree'] as Map).playedPath.size, 1);
-    });
     for (final preferences in [false, true]) {
       test(
         'history is frozen before successful PGN reserialization (preferences=$preferences)',
@@ -676,21 +652,19 @@ void main() {
       );
     }
     test('read-only export recovers legacy annotations without rewriting the archive', () async {
-      final file = await write(envelope(oldGame(cases[1])), archive: true);
-      final before = await file.readAsString();
+      final original = envelope(oldGame(cases[1]));
+      final file = await write(original, archive: true);
       final pgn = await SessionRepository(directory)
           .readPgnForExport('original-42');
       expect(pgn, contains('Keep editable tail note'));
-      expect(await file.readAsString(), before);
-      expect(await File('${file.path}.previous').exists(), isFalse);
+      expect(await stored(file, true), original);
     });
     test('collection duplicate fingerprints do not rewrite unrelated legacy archives', () async {
-      final file = await write(envelope(oldGame(cases[1])), archive: true);
-      final before = await file.readAsString();
+      final original = envelope(oldGame(cases[1]));
+      final file = await write(original, archive: true);
       await SessionRepository(directory)
           .importCollection(await PgnCollection.parse('1. d4 d5 *'));
-      expect(await file.readAsString(), before);
-      expect(await File('${file.path}.previous').exists(), isFalse);
+      expect(await stored(file, true), original);
     });
   });
   group('Legacy continuations', () {

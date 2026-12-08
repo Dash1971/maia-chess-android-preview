@@ -998,6 +998,14 @@ class AppLocalizationsDe extends AppLocalizations {
       'Auf den Speicher für gespeicherte Partien konnte nicht zugegriffen werden. Bitte versuche es erneut.';
 
   @override
+  String get savedGamesUpdating =>
+      'Deine gespeicherten Partien werden aktualisiert…';
+
+  @override
+  String get savedGamesUpdateFailed =>
+      'Einige gespeicherte Partien konnten nicht aktualisiert werden. Sie sind sicher, und beim nächsten Start wird es erneut versucht.';
+
+  @override
   String recentWinResult(String result) {
     return 'Sieg ($result)';
   }

@@ -288,9 +288,9 @@ void main() {
     await repo.startNew();
     await repo.save({'type': 'game', 'pgn': incomplete});
     final recent = await repo.recent();
-    Future<Map<String, String>> snapshot() async => {
+    Future<Map<String, List<int>>> snapshot() async => {
       await for (final f in dir.list(recursive: true))
-        if (f is File) f.path: await f.readAsString(),
+        if (f is File) f.path: await f.readAsBytes(),
     };
     final before = await snapshot();
     final output = await RecentGamesPgn.export(

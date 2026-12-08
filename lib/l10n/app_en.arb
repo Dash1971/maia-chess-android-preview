@@ -1278,6 +1278,14 @@
   },
   "savedGameVersionUnsupported": "This saved data uses an unsupported format. Update Mobile Maia to open it. This data has been preserved.",
   "gameStorageFailed": "Could not access saved-game storage. Please try again.",
+  "savedGamesUpdating": "Updating your saved games…",
+  "savedGamesUpdateFailed": "Some saved games couldn't be updated. They're safe and will be tried again next time.",
+  "@savedGamesUpdating": {
+    "description": "Shown on Home while the one-time move of saved games into the new storage takes longer than about a second."
+  },
+  "@savedGamesUpdateFailed": {
+    "description": "Shown once when some saved games could not be moved into the new storage. The old copies are kept and the move is retried at the next launch."
+  },
   "@savedGameVersionUnsupported": {
     "description": "Notice once per item per process when unsupported saved data is skipped without changing its path or bytes. Other games and new saves remain usable. Do not imply the unreadable item was converted or deleted."
   },

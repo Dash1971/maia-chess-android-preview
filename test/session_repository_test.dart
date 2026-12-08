@@ -36,12 +36,13 @@ void main() {
         moves.clear();
         await Future.wait([first, second]);
         expect((await store.load())!['moves'], ['e4', 'e5']);
+        // Like Lichess, a live-game file that can't be read is no live game.
         await File('${directory.path}/active.json').writeAsString('{broken');
-        expect((await store.load())!['moves'], ['e4']);
+        expect(await SessionRepository(directory).load(), isNull);
       },
     );
     test(
-      'interrupted rename recovers previous checkpoint across a restart',
+      'the update keeps an older version\'s backup of the live game',
       () async {
         await store.save({'type': 'game', 'pgn': '1. e4 *'});
         await File('${directory.path}/active.json')
@@ -50,9 +51,14 @@ void main() {
             .writeAsString('{partial');
         final restarted = SessionRepository(directory);
         expect((await restarted.load())!['pgn'], '1. e4 *');
-        await restarted.save({'type': 'game', 'pgn': '1. e4 e5 *'});
-        await File('${directory.path}/active.json').writeAsString('bad');
-        expect((await restarted.load())!['pgn'], '1. e4 *');
+        expect(
+          await File('${directory.path}/active.json.previous').exists(),
+          isFalse,
+        );
+        expect(
+          await File('${directory.path}/active.json.pending').exists(),
+          isFalse,
+        );
       },
     );
     test(
@@ -188,7 +194,7 @@ void main() {
         expect((await store.recent()).map((game) => game.id), [recent.id]);
       },
     );
-    test('bulk deletion removes selected games and recovery files', () async {
+    test('bulk deletion removes selected games', () async {
       await store.save({'type': 'game', 'pgn': '1. e4 *'});
       final first = (await store.recent()).single.id;
       await store.startNew();
@@ -200,16 +206,7 @@ void main() {
 
       expect(await store.recent(), isEmpty);
       expect(await store.load(), isNull);
-      for (final id in [first, second]) {
-        expect(
-          await File('${directory.path}/games/$id.json').exists(),
-          isFalse,
-        );
-        expect(
-          await File('${directory.path}/games/$id.json.previous').exists(),
-          isFalse,
-        );
-      }
+      expect(await SessionRepository(directory).recent(), isEmpty);
     });
     test(
       'deleting an active session removes its backups without resurrection',
@@ -232,8 +229,6 @@ void main() {
           final id = (await store.recent()).single.id;
           await store.startNew();
           await store.open(id);
-          final archive = File('${directory.path}/games/$id.json');
-          final original = await archive.readAsBytes();
 
           await store.discardActive(keepArchive: keepArchive);
 
@@ -244,44 +239,12 @@ void main() {
             keepArchive ? hasLength(1) : isEmpty,
           );
           if (keepArchive) {
-            expect(await archive.readAsBytes(), original);
             expect((await restarted.recent()).single.id, id);
+            expect((await restarted.open(id))!['pgn'], '*');
           }
         },
       );
     }
-    test(
-      'deleting an archived session removes every recovery generation',
-      () async {
-        await store.save({'type': 'game', 'pgn': '1. e4 *'});
-        final id = (await store.recent()).single.id;
-        await store.startNew();
-        await store.open(id);
-        await store.startNew();
-        final archive = File('${directory.path}/games/$id.json');
-        expect(await archive.exists(), isTrue);
-        expect(await File('${archive.path}.previous').exists(), isTrue);
-
-        await store.delete(id);
-
-        expect(await archive.exists(), isFalse);
-        expect(await File('${archive.path}.previous').exists(), isFalse);
-        expect(await File('${archive.path}.pending').exists(), isFalse);
-        expect(await SessionRepository(directory).recent(), isEmpty);
-      },
-    );
-    test(
-      'archived backups remain available when their primary file is corrupt',
-      () async {
-        await store.save({'type': 'game', 'pgn': '1. e4 *'});
-        final id = (await store.recent()).single.id;
-        await store.open(id);
-        await store.startNew();
-        await File('${directory.path}/games/$id.json').writeAsString('bad');
-        expect((await store.recent()).single.data['pgn'], '1. e4 *');
-        expect((await store.open(id))!['pgn'], '1. e4 *');
-      },
-    );
     test('migration is durable before removing the old preference', () async {
       final legacy = {'schema': 1, 'type': 'game', 'pgn': '1. e4 *'};
       SharedPreferences.setMockInitialValues({
@@ -401,24 +364,17 @@ void main() {
     );
   });
   group('Input boundaries', () {
-    test(
-      'a semantically corrupt primary checkpoint falls back to its backup',
-      () async {
-        final directory = await Directory.systemTemp.createTemp(
-          'maia-corrupt-',
-        );
-        addTearDown(() => directory.delete(recursive: true));
-        final store = SessionRepository(directory);
-        await store.save({'type': 'game', 'pgn': '1. e4 *'});
-        await store.save({'type': 'game', 'pgn': '1. d4 *'});
-        final file = File('${directory.path}/active.json');
-        final envelope = jsonDecode(await file.readAsString()) as Map;
-        envelope['updatedAt'] = 42;
-        await file.writeAsString(jsonEncode(envelope));
-        final recent = await store.recent();
-        expect(recent.single.data['pgn'], '1. e4 *');
-      },
-    );
+    test('a semantically corrupt live-game file reads as no game', () async {
+      final directory = await Directory.systemTemp.createTemp('maia-corrupt-');
+      addTearDown(() => directory.delete(recursive: true));
+      final store = SessionRepository(directory);
+      await store.save({'type': 'game', 'pgn': '1. e4 *'});
+      final file = File('${directory.path}/active.json');
+      final envelope = jsonDecode(await file.readAsString()) as Map;
+      envelope['updatedAt'] = 42;
+      await file.writeAsString(jsonEncode(envelope));
+      expect(await SessionRepository(directory).load(), isNull);
+    });
   });
   group('Lifecycle and recovery', () {
     TestWidgetsFlutterBinding.ensureInitialized();

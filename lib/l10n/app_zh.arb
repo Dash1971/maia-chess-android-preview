@@ -265,6 +265,8 @@
   "dateUnknown": "对局日期未知",
   "savedGameVersionUnsupported": "此保存数据使用尚不支持的格式。请更新 Mobile Maia 后再打开。此数据已保留。",
   "gameStorageFailed": "无法访问对局存储。请重试。",
+  "savedGamesUpdating": "正在更新已保存的对局…",
+  "savedGamesUpdateFailed": "部分已保存的对局无法更新。它们是安全的，下次会再次尝试。",
   "recentWinResult": "获胜（{result}）",
   "recentLossResult": "落败（{result}）",
   "recentDrawResult": "和棋（{result}）",

@@ -908,6 +908,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get gameStorageFailed => '対局の保存先にアクセスできませんでした。もう一度お試しください。';
 
   @override
+  String get savedGamesUpdating => '保存した対局を更新しています…';
+
+  @override
+  String get savedGamesUpdateFailed =>
+      '一部の保存した対局を更新できませんでした。対局は安全です。次回もう一度試します。';
+
+  @override
   String recentWinResult(String result) {
     return '勝ち（$result）';
   }

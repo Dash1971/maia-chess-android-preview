@@ -265,6 +265,8 @@
   "dateUnknown": "Fecha desconocida",
   "savedGameVersionUnsupported": "Estos datos guardados usan un formato no compatible. Actualiza Mobile Maia para abrirlos. Estos datos se han conservado.",
   "gameStorageFailed": "No se pudo acceder al almacenamiento de partidas. Vuelve a intentarlo.",
+  "savedGamesUpdating": "Actualizando tus partidas guardadas…",
+  "savedGamesUpdateFailed": "No se pudieron actualizar algunas partidas guardadas. Están a salvo y se volverá a intentar la próxima vez.",
   "recentWinResult": "Victoria ({result})",
   "recentLossResult": "Derrota ({result})",
   "recentDrawResult": "Tablas ({result})",

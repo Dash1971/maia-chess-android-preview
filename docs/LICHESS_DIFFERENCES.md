@@ -1,7 +1,7 @@
 # Mobile Maia differences
 
 Current owner-approved Maia choices and their reasons; follow Lichess plumbing
-elsewhere. D70 and D71 describe the approved 2.8 changes in their separate feature
+elsewhere. D70–D72 describe the approved 2.8 changes in their separate feature
 PRs; release availability comes from the channel release notes.
 
 - D01: <a id="d01"></a> Hold arrows escape nested variations and reach/reveal mainline endpoints, preserving fast navigation in the fixed Maia layout.
@@ -45,7 +45,7 @@ PRs; release availability comes from the channel release notes.
 - D41: <a id="d41"></a> Back from Recent Review returns to the same list/scroll, supporting browsing saved games without losing position.
 - D42: <a id="d42"></a> Saved games retain original identity/date and historical clocks; imported results use neutral colors because player identity cannot be inferred safely.
 - D43: <a id="d43"></a> Launch opens Home and archives interrupted ordinary games as Incomplete, so users choose recovery from Recent rather than resume automatically.
-- D44: <a id="d44"></a> Recent supports atomic collection import with duplicate skipping and read-only selected/all export, preserving annotations within the shared 5 MiB limit.
+- D44: <a id="d44"></a> Recent supports atomic collection import with duplicate skipping and read-only selected/all export, preserving annotations within the shared 5 MiB collection limit; new imports skip individual PGNs over 450,000 UTF-8 bytes to leave room for Android's saved-row read limit.
 - D47: <a id="d47"></a> Phone threefold/50-move draws use reached-position claims; mandatory fivefold/75-move draws remain automatic, avoiding an intended-next-move tournament UI.
 - D48: <a id="d48"></a> Lichess plumbing changes preserve Mobile Maia’s established Home, fixed analysis panes and Maia controls rather than imply a UI redesign.
 - D50: <a id="d50"></a> Known legacy JSON takeback branches convert into the native tree when selected, keeping older games usable without retaining parallel tree implementations.
@@ -68,3 +68,4 @@ PRs; release availability comes from the channel release notes.
 - D69: <a id="d69"></a> A picker photo recovered after process death opens the scanner only while Home is current and idle; it does not restore a saved route/draft.
 - D70: <a id="d70"></a> Book labels known opening theory through the last named position, using the bundled opening table and Mute-style display/counts; explicit reruns replace quality grades and Book labels are never serialized.
 - D71: <a id="d71"></a> Expanded computer analysis reuses the graph/summary in a transient bottom sheet while the default layout retains the board and Stockfish/Maia lines together.
+- D72: <a id="d72"></a> Saved games use Lichess's SQLite `game` table but stay until the user deletes them (no 90-day `gameTTL`), and a row that can't be read is skipped with a notice instead of failing Recent, because the phone holds the only copy.

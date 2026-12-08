@@ -48,6 +48,8 @@ dependencies:
   multistockfish: ^0.7.1
   package_info_plus: ^10.2.1
   shared_preferences: ^2.5.3
+  # Saved games, as in Lichess (lib/src/db/database.dart). Uses Android's SQLite.
+  sqflite: ^2.4.6
   crypto: ^3.0.7
   # Last upstream line using Flutter Material; 2.x requires material_ui migration.
   dynamic_color: 1.9.0
@@ -61,6 +63,7 @@ dependencies:
 
 dev_dependencies:
   file: 7.0.1
+  sqflite_common_ffi: ^2.4.7
   build_runner: 2.17.1
   freezed: 4.0.3
   flutter_test:

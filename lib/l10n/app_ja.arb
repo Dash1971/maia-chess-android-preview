@@ -265,6 +265,8 @@
   "dateUnknown": "対局日不明",
   "savedGameVersionUnsupported": "この保存データは未対応の形式です。Mobile Maiaを更新してから開いてください。このデータは保持されています。",
   "gameStorageFailed": "対局の保存先にアクセスできませんでした。もう一度お試しください。",
+  "savedGamesUpdating": "保存した対局を更新しています…",
+  "savedGamesUpdateFailed": "一部の保存した対局を更新できませんでした。対局は安全です。次回もう一度試します。",
   "recentWinResult": "勝ち（{result}）",
   "recentLossResult": "負け（{result}）",
   "recentDrawResult": "引き分け（{result}）",

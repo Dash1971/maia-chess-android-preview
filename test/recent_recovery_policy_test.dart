@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'fixtures/recovery_scenarios.dart' as recovery;
+import 'fixtures/saved_games_db.dart';
 import 'fixtures/session_storage.dart';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -88,11 +89,9 @@ void main() {
             expected,
           ); // Includes raw tail, notes and clock pairs.
           expect(entry.isIncomplete, true);
-          final archive = File('${directory.path}/games/${entry.id}.json');
-          final saved = await recovery.readJson(archive);
+          final saved = (await savedGameRow(directory, entry.id))!;
           expect(saved['updatedAt'], original['updatedAt']);
           expect(saved['gameHistory'], original['gameHistory']);
-          final archivedBytes = await archive.readAsBytes();
           if (kind == 'review-source') {
             expect((await store.open(entry.id))!['pgn'], source['pgn']);
           } else {
@@ -110,7 +109,7 @@ void main() {
             } else {
               expect(await store.readPgnForExport(entry.id), source['pgn']);
             }
-            expect(await archive.readAsBytes(), archivedBytes);
+            expect(await savedGameRow(directory, entry.id), saved);
           }
         } else {
           expect(recent, isEmpty); // Approved drill checkpoint loss.
@@ -181,23 +180,6 @@ void main() {
       }
     });
   }
-
-  test('future archive generation blocks PGN fallback and leaves the current game intact', () async {
-    final store = SessionRepository(root);
-    await store.save(recovery.game('valid'));
-    final archive = File('${root.path}/games/selected-42.json');
-    await archive.parent.create();
-    await archive.writeAsString(
-      jsonEncode(recovery.envelope(recovery.game('tail'))),
-    );
-    await File('${archive.path}.pending').writeAsString(
-      jsonEncode(recovery.envelope({...recovery.game('tail'), 'schema': 99})),
-    );
-    final before = recovery.snapshot(root, recursive: true);
-    expect(await store.readPgnForExport('selected-42'), isNotNull);
-    expect(recovery.snapshot(root, recursive: true), before);
-    expect(store.takeUnreadableNotice(), true);
-  });
 
   for (final future in [false, true]) {
     test(

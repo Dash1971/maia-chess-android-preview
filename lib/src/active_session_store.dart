@@ -16,8 +16,45 @@ class ActiveSessionStore {
   }
 
   static Future<void> showUnreadableNotice(BuildContext context) async {
-    if (!await takeUnreadableNotice() || !context.mounted) return;
-    showPreservedDataNotice(context);
+    final updateFailed = (await repository).takeUpdateFailedNotice();
+    final unreadable = await takeUnreadableNotice();
+    if (!context.mounted) return;
+    if (updateFailed) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n(context).savedGamesUpdateFailed),
+          showCloseIcon: true,
+        ),
+      );
+    }
+    if (unreadable) showPreservedDataNotice(context);
+  }
+
+  /// Shows "Updating your saved games…" while the one-time move of old saved
+  /// games takes longer than a second. Call the result when Home is ready.
+  static VoidCallback showWhileUpdating(BuildContext context) {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger == null) return () {};
+    final text = l10n(context).savedGamesUpdating;
+    ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? shown;
+    void update() {
+      if (SessionRepository.updatingSavedGames.value) {
+        shown ??= messenger.showSnackBar(
+          SnackBar(content: Text(text), duration: const Duration(days: 1)),
+        );
+      } else {
+        shown?.close();
+        shown = null;
+      }
+    }
+
+    SessionRepository.updatingSavedGames.addListener(update);
+    update();
+    return () {
+      SessionRepository.updatingSavedGames.removeListener(update);
+      shown?.close();
+      shown = null;
+    };
   }
 
   static void showPreservedDataNotice(BuildContext context) {

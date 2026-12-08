@@ -198,42 +198,50 @@ String _recentGameDate(BuildContext context, DateTime? date) => date == null
           '${date.month.toString().padLeft(2, '0')}/'
           '${date.day.toString().padLeft(2, '0')}';
 
-/// App-private, transactional files. Each successful write retains the previous
-/// readable checkpoint. Archived games are separate files, not rewritten per move.
+/// Saved games are rows in one SQLite `game` table, in the shape of Lichess's
+/// `game_storage.dart`. The live game is one plain JSON file, like Lichess's
+/// `offline_computer_game_storage.dart`.
 class SessionRepository {
-  SessionRepository(this.directory) : _inWorker = false;
-  SessionRepository._worker(this.directory) : _inWorker = true;
+  SessionRepository(this.directory) : _inline = false, _inMemory = false;
 
-  /// Exercise the same file transactions without spawning widget-test isolates.
+  /// Tests decode on the calling isolate. [inMemory] keeps the database in
+  /// memory for widget tests whose files live in a memory file system.
   @visibleForTesting
-  SessionRepository.forTesting(this.directory) : _inWorker = true;
-  final bool _inWorker;
-  bool _cleanedImports = false;
-  static final _activeImports = <String>{};
+  SessionRepository.forTesting(this.directory, {this._inMemory = false})
+    : _inline = true;
+
   final Directory directory;
+  final bool _inline;
+  final bool _inMemory;
   Future<void>? _tail;
+  sql.Database? _database;
+  Future<sql.Database>? _opening;
   String? _activeId;
   Map<String, dynamic>? _activeEnvelope;
   bool _activeLoaded = false;
   bool _unreadableNotice = false;
-  final _unsupportedFiles = <String, UnsupportedSessionFormatException>{};
+  bool _updateFailedNotice = false;
   final _noticedUnreadable = <String>{};
 
-  void _noteUnreadable(Iterable<String> paths) {
-    for (final path in paths) {
-      if (_noticedUnreadable.add(path)) _unreadableNotice = true;
-    }
-  }
+  static const _table = 'game';
+  static final _memoryDatabases = <String, sql.Database>{};
 
-  List<File> _generations(File file) => [
-    file,
-    File('${file.path}.previous'),
-    File('${file.path}.pending'),
-  ];
+  /// Forget in-memory test databases between widget tests.
+  @visibleForTesting
+  static void resetTestDatabases() => _memoryDatabases.clear();
 
-  void _protectArchive(File file) {
-    for (final generation in _generations(file)) {
-      if (_unsupportedFiles[generation.path] case final error?) throw error;
+  /// The saved-games database, for tests that make a write fail.
+  @visibleForTesting
+  Future<sql.Database> get databaseForTesting => _db;
+
+  /// True while the one-time move of old saved-game files has taken over a
+  /// second. Home shows a short "Updating your saved games…" line meanwhile.
+  static final updatingSavedGames = ValueNotifier<bool>(false);
+
+  /// The notice shows once per item per app run.
+  void _noteUnreadable(Iterable<String> keys) {
+    for (final key in keys) {
+      if (_noticedUnreadable.add(key)) _unreadableNotice = true;
     }
   }
 
@@ -243,15 +251,10 @@ class SessionRepository {
     return pending;
   }
 
-  Future<void> _preserveUnreadable(File file) async {
-    if (!await file.exists()) return;
-    // Keep the exact bytes outside the recognized generations so normal saves
-    // can continue. No decoder, backup manifest or recovery export is needed.
-    await file.rename(
-      '${file.path}.unreadable-${DateTime.now().microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 30)}',
-    );
-    _unsupportedFiles.remove(file.path);
-    _noteUnreadable([file.path]);
+  bool takeUpdateFailedNotice() {
+    final pending = _updateFailedNotice;
+    _updateFailedNotice = false;
+    return pending;
   }
 
   void _rememberActive(Map<String, dynamic>? envelope) {
@@ -270,11 +273,11 @@ class SessionRepository {
   }
 
   Future<Map<String, dynamic>?> _current() async {
-    if (!_activeLoaded) _rememberActive(await _read(_active));
+    if (!_activeLoaded) _rememberActive(await _readActive());
     return _activeEnvelope;
   }
 
-  Map<String, dynamic> _withHistory(Map<String, dynamic> envelope) {
+  static Map<String, dynamic> _withHistory(Map<String, dynamic> envelope) {
     if (GameHistory.gameData(envelope['data']) == null) {
       return {...envelope}..remove('gameHistory');
     }
@@ -286,15 +289,14 @@ class SessionRepository {
     };
   }
 
+  /// One operation at a time. The first one opens the database, which also
+  /// moves any old saved-game files into it.
   Future<T> _serial<T>(Future<T> Function() action) {
     final result = Completer<T>();
     late final Future<void> pending;
     pending = (_tail ?? Future<void>.value()).then((_) async {
       try {
-        if (!_cleanedImports) {
-          await _cleanupAbandonedImports();
-          _cleanedImports = true;
-        }
+        await _db;
         result.complete(await action());
       } catch (error, stack) {
         result.completeError(error, stack);
@@ -306,189 +308,329 @@ class SessionRepository {
     return result.future;
   }
 
-  Future<Map<String, dynamic>?> _readFile(File file) async {
-    _unsupportedFiles.remove(file.path);
+  // Keep the opened database, not a pending result, so later calls never wait
+  // on an earlier zone. A failed open (for example, a full disk) is retried.
+  Future<sql.Database> get _db async {
+    if (_database case final db?) return db;
+    final opening = _opening ??= _openDatabase();
     try {
-      // A pending write can end halfway through a UTF-8 character. Decode
-      // its bytes explicitly so it follows the malformed-JSON recovery path.
-      final source = file.path.endsWith('.pending')
-          ? utf8.decode(await file.readAsBytes())
-          : await file.readAsString();
-      final decoded = _inWorker
-          ? jsonDecode(source)
-          : await Isolate.run(() => jsonDecode(source));
-      if (decoded is Map &&
-          decoded.containsKey('version') &&
-          decoded['version'] != 1) {
-        throw UnsupportedSessionFormatException('envelope', decoded['version']);
-      }
-      if (decoded is! Map ||
-          decoded['version'] != 1 ||
-          decoded['id'] is! String ||
-          !RegExp(r'^[0-9a-z-]+$').hasMatch(decoded['id'] as String) ||
-          (decoded['updatedAt'] != null && decoded['updatedAt'] is! String) ||
-          (decoded['data'] != null && decoded['data'] is! Map)) {
-        return null;
-      }
-      if (decoded.containsKey('gameHistory')) {
-        GameHistory.fromJson(decoded['gameHistory']);
-      }
-      final data = decoded['data'];
-      // Persistence can retain a known rejected setup; every format generation
-      // must still be understood before selected restore or any write.
-      validateSessionSchema(data, checkSetup: false);
-      if (data is Map && data['pgn'] != null && data['pgn'] is! String) {
-        return null;
-      }
-      return Map<String, dynamic>.from(decoded);
-    } on UnsupportedSessionFormatException catch (error) {
-      // Reading/listing must leave a newer app's exact paths and bytes intact.
-      _unsupportedFiles[file.path] = error;
-      _noteUnreadable([file.path]);
+      return _database = await opening;
+    } finally {
+      if (identical(_opening, opening)) _opening = null;
+    }
+  }
+
+  Future<sql.Database> _openDatabase() async {
+    final options = sql.OpenDatabaseOptions(
+      version: 1,
+      singleInstance: !_inMemory,
+      onCreate: (db, _) => db.execute(
+        'CREATE TABLE $_table('
+        'id TEXT PRIMARY KEY NOT NULL, '
+        'lastModified TEXT NOT NULL, '
+        'data TEXT NOT NULL)',
+      ),
+    );
+    final sql.Database db;
+    if (_inMemory) {
+      db = _memoryDatabases[directory.path] ??= await sql.databaseFactory
+          .openDatabase(sql.inMemoryDatabasePath, options: options);
+    } else {
+      await directory.create(recursive: true);
+      db = await sql.databaseFactory.openDatabase(
+        '${directory.path}/games.db',
+        options: options,
+      );
+    }
+    await _moveOldFiles(db);
+    return db;
+  }
+
+  // -- Envelopes -------------------------------------------------------------
+
+  /// Null when the value is not a saved game this version can read.
+  static Map<String, dynamic>? _envelope(Object? decoded) {
+    if (decoded is Map &&
+        decoded.containsKey('version') &&
+        decoded['version'] != 1) {
+      throw UnsupportedSessionFormatException('envelope', decoded['version']);
+    }
+    if (decoded is! Map ||
+        decoded['version'] != 1 ||
+        decoded['id'] is! String ||
+        !RegExp(r'^[0-9a-z-]+$').hasMatch(decoded['id'] as String) ||
+        (decoded['updatedAt'] != null && decoded['updatedAt'] is! String) ||
+        (decoded['data'] != null && decoded['data'] is! Map)) {
       return null;
-    } on FileSystemException catch (error) {
-      if (error.osError?.errorCode == 2) return null; // Not found.
-      // A directory cannot contain a newer-format checkpoint. It may obstruct
-      // a pending write, but must not hide the last readable saved game.
-      if (error.osError?.errorCode == 21) return null; // Is a directory.
-      rethrow; // An unreadable save must not be treated as disposable/missing.
+    }
+    if (decoded.containsKey('gameHistory')) {
+      GameHistory.fromJson(decoded['gameHistory']);
+    }
+    final data = decoded['data'];
+    // Every format generation must be understood before restore or any write.
+    validateSessionSchema(data, checkSetup: false);
+    if (data is Map && data['pgn'] != null && data['pgn'] is! String) {
+      return null;
+    }
+    return Map<String, dynamic>.from(decoded);
+  }
+
+  /// Decodes [source]. The flag is true when it uses a newer, unsupported
+  /// format; malformed text is simply null.
+  static (Map<String, dynamic>?, bool) _tryDecode(String source) {
+    try {
+      return (_envelope(jsonDecode(source)), false);
+    } on UnsupportedSessionFormatException {
+      return (null, true);
     } on FormatException {
-      return null;
+      return (null, false);
     }
   }
 
-  Future<Map<String, dynamic>?> _read(File file, {bool convert = false}) async {
-    final primary = await _readFile(file);
-    final previous = await _readFile(File('${file.path}.previous'));
-    await _readFile(File('${file.path}.pending'));
-    final envelope = _unsupportedFiles.containsKey(file.path)
-        ? null
-        : primary ?? previous;
-    return convert ? _convertSelected(file, envelope) : envelope;
-  }
+  Future<String> _encode(Map<String, Object?> envelope) =>
+      _inline ? Future.value(jsonEncode(envelope)) : _encodeOffMain(envelope);
 
-  Future<Map<String, dynamic>?> _convertSelected(
-    File file,
-    Map<String, dynamic>? envelope,
-  ) async {
-    final original =
-        envelope != null && GameHistory.gameData(envelope['data']) != null
-        ? _withHistory(envelope)
-        : envelope;
-    if (envelope?['data'] case final Map data) {
-      Map<String, dynamic> converted;
-      try {
-        converted = safelyConvertLegacySessionTrees(
-          Map<String, dynamic>.from(data),
-        );
-      } catch (error, stack) {
-        unawaited(AppDiagnostics.record('saved-tree-conversion', error, stack));
-        rethrow;
-      }
-      if (!mapEquals(converted, data)) {
-        final upgraded = {...original!, 'data': converted};
-        await _write(file, upgraded);
-        return upgraded;
-      }
-    }
-    return original;
-  }
+  // Isolate work lives in static functions, so no repository state is sent.
+  static Future<String> _encodeOffMain(Map<String, Object?> envelope) =>
+      Isolate.run(() => jsonEncode(envelope));
 
-  Future<Map<String, dynamic>?> _loadActive() async {
+  static Future<(Map<String, dynamic>?, bool)> _decodeOffMain(String source) =>
+      Isolate.run(() => _tryDecode(source));
+
+  static Future<(List<RecentSession>, List<String>)> _recentOffMain(
+    List<(String, String)> rows,
+  ) => Isolate.run(() => _recentFrom(rows));
+
+  static Future<(List<Map<String, Object?>>, int, int)> _prepareImportOffMain(
+    List<String> existing,
+    PgnCollection collection,
+    String batch,
+    DateTime now,
+    SendPort progress,
+  ) => Isolate.run(
+    () => _prepareImport(existing, collection, batch, now, progress),
+  );
+
+  // -- Live game (one plain file) ---------------------------------------------
+
+  File get _active => File('${directory.path}/active.json');
+
+  Future<Map<String, dynamic>?> _readActive() => _readFile(_active);
+
+  /// Like Lichess's offline game storage: null when the file is missing or
+  /// can't be read as a saved game.
+  Future<Map<String, dynamic>?> _readFile(File file) async {
+    final String source;
     try {
-      return await _read(_active, convert: true);
-    } on UnsupportedCastlingSetupException {
-      final envelope = await _read(_active);
-      _validateRecoveryShape(envelope?['data']);
-      _rememberActive(envelope);
-      // Preserve the ordinary source through the existing Recent transition;
-      // only unusable standalone Analysis/drill checkpoint progress is lost.
-      await _archive(checkSetup: false);
-      await _write(_active, {
-        'version': 1,
-        'id': 'none',
-        'data': null,
-      }, checkSetup: false);
-      throw const UnsupportedCastlingSetupException(recovered: true);
-    } on SavedTreeConversionException catch (error) {
-      // Preflight every generation, then retain only the selected logical game.
-      final envelope = await _read(_active);
-      _validateRecoveryShape(envelope?['data']);
-      _rememberActive(envelope);
-      await _archive();
-      await _write(_active, {'version': 1, 'id': 'none', 'data': null});
-      throw SavedTreeConversionException(error.cause, recovered: true);
+      source = await file.readAsString();
+    } on Exception {
+      return null; // As in Lichess, a file that can't be read is no save.
     }
+    final (envelope, unsupported) = _inline
+        ? _tryDecode(source)
+        : await _decodeOffMain(source);
+    if (unsupported) _noteUnreadable([file.path]);
+    return envelope;
   }
 
-  Future<void> _write(
-    File file,
+  Future<void> _writeActive(
     Map<String, Object?> envelope, {
     bool checkSetup = true,
   }) async {
-    // Reads never move unknown data. Only a requested active-slot write needs
-    // to make room; unknown archive generations remain at their original paths.
-    final primary = await _readFile(file);
-    final previous = await _readFile(File('${file.path}.previous'));
-    await _readFile(File('${file.path}.pending'));
-    if (file.path != _active.path) _protectArchive(file);
-    validateSessionSchema(
-      _unsupportedFiles.containsKey(file.path)
-          ? null
-          : (primary ?? previous)?['data'],
-      checkSetup: checkSetup,
-    );
     validateSessionSchema(envelope['data'], checkSetup: checkSetup);
-    await file.parent.create(recursive: true);
-    final payload = envelope;
-    final encoded = _inWorker
-        ? jsonEncode(payload)
-        : await Isolate.run(() => jsonEncode(payload));
-    final temporary = File('${file.path}.pending');
-    if (_unsupportedFiles.containsKey(temporary.path)) {
-      await _preserveUnreadable(temporary);
-    }
-    await temporary.writeAsString(encoded, flush: true);
-    // Keep an unreadable primary/backup at its original name until the
-    // replacement is safely flushed. A full disk must not relocate it.
-    for (final generation in _generations(file).take(2)) {
-      if (_unsupportedFiles.containsKey(generation.path)) {
-        await _preserveUnreadable(generation);
-      }
-    }
-    if (primary != null) {
-      await file.rename('${file.path}.previous');
-    }
-    await temporary.rename(file.path);
-    if (file.path == _active.path) _rememberActive(envelope);
+    final encoded = await _encode(envelope);
+    await directory.create(recursive: true);
+    await _active.writeAsString(encoded, flush: true);
+    _rememberActive(Map<String, dynamic>.from(envelope));
   }
 
-  File get _active => File('${directory.path}/active.json');
-  static final _importId = RegExp(r'^(import-[0-9]+-[0-9]+)-[0-9]+$');
-  File _archiveFile(String id) {
+  // -- Saved games (database rows) --------------------------------------------
+
+  static const _maxGameBytes = 450000;
+  static const _maxOldGameBytes = 900000;
+
+  static void _checkId(String id) {
     if (!RegExp(r'^[0-9a-z-]+$').hasMatch(id)) {
       throw const FormatException('Invalid session identifier');
     }
-    final batch = _importId.firstMatch(id)?.group(1);
-    return File(
-      '${directory.path}/games/${batch == null ? '' : '$batch/'}$id.json',
+  }
+
+  Future<Map<String, dynamic>?> _readRow(String id) async {
+    _checkId(id);
+    final rows = await (await _db).query(
+      _table,
+      columns: ['data'],
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    final source = rows.firstOrNull?['data'] as String?;
+    if (source == null) return null;
+    final envelope = _tryDecode(source).$1;
+    // A row that can't be read is left in place, with the existing notice.
+    if (envelope == null) _noteUnreadable(['game:$id']);
+    return envelope?['id'] == id ? envelope : null;
+  }
+
+  Future<void> _writeRow(
+    Map<String, Object?> envelope, {
+    bool checkSetup = true,
+  }) async {
+    final id = envelope['id'] as String;
+    _checkId(id);
+    validateSessionSchema(envelope['data'], checkSetup: checkSetup);
+    await (await _db).insert(
+      _table,
+      _row(id, envelope['updatedAt'] as String?, await _encode(envelope)),
+      conflictAlgorithm: sql.ConflictAlgorithm.replace,
     );
   }
 
-  /// Only abandoned import directories are disposable, never save checkpoints.
-  /// Repositories in the coordinating isolate share the active set, so another
-  /// instance there cannot clean a collection being prepared by the worker.
-  Future<void> _cleanupAbandonedImports() async {
-    if (!await directory.exists()) return;
-    await for (final entry in directory.list(followLinks: false)) {
-      if (entry is Directory &&
-          RegExp(r'^\.import-[0-9]+-[0-9]+\.pending$')
-              .hasMatch(entry.path.split('/').last) &&
-          !_activeImports.contains(entry.path)) {
-        await entry.delete(recursive: true);
+  static Map<String, Object?> _row(
+    String id,
+    String? updatedAt,
+    String data,
+  ) => {
+    'id': id,
+    'lastModified':
+        updatedAt ?? DateTime.fromMillisecondsSinceEpoch(0).toIso8601String(),
+    'data': data,
+  };
+
+  Future<void> _deleteRows(Iterable<String> ids) async {
+    final db = await _db;
+    await db.transaction((txn) async {
+      for (final id in ids) {
+        await txn.delete(_table, where: 'id = ?', whereArgs: [id]);
       }
+    });
+  }
+
+  // -- One-time move from the old files ---------------------------------------
+
+  Directory get _oldGames => Directory('${directory.path}/games');
+
+  /// Copies every old saved-game file into the database. Each game's old files
+  /// are deleted once its row reads back; files that can't be moved stay, and
+  /// the next launch tries again. Ids already in the database are skipped, so
+  /// an interrupted move is safe to rerun.
+  Future<void> _moveOldFiles(sql.Database db) async {
+    final activeCopies = [
+      File('${_active.path}.previous'),
+      File('${_active.path}.pending'),
+    ];
+    final hasOldGames = await _oldGames.exists();
+    var hasActiveCopies = false;
+    for (final file in activeCopies) {
+      if (await file.exists()) hasActiveCopies = true;
+    }
+    final staging = <Directory>[
+      if (await directory.exists())
+        await for (final entry in directory.list(followLinks: false))
+          if (entry is Directory &&
+              RegExp(r'^\.import-[0-9]+-[0-9]+\.pending$')
+                  .hasMatch(entry.path.split('/').last))
+            entry,
+    ];
+    if (!hasOldGames && !hasActiveCopies && staging.isEmpty) return;
+
+    final slow = Timer(
+      const Duration(seconds: 1),
+      () => updatingSavedGames.value = true,
+    );
+    try {
+      // The live game stays in its file. Older versions kept a backup copy
+      // beside it; use that copy only if the main file can't be read.
+      if (await _readActive() == null) {
+        final previous = await _readFile(activeCopies.first);
+        if (previous != null) {
+          await _active.writeAsString(jsonEncode(previous), flush: true);
+        }
+      }
+
+      // Every old game file, with its backup copy as the fallback.
+      final names = <String>{};
+      if (hasOldGames) {
+        await for (final entry in _oldGames.list(
+          recursive: true,
+          followLinks: false,
+        )) {
+          if (entry is File &&
+              (entry.path.endsWith('.json') ||
+                  entry.path.endsWith('.json.previous'))) {
+            names.add(entry.path.replaceFirst(RegExp(r'\.previous$'), ''));
+          }
+        }
+      }
+      var complete = true;
+      var leftBehind = false;
+      final moved = <String, String>{}; // old file name -> game id
+      await db.transaction((txn) async {
+        for (final name in names) {
+          final envelope =
+              await _readFile(File(name)) ??
+              await _readFile(File('$name.previous'));
+          if (envelope == null) {
+            complete = false;
+            continue;
+          }
+          final id = envelope['id'] as String;
+          final data = jsonEncode(envelope);
+          // A re-save can double a row, and Android reads at most about 2 MB
+          // per row, so a giant old game stays in its file, out of Recent.
+          if (utf8.encode(data).length > _maxOldGameBytes) {
+            leftBehind = true;
+            continue;
+          }
+          await txn.insert(
+            _table,
+            _row(id, envelope['updatedAt'] as String?, data),
+            conflictAlgorithm: sql.ConflictAlgorithm.ignore,
+          );
+          moved[name] = id;
+        }
+      });
+
+      // The check: a game's old files go once its row reads back, so a game
+      // deleted later can't come back on a retry. The rest stay for next launch.
+      for (final MapEntry(key: name, value: id) in moved.entries) {
+        final rows = await db.query(
+          _table,
+          columns: ['data'],
+          where: 'id = ?',
+          whereArgs: [id],
+        );
+        final source = rows.firstOrNull?['data'] as String?;
+        if (source == null || _tryDecode(source).$1 == null) {
+          complete = false;
+          continue;
+        }
+        for (final file in [File(name), File('$name.previous')]) {
+          if (await file.exists()) await file.delete();
+        }
+      }
+      if (!complete) {
+        _updateFailedNotice = true;
+        return;
+      }
+      if (hasOldGames && !leftBehind) await _oldGames.delete(recursive: true);
+      for (final file in activeCopies) {
+        if (await file.exists()) await file.delete();
+      }
+      // Half-finished imports from older versions were never shown.
+      for (final folder in staging) {
+        await folder.delete(recursive: true);
+      }
+    } catch (error, stack) {
+      // Keep the remaining old files; the next launch tries again.
+      _updateFailedNotice = true;
+      unawaited(AppDiagnostics.record('saved-games-update', error, stack));
+    } finally {
+      slow.cancel();
+      updatingSavedGames.value = false;
     }
   }
+
+  // -- Import -----------------------------------------------------------------
 
   static String? _storedPgn(Map<String, dynamic>? envelope) {
     final data = envelope == null
@@ -516,17 +658,21 @@ class SessionRepository {
     return crypto.sha256.convert(utf8.encode(identity)).toString();
   }
 
-  /// Publish all new games with one directory rename. Validation, duplicate
-  /// checks and file writes run off the UI isolate, under this repository queue.
+  /// All new games from one file are written in a single transaction, so an
+  /// interrupted import leaves all or none of them.
   Future<PgnImportResult> importCollection(
     PgnCollection collection, {
     void Function(PgnImportProgress)? onProgress,
   }) => _serial(() async {
+    final db = await _db;
     final now = DateTime.now().toUtc();
     final batch =
         'import-${now.microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 30)}';
-    final root = directory.path;
-    final staging = '$root/.$batch.pending';
+    final existing = [
+      for (final row in await db.query(_table, columns: ['data']))
+        row['data'] as String,
+      if (await _readActive() case final active?) jsonEncode(active),
+    ];
     final port = ReceivePort();
     final updates = port.listen((message) {
       if (message is List<int>) {
@@ -534,51 +680,44 @@ class SessionRepository {
       }
     });
     final sender = port.sendPort;
-    _activeImports.add(staging);
     try {
-      final result = _inWorker
-          ? await _importCollection(collection, batch, now, sender)
-          : await _runImportWorker(root, collection, batch, now, sender).then((
-              result,
-            ) {
-              _noteUnreadable(result.$2);
-              return result.$1;
-            });
+      final (rows, added, duplicates) = _inline
+          ? _prepareImport(existing, collection, batch, now, sender)
+          : await _prepareImportOffMain(
+              existing,
+              collection,
+              batch,
+              now,
+              sender,
+            );
+      if (rows.isNotEmpty) {
+        await db.transaction((txn) async {
+          final writes = txn.batch();
+          for (final row in rows) {
+            writes.insert(
+              _table,
+              row,
+              conflictAlgorithm: sql.ConflictAlgorithm.replace,
+            );
+          }
+          await writes.commit(noResult: true);
+        });
+      }
       onProgress?.call(const PgnImportProgress(1, 1));
-      return result;
+      return PgnImportResult(added, duplicates);
     } finally {
       port.close();
       await updates.cancel();
-      _activeImports.remove(staging);
     }
   });
 
-  static Future<(PgnImportResult, Set<String>)> _runImportWorker(
-    String root,
-    PgnCollection collection,
-    String batch,
-    DateTime now,
-    SendPort sender,
-  ) => Isolate.run(() async {
-    final worker = SessionRepository._worker(Directory(root));
-    final result = await worker._importCollection(
-      collection,
-      batch,
-      now,
-      sender,
-    );
-    return (result, worker._unsupportedFiles.keys.toSet());
-  });
-
-  Future<PgnImportResult> _importCollection(
+  static (List<Map<String, Object?>>, int, int) _prepareImport(
+    List<String> existing,
     PgnCollection collection,
     String batch,
     DateTime now,
     SendPort progress,
-  ) async {
-    final staging = Directory('${directory.path}/.$batch.pending');
-    final destination = Directory('${directory.path}/games/$batch');
-    final existing = [...await _archiveNames(), _active.path];
+  ) {
     final total = existing.length + 2 * collection.games.length;
     var completed = 0;
     final timer = Stopwatch()..start();
@@ -591,8 +730,8 @@ class SessionRepository {
 
     report(force: true);
     final seen = <String>{};
-    for (final file in existing) {
-      final entry = await _read(File(file));
+    for (final source in existing) {
+      final entry = _tryDecode(source).$1;
       final pgn = _storedPgn(entry);
       final data = entry == null
           ? null
@@ -607,76 +746,126 @@ class SessionRepository {
       report();
     }
     final selected = <int>[];
+    var tooLarge = 0;
     for (var i = 0; i < collection.games.length; i++) {
-      if (seen.add(_pgnFingerprint(collection.games[i]))) selected.add(i);
+      // Android reads at most about 2 MB per saved row. Escaped quotes can double
+      // the PGN, and a re-save stores it twice, so skip games over 450 KB.
+      if (utf8.encode(collection.games[i]).length > _maxGameBytes) {
+        tooLarge++;
+      } else if (seen.add(_pgnFingerprint(collection.games[i]))) {
+        selected.add(i);
+      }
       completed++;
       report();
     }
-    final duplicates = collection.games.length - selected.length;
-    completed += duplicates;
-    if (selected.isEmpty) {
-      progress.send(<int>[total, total]);
-      return PgnImportResult(0, duplicates);
+    final duplicates = collection.games.length - selected.length - tooLarge;
+    completed += duplicates + tooLarge;
+    final rows = <Map<String, Object?>>[];
+    final maiaName = RegExp(r'^Maia-3 79M \(([0-9]{3,4})\)$');
+    for (final i in selected) {
+      final pgn = collection.games[i];
+      final headers = collection.headers[i];
+      final result = headers['Result'] ?? '*';
+      final whiteMaia = maiaName.firstMatch(headers['White'] ?? '');
+      final blackMaia = maiaName.firstMatch(headers['Black'] ?? '');
+      final maia = whiteMaia ?? blackMaia;
+      final maiaRating = maia == null
+          ? null
+          : _decodeMaiaRating(int.tryParse(maia[1]!));
+      final data = <String, Object?>{
+        'schema': 1,
+        'type': 'game',
+        'pgn': pgn,
+        'recentState': result == '*' ? 'incomplete' : 'completed',
+        'clockPaused': true,
+        'importedPgn': true,
+        // Reuse the import parser's result; keep the original PGN untouched.
+        'importedResult': result,
+        'importFingerprint': _pgnFingerprint(pgn),
+        'importedWhite': ?headers['White'],
+        'importedBlack': ?headers['Black'],
+        if (maiaRating != null && (whiteMaia == null || blackMaia == null)) ...{
+          'playerIsWhite': blackMaia != null,
+          'elo': maiaRating,
+        },
+      };
+      validateSessionSchema(data);
+      final id =
+          '$batch-${(collection.games.length - i).toString().padLeft(8, '0')}';
+      final envelope = _withHistory({
+        'version': 1,
+        'id': id,
+        'updatedAt': now.toIso8601String(),
+        'data': data,
+      });
+      rows.add(_row(id, now.toIso8601String(), jsonEncode(envelope)));
+      completed++;
+      report();
     }
-    try {
-      await staging.create(recursive: true);
-      for (final i in selected) {
-        final pgn = collection.games[i];
-        final headers = collection.headers[i];
-        final result = headers['Result'] ?? '*';
-        final maiaName = RegExp(r'^Maia-3 79M \(([0-9]{3,4})\)$');
-        final whiteMaia = maiaName.firstMatch(headers['White'] ?? '');
-        final blackMaia = maiaName.firstMatch(headers['Black'] ?? '');
-        final maia = whiteMaia ?? blackMaia;
-        final maiaRating = maia == null
-            ? null
-            : _decodeMaiaRating(int.tryParse(maia[1]!));
-        final data = <String, Object?>{
-          'schema': 1,
-          'type': 'game',
-          'pgn': pgn,
-          'recentState': result == '*' ? 'incomplete' : 'completed',
-          'clockPaused': true,
-          'importedPgn': true,
-          // Reuse the import parser's result; keep the original PGN untouched.
-          'importedResult': result,
-          'importFingerprint': _pgnFingerprint(pgn),
-          'importedWhite': ?headers['White'],
-          'importedBlack': ?headers['Black'],
-          if (maiaRating != null &&
-              (whiteMaia == null || blackMaia == null)) ...{
-            'playerIsWhite': blackMaia != null,
-            'elo': maiaRating,
-          },
-        };
-        final id =
-            '$batch-${(collection.games.length - i).toString().padLeft(8, '0')}';
-        await _write(
-          File('${staging.path}/$id.json'),
-          _withHistory({
-            'version': 1,
-            'id': id,
-            'updatedAt': now.toIso8601String(),
-            'data': data,
-          }),
+    progress.send(<int>[total, total]);
+    return (rows, selected.length, duplicates);
+  }
+
+  // -- Live game operations ---------------------------------------------------
+
+  Future<Map<String, dynamic>?> _convertSelected(
+    Map<String, dynamic>? envelope,
+    Future<void> Function(Map<String, dynamic>) write,
+  ) async {
+    final original =
+        envelope != null && GameHistory.gameData(envelope['data']) != null
+        ? _withHistory(envelope)
+        : envelope;
+    if (envelope?['data'] case final Map data) {
+      Map<String, dynamic> converted;
+      try {
+        converted = safelyConvertLegacySessionTrees(
+          Map<String, dynamic>.from(data),
         );
-        completed++;
-        report();
+      } catch (error, stack) {
+        unawaited(AppDiagnostics.record('saved-tree-conversion', error, stack));
+        rethrow;
       }
-      await destination.parent.create(recursive: true);
-      await staging.rename(destination.path);
-      progress.send(<int>[total, total]);
-      return PgnImportResult(selected.length, duplicates);
-    } finally {
-      if (await staging.exists()) await staging.delete(recursive: true);
+      if (!mapEquals(converted, data)) {
+        final upgraded = {...original!, 'data': converted};
+        await write(upgraded);
+        return upgraded;
+      }
+    }
+    return original;
+  }
+
+  Future<Map<String, dynamic>?> _loadActive() async {
+    try {
+      return await _convertSelected(await _readActive(), _writeActive);
+    } on UnsupportedCastlingSetupException {
+      final envelope = await _readActive();
+      _validateRecoveryShape(envelope?['data']);
+      _rememberActive(envelope);
+      // Preserve the ordinary source through the existing Recent transition;
+      // only unusable standalone Analysis/drill checkpoint progress is lost.
+      await _archive(checkSetup: false);
+      await _writeActive({
+        'version': 1,
+        'id': 'none',
+        'data': null,
+      }, checkSetup: false);
+      throw const UnsupportedCastlingSetupException(recovered: true);
+    } on SavedTreeConversionException catch (error) {
+      final envelope = await _readActive();
+      _validateRecoveryShape(envelope?['data']);
+      _rememberActive(envelope);
+      await _archive();
+      await _writeActive({'version': 1, 'id': 'none', 'data': null});
+      throw SavedTreeConversionException(error.cause, recovered: true);
     }
   }
 
   Future<bool> hasCheckpoint() =>
-      _serial(() async => await _read(_active) != null);
+      _serial(() async => await _readActive() != null);
 
   Future<void> prepareHome() => _serial(() async {
-    final envelope = await _read(_active);
+    final envelope = await _readActive();
     if (envelope?['data'] case {'type': 'game' || 'review' || 'analysis'}) {
       await _startNew(checkSetup: false);
     }
@@ -711,14 +900,13 @@ class SessionRepository {
   }) {
     final snapshot = Map<String, Object?>.from(_detach(data) as Map);
     return _serial(() async {
-      final previous = await _convertSelected(_active, await _current());
+      final previous = await _convertSelected(await _current(), _writeActive);
       _rememberActive(previous);
       final now = DateTime.now();
       final id =
           _activeId ??
           '${now.microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 30)}';
-      await _write(
-        _active,
+      await _writeActive(
         _withHistory({
           if (previous?['id'] == id) ...previous!,
           'version': 1,
@@ -735,22 +923,18 @@ class SessionRepository {
   /// Preserve the source identity/date through a confirmed game continuation.
   Future<Future<void> Function()> preserveCheckpoint() async {
     final source = await _serial(() async {
-      final envelope = await _read(_active);
+      final envelope = await _readActive();
       return envelope == null
           ? null
           : Map<String, dynamic>.unmodifiable(envelope);
     });
     return () => _serial(() async {
-      await _read(_active); // Preflight before archiving or replacing anything.
       if ((await _current())?['id'] != source?['id']) await _archive();
-      await _write(
-        _active,
-        source ?? {'version': 1, 'id': 'none', 'data': null},
-      );
+      await _writeActive(source ?? {'version': 1, 'id': 'none', 'data': null});
     });
   }
 
-  /// Explicit practice save: one archive entry, ordinary checkpoint untouched.
+  /// Explicit practice save: one saved-game row, ordinary checkpoint untouched.
   Future<void> saveDrill(String id, Map<String, Object?> data) {
     if (!RegExp(r'^drill-[0-9]+-[0-9]+$').hasMatch(id)) {
       throw const FormatException('Invalid drill attempt identifier');
@@ -761,8 +945,7 @@ class SessionRepository {
     };
     return _serial(() async {
       var destination = id;
-      var file = _archiveFile(destination);
-      var previous = await _read(file);
+      var previous = await _readRow(destination);
       // Reopening/continuing a saved drill in Recent games makes an ordinary
       // game. Never overwrite those later moves with its old practice copy.
       // Derive a stable fork so retrying after a failed save stays idempotent.
@@ -779,11 +962,9 @@ class SessionRepository {
         );
         destination =
             'drill-${id.split('-')[1]}-${BigInt.parse('$digest', radix: 16)}';
-        file = _archiveFile(destination);
-        previous = await _read(file);
+        previous = await _readRow(destination);
       }
-      await _write(
-        file,
+      await _writeRow(
         _withHistory({
           ...?previous,
           'version': 1,
@@ -819,7 +1000,7 @@ class SessionRepository {
   }
 
   Future<void> _archive({bool checkSetup = true}) async {
-    final envelope = await _read(_active);
+    final envelope = await _readActive();
     validateSessionSchema(envelope?['data'], checkSetup: checkSetup);
     final data = _recentGameData(envelope?['data']);
     if (!checkSetup &&
@@ -828,8 +1009,7 @@ class SessionRepository {
       throw const FormatException('Saved game has an invalid archive state.');
     }
     if (envelope != null && data != null) {
-      await _write(
-        _archiveFile(envelope['id'] as String),
+      await _writeRow(
         _withHistory({...envelope, 'data': data}),
         checkSetup: false,
       );
@@ -843,9 +1023,8 @@ class SessionRepository {
     DateTime? gameStartedAt,
     bool checkSetup = true,
   }) async {
-    await _read(_active); // Preflight before archiving another generation.
     await _archive(checkSetup: checkSetup);
-    await _write(_active, {
+    await _writeActive({
       'version': 1,
       'id': gameStartedAt == null
           ? _activeId ?? 'none'
@@ -854,94 +1033,35 @@ class SessionRepository {
       if (gameStartedAt != null)
         'gameHistory': GameHistory.started(gameStartedAt).toJson(),
     }, checkSetup: checkSetup);
-    final previous = File('${_active.path}.previous');
-    if (await previous.exists()) await previous.delete();
     if (gameStartedAt == null) _activeId = null;
   }
 
   Future<void> discardActive({bool keepArchive = false}) => _serial(() async {
-    final envelope = await _read(_active);
+    final envelope = await _readActive();
     final id = envelope?['id'] as String? ?? _activeId ?? 'none';
-    if (!keepArchive) {
-      final archive = _archiveFile(id);
-      await _read(archive);
-      _protectArchive(archive);
-    }
-    // Write the tombstone first so a process death can never restore the
-    // discarded game as active. Reset also erases every archive generation;
-    // leaving an empty game preserves any existing Recent entry.
-    await _write(_active, {'version': 1, 'id': id, 'data': null});
-    final previous = File('${_active.path}.previous');
-    if (await previous.exists()) await previous.delete();
+    // Write the empty live game first so a process death can never restore
+    // the discarded game as active.
+    await _writeActive({'version': 1, 'id': id, 'data': null});
     _activeId = null;
-    if (!keepArchive) await _deleteArchiveFiles(id);
+    if (!keepArchive) await _deleteRows([id]);
   });
 
-  Future<Set<String>> _archiveNames() async {
-    final names = <String>{};
-    final archive = Directory('${directory.path}/games');
-    if (await archive.exists()) {
-      await for (final entity in archive.list()) {
-        if (entity is Directory &&
-            RegExp(r'^import-[0-9]+-[0-9]+$')
-                .hasMatch(entity.path.split('/').last)) {
-          await for (final file in entity.list(followLinks: false)) {
-            if (file is File &&
-                (file.path.endsWith('.json') ||
-                    file.path.endsWith('.json.previous'))) {
-              names.add(file.path.replaceFirst(RegExp(r'\.previous$'), ''));
-            }
-          }
-        }
-        if (entity is File &&
-            (entity.path.endsWith('.json') ||
-                entity.path.endsWith('.json.previous'))) {
-          names.add(entity.path.replaceFirst(RegExp(r'\.previous$'), ''));
-        }
-      }
+  Future<List<RecentSession>> recent() => _serial(() async {
+    final rows = [
+      for (final row in await (await _db).query(
+        _table,
+        columns: ['id', 'data'],
+      ))
+        (row['id'] as String, row['data'] as String),
+    ];
+    final (games, unreadable) = _inline
+        ? _recentFrom(rows)
+        : await _recentOffMain(rows);
+    _noteUnreadable([for (final id in unreadable) 'game:$id']);
+    final entries = {for (final game in games) game.id: game};
+    if (_recentSession(await _readActive()) case final active?) {
+      entries[active.id] = active;
     }
-    return names;
-  }
-
-  Future<List<RecentSession>> recent() => _serial(
-    () => _inWorker
-        ? _recent()
-        : _runRecentWorker(directory.path).then((result) {
-            _noteUnreadable(result.$2);
-            return result.$1;
-          }),
-  );
-
-  static Future<(List<RecentSession>, Set<String>)> _runRecentWorker(
-    String root,
-  ) => Isolate.run(() async {
-    final worker = SessionRepository._worker(Directory(root));
-    final result = await worker._recent();
-    return (result, worker._unsupportedFiles.keys.toSet());
-  });
-
-  Future<List<RecentSession>> _recent() async {
-    final entries = <String, RecentSession>{};
-    void add(Map<String, dynamic>? envelope) {
-      if (envelope == null) return;
-      final data = _recentGameData(envelope['data'], includeLive: false);
-      if (data == null) return;
-      final id = envelope['id'] as String;
-      entries[id] = RecentSession(
-        id,
-        DateTime.tryParse(envelope['updatedAt'] as String? ?? '') ??
-            DateTime.fromMillisecondsSinceEpoch(0),
-        data,
-        history: envelope.containsKey('gameHistory')
-            ? GameHistory.fromJson(envelope['gameHistory'])
-            : GameHistory.fromLegacy(data),
-      );
-    }
-
-    for (final name in await _archiveNames()) {
-      add(await _read(File(name)));
-    }
-    add(await _read(_active));
     return entries.values.toList()..sort((a, b) {
       final day = (b.history.playedOn ?? '').compareTo(
         a.history.playedOn ?? '',
@@ -954,12 +1074,48 @@ class SessionRepository {
       final time = aStart == null ? 0 : bStart!.compareTo(aStart);
       return time != 0 ? time : b.id.compareTo(a.id);
     });
+  });
+
+  /// A row that can't be read is skipped and left in place, with the notice.
+  static (List<RecentSession>, List<String>) _recentFrom(
+    List<(String, String)> rows,
+  ) {
+    final games = <RecentSession>[];
+    final unreadable = <String>[];
+    for (final (id, source) in rows) {
+      final envelope = _tryDecode(source).$1;
+      if (envelope == null) unreadable.add(id);
+      try {
+        if (_recentSession(envelope) case final game?) games.add(game);
+      } on FormatException {
+        unreadable.add(id);
+      } on UnsupportedSessionFormatException {
+        unreadable.add(id);
+      }
+    }
+    return (games, unreadable);
+  }
+
+  static RecentSession? _recentSession(Map<String, dynamic>? envelope) {
+    if (envelope == null) return null;
+    final data = _recentGameData(envelope['data'], includeLive: false);
+    if (data == null) return null;
+    final id = envelope['id'] as String;
+    return RecentSession(
+      id,
+      DateTime.tryParse(envelope['updatedAt'] as String? ?? '') ??
+          DateTime.fromMillisecondsSinceEpoch(0),
+      data,
+      history: envelope.containsKey('gameHistory')
+          ? GameHistory.fromJson(envelope['gameHistory'])
+          : GameHistory.fromLegacy(data),
+    );
   }
 
   Future<Map<String, dynamic>?> open(String id) => _serial(() async {
-    final archive = _archiveFile(id); // Validate the id before any writes.
-    final active = await _read(_active);
-    final archived = await _read(archive); // All-generation preflight.
+    _checkId(id); // Validate the id before any writes.
+    final active = await _readActive();
+    final archived = await _readRow(id);
     final selected = active?['id'] == id ? active : archived;
     final imported = selected == null
         ? null
@@ -975,19 +1131,18 @@ class SessionRepository {
     }
     final selectedActive =
         active?['id'] == id && _recentGameData(active?['data']) != null;
-    final entry = await _read(
-      selectedActive ? _active : archive,
-      convert: true,
-    );
+    final entry = selectedActive
+        ? await _convertSelected(active, _writeActive)
+        : await _convertSelected(archived, _writeRow);
     if (entry == null) return null;
     final data = _recentGameData(entry['data']);
     if (data == null) return null;
     // Refuse an unreadable selected tree before copying it into the active slot.
-    // Repeated Recent attempts leave both the original archive and active game alone.
+    // Repeated Recent attempts leave both the saved game and active game alone.
     readSessionTree(data, _sessionPgn(data) as String?);
     _rememberActive(selectedActive ? entry : active);
     await _archive();
-    await _write(_active, _withHistory({...entry, 'data': data}));
+    await _writeActive(_withHistory({...entry, 'data': data}));
     return Map<String, dynamic>.from(_detach(data) as Map);
   });
 
@@ -998,13 +1153,12 @@ class SessionRepository {
     final pgn = serializedTree['pgn'] as String;
     AnalysisSession.fromPgn(pgn);
     return _serial(() async {
-      final file = _archiveFile(id);
-      final entry = await _read(file);
+      final entry = await _readRow(id);
       final data = entry == null ? null : _recentGameData(entry['data']);
       if (data?['importedPgn'] != true) return;
       final original = data!['pgn'] as String;
       if (NativeTree.fromPgn(original).export() == pgn) return;
-      await _write(file, {
+      await _writeRow({
         ...entry!,
         'data': {
           ...data,
@@ -1020,12 +1174,12 @@ class SessionRepository {
 
   /// Export must never call open(), which archives/replaces the active session.
   Future<String?> readPgnForExport(String id) => _serial(() async {
-    final archive = _archiveFile(id);
-    final active = await _read(_active);
+    _checkId(id);
+    final active = await _readActive();
     final entry =
         active?['id'] == id && _recentGameData(active?['data']) != null
         ? active
-        : await _read(archive);
+        : await _readRow(id);
     if (entry == null || entry['id'] != id) return null;
     final originalData = _recentGameData(entry['data']);
     var data = originalData;
@@ -1040,57 +1194,21 @@ class SessionRepository {
     return pgn is String ? pgn : null;
   });
 
-  Future<void> delete(String id) => _serial(() async {
-    final archive = _archiveFile(id);
-    await _read(archive);
-    _protectArchive(archive);
-    // Tombstone the active checkpoint before touching its archive. A process
-    // death can then leave an incomplete deletion visible in Recent games, but
-    // it cannot restore the deleted session as the active game on next launch.
-    if ((await _read(_active))?['id'] == id) {
-      await _write(_active, {'version': 1, 'id': id, 'data': null});
-      final previous = File('${_active.path}.previous');
-      if (await previous.exists()) await previous.delete();
-      _activeId = null;
-    }
-    await _deleteArchiveFiles(id);
-  });
+  Future<void> delete(String id) async => deleteMany([id]);
 
   Future<void> deleteMany(Iterable<String> ids) {
     final targets = ids.toSet();
-    for (final id in targets) {
-      if (!RegExp(r'^[0-9a-z-]+$').hasMatch(id)) {
-        throw const FormatException('Invalid session identifier');
-      }
-    }
+    targets.forEach(_checkId);
     return _serial(() async {
-      final activeId = (await _read(_active))?['id'] as String?;
-      for (final id in targets) {
-        final archive = _archiveFile(id);
-        await _read(archive);
-        _protectArchive(archive);
-      }
+      // Empty the live game first, so a process death can never restore a
+      // deleted game as the active game on next launch.
+      final activeId = (await _readActive())?['id'] as String?;
       if (activeId != null && targets.contains(activeId)) {
-        await _write(_active, {'version': 1, 'id': activeId, 'data': null});
-        final previous = File('${_active.path}.previous');
-        if (await previous.exists()) await previous.delete();
+        await _writeActive({'version': 1, 'id': activeId, 'data': null});
         _activeId = null;
       }
-      for (final id in targets) {
-        await _deleteArchiveFiles(id);
-      }
+      await _deleteRows(targets);
     });
-  }
-
-  Future<void> _deleteArchiveFiles(String id) async {
-    final archive = _archiveFile(id);
-    // Delete rollback files first and the primary last. If deletion is
-    // interrupted, _read() must never resurrect an older .previous copy after
-    // the primary has disappeared.
-    for (final suffix in ['.pending', '.previous', '']) {
-      final file = File('${archive.path}$suffix');
-      if (await file.exists()) await file.delete();
-    }
   }
 }
 

@@ -1704,6 +1704,18 @@ abstract class AppLocalizations {
   /// **'Could not access saved-game storage. Please try again.'**
   String get gameStorageFailed;
 
+  /// Shown on Home while the one-time move of saved games into the new storage takes longer than about a second.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating your saved games…'**
+  String get savedGamesUpdating;
+
+  /// Shown once when some saved games could not be moved into the new storage. The old copies are kept and the move is retried at the next launch.
+  ///
+  /// In en, this message translates to:
+  /// **'Some saved games couldn\'t be updated. They\'re safe and will be tried again next time.'**
+  String get savedGamesUpdateFailed;
+
   /// Screen-reader description of a saved game result, from the human player's perspective. Only spoken; visible text remains standard chess result notation.
   ///
   /// In en, this message translates to:
