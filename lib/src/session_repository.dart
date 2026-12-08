@@ -446,56 +446,23 @@ class SessionRepository {
 
   // -- Saved games (database rows) --------------------------------------------
 
+  static const _maxGameBytes = 1500000;
+
   static void _checkId(String id) {
     if (!RegExp(r'^[0-9a-z-]+$').hasMatch(id)) {
       throw const FormatException('Invalid session identifier');
     }
   }
 
-  /// Android returns at most about 2 MB per row, and an imported game can be
-  /// larger, so `data` is read in pieces and joined.
-  static const _piece = 250000;
-  static Future<Map<String, String>> _readData(
-    sql.DatabaseExecutor db, {
-    String? id,
-  }) async {
-    final rows = await db.query(
-      _table,
-      columns: [
-        'id',
-        'substr(data, 1, $_piece) AS head',
-        'length(data) AS size',
-      ],
-      where: id == null ? null : 'id = ?',
-      whereArgs: id == null ? null : [id],
-    );
-    return {
-      for (final row in rows) row['id'] as String: await _joinPieces(db, row),
-    };
-  }
-
-  static Future<String> _joinPieces(
-    sql.DatabaseExecutor db,
-    Map<String, Object?> row,
-  ) async {
-    final size = row['size'] as int;
-    if (size <= _piece) return row['head'] as String;
-    final text = StringBuffer(row['head'] as String);
-    for (var start = _piece + 1; start <= size; start += _piece) {
-      final rows = await db.query(
-        _table,
-        columns: ['substr(data, $start, $_piece) AS piece'],
-        where: 'id = ?',
-        whereArgs: [row['id']],
-      );
-      text.write(rows.single['piece'] as String);
-    }
-    return text.toString();
-  }
-
   Future<Map<String, dynamic>?> _readRow(String id) async {
     _checkId(id);
-    final source = (await _readData(await _db, id: id))[id];
+    final rows = await (await _db).query(
+      _table,
+      columns: ['data'],
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    final source = rows.firstOrNull?['data'] as String?;
     if (source == null) return null;
     final envelope = _tryDecode(source).$1;
     // A row that can't be read is left in place, with the existing notice.
@@ -617,7 +584,13 @@ class SessionRepository {
       // The check: a game's old files go once its row reads back, so a game
       // deleted later can't come back on a retry. The rest stay for next launch.
       for (final MapEntry(key: name, value: id) in moved.entries) {
-        final source = (await _readData(db, id: id))[id];
+        final rows = await db.query(
+          _table,
+          columns: ['data'],
+          where: 'id = ?',
+          whereArgs: [id],
+        );
+        final source = rows.firstOrNull?['data'] as String?;
         if (source == null || _tryDecode(source).$1 == null) {
           complete = false;
           continue;
@@ -687,7 +660,8 @@ class SessionRepository {
     final batch =
         'import-${now.microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 30)}';
     final existing = [
-      ...(await _readData(db)).values,
+      for (final row in await db.query(_table, columns: ['data']))
+        row['data'] as String,
       if (await _readActive() case final active?) jsonEncode(active),
     ];
     final port = ReceivePort();
@@ -763,13 +737,19 @@ class SessionRepository {
       report();
     }
     final selected = <int>[];
+    var tooLarge = 0;
     for (var i = 0; i < collection.games.length; i++) {
-      if (seen.add(_pgnFingerprint(collection.games[i]))) selected.add(i);
+      // Android reads at most about 2 MB per saved row, so skip larger games.
+      if (utf8.encode(collection.games[i]).length > _maxGameBytes) {
+        tooLarge++;
+      } else if (seen.add(_pgnFingerprint(collection.games[i]))) {
+        selected.add(i);
+      }
       completed++;
       report();
     }
-    final duplicates = collection.games.length - selected.length;
-    completed += duplicates;
+    final duplicates = collection.games.length - selected.length - tooLarge;
+    completed += duplicates + tooLarge;
     final rows = <Map<String, Object?>>[];
     final maiaName = RegExp(r'^Maia-3 79M \(([0-9]{3,4})\)$');
     for (final i in selected) {
@@ -1058,8 +1038,11 @@ class SessionRepository {
 
   Future<List<RecentSession>> recent() => _serial(() async {
     final rows = [
-      for (final MapEntry(:key, :value) in (await _readData(await _db)).entries)
-        (key, value),
+      for (final row in await (await _db).query(
+        _table,
+        columns: ['id', 'data'],
+      ))
+        (row['id'] as String, row['data'] as String),
     ];
     final (games, unreadable) = _inline
         ? _recentFrom(rows)

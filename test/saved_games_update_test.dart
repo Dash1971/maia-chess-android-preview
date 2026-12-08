@@ -129,24 +129,16 @@ void main() {
     },
   );
 
-  test('a game larger than one Android database read stays readable', () async {
-    // Over 3 MB stored: past Android's ~2 MB row limit, so it's read in pieces.
-    // Accented letters and emoji check that pieces join on whole characters.
-    final note = List.filled(200000, 'Nota é ♞ 🙂 ').join();
-    await writeOldGame(directory, 'games/1-1.json', '1-1', '1. e4 {$note} *');
-    await writeOldGame(directory, 'games/2-2.json', '2-2', '1. d4 *');
+  test('an imported game over 1.5 MB is skipped', () async {
+    // Android reads at most about 2 MB per saved row.
+    final note = List.filled(160000, 'Long note ').join();
     final store = SessionRepository(directory);
-    expect((await store.recent()).map((game) => game.id).toSet(), {
-      '1-1',
-      '2-2',
-    });
-    expect(await store.readPgnForExport('1-1'), contains(note));
-    expect((await store.open('1-1'))!['pgn'], contains(note));
     final imported = await store.importCollection(
-      await PgnCollection.parse('1. e4 {$note} *\n\n1. c4 *'),
+      await PgnCollection.parse('1. e4 {$note} *\n\n1. d4 *'),
     );
-    expect(imported.duplicates, 1);
     expect(imported.imported, 1);
+    expect(imported.duplicates, 0);
+    expect((await store.recent()).single.data['pgn'], contains('1. d4'));
   });
 
   test('a live-game file that cannot be read is no live game', () async {
