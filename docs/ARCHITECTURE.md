@@ -58,7 +58,7 @@ games as PGN.
 
 Collection imports skip individual PGNs over 450,000 UTF-8 bytes, leaving room
 for JSON quote escaping and the two PGN copies stored after an annotation save.
-This limit applies to new imports, not the move from old files; oversized legacy
-rows can still exceed Android's read limit and block Recent.
+The move from old files leaves any game whose row would pass 900,000 bytes in
+its old file, out of Recent, so no row can exceed Android's read limit.
 
 Source attribution and legal terms are in [third-party notices](../THIRD_PARTY_NOTICES.md).

@@ -129,6 +129,17 @@ void main() {
     },
   );
 
+  test('a giant old game stays in its file and the rest move', () async {
+    final note = List.filled(100000, 'Long note ').join();
+    await writeOldGame(directory, 'games/1-1.json', '1-1', '1. e4 {$note} *');
+    await writeOldGame(directory, 'games/2-2.json', '2-2', '1. d4 *');
+    final store = SessionRepository(directory);
+    expect((await store.recent()).single.id, '2-2');
+    expect(store.takeUpdateFailedNotice(), isFalse);
+    expect(await File('${directory.path}/games/1-1.json').exists(), isTrue);
+    expect(await File('${directory.path}/games/2-2.json').exists(), isFalse);
+  });
+
   test('an imported game over 450 KB is skipped', () async {
     // Android reads at most about 2 MB per saved row.
     final note = List.filled(50000, 'Long note ').join();

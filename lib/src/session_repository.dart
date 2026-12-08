@@ -447,6 +447,7 @@ class SessionRepository {
   // -- Saved games (database rows) --------------------------------------------
 
   static const _maxGameBytes = 450000;
+  static const _maxOldGameBytes = 900000;
 
   static void _checkId(String id) {
     if (!RegExp(r'^[0-9a-z-]+$').hasMatch(id)) {
@@ -561,6 +562,7 @@ class SessionRepository {
         }
       }
       var complete = true;
+      var leftBehind = false;
       final moved = <String, String>{}; // old file name -> game id
       await db.transaction((txn) async {
         for (final name in names) {
@@ -572,9 +574,16 @@ class SessionRepository {
             continue;
           }
           final id = envelope['id'] as String;
+          final data = jsonEncode(envelope);
+          // A re-save can double a row, and Android reads at most about 2 MB
+          // per row, so a giant old game stays in its file, out of Recent.
+          if (utf8.encode(data).length > _maxOldGameBytes) {
+            leftBehind = true;
+            continue;
+          }
           await txn.insert(
             _table,
-            _row(id, envelope['updatedAt'] as String?, jsonEncode(envelope)),
+            _row(id, envelope['updatedAt'] as String?, data),
             conflictAlgorithm: sql.ConflictAlgorithm.ignore,
           );
           moved[name] = id;
@@ -603,7 +612,7 @@ class SessionRepository {
         _updateFailedNotice = true;
         return;
       }
-      if (hasOldGames) await _oldGames.delete(recursive: true);
+      if (hasOldGames && !leftBehind) await _oldGames.delete(recursive: true);
       for (final file in activeCopies) {
         if (await file.exists()) await file.delete();
       }
