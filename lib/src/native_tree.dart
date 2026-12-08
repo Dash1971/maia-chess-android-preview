@@ -278,18 +278,14 @@ class NativeTree {
   /// a promotion that would reorder the played line is not offered.
   bool promoteKeepsPlayedLine(UciPath path, {required bool toMainline}) =>
       _withSavedOrder(path, () {
-        final before = [
-          for (final node in root.nodesOn(playedPath))
-            node.children.firstOrNull,
-        ];
+        // Only the parents of played moves; lines after the game's end are
+        // free to reorder.
+        final parents = root.nodesOn(playedPath).toList()..removeLast();
+        final played = [for (final node in parents) node.children.first];
         root.promoteAt(path, toMainline: toMainline);
-        var index = 0;
-        for (final node in root.nodesOn(playedPath)) {
-          if (!identical(node.children.firstOrNull, before[index++])) {
-            return false;
-          }
-        }
-        return true;
+        return parents.indexed.every(
+          (entry) => identical(entry.$2.children.first, played[entry.$1]),
+        );
       });
 
   /// Editable promotion adopts the affected line; game Review keeps its

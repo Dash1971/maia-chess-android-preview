@@ -461,6 +461,19 @@ void main() {
       expect(tree.exportPlayed(), isNot(before));
     },
   );
+  test('saved-game Review offers promotions after the game ends', () {
+    final tree = NativeTree.fromPgn('1. e4 e5 2. Nf3 (2. Nc3 Nc6) *');
+    tree.playedPath = tree.playedPath.truncate(2);
+    final continuation = tree.readPath([0, 0, 1])!;
+    expect(
+      tree.promoteKeepsPlayedLine(continuation, toMainline: false),
+      isTrue,
+    );
+    expect(
+      tree.promoteKeepsPlayedLine(continuation, toMainline: true),
+      isTrue,
+    );
+  });
   group('Editable variations', () {
     setUp(() => SharedPreferences.setMockInitialValues({}));
     testWidgets(
