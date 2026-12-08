@@ -48,8 +48,9 @@ void main() {
           {'placement': placement, 'whiteAtBottom': bottom};
     });
     messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
-      if (call.method == 'Clipboard.setData')
+      if (call.method == 'Clipboard.setData') {
         clipboard = call.arguments['text'] as String;
+      }
       return null;
     });
   });

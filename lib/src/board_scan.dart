@@ -179,8 +179,9 @@ class BoardScanner {
     var stage = BoardScanStage.preparingPhoto;
     var observing = true;
     void update() {
-      if (observing)
+      if (observing) {
         onProgress?.call(BoardScanProgress(stage, elapsed.elapsedMilliseconds));
+      }
     }
 
     maiaEngineChannel.setMethodCallHandler((call) async {
