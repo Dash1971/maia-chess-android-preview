@@ -495,6 +495,10 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
                       child: OutlinedButton(
                         style: OutlinedButton.styleFrom(
                           minimumSize: const Size(0, 48),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 4,
+                          ),
                         ),
                         onPressed: c.busy
                             ? null
@@ -503,7 +507,26 @@ class _EndgameDrillsPageState extends State<EndgameDrillsPage>
                                   setState(() => _setup = false);
                                 }
                               },
-                        child: Text(s.drillResume),
+                        // Name the unfinished drill: it may differ from the
+                        // one selected above.
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(s.drillResume),
+                            Text(
+                              c.config!.kind.label(s),
+                              maxLines: 1,
+                              softWrap: false,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   FilledButton(
