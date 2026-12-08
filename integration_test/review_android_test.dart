@@ -1,3 +1,6 @@
+import 'package:wakelock_plus/wakelock_plus.dart';
+import 'package:sound_effect/sound_effect.dart';
+
 import '../test/fixtures/saved_game.dart';
 import '../test/support/legacy_tree_fixture.dart';
 
@@ -38,16 +41,8 @@ Future<void> waitForBook(WidgetTester tester, bool Function() ready) async {
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
-  setUpAll(
-    () => maiaEngineChannel.invokeMethod<void>('setKeepScreenOn', {
-      'enabled': true,
-    }),
-  );
-  tearDownAll(
-    () => maiaEngineChannel.invokeMethod<void>('setKeepScreenOn', {
-      'enabled': false,
-    }),
-  );
+  setUpAll(WakelockPlus.enable);
+  tearDownAll(WakelockPlus.disable);
 
   group('Native Book review', () {
     IntegrationTestWidgetsFlutterBinding.ensureInitialized();

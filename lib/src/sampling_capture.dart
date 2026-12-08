@@ -296,6 +296,7 @@ class SamplingCapture extends ChangeNotifier {
   }
 
   Future<void> saveDocument({
+    required BuildContext context,
     bool share = false,
     bool readable = false,
     Map<String, String>? text,
@@ -303,24 +304,30 @@ class SamplingCapture extends ChangeNotifier {
     Map<String, String> pieceImages = const {},
   }) => _withSnapshot((file) async {
     if (readable) {
-      final path = file.path;
-      final labels = text!;
-      await Isolate.run(() async {
-        final report = await SamplingReport.read(File(path));
-        await writeSamplingReportHtml(
-          report,
-          File('${File(path).parent.path}/report.html'),
-          labels,
-          locale,
-          pieceImages,
-        );
-      });
+      await Isolate.run(
+        _samplingHtmlTask(file.path, text!, locale, pieceImages),
+      );
     }
-    await maiaEngineChannel.invokeMethod<bool>('saveSamplingData', {
-      'share': share,
-      'readable': readable,
-      'shareTitle': text?['title'] ?? '',
-    });
+    final output = readable ? File('${file.parent.path}/report.html') : file;
+    final mime = readable ? 'text/html' : 'application/x-ndjson';
+    final name = 'mobile-maia-sampling.${readable ? 'html' : 'jsonl'}';
+    if (share) {
+      if (!context.mounted) return;
+      await launchShareDialog(
+        context,
+        ShareParams(
+          files: [XFile(output.path, mimeType: mime)],
+          fileNameOverrides: [name],
+          title: text?['title'],
+        ),
+      );
+    } else {
+      await FilePicker.saveFileFromStream(
+        fileName: name,
+        mimeType: mime,
+        data: output.openRead().map(Uint8List.fromList),
+      );
+    }
   });
 
   Future<File> export() {
@@ -537,3 +544,20 @@ class _SamplingDigestSink implements Sink<crypto.Digest> {
   @override
   void close() {}
 }
+
+// Keep the isolate closure limited to report data; it must not capture the share UI's BuildContext.
+Future<void> Function() _samplingHtmlTask(
+  String path,
+  Map<String, String> text,
+  String locale,
+  Map<String, String> pieceImages,
+) => () async {
+  final report = await SamplingReport.read(File(path));
+  await writeSamplingReportHtml(
+    report,
+    File('${File(path).parent.path}/report.html'),
+    text,
+    locale,
+    pieceImages,
+  );
+};

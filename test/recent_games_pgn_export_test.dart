@@ -1,3 +1,4 @@
+import 'fixtures/platform_plugins.dart';
 import 'fixtures/view.dart';
 
 import 'dart:async';
@@ -307,14 +308,13 @@ void main() {
     tester,
   ) async {
     final calls = <MethodCall>[], reads = <String>[];
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(maiaEngineChannel, (call) async {
-          if (call.method == 'savePgnFile') {
-            calls.add(call);
-            return true;
-          }
-          return null;
-        });
+    installPlatformActions((call) async {
+      if (call.method == 'saveFile') {
+        calls.add(call);
+        return true;
+      }
+      return null;
+    });
     await tester.pumpWidget(
       page(
         read: (id) async {
@@ -327,7 +327,7 @@ void main() {
     await select(tester, ['three', 'one']);
     await export(tester);
     expect(reads, ['one', 'three']);
-    expect(calls.single.method, 'savePgnFile');
+    expect(calls.single.method, 'saveFile');
     expect(
       parse((calls.single.arguments as Map)['pgn'] as String)
           .map((g) => g.headers['Event']),
@@ -354,11 +354,10 @@ void main() {
       ];
       final calls = <MethodCall>[];
       final reads = <String>[];
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(maiaEngineChannel, (call) async {
-            calls.add(call);
-            return true;
-          });
+      installPlatformActions((call) async {
+        calls.add(call);
+        return true;
+      });
       await tester.pumpWidget(
         page(
           records: records,
@@ -381,9 +380,7 @@ void main() {
         await export(tester, share: share);
         expect(reads, List.generate(6, (i) => 'game-$i'));
         expect(
-          calls.where(
-            (c) => c.method == 'sharePgn' || c.method == 'savePgnFile',
-          ),
+          calls.where((c) => c.method == 'share' || c.method == 'saveFile'),
           isEmpty,
         );
         expect(find.text(message), findsOneWidget);
@@ -394,50 +391,47 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('recent-game-game-0')));
       await tester.pumpAndSettle();
       await export(tester);
-      expect(calls.where((c) => c.method == 'savePgnFile').length, 1);
+      expect(calls.where((c) => c.method == 'saveFile').length, 1);
       expect(find.text('1 selected'), findsOneWidget);
       expect(records.every((r) => r.data['pgn'] == incomplete), isTrue);
       expect(tester.takeException(), isNull);
     },
   );
 
-  testWidgets(
-    'Select all shares all games through the existing native chooser',
-    (tester) async {
-      final calls = <MethodCall>[];
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(maiaEngineChannel, (call) async {
-            if (call.method == 'sharePgn') calls.add(call);
-            return null;
-          });
-      await tester.pumpWidget(page());
-      await tester.pumpAndSettle();
-      await select(tester, ['two']);
-      await tester.tap(find.byKey(const ValueKey('select-all-games')));
-      await tester.pumpAndSettle();
-      await export(tester, share: true);
-      expect(calls.single.method, 'sharePgn');
-      expect(
-        parse((calls.single.arguments as Map)['pgn'] as String),
-        hasLength(3),
-      );
-      expect((calls.single.arguments as Map)['shareTitle'], 'Share PGN');
-      expect(find.text('3 selected'), findsOneWidget);
-    },
-  );
+  testWidgets('Select all shares all games through the platform share sheet', (
+    tester,
+  ) async {
+    final calls = <MethodCall>[];
+    installPlatformActions((call) async {
+      if (call.method == 'share') calls.add(call);
+      return null;
+    });
+    await tester.pumpWidget(page());
+    await tester.pumpAndSettle();
+    await select(tester, ['two']);
+    await tester.tap(find.byKey(const ValueKey('select-all-games')));
+    await tester.pumpAndSettle();
+    await export(tester, share: true);
+    expect(calls.single.method, 'share');
+    expect(
+      parse((calls.single.arguments as Map)['pgn'] as String),
+      hasLength(3),
+    );
+    expect((calls.single.arguments as Map)['shareTitle'], 'Share PGN');
+    expect(find.text('3 selected'), findsOneWidget);
+  });
 
   testWidgets(
-    'save cancellation and native failure retain selection and allow retry',
+    'save cancellation and save failure retain selection and allow retry',
     (tester) async {
       var attempt = 0;
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(maiaEngineChannel, (call) async {
-            if (call.method != 'savePgnFile') return null;
-            attempt++;
-            if (attempt == 1) return null;
-            if (attempt == 2) throw PlatformException(code: 'document_failed');
-            return true;
-          });
+      installPlatformActions((call) async {
+        if (call.method != 'saveFile') return null;
+        attempt++;
+        if (attempt == 1) return null;
+        if (attempt == 2) throw PlatformException(code: 'document_failed');
+        return true;
+      });
       await tester.pumpWidget(page());
       await tester.pumpAndSettle();
       await select(tester, ['one']);
@@ -462,11 +456,10 @@ void main() {
     'missing or unreadable selected record never invokes native export',
     (tester) async {
       final calls = <MethodCall>[];
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(maiaEngineChannel, (call) async {
-            calls.add(call);
-            return null;
-          });
+      installPlatformActions((call) async {
+        calls.add(call);
+        return null;
+      });
       await tester.pumpWidget(
         page(read: (id) async => id == 'two' ? null : sources[id]),
       );
@@ -474,7 +467,7 @@ void main() {
       await select(tester, ['one', 'two']);
       await export(tester);
       expect(
-        calls.where((c) => c.method == 'sharePgn' || c.method == 'savePgnFile'),
+        calls.where((c) => c.method == 'share' || c.method == 'saveFile'),
         isEmpty,
       );
       expect(find.text('2 selected'), findsOneWidget);
@@ -554,11 +547,10 @@ void main() {
       (tester) async {
         setTestView(tester, const Size(320, 640));
         final calls = <MethodCall>[];
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-            .setMockMethodCallHandler(maiaEngineChannel, (call) async {
-              calls.add(call);
-              return true;
-            });
+        installPlatformActions((call) async {
+          calls.add(call);
+          return true;
+        });
         var oversized = true;
         final pgn = '{${'x' * (AnalysisSession.maxPgnBytes - 3)}} *';
         await tester.pumpWidget(
@@ -587,8 +579,7 @@ void main() {
           expect(find.text(strings.recentSelectedCount(1)), findsOneWidget);
           expect(
             calls.where(
-              (call) =>
-                  call.method == 'savePgnFile' || call.method == 'sharePgn',
+              (call) => call.method == 'saveFile' || call.method == 'share',
             ),
             isEmpty,
           );
@@ -604,12 +595,11 @@ void main() {
         expect(
           calls
               .where(
-                (call) =>
-                    call.method == 'savePgnFile' || call.method == 'sharePgn',
+                (call) => call.method == 'saveFile' || call.method == 'share',
               )
               .single
               .method,
-          'savePgnFile',
+          'saveFile',
         );
         expect(find.text(strings.recentSelectedCount(1)), findsOneWidget);
         expect(tester.takeException(), isNull);

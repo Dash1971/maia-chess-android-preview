@@ -1,3 +1,5 @@
+import 'fixtures/platform_plugins.dart';
+
 import 'dart:io';
 
 import 'fixtures/pump_io.dart';
@@ -20,19 +22,17 @@ void main() {
         final repository = await ActiveSessionStore.repository;
         final active = File('${repository.directory.path}/active.json');
         final checkpoint = await active.readAsBytes();
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-            .setMockMethodCallHandler(
-              maiaEngineChannel,
-              (call) async => call.method == 'openPgnFile'
-                  ? collection
-                        ? List.generate(
-                            12,
-                            (i) =>
-                                '[White "Game $i"]\n[Event "Needle"]\n\n${i == 11 ? '1. NotChess *' : '1. e4 e5 *'}',
-                          ).join('\n\n')
-                        : '1. e4 e5 *'
-                  : null,
-            );
+        installPlatformActions(
+          (call) async => call.method == 'pickFile'
+              ? collection
+                    ? List.generate(
+                        12,
+                        (i) =>
+                            '[White "Game $i"]\n[Event "Needle"]\n\n${i == 11 ? '1. NotChess *' : '1. e4 e5 *'}',
+                      ).join('\n\n')
+                    : '1. e4 e5 *'
+              : null,
+        );
         addTearDown(
           () => TestDefaultBinaryMessengerBinding
               .instance

@@ -1,3 +1,4 @@
+import 'fixtures/platform_plugins.dart';
 import 'fixtures/view.dart';
 import 'fixtures/pump_io.dart';
 
@@ -27,11 +28,9 @@ void main() {
     store = SessionRepository(dir);
     ActiveSessionStore.setTestRepository(store);
     picked = null;
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          maiaEngineChannel,
-          (call) async => call.method == 'openPgnFile' ? picked : null,
-        );
+    installPlatformActions(
+      (call) async => call.method == 'pickFile' ? picked : null,
+    );
   });
   tearDown(() async {
     ActiveSessionStore.setTestRepository(null);

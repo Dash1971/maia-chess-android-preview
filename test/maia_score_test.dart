@@ -1,3 +1,4 @@
+import 'fixtures/platform_plugins.dart';
 import 'fixtures/view.dart';
 
 import 'dart:async';
@@ -195,13 +196,10 @@ void main() {
     (tester) async {
       final controller = await enabledScore();
       final links = <MethodCall>[];
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        maiaEngineChannel,
-        (call) async {
-          links.add(call);
-          return null;
-        },
-      );
+      installPlatformActions((call) async {
+        links.add(call);
+        return null;
+      });
       addTearDown(
         () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
           maiaEngineChannel,
@@ -216,19 +214,18 @@ void main() {
           .pieces;
       await tester.tap(find.byKey(const ValueKey('maia-score-details')));
       await tester.pumpAndSettle();
-      expect(links.where((call) => call.method == 'openUrl'), isEmpty);
+      expect(links.where((call) => call.method == 'launchUrl'), isEmpty);
       final link = find.byKey(const ValueKey('maia-score-research-link'));
       await tester.ensureVisible(link);
       await tester.tap(link);
       await tester.pumpAndSettle();
-      final opened = links.where((call) => call.method == 'openUrl').single;
+      final opened = links.where((call) => call.method == 'launchUrl').single;
       expect(opened.arguments, {'url': maiaScoreResearchUrl});
       expect(
         maiaScoreResearchUrl,
         'https://github.com/Dash1971/mobile-maia-research/blob/main/studies/score-reliability-2026-10-27/REPORT.md',
       );
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        maiaEngineChannel,
+      installPlatformActions(
         (call) async => throw PlatformException(code: 'url_unavailable'),
       );
       await tester.tap(link);
@@ -693,13 +690,10 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.byType(AlertDialog), findsOneWidget);
           final links = <MethodCall>[];
-          tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-            maiaEngineChannel,
-            (call) async {
-              links.add(call);
-              return null;
-            },
-          );
+          installPlatformActions((call) async {
+            links.add(call);
+            return null;
+          });
           addTearDown(
             () => tester.binding.defaultBinaryMessenger
                 .setMockMethodCallHandler(maiaEngineChannel, null),
@@ -715,7 +709,7 @@ void main() {
           await tester.ensureVisible(link);
           await tester.tap(link);
           await tester.pumpAndSettle();
-          expect(links.single.method, 'openUrl');
+          expect(links.single.method, 'launchUrl');
           expect(links.single.arguments, {'url': maiaScoreResearchUrl});
 
           if (locale.languageCode == 'es') {

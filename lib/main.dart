@@ -27,6 +27,11 @@ import 'package:multistockfish/multistockfish.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:sound_effect/sound_effect.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
 import 'l10n/app_localizations.dart';
 import 'src/brilliant_exchange.dart';
@@ -56,6 +61,7 @@ part 'src/engine_queue.dart';
 part 'src/session_repository.dart';
 part 'src/session_history.dart';
 part 'src/pgn_files.dart';
+part 'src/share.dart';
 part 'src/pgn_analysis.dart';
 
 part 'src/maia_queue.dart';
@@ -89,7 +95,6 @@ part 'src/game_controller_drills.dart';
 part 'src/game_controller_reset.dart';
 part 'src/game_presentation.dart';
 part 'src/history_navigation.dart';
-part 'src/sound_effect.dart';
 part 'src/game_feedback.dart';
 part 'src/play.dart';
 part 'src/play_localization.dart';

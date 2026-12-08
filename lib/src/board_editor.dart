@@ -385,10 +385,10 @@ class _BoardEditorPageState extends State<BoardEditorPage> {
     if (action == null || !mounted) return;
     if (action == 'share') {
       try {
-        await maiaEngineChannel.invokeMethod<void>('shareFen', {
-          'fen': _draft.fen,
-          'shareTitle': l10n(context).editorShareFen,
-        });
+        await launchShareDialog(
+          context,
+          ShareParams(text: _draft.fen, title: l10n(context).editorShareFen),
+        );
         return;
       } catch (error, stack) {
         unawaited(AppDiagnostics.record('share-fen', error, stack));
