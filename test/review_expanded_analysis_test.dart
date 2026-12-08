@@ -54,7 +54,7 @@ void main() {
       }
 
       await open();
-      // A normal portrait phone fits the entire six-row classification table.
+      // A normal portrait phone fits the entire classification table, including Book.
       final summary = find.descendant(
         of: sheet,
         matching: find.byType(MoveClassificationSummary),
@@ -106,12 +106,20 @@ void main() {
       );
       await reviewTap(
         tester,
-        find.descendant(of: count, matching: find.byType(InkWell)).last,
+        find
+            .descendant(
+              of: find.descendant(
+                of: count,
+                matching: find.byKey(const ValueKey('classification-row-book')),
+              ),
+              matching: find.byType(InkWell),
+            )
+            .last,
       );
       expect(sheet, findsNothing);
       expect(
         tester.widget<AnalysisGraph>(find.byType(AnalysisGraph)).selectedPly,
-        4,
+        2,
       );
       await open();
       Future<void> run() async {

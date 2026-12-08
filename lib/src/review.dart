@@ -3117,6 +3117,7 @@ class _ReviewPageState extends State<ReviewPage>
   Future<void> _expandGraph() async {
     if (_graphSheetRefresh != null) return;
     _graphSheetRefresh = (_) {};
+    var sheetOpen = true;
     try {
       await showModalBottomSheet<void>(
         context: context,
@@ -3124,10 +3125,11 @@ class _ReviewPageState extends State<ReviewPage>
         useSafeArea: true,
         showDragHandle: true,
         builder: (sheetContext) => FractionallySizedBox(
-          heightFactor: .9,
+          heightFactor: .95,
           child: StatefulBuilder(
             builder: (context, refresh) {
-              _graphSheetRefresh = refresh;
+              // A popped route can rebuild during its exit transition.
+              if (sheetOpen) _graphSheetRefresh = refresh;
               void select(int ply) {
                 Navigator.pop(sheetContext);
                 _showMainPly(ply);
@@ -3167,6 +3169,7 @@ class _ReviewPageState extends State<ReviewPage>
         ),
       );
     } finally {
+      sheetOpen = false;
       _graphSheetRefresh = null;
     }
   }

@@ -32,6 +32,16 @@ Settings. Graph points and classification counts select the corresponding move.
 Stop cancels unfinished work; completed evaluations can appear before the
 classification stage finishes.
 
+Book marks known opening theory through the last named opening position, including
+intermediate moves. Its row has separate White/Black counts that jump to the next
+matching move; Book moves are excluded from the other displayed grades.
+
+Once a graph exists, **Expand analysis** opens a sheet using about 95% of the
+available height, with a taller graph and the complete summary including Book.
+Close it with X, Back, a downward drag or the visible outside area. Selecting a
+graph point or count closes it and selects that move on the board. Expansion is
+not saved; large text and landscape can scroll.
+
 ## What is retained
 
 Saved-game Review retains changed variations, annotations and completed computer
