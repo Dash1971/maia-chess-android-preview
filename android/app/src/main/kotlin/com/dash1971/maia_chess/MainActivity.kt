@@ -157,7 +157,9 @@ class MainActivity : FlutterActivity() {
     private var chessnutBridge: ChessnutBridge? = null
     private var soundEffectBridge: SoundEffectBridge? = null
     private var restoredSamplingDocument: String? = null
-    private val boardScanWorker by lazy { BoardScanWorker(this) }
+    private val boardScanWorker by lazy { BoardScanWorker(this) { stage ->
+        runOnUiThread { methodChannel?.invokeMethod("boardScanStage", stage) }
+    } }
     private val samplingDocuments by lazy { SamplingDocuments(this, restoredSamplingDocument) }
     private val documents by lazy { PgnDocuments(this) }
 
@@ -288,11 +290,7 @@ class MainActivity : FlutterActivity() {
         methodChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName).also {
             it.setMethodCallHandler { call, result ->
                 when (call.method) {
-                    "boardScanBusy" -> result.success(boardScanWorker.busy())
-                    "prepareBoardScanImage" -> boardScanWorker.prepare(call.argument<String>("path"), result)
-                    "recognizeBoardScanImage" -> boardScanWorker.recognize(call.argument<String>("token"), result)
-                    "boardScanProgress" -> result.success(boardScanWorker.progress(call.argument<String>("token")))
-                    "discardBoardScanImage" -> { boardScanWorker.discard(call.argument<String>("token")); result.success(null) }
+                    "scanBoard" -> boardScanWorker.scan(call.argument<String>("path"), result)
                     "samplingMetadata" -> result.success(mapOf(
                         "appVersion" to BuildConfig.VERSION_NAME,
                         "versionCode" to BuildConfig.VERSION_CODE,
@@ -383,7 +381,6 @@ class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         restoredSamplingDocument = savedInstanceState?.getString("samplingDocumentSnapshot")
         super.onCreate(savedInstanceState)
-        boardScanWorker // Initialize cleanup of abandoned private scanner files.
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

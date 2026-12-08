@@ -1734,9 +1734,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get scanStillProcessing => '端末で処理を続けています…';
 
   @override
-  String get scanFinishingPrevious => '前のスキャンを終了処理中です。少し待ってからもう一度お試しください。';
-
-  @override
   String get claimADraw => '引き分けを申し立てる';
 
   @override

@@ -513,7 +513,6 @@
   "scanStageProgress": "Schritt {current} von {total}",
   "scanElapsed": "Vergangene Zeit: {seconds} s",
   "scanStillProcessing": "Die Verarbeitung auf deinem Gerät läuft weiter…",
-  "scanFinishingPrevious": "Der vorherige Scan wird noch abgeschlossen. Versuche es gleich erneut.",
   "claimADraw": "Remis beanspruchen",
   "threefoldRepetition": "Dreifache Stellungswiederholung",
   "fiftyMovesWithoutProgress": "50 Züge ohne Spielfortschritt",

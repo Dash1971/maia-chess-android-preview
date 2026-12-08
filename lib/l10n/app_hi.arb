@@ -513,7 +513,6 @@
   "scanStageProgress": "चरण {current}/{total}",
   "scanElapsed": "बीता समय: {seconds} सेकंड",
   "scanStillProcessing": "आपके डिवाइस पर प्रक्रिया जारी है…",
-  "scanFinishingPrevious": "पिछला स्कैन पूरा हो रहा है। थोड़ी देर बाद फिर कोशिश करें।",
   "claimADraw": "बराबरी का दावा करें",
   "threefoldRepetition": "तीन बार दोहराव",
   "fiftyMovesWithoutProgress": "पचास चालें बिना किसी प्रगति के",

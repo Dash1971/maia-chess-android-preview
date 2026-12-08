@@ -513,7 +513,6 @@
   "scanStageProgress": "Этап {current} из {total}",
   "scanElapsed": "Прошло: {seconds} с",
   "scanStillProcessing": "Обработка на вашем устройстве продолжается…",
-  "scanFinishingPrevious": "Предыдущее сканирование ещё завершается. Повторите попытку чуть позже.",
   "claimADraw": "Потребовать ничью",
   "threefoldRepetition": "Троекратное повторение позиции",
   "fiftyMovesWithoutProgress": "Пятьдесят ходов без прогресса",

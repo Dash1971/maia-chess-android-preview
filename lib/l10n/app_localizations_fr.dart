@@ -1886,10 +1886,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Le traitement se poursuit sur votre appareil…';
 
   @override
-  String get scanFinishingPrevious =>
-      'La numérisation précédente se termine. Réessayez dans un instant.';
-
-  @override
   String get claimADraw => 'Revendiquer la partie nulle';
 
   @override

@@ -1741,9 +1741,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get scanStillProcessing => '기기에서 계속 처리하고 있습니다…';
 
   @override
-  String get scanFinishingPrevious => '이전 스캔을 마무리하고 있습니다. 잠시 후 다시 시도하세요.';
-
-  @override
   String get claimADraw => '무승부 처리';
 
   @override

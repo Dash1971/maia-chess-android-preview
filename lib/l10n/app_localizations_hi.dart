@@ -1884,10 +1884,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get scanStillProcessing => 'आपके डिवाइस पर प्रक्रिया जारी है…';
 
   @override
-  String get scanFinishingPrevious =>
-      'पिछला स्कैन पूरा हो रहा है। थोड़ी देर बाद फिर कोशिश करें।';
-
-  @override
   String get claimADraw => 'बराबरी का दावा करें';
 
   @override
