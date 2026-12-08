@@ -226,6 +226,18 @@ void main() {
       f.watches.first.millis = 1200;
       await tester.pump(const Duration(milliseconds: 200));
       expect(clockText(tester, 'white'), '0:28');
+      // Review keeps the screen on, and the live game keeps it on after.
+      await action(
+        tester,
+        AppLocalizations.of(tester.element(find.byType(GamePage)))!
+            .analysisBoard,
+      );
+      expect(find.byType(ReviewPage), findsOneWidget);
+      expect(wake.last, true);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(ReviewPage), findsNothing);
+      expect(wake.last, true);
       await f.close(tester);
       expect(wake.last, false);
     },

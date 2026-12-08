@@ -3643,7 +3643,7 @@ class _ReviewPageState extends State<ReviewPage>
         onPopInvokedWithResult: (didPop, _) {
           if (!didPop) unawaited(_leaveReview(systemBack: true));
         },
-        child: scaffold,
+        child: _WakelockWidget(child: scaffold),
       ),
     );
   }

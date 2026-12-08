@@ -209,7 +209,6 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
   PageStorageBucket? _recentGamesPosition;
   final _adaptiveBoardKey = GlobalKey();
   bool _playEloChangedSinceLoad = false;
-  bool _screenWakeLockEnabled = false;
   bool _resultDialogShown = false;
   bool _gameSoundsEnabled = false;
   bool _gameHapticsEnabled = true;
@@ -1803,14 +1802,7 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
         _controller._focused &&
         _controller._started &&
         !_controller.finished;
-    if (_screenWakeLockEnabled == enabled) return;
-    _screenWakeLockEnabled = enabled;
-    unawaited(
-      WakelockPlus.toggle(enable: enabled).catchError(
-        (Object error, StackTrace stackTrace) =>
-            AppDiagnostics.record('screen-wake-lock', error, stackTrace),
-      ),
-    );
+    _keepScreenOn(this, enabled);
   }
 
   dc.NormalMove? _takeSinglePremove() {
