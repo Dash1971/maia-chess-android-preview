@@ -544,5 +544,8 @@
   "continuePlaying": "खेलना जारी रखें",
   "clearAnalysisConfirmation": "सभी चालें और विविधताएँ साफ़ करें?",
   "aboutLichessCredits": "स्क्रीन फ़ोकस, शतरंज की घड़ियों और चालों के पेड़ के लिए Lichess Mobile का अनुकूलित कोड शामिल है (GPL-3.0)।",
-  "aboutScannerCredits": "ऑफ़लाइन बिसात पहचान में Open Board Scanner का कोड और मॉडल उपयोग होते हैं (AGPL-3.0-only)। मॉडल और प्रशिक्षण डेटा के स्रोतों की जानकारी लाइसेंस देखें में उपलब्ध है।"
+  "aboutScannerCredits": "ऑफ़लाइन बिसात पहचान में Open Board Scanner का कोड और मॉडल उपयोग होते हैं (AGPL-3.0-only)। मॉडल और प्रशिक्षण डेटा के स्रोतों की जानकारी लाइसेंस देखें में उपलब्ध है।",
+  "classificationBook": "ओपनिंग सिद्धांत",
+  "classificationBookHelp": "ओपनिंग सिद्धांत की एक ज्ञात चाल।",
+  "bookMoveCountAction": "अगली ओपनिंग सिद्धांत की चाल ({side}, {count})"
 }

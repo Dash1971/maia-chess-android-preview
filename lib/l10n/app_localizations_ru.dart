@@ -2031,4 +2031,15 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get aboutScannerCredits =>
       'Распознавание доски без интернета использует код и модели Open Board Scanner (AGPL-3.0-only). Сведения о моделях и источниках обучающих данных доступны в разделе «Лицензии».';
+
+  @override
+  String get classificationBook => 'Теория';
+
+  @override
+  String get classificationBookHelp => 'Известный ход из теории дебютов.';
+
+  @override
+  String bookMoveCountAction(String side, String count) {
+    return 'Следующий теоретический ход ($side, $count)';
+  }
 }

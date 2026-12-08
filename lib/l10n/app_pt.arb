@@ -544,5 +544,8 @@
   "continuePlaying": "Continuar jogando",
   "clearAnalysisConfirmation": "Limpar todos os lances e variantes?",
   "aboutLichessCredits": "Inclui código adaptado do Lichess Mobile para foco da tela, relógios e árvore de lances (GPL-3.0).",
-  "aboutScannerCredits": "O reconhecimento de tabuleiros offline usa código e modelos do Open Board Scanner (AGPL-3.0-only). As informações sobre os modelos e as fontes de treinamento estão em Ver licenças."
+  "aboutScannerCredits": "O reconhecimento de tabuleiros offline usa código e modelos do Open Board Scanner (AGPL-3.0-only). As informações sobre os modelos e as fontes de treinamento estão em Ver licenças.",
+  "classificationBook": "Teórico",
+  "classificationBookHelp": "Um lance conhecido da teoria de aberturas.",
+  "bookMoveCountAction": "Próximo lance teórico ({side}, {count})"
 }

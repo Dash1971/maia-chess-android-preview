@@ -14,6 +14,7 @@ import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:maia_chess/l10n/app_localizations.dart';
 import 'package:maia_chess/main.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -34,6 +35,74 @@ class _GraphLabelCanvas extends TestRecordingCanvas {
     ));
     super.noSuchMethod(Invocation.method(#drawParagraph, [paragraph, offset]));
   }
+}
+
+const fork = '1. e4 e5 2. Nf3 Nc6 3. Nc3 Nf6 4. Bc4 Nxe4 5. Nxe4 d5';
+const reviewGame =
+    r'1. e4 e5 (1... c5 $3) 2. Nf3 Nc6 3. Nc3 Nf6 4. Bc4 Nxe4 $14 5. Nxe4 d5 6. Bd3 *';
+
+NativeTree analyzedGame() {
+  final tree = NativeTree.fromPgn(reviewGame);
+  final session = AnalysisSession.fromPgn(reviewGame);
+  PgnAnalysisAnnotations.write(
+    tree,
+    scores: [for (final _ in session.positions) const StockfishReview(10, '')],
+    positions: session.positions,
+    uciMoves: session.uciMoves,
+    classifications: const [
+      ClassifiedMove(ply: 8, classification: MoveClassification.brilliant),
+      ClassifiedMove(ply: 11, classification: MoveClassification.dubious),
+    ],
+  );
+  return tree;
+}
+
+List<String> positions(String pgn) => AnalysisSession.fromPgn(pgn).positions;
+Finder row(String name) => find.byKey(ValueKey('classification-row-$name'));
+Finder count(String name, bool white) => find
+    .descendant(of: row(name), matching: find.byType(InkWell))
+    .at(white ? 0 : 1);
+
+Widget host(
+  Widget child, {
+  Locale locale = const Locale('en'),
+  double scale = 1,
+}) => MaterialApp(
+  locale: locale,
+  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  supportedLocales: AppLocalizations.supportedLocales,
+  builder: (context, child) => MediaQuery(
+    data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
+    child: child!,
+  ),
+  home: child,
+);
+
+Future<void> mount(
+  WidgetTester tester,
+  NativeTree source, {
+  Future<void> Function(NativeTree)? save,
+  MoveClassificationRunner? classifier,
+  Future<StockfishReview> Function(String)? evaluator,
+  GameAnalysisQuality quality = GameAnalysisQuality.fast,
+  bool editable = false,
+}) async {
+  await tester.pumpWidget(
+    host(
+      ReviewPage(
+        source: source,
+        playerIsWhite: true,
+        editableMainline: editable,
+        onHome: () => true,
+        onContentSaved: save,
+        evaluator: evaluator ?? (_) async => const StockfishReview(10, ''),
+        classifier: classifier,
+        maiaEvaluator: (_, _) async => null,
+        gameAnalysisQuality: quality,
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -1539,43 +1608,48 @@ void main() {
     expect(accuracy.black, inInclusiveRange(0, 100));
   });
 
-  testWidgets('classified move is clickable and renders a board badge', (
-    tester,
-  ) async {
-    dc.Position game = playSan(dc.Chess.initial, 'f3');
-    final afterF3 = game.fen;
-    await reviewPump(
-      tester,
-      reviewContract(
-        source: NativeTree.fromPgn('1. f3'),
-        evaluator: (fen) async => fen == afterF3
-            ? const StockfishReview(-250, 'e7e5')
-            : const StockfishReview(0, 'e2e4'),
-      ),
-    );
-    await tester.tap(find.byTooltip('Computer analysis'));
-    await tester.pump();
-    await reviewTap(
-      tester,
-      find.byKey(const ValueKey('run-computer-analysis')),
-    );
+  testWidgets(
+    'non-Book classified move is clickable and renders a board badge',
+    (tester) async {
+      final start = dc.kInitialFEN.replaceFirst('PPPPPPPP', '1PPPPPPP');
+      dc.Position game = playSan(
+        dc.Chess.fromSetup(dc.Setup.parseFen(start)),
+        'f3',
+      );
+      final afterF3 = game.fen;
+      await reviewPump(
+        tester,
+        reviewContract(
+          source: NativeTree.fromPgn('[SetUp "1"]\n[FEN "$start"]\n\n1. f3 *'),
+          evaluator: (fen) async => fen == afterF3
+              ? const StockfishReview(-250, 'e7e5')
+              : const StockfishReview(0, 'e2e4'),
+        ),
+      );
+      await tester.tap(find.byTooltip('Computer analysis'));
+      await tester.pump();
+      await reviewTap(
+        tester,
+        find.byKey(const ValueKey('run-computer-analysis')),
+      );
 
-    expect(find.text('Blunder'), findsOneWidget);
-    final graph = tester.widget<AnalysisGraph>(find.byType(AnalysisGraph));
-    expect(
-      graph.classifications.single.classification,
-      MoveClassification.blunder,
-    );
-    graph.onSelected(1);
-    await tester.pumpAndSettle();
+      expect(find.text('Blunder'), findsOneWidget);
+      final graph = tester.widget<AnalysisGraph>(find.byType(AnalysisGraph));
+      expect(
+        graph.classifications.single.classification,
+        MoveClassification.blunder,
+      );
+      graph.onSelected(1);
+      await tester.pumpAndSettle();
 
-    final painter = reviewPainter(tester);
-    expect(painter.annotationSquare, 'f3');
-    expect(painter.classification, MoveClassification.blunder);
-    await tester.tap(find.byTooltip('Move list'));
-    await tester.pump();
-    expect(find.text('f3??'), findsOneWidget);
-  });
+      final painter = reviewPainter(tester);
+      expect(painter.annotationSquare, 'f3');
+      expect(painter.classification, MoveClassification.blunder);
+      await tester.tap(find.byTooltip('Move list'));
+      await tester.pump();
+      expect(find.text('f3??'), findsOneWidget);
+    },
+  );
 
   testWidgets(
     'computer analysis evaluates the complete Analysis Board root line',
@@ -2801,5 +2875,410 @@ void main() {
       greaterThanOrEqualTo(portraitBoard.bottom),
     );
     expect(find.text('+3'), findsOneWidget);
+  });
+  group('Book review', () {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    setUpAll(OpeningNames.load);
+    setUp(() => SharedPreferences.setMockInitialValues({}));
+
+    test('actual table fills fork-trick gaps, both colors, and excludes later moves', () {
+      final line = positions('$fork 6. Bd3 *');
+      final book = BookReview.fromPositions(line);
+      expect(book.lastPly, 10);
+      expect(book.pliesFor(true), [1, 3, 5, 7, 9]);
+      expect(book.pliesFor(false), [2, 4, 6, 8, 10]);
+      expect(book.contains(0), isFalse);
+      expect(book.contains(8), isTrue);
+      expect(book.contains(9), isTrue);
+      expect(book.contains(11), isFalse);
+      expect(OpeningNames.lastNamedIndex([line[8]]), -1);
+      expect(OpeningNames.lastNamedIndex([line[9]]), -1);
+      expect(
+        BookReview.fromPositions(line.take(9).toList()).lastPly,
+        lessThan(8),
+      );
+      expect(BookReview.fromPositions([dc.kInitialFEN, 'invalid']).lastPly, 0);
+    });
+
+    test(
+      'transpositions, Fried Liver and legal EP normalization use positions',
+      () {
+        final a = positions('1. e4 e5 2. Nf3 Nc6 3. Bb5 *');
+        final b = positions('1. e4 Nc6 2. Nf3 e5 3. Bb5 *');
+        expect(a.last.split(' ').take(4), b.last.split(' ').take(4));
+        expect(BookReview.fromPositions(a).lastPly, 5);
+        expect(BookReview.fromPositions(b).lastPly, 5);
+        final liver = positions(
+          '1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 d5 5. exd5 Nxd5 6. Nxf7 *',
+        );
+        expect(BookReview.fromPositions(liver).lastPly, 11);
+        final raw = a.last.replaceFirst(RegExp(r'\d+ \d+$'), '77 90');
+        expect(OpeningNames.lastNamedIndex([raw]), 0);
+        final e4 = positions('1. e4 *').last;
+        expect(
+          OpeningNames.identifyPositions([e4.replaceFirst(' - ', ' e3 ')]),
+          OpeningNames.identifyPositions([e4]),
+        );
+        final blackStart = positions(
+          '[SetUp "1"]\n[FEN "${a[1]}"]\n\n1... e5 2. Nf3 Nc6 3. Bb5 *',
+        );
+        final book = BookReview.fromPositions(blackStart);
+        expect(book.pliesFor(false), [1, 3]);
+        expect(book.pliesFor(true), [2, 4]);
+      },
+    );
+
+    for (final quality in GameAnalysisQuality.values) {
+      test(
+        '${quality.name}: skipped opening awards retain first later evidence window',
+        () async {
+          final session = AnalysisSession.fromPgn('$fork 6. Bd3 *');
+          final scores = [
+            for (var i = 0; i < session.positions.length; i++)
+              StockfishReview(i == 11 ? -900 : 0, ''),
+          ];
+          final before = scores.map((s) => s.evaluation).toList();
+          final accuracyBefore = GameAccuracy.fromScores(scores);
+          final excluded = {for (var i = 1; i <= 10; i++) i};
+          final raw = MoveClassifier.classify(
+            scores: scores,
+            positions: session.positions,
+            uciMoves: session.uciMoves,
+          );
+          expect(
+            raw.any(
+              (m) =>
+                  m.ply == 11 && m.classification == MoveClassification.blunder,
+            ),
+            isTrue,
+          );
+          final filtered = MoveClassifier.classify(
+            scores: scores,
+            positions: session.positions,
+            uciMoves: session.uciMoves,
+            excludedPlies: excluded,
+          );
+          expect(filtered.map((m) => m.ply), [11]);
+          final job = MoveClassificationJob.spawn(
+            scores: scores,
+            positions: session.positions,
+            uciMoves: session.uciMoves,
+            excludedPlies: excluded,
+          );
+          final isolated = await job.result;
+          await job.terminated;
+          expect(isolated.map((m) => m.ply), [11]);
+          expect(scores.map((s) => s.evaluation), before);
+          expect(GameAccuracy.fromScores(scores).white, accuracyBefore.white);
+        },
+      );
+    }
+
+    test(
+      'production model skips Book awards without changing the later decision',
+      () async {
+        final session = AnalysisSession.fromPgn('$fork 6. Bd3 *');
+        final model = await OpenBrillyFinderAssets.load();
+        final scores = [
+          for (var i = 0; i < session.positions.length; i++)
+            StockfishReview(i == 11 ? -900 : 0, ''),
+        ];
+        final trace = <Map<String, Object?>>[];
+        final result = MoveClassifier.classify(
+          scores: scores,
+          positions: session.positions,
+          uciMoves: session.uciMoves,
+          exchangeModelJson: model,
+          excludedPlies: {for (var i = 1; i <= 10; i++) i},
+          trace: trace.add,
+        );
+        expect(trace.map((row) => row['ply']), [11]);
+        expect(result.single.ply, 11);
+        expect(result.single.classification, MoveClassification.blunder);
+      },
+    );
+
+    testWidgets(
+      'Book count wraps by side; other grade navigation skips opening annotations',
+      (tester) async {
+        setTestView(tester, const Size(430, 1050));
+        var selected = 10;
+        final book = BookReview.fromPositions(positions('$fork *'));
+        Widget summary() => host(
+          Scaffold(
+            body: MoveClassificationSummary(
+              moves: const [
+                ClassifiedMove(
+                  ply: 8,
+                  classification: MoveClassification.brilliant,
+                ),
+                ClassifiedMove(
+                  ply: 11,
+                  classification: MoveClassification.brilliant,
+                ),
+              ],
+              book: book,
+              selectedPly: selected,
+              onSelected: (p) => selected = p,
+            ),
+          ),
+        );
+        await tester.pumpWidget(summary());
+        await tester.tap(count('book', true));
+        expect(selected, 1);
+        await tester.pumpWidget(summary());
+        await tester.tap(count('book', true));
+        expect(selected, 3);
+        await tester.tap(count('book', false));
+        expect(selected, 2);
+        await tester.tap(count('brilliant', true));
+        expect(selected, 11);
+        await tester.tap(count('brilliant', false));
+        expect(selected, 11, reason: 'zero count disabled');
+        expect(
+          tester.getTopLeft(row('book')).dy,
+          greaterThan(tester.getTopLeft(row('brilliant')).dy),
+        );
+        expect(
+          tester.getTopLeft(row('book')).dy,
+          lessThan(tester.getTopLeft(row('good')).dy),
+        );
+      },
+    );
+
+    for (final quality in GameAnalysisQuality.values) {
+      testWidgets(
+        '${quality.name}: full rerun replaces old grades and leaves Book moves ungraded',
+        (tester) async {
+          setTestView(tester, const Size(430, 1200));
+          String? output;
+          await mount(
+            tester,
+            analyzedGame(),
+            quality: quality,
+            save: (tree) async => output = tree.export(),
+            classifier:
+                ({
+                  required scores,
+                  required positions,
+                  required uciMoves,
+                }) async => [
+                  const ClassifiedMove(
+                    ply: 8,
+                    classification: MoveClassification.brilliant,
+                  ),
+                  const ClassifiedMove(
+                    ply: 10,
+                    classification: MoveClassification.blunder,
+                  ),
+                  const ClassifiedMove(
+                    ply: 11,
+                    classification: MoveClassification.mistake,
+                  ),
+                ],
+          );
+          await tester.tap(find.byTooltip('Computer analysis'));
+          await tester.pumpAndSettle();
+          await tester.ensureVisible(find.text('Run computer analysis'));
+          await tester.tap(find.text('Run computer analysis'));
+          await tester.pumpAndSettle();
+          expect(
+            tester
+                .widget<MoveClassificationSummary>(
+                  find.byType(MoveClassificationSummary),
+                )
+                .book
+                .lastPly,
+            10,
+          );
+          await flushReviewContent(tester);
+          final restored = NativeTree.fromPgn(output!);
+          expect(
+            PgnAnalysisAnnotations.read(restored).classifications
+                .map((m) => m.ply),
+            [11],
+          );
+          expect(restored.playedMoves.elementAt(7).nags, [14]);
+          expect(restored.playedMoves.elementAt(9).nags ?? [], isEmpty);
+        },
+      );
+    }
+
+    testWidgets(
+      'selected opening has Book badge/details; a sideline cannot inherit it',
+      (tester) async {
+        setTestView(tester, const Size(430, 1050));
+        await mount(tester, analyzedGame());
+        final move = find.byKey(const ValueKey('mainline-move-7'));
+        await tester.ensureVisible(move);
+        await tester.tap(move);
+        await tester.pumpAndSettle();
+        expect(reviewPainter(tester).book, isTrue);
+        expect(reviewPainter(tester).classification, isNull);
+        expect(
+          find.byKey(const ValueKey('review-book-details')),
+          findsOneWidget,
+        );
+        expect(find.text('Nxe4⩲'), findsOneWidget);
+        final sideline = find.text('c5!!');
+        await tester.ensureVisible(sideline);
+        await tester.tap(sideline);
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('review-book-details')), findsNothing);
+        expect(find.byType(BookReviewDetails), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'Fast analysis can be reopened and replaced by Thorough, including an empty result',
+      (tester) async {
+        setTestView(tester, const Size(430, 1200));
+        var source = analyzedGame();
+        var run = 0;
+        for (final quality in [
+          GameAnalysisQuality.fast,
+          GameAnalysisQuality.thorough,
+          GameAnalysisQuality.thorough,
+        ]) {
+          String? saved;
+          await mount(
+            tester,
+            source,
+            quality: quality,
+            save: (tree) async => saved = tree.export(),
+            classifier:
+                ({
+                  required scores,
+                  required positions,
+                  required uciMoves,
+                }) async {
+                  run++;
+                  return run == 3
+                      ? []
+                      : [
+                          ClassifiedMove(
+                            ply: 11,
+                            classification: run == 1
+                                ? MoveClassification.blunder
+                                : MoveClassification.good,
+                          ),
+                        ];
+                },
+          );
+          await tester.tap(find.byTooltip('Computer analysis'));
+          await tester.pumpAndSettle();
+          await tester.ensureVisible(find.text('Run computer analysis'));
+          await tester.tap(find.text('Run computer analysis'));
+          await tester.pumpAndSettle();
+          await flushReviewContent(tester);
+          source = NativeTree.fromPgn(saved!);
+          final marks = PgnAnalysisAnnotations.read(source).classifications;
+          expect(
+            marks.map((m) => m.classification),
+            run == 3
+                ? []
+                : [
+                    run == 1
+                        ? MoveClassification.blunder
+                        : MoveClassification.good,
+                  ],
+          );
+          expect(marks.every((m) => m.ply == 11), isTrue);
+          expect(source.playedMoves.elementAt(7).nags, [14]);
+          // Lose all route-local state before the next quality rerun.
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      },
+    );
+
+    testWidgets('deleting the later named continuation removes gap labels', (
+      tester,
+    ) async {
+      setTestView(tester, const Size(430, 1200));
+      String? saved;
+      await mount(
+        tester,
+        analyzedGame(),
+        editable: true,
+        save: (tree) async => saved = tree.export(),
+      );
+      final d5 = find.byKey(const ValueKey('mainline-move-9'));
+      await tester.ensureVisible(d5);
+      await tester.longPress(d5);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete from here'));
+      await tester.pumpAndSettle();
+      final nxe4 = find.byKey(const ValueKey('mainline-move-7'));
+      expect(
+        find.descendant(of: nxe4, matching: find.byType(BookReviewIcon)),
+        findsNothing,
+      );
+      await flushReviewContent(tester);
+      final tree = NativeTree.fromPgn(saved!);
+      expect(tree.playedMoves.length, 9);
+    });
+
+    testWidgets(
+      'source replacement clears the old Book boundary, graph and badge',
+      (tester) async {
+        setTestView(tester, const Size(430, 1050));
+        await mount(tester, analyzedGame());
+        final e4 = find.byKey(const ValueKey('mainline-move-0'));
+        await tester.tap(e4);
+        await tester.pumpAndSettle();
+        expect(find.byType(BookReviewDetails), findsOneWidget);
+        await mount(tester, NativeTree.fromPgn('1. d4 d5 *'));
+        expect(find.byType(BookReviewDetails), findsNothing);
+        expect(find.byType(BookReviewIcon), findsNothing);
+        await tester.tap(find.byTooltip('Computer analysis'));
+        await tester.pumpAndSettle();
+        expect(find.byType(AnalysisGraph), findsNothing);
+      },
+    );
+
+    for (final locale in AppLocalizations.supportedLocales) {
+      testWidgets(
+        '${locale.languageCode}: localized Book row/details stay usable at large text',
+        (tester) async {
+          setTestView(tester, const Size(320, 1000));
+          final semantics = tester.ensureSemantics();
+          await tester.pumpWidget(
+            host(
+              Scaffold(
+                body: SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      const BookReviewDetails(san: 'Nxe4'),
+                      MoveClassificationSummary(
+                        moves: const [],
+                        book: BookReview.fromPositions(positions('$fork *')),
+                        selectedPly: 0,
+                        onSelected: (_) {},
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              locale: locale,
+              scale: 2,
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          final l = AppLocalizations.of(
+            tester.element(find.byType(BookReviewDetails)),
+          )!;
+          expect(find.text(l.classificationBook), findsNWidgets(2));
+          expect(
+            find.bySemanticsLabel(
+              RegExp(RegExp.escape(l.classificationBookHelp)),
+            ),
+            findsOneWidget,
+          );
+          semantics.dispose();
+        },
+      );
+    }
   });
 }

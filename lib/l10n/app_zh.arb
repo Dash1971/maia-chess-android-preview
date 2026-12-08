@@ -544,5 +544,8 @@
   "continuePlaying": "继续对局",
   "clearAnalysisConfirmation": "清除所有着法和变着？",
   "aboutLichessCredits": "界面焦点处理、棋钟和棋谱树使用了改编自 Lichess Mobile 的代码（GPL-3.0）。",
-  "aboutScannerCredits": "离线棋盘识别使用 Open Board Scanner 的代码和模型（AGPL-3.0-only）。模型和训练数据来源说明见“查看许可”。"
+  "aboutScannerCredits": "离线棋盘识别使用 Open Board Scanner 的代码和模型（AGPL-3.0-only）。模型和训练数据来源说明见“查看许可”。",
+  "classificationBook": "定式",
+  "classificationBookHelp": "已知的开局理论着法。",
+  "bookMoveCountAction": "下一个定式着法（{side}，{count}）"
 }

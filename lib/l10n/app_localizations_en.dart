@@ -1993,4 +1993,15 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get aboutScannerCredits =>
       'Offline board recognition uses Open Board Scanner code and models (AGPL-3.0-only). Model and training-source disclosures are in View licenses.';
+
+  @override
+  String get classificationBook => 'Book';
+
+  @override
+  String get classificationBookHelp => 'A known opening theory move.';
+
+  @override
+  String bookMoveCountAction(String side, String count) {
+    return 'Next Book move ($side, $count)';
+  }
 }

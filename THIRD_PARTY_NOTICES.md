@@ -514,3 +514,13 @@ About links Lichess Mobile, Open Board Scanner and Open Brilly Finder directly.
 View licenses includes the existing GPL/AGPL texts and the bundled scanner model
 and training-source disclosures. These visible credits do not change component
 licenses or Mobile Maia’s combined AGPL-3.0-only license.
+
+## Book review — Preview 2.8 draft
+
+Book boundary/display behavior and the book outline are adapted from the
+AGPL-3.0 Lila fork in [Dash1971/lila PR #19](https://github.com/Dash1971/lila/pull/19),
+merge `236891dc6785f8e0eb268f3cba254fb4596910a9`, including
+`ui/analyse/src/noSweatBook.ts`, `noSweatOpening.ts`,
+`ui/lib/src/nosweat/book.ts` and the ten `translation/dest/site` Book strings.
+The Flutter port uses the existing bundled CC0 opening table. No additional
+font, runtime or opening dataset is packaged. The combined app remains AGPL-3.0-only.

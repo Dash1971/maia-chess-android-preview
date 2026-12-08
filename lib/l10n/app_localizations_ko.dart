@@ -1853,4 +1853,15 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get aboutScannerCredits =>
       '오프라인 체스판 인식은 Open Board Scanner의 코드와 모델을 사용합니다(AGPL-3.0-only). 모델 및 학습 데이터 출처는 라이선스 보기에서 확인할 수 있습니다.';
+
+  @override
+  String get classificationBook => '정석';
+
+  @override
+  String get classificationBookHelp => '알려진 오프닝 이론의 수입니다.';
+
+  @override
+  String bookMoveCountAction(String side, String count) {
+    return '다음 정석 수 ($side, $count)';
+  }
 }

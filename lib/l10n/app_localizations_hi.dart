@@ -1999,4 +1999,15 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get aboutScannerCredits =>
       'ऑफ़लाइन बिसात पहचान में Open Board Scanner का कोड और मॉडल उपयोग होते हैं (AGPL-3.0-only)। मॉडल और प्रशिक्षण डेटा के स्रोतों की जानकारी लाइसेंस देखें में उपलब्ध है।';
+
+  @override
+  String get classificationBook => 'ओपनिंग सिद्धांत';
+
+  @override
+  String get classificationBookHelp => 'ओपनिंग सिद्धांत की एक ज्ञात चाल।';
+
+  @override
+  String bookMoveCountAction(String side, String count) {
+    return 'अगली ओपनिंग सिद्धांत की चाल ($side, $count)';
+  }
 }

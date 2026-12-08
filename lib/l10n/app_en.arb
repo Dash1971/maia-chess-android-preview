@@ -2529,5 +2529,25 @@
   },
   "@aboutScannerCredits": {
     "description": "About attribution for an incorporated open-source project; app-specific, with no direct Lichess equivalent. Project names and SPDX license identifiers remain unchanged. The existing View licenses action includes offline model/training disclosures."
+  },
+  "classificationBook": "Book",
+  "classificationBookHelp": "A known opening theory move.",
+  "bookMoveCountAction": "Next Book move ({side}, {count})",
+  "@classificationBook": {
+    "description": "Book opening-theory review metadata; translated from Mute PR #19; not a PGN quality NAG."
+  },
+  "@classificationBookHelp": {
+    "description": "Book opening-theory review metadata; translated from Mute PR #19; not a PGN quality NAG."
+  },
+  "@bookMoveCountAction": {
+    "description": "Accessible action for the next Book move for one side, with wraparound. Count is localized before interpolation.",
+    "placeholders": {
+      "side": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
   }
 }

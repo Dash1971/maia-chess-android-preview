@@ -1846,4 +1846,15 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get aboutScannerCredits =>
       'オフラインの盤面認識には Open Board Scanner のコードとモデルを使用しています（AGPL-3.0-only）。モデルと学習データの出典は「ライセンスを表示」で確認できます。';
+
+  @override
+  String get classificationBook => '定跡';
+
+  @override
+  String get classificationBookHelp => '定跡として知られている指し手です。';
+
+  @override
+  String bookMoveCountAction(String side, String count) {
+    return '次の定跡手（$side、$count）';
+  }
 }

@@ -11,6 +11,105 @@ class ComputerAnalysisLine {
   final List<String> uciMoves;
 }
 
+// Behavior port of Mute native PR #19 (236891dc): display metadata, not a NAG.
+const bookReviewColor = Color(0xffd5a47d);
+
+class BookReview {
+  const BookReview._(this.positions, this.lastPly);
+  static const none = BookReview._(<String>[], 0);
+
+  factory BookReview.fromPositions(List<String> positions) => BookReview._(
+    List.unmodifiable(positions),
+    max(0, OpeningNames.lastNamedIndex(positions)),
+  );
+
+  final List<String> positions;
+  final int lastPly;
+  bool contains(int ply) => ply > 0 && ply <= lastPly;
+  List<int> pliesFor(bool white) => [
+    for (var ply = 1; ply <= lastPly; ply++)
+      if ((positions[ply - 1].split(' ')[1] == 'w') == white) ply,
+  ];
+}
+
+/// Same book outline as Mute; also used inside the board's circular badge.
+class BookReviewIcon extends StatelessWidget {
+  const BookReviewIcon({
+    this.size = 18,
+    this.color = bookReviewColor,
+    super.key,
+  });
+  final double size;
+  final Color color;
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: CustomPaint(
+      size: Size.square(size),
+      painter: _BookIconPainter(color),
+    ),
+  );
+}
+
+class _BookIconPainter extends CustomPainter {
+  const _BookIconPainter(this.color);
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 100, size.height / 100);
+    final path = Path()
+      ..moveTo(50, 29)
+      ..cubicTo(40, 23, 29, 23, 18, 27)
+      ..lineTo(18, 72)
+      ..cubicTo(29, 68, 40, 68, 50, 74)
+      ..cubicTo(60, 68, 71, 68, 82, 72)
+      ..lineTo(82, 27)
+      ..cubicTo(71, 23, 60, 23, 50, 29)
+      ..lineTo(50, 74);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 6
+        ..strokeJoin = StrokeJoin.round,
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_BookIconPainter oldDelegate) =>
+      color != oldDelegate.color;
+}
+
+class BookReviewDetails extends StatelessWidget {
+  const BookReviewDetails({required this.san, super.key});
+  final String san;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    label:
+        '$san, ${l10n(context).classificationBook}. ${l10n(context).classificationBookHelp}',
+    child: ExcludeSemantics(
+      child: Tooltip(
+        message: l10n(context).classificationBookHelp,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          child: Row(
+            children: [
+              const BookReviewIcon(),
+              const SizedBox(width: 6),
+              Text(san, style: const TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(width: 8),
+              Flexible(child: Text(l10n(context).classificationBook)),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 enum MoveClassification {
   brilliant('!!', 'Brilliant', Color(0xff15aabf)),
   good('!', 'Good', Color(0xff12b886)),
@@ -66,6 +165,7 @@ class _MoveClassificationRequest {
     this.requireReliableComparisons,
     this.materialCache,
     this.exchangeModelJson,
+    this.excludedPlies,
   );
 
   final SendPort reply;
@@ -75,6 +175,7 @@ class _MoveClassificationRequest {
   final bool requireReliableComparisons;
   final Map<String, int> materialCache;
   final String? exchangeModelJson;
+  final Set<int> excludedPlies;
 }
 
 void _runMoveClassification(_MoveClassificationRequest request) {
@@ -86,6 +187,7 @@ void _runMoveClassification(_MoveClassificationRequest request) {
     requireReliableComparisons: request.requireReliableComparisons,
     materialCache: materialCache,
     exchangeModelJson: request.exchangeModelJson,
+    excludedPlies: request.excludedPlies,
   );
   request.reply.send([0, result, materialCache]);
 }
@@ -131,6 +233,7 @@ class MoveClassificationJob {
     bool requireReliableComparisons = true,
     Map<String, int>? materialCache,
     String? exchangeModelJson,
+    Set<int> excludedPlies = const {},
   }) {
     final job = MoveClassificationJob._(ReceivePort());
     unawaited(
@@ -141,6 +244,7 @@ class MoveClassificationJob {
         requireReliableComparisons,
         Map.of(materialCache ?? const {}),
         exchangeModelJson,
+        excludedPlies,
       ),
     );
     return job;
@@ -153,6 +257,7 @@ class MoveClassificationJob {
     bool requireReliableComparisons,
     Map<String, int> materialCache,
     String? exchangeModelJson,
+    Set<int> excludedPlies,
   ) async {
     try {
       final port = _messages!.sendPort;
@@ -166,6 +271,7 @@ class MoveClassificationJob {
           requireReliableComparisons,
           materialCache,
           exchangeModelJson,
+          excludedPlies,
         ),
         onError: port,
         onExit: port,
@@ -271,6 +377,7 @@ class MoveClassifier {
     bool requireReliableComparisons = true,
     Map<String, int>? materialCache,
     String? exchangeModelJson,
+    Set<int> excludedPlies = const {},
   }) {
     // Threshold-only classification is cheap and common in injected tests or
     // engines without MultiPV. The sacrifice heuristic is the expensive part.
@@ -283,6 +390,7 @@ class MoveClassifier {
           uciMoves: uciMoves,
           requireReliableComparisons: requireReliableComparisons,
           materialCache: materialCache,
+          excludedPlies: excludedPlies,
         ),
         materialCache: materialCache,
       );
@@ -294,6 +402,7 @@ class MoveClassifier {
       requireReliableComparisons: requireReliableComparisons,
       materialCache: materialCache,
       exchangeModelJson: exchangeModelJson,
+      excludedPlies: excludedPlies,
     );
   }
 
@@ -308,6 +417,7 @@ class MoveClassifier {
     bool requireReliableComparisons = true,
     Map<String, int>? materialCache,
     String? exchangeModelJson,
+    Set<int> excludedPlies = const {},
   }) {
     if (exchangeModelJson == null) {
       return _legacy(
@@ -317,6 +427,7 @@ class MoveClassifier {
         trace: trace,
         requireReliableComparisons: requireReliableComparisons,
         materialCache: materialCache,
+        excludedPlies: excludedPlies,
       );
     }
     final exchange = BrilliantExchange(
@@ -329,6 +440,7 @@ class MoveClassifier {
         uciMoves: uciMoves,
         requireReliableComparisons: false,
         materialCache: materialCache,
+        excludedPlies: excludedPlies,
       ))
         m.ply: m,
     };
@@ -338,6 +450,7 @@ class MoveClassifier {
     );
     final result = <ClassifiedMove>[];
     for (var ply = 1; ply <= count; ply++) {
+      if (excludedPlies.contains(ply)) continue;
       final white = positions[ply - 1].split(' ')[1] == 'w';
       var label = prior[ply]?.classification;
       // Rejected legacy Brilliants may retain the existing Interesting grade;
@@ -545,6 +658,7 @@ class MoveClassifier {
     // Only the unpublished provisional pass disables annotation verification.
     bool requireReliableComparisons = true,
     Map<String, int>? materialCache,
+    Set<int> excludedPlies = const {},
   }) {
     final count = min(
       uciMoves.length,
@@ -553,6 +667,7 @@ class MoveClassifier {
     final result = <ClassifiedMove>[];
     final materialEvaluator = _NaiveMaterialEvaluator(cache: materialCache);
     for (var ply = 1; ply <= count; ply++) {
+      if (excludedPlies.contains(ply)) continue;
       final whiteMoved = positions[ply - 1].split(' ')[1] == 'w';
       final previous = _normalized(scores[ply - 1], whiteMoved);
       final next = _normalized(scores[ply], whiteMoved);
@@ -938,9 +1053,11 @@ class MoveClassificationSummary extends StatelessWidget {
     required this.moves,
     required this.selectedPly,
     required this.onSelected,
+    this.book = BookReview.none,
     super.key,
   });
 
+  final BookReview book;
   final List<ClassifiedMove> moves;
   final int selectedPly;
   final ValueChanged<int> onSelected;
@@ -948,19 +1065,23 @@ class MoveClassificationSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget countButton(
-      List<ClassifiedMove> matches,
+      List<int> matches,
       String side,
-      MoveClassification classification,
+      MoveClassification? classification,
     ) {
-      final selected = matches.any((move) => move.ply == selectedPly);
+      final selected = matches.contains(selectedPly);
       final next =
-          matches.where((move) => move.ply > selectedPly).firstOrNull ??
+          matches.where((ply) => ply > selectedPly).firstOrNull ??
           matches.firstOrNull;
-      final label = l10n(context).classificationCount(
-        matches.length,
-        side,
-        classification.localizedLabel(context),
-      );
+      final label = classification == null
+          ? l10n(
+              context,
+            ).bookMoveCountAction(side, displayNumber(context, matches.length))
+          : l10n(context).classificationCount(
+              matches.length,
+              side,
+              classification.localizedLabel(context),
+            );
       return SizedBox(
         width: 48,
         height: 48,
@@ -973,11 +1094,13 @@ class MoveClassificationSummary extends StatelessWidget {
             message: matches.isEmpty ? label : l10n(context).tapForNext(label),
             child: InkWell(
               borderRadius: BorderRadius.circular(4),
-              onTap: next == null ? null : () => onSelected(next.ply),
+              onTap: next == null ? null : () => onSelected(next),
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: selected
-                      ? classification.color.withValues(alpha: 0.18)
+                      ? (classification?.color ?? bookReviewColor).withValues(
+                          alpha: 0.18,
+                        )
                       : Colors.transparent,
                   borderRadius: BorderRadius.circular(4),
                 ),
@@ -1016,41 +1139,64 @@ class MoveClassificationSummary extends StatelessWidget {
                 ),
               ],
             ),
-            for (final classification in MoveClassification.values)
+            for (final classification in <MoveClassification?>[
+              MoveClassification.brilliant,
+              null,
+              ...MoveClassification.values.skip(1),
+            ])
               Builder(
                 builder: (context) {
-                  final white = moves
-                      .where(
-                        (move) =>
-                            move.whiteMoved &&
-                            move.classification == classification,
-                      )
-                      .toList(growable: false);
-                  final black = moves
-                      .where(
-                        (move) =>
-                            !move.whiteMoved &&
-                            move.classification == classification,
-                      )
-                      .toList(growable: false);
+                  final white = classification == null
+                      ? book.pliesFor(true)
+                      : moves
+                            .where(
+                              (move) =>
+                                  !book.contains(move.ply) &&
+                                  move.whiteMoved &&
+                                  move.classification == classification,
+                            )
+                            .map((m) => m.ply)
+                            .toList(growable: false);
+                  final black = classification == null
+                      ? book.pliesFor(false)
+                      : moves
+                            .where(
+                              (move) =>
+                                  !book.contains(move.ply) &&
+                                  !move.whiteMoved &&
+                                  move.classification == classification,
+                            )
+                            .map((m) => m.ply)
+                            .toList(growable: false);
                   return DefaultTextStyle.merge(
                     style: TextStyle(
-                      color: chessTextColor(context, classification.color),
+                      color: chessTextColor(
+                        context,
+                        classification?.color ?? bookReviewColor,
+                      ),
                     ),
                     child: Row(
+                      key: ValueKey(
+                        'classification-row-${classification?.name ?? 'book'}',
+                      ),
                       children: [
                         countButton(white, l10n(context).white, classification),
                         SizedBox(
                           width: 42,
-                          child: Text(
-                            classification.symbol,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(fontWeight: FontWeight.w800),
-                          ),
+                          child: classification == null
+                              ? const Center(child: BookReviewIcon())
+                              : Text(
+                                  classification.symbol,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
                         ),
                         Expanded(
                           child: Text(
-                            classification.localizedLabel(context),
+                            classification?.localizedLabel(context) ??
+                                l10n(context).classificationBook,
                             style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
                         ),
@@ -1202,12 +1348,14 @@ class ReviewBoardOverlayPainter extends CustomPainter {
     required this.orientation,
     this.agreementArrows = const [],
     this.annotationSquare,
+    this.book = false,
     this.classification,
   });
 
   final dc.Side orientation;
   final List<ReviewAgreementArrow> agreementArrows;
   final String? annotationSquare;
+  final bool book;
   final MoveClassification? classification;
 
   Offset _squareCenter(String square, double squareSize) {
@@ -1295,11 +1443,12 @@ class ReviewBoardOverlayPainter extends CustomPainter {
 
     final square = annotationSquare;
     final moveClass = classification;
-    if (square == null || moveClass == null) return;
+    if (square == null || (moveClass == null && !book)) return;
+    final color = book ? bookReviewColor : moveClass!.color;
     final center = _squareCenter(square, squareSize);
     canvas.drawRect(
       Rect.fromCenter(center: center, width: squareSize, height: squareSize),
-      Paint()..color = moveClass.color.withValues(alpha: 0.22),
+      Paint()..color = color.withValues(alpha: 0.22),
     );
     final badgeCenter = center + Offset(squareSize * 0.34, -squareSize * 0.34);
     canvas.drawCircle(
@@ -1307,14 +1456,21 @@ class ReviewBoardOverlayPainter extends CustomPainter {
       squareSize * 0.24,
       Paint()..color = Colors.black38,
     );
-    canvas.drawCircle(
-      badgeCenter,
-      squareSize * 0.23,
-      Paint()..color = moveClass.color,
-    );
+    canvas.drawCircle(badgeCenter, squareSize * 0.23, Paint()..color = color);
+    if (book) {
+      canvas.save();
+      canvas.translate(
+        badgeCenter.dx - squareSize * 0.23,
+        badgeCenter.dy - squareSize * 0.23,
+      );
+      const _BookIconPainter(Colors.white)
+          .paint(canvas, Size.square(squareSize * 0.46));
+      canvas.restore();
+      return;
+    }
     final text = TextPainter(
       text: TextSpan(
-        text: moveClass.symbol,
+        text: moveClass!.symbol,
         style: TextStyle(
           color: Colors.white,
           fontSize: squareSize * (moveClass.symbol.length > 1 ? 0.25 : 0.32),
@@ -1331,6 +1487,7 @@ class ReviewBoardOverlayPainter extends CustomPainter {
       oldDelegate.orientation != orientation ||
       !listEquals(oldDelegate.agreementArrows, agreementArrows) ||
       oldDelegate.annotationSquare != annotationSquare ||
+      oldDelegate.book != book ||
       oldDelegate.classification != classification;
 }
 

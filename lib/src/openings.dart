@@ -31,6 +31,18 @@ class OpeningNames {
     return null;
   }
 
+  static int lastNamedIndex(List<String> positions) {
+    for (var i = positions.length - 1; i >= 0; i--) {
+      try {
+        final position = dc.Chess.fromSetup(dc.Setup.parseFen(positions[i]));
+        if (_byEpd.containsKey(fenToEpd(position.fen))) return i;
+      } catch (_) {
+        continue;
+      }
+    }
+    return -1;
+  }
+
   static String? identify(List<String> moves) {
     dc.Position game = dc.Chess.initial;
     final positions = <String>[game.fen];

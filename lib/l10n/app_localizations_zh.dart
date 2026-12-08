@@ -1814,4 +1814,15 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get aboutScannerCredits =>
       '离线棋盘识别使用 Open Board Scanner 的代码和模型（AGPL-3.0-only）。模型和训练数据来源说明见“查看许可”。';
+
+  @override
+  String get classificationBook => '定式';
+
+  @override
+  String get classificationBookHelp => '已知的开局理论着法。';
+
+  @override
+  String bookMoveCountAction(String side, String count) {
+    return '下一个定式着法（$side，$count）';
+  }
 }

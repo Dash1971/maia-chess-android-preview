@@ -194,6 +194,28 @@ class _ReviewPageState extends State<ReviewPage>
   bool _pgnNeedsInitialScore = false;
   ComputerAnalysisLine? _graphLine;
   List<ClassifiedMove> _graphClassifications = const [];
+  BookReview _bookReview = BookReview.none;
+  BookReview get _displayBook => _engineEnabled ? _bookReview : BookReview.none;
+  List<ClassifiedMove> get _visibleClassifications => [
+    for (final move in _graphClassifications)
+      if (!_displayBook.contains(move.ply)) move,
+  ];
+  void _refreshBookReview() {
+    _bookReview =
+        _graphScores != null && !_pgnNeedsInitialScore && _graphLine != null
+        ? BookReview.fromPositions(_graphLine!.positions)
+        : BookReview.none;
+  }
+
+  Future<void> _loadReviewOpenings() async {
+    try {
+      await OpeningNames.load();
+      if (mounted) setState(_refreshBookReview);
+    } catch (_) {
+      // Optional metadata must never prevent saved/fresh ordinary review.
+    }
+  }
+
   int _maiaContextGeneration = 0;
   late final cg.ChessboardController _boardController;
   int _boardNavigationRevision = 0;
@@ -406,6 +428,7 @@ class _ReviewPageState extends State<ReviewPage>
       });
     }
     _restorePgnAnalysis();
+    unawaited(_loadReviewOpenings());
     unawaited(_analyzeVariation());
   }
 
@@ -1045,6 +1068,7 @@ class _ReviewPageState extends State<ReviewPage>
     _pgnNeedsInitialScore = false;
     _graphLine = null;
     _graphClassifications = const [];
+    _bookReview = BookReview.none;
   }
 
   void _invalidateGraphAnalysisIfLineChanged(List<String> previousMoves) {
@@ -1078,6 +1102,7 @@ class _ReviewPageState extends State<ReviewPage>
       _graphClassifications = saved.classifications;
       _graphLine = line;
       _pgnNeedsInitialScore = saved.moveScores != null;
+      _refreshBookReview();
       if (_pgnNeedsInitialScore && _engineEnabled && _foreground) {
         unawaited(
           _restorePgnInitialScore(
@@ -1135,6 +1160,7 @@ class _ReviewPageState extends State<ReviewPage>
       setState(() {
         _graphScores = [initial, ...moveScores];
         _pgnNeedsInitialScore = false;
+        _refreshBookReview();
         _analysisError = null;
       });
     } on AnalysisCancelled {
@@ -1261,12 +1287,18 @@ class _ReviewPageState extends State<ReviewPage>
       _analysisError = null;
       _graphScores = List.unmodifiable(scores);
       _graphLine = line;
+      _refreshBookReview();
       _fullAnalysisClassifying = true;
     });
     // A new graph does not replace the previous move markings. Only a
     // completed classification result (including an empty one) replaces them.
     _savePgnAnalysis(scores, null);
     try {
+      await _loadReviewOpenings();
+      if (!mounted || generation != _fullAnalysisGeneration) return;
+      final excludedPlies = {
+        for (var ply = 1; ply <= _bookReview.lastPly; ply++) ply,
+      };
       // Load only the small verified asset here; parsing, board features and
       // tree inference stay in the existing cancellable classification worker.
       final exchangeModel =
@@ -1285,6 +1317,7 @@ class _ReviewPageState extends State<ReviewPage>
           uciMoves: line.uciMoves,
           requireReliableComparisons: false,
           exchangeModelJson: exchangeModel,
+          excludedPlies: excludedPlies,
         );
         _classificationJob = provisionalJob;
         final List<ClassifiedMove> provisional;
@@ -1329,6 +1362,7 @@ class _ReviewPageState extends State<ReviewPage>
           uciMoves: line.uciMoves,
           materialCache: materialCache,
           exchangeModelJson: exchangeModel,
+          excludedPlies: excludedPlies,
         );
         _classificationJob = job;
         try {
@@ -1339,8 +1373,11 @@ class _ReviewPageState extends State<ReviewPage>
         }
       }
       if (!mounted || generation != _fullAnalysisGeneration) return;
-      setState(() => _graphClassifications = classifications);
-      _savePgnAnalysis(scores, classifications);
+      final computed = classifications
+          .where((move) => !excludedPlies.contains(move.ply))
+          .toList();
+      setState(() => _graphClassifications = computed);
+      _savePgnAnalysis(scores, computed);
     } on MoveClassificationCancelled {
       // Stop, navigation, or a changed graph already owns the visible state.
     } catch (error, stackTrace) {
@@ -1455,10 +1492,13 @@ class _ReviewPageState extends State<ReviewPage>
     return agreements;
   }
 
-  MoveClassification? _classificationAt(int graphPly) => _graphClassifications
-      .where((move) => move.ply == graphPly)
-      .firstOrNull
-      ?.classification;
+  MoveClassification? _classificationAt(int graphPly) =>
+      _displayBook.contains(graphPly)
+      ? null
+      : _graphClassifications
+            .where((move) => move.ply == graphPly)
+            .firstOrNull
+            ?.classification;
 
   int get _selectedComputerAnalysisPly {
     if (_openedVariation == _rootMainline) return _variationIndex;
@@ -1467,7 +1507,7 @@ class _ReviewPageState extends State<ReviewPage>
     return _openedVariation.basePly;
   }
 
-  ({String square, MoveClassification classification})?
+  ({String square, MoveClassification? classification, bool book})?
   get _currentBoardAnnotation {
     if (_openedVariation != _rootMainline) {
       return null;
@@ -1476,10 +1516,15 @@ class _ReviewPageState extends State<ReviewPage>
     final moves = _graphLine?.uciMoves ?? const <String>[];
     if (graphPly <= 0 || graphPly > moves.length) return null;
     final classification = _classificationAt(graphPly);
-    if (classification == null) return null;
+    final book = _displayBook.contains(graphPly);
+    if (classification == null && !book) return null;
     final uci = moves[graphPly - 1];
     if (uci.length < 4) return null;
-    return (square: uci.substring(2, 4), classification: classification);
+    return (
+      square: uci.substring(2, 4),
+      classification: classification,
+      book: book,
+    );
   }
 
   cg.Arrow _arrow(String uci, Color color) => cg.Arrow(
@@ -2139,13 +2184,16 @@ class _ReviewPageState extends State<ReviewPage>
     VoidCallback? onLongPress,
     Key? key,
     bool variation = false,
+    bool book = false,
     MoveClassification? classification,
     nt.Branch? node,
   }) {
     final colors = Theme.of(context).colorScheme;
     final nags = node?.nags ?? const <int>[];
-    final annotations = moveAnnotationChar(nags);
-    final fallback = nags.any((nag) => nag >= 1 && nag <= 6)
+    final annotations = moveAnnotationChar(
+      book ? nags.where((n) => n < 1 || n > 6) : nags,
+    );
+    final fallback = book || nags.any((nag) => nag >= 1 && nag <= 6)
         ? ''
         : classification?.symbol ?? '';
     return KeyedSubtree(
@@ -2153,6 +2201,8 @@ class _ReviewPageState extends State<ReviewPage>
       child: Semantics(
         key: selected ? const ValueKey('analysis-selected-move') : null,
         selected: selected,
+        label: book ? '$san, ${l10n(context).classificationBook}' : null,
+        excludeSemantics: book,
         child: Material(
           key: key,
           color: selected ? colors.primaryContainer : Colors.transparent,
@@ -2166,17 +2216,36 @@ class _ReviewPageState extends State<ReviewPage>
                 horizontal: variation ? 3 : 6,
                 vertical: variation ? 3 : 7,
               ),
-              child: Text(
-                '$san$annotations$fallback',
-                style: TextStyle(
-                  fontSize: variation ? 14 : 16,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: selected
-                      ? colors.onPrimaryContainer
-                      : classification == null
-                      ? null
-                      : chessTextColor(context, classification.color),
-                ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      '$san$annotations$fallback',
+                      style: TextStyle(
+                        fontSize: variation ? 14 : 16,
+                        fontWeight: selected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                        color: selected
+                            ? colors.onPrimaryContainer
+                            : book
+                            ? chessTextColor(context, bookReviewColor)
+                            : classification == null
+                            ? null
+                            : chessTextColor(context, classification.color),
+                      ),
+                    ),
+                  ),
+                  if (book)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 3),
+                      child: Tooltip(
+                        message: l10n(context).classificationBookHelp,
+                        child: const BookReviewIcon(size: 17),
+                      ),
+                    ),
+                ],
               ),
             ),
           ),
@@ -2537,6 +2606,7 @@ class _ReviewPageState extends State<ReviewPage>
       san: moves[index],
       node: node,
       classification: _classificationAt(index + 1),
+      book: _displayBook.contains(index + 1),
       selected:
           _openedVariation == rootMainline && _variationIndex == index + 1,
       onTap: () => _openVariation(rootMainline, index + 1),
@@ -3064,7 +3134,7 @@ class _ReviewPageState extends State<ReviewPage>
             AnalysisGraph(
               scores: scores,
               positions: line.positions,
-              classifications: _graphClassifications,
+              classifications: _visibleClassifications,
               selectedPly: _selectedComputerAnalysisPly,
               onSelected: _showMainPly,
             ),
@@ -3093,7 +3163,8 @@ class _ReviewPageState extends State<ReviewPage>
               ),
             ] else
               MoveClassificationSummary(
-                moves: _graphClassifications,
+                moves: _visibleClassifications,
+                book: _displayBook,
                 selectedPly: _selectedComputerAnalysisPly,
                 onSelected: _showMainPly,
               ),
@@ -3318,6 +3389,7 @@ class _ReviewPageState extends State<ReviewPage>
                                   orientation: boardOrientation,
                                   agreementArrows: agreements,
                                   annotationSquare: boardAnnotation?.square,
+                                  book: boardAnnotation?.book ?? false,
                                   classification:
                                       boardAnnotation?.classification,
                                 ),
@@ -3381,6 +3453,12 @@ class _ReviewPageState extends State<ReviewPage>
                     child: Column(
                       children: [
                         ReviewOpeningName(name: openingName),
+                        if (_openedVariation == _rootMainline &&
+                            _displayBook.contains(_variationIndex))
+                          BookReviewDetails(
+                            key: const ValueKey('review-book-details'),
+                            san: _rootMainline.sanMoves[_variationIndex - 1],
+                          ),
                         if (_engineEnabled)
                           Padding(
                             padding: const EdgeInsets.fromLTRB(12, 2, 12, 4),
