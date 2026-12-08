@@ -30,7 +30,7 @@ See [Analysis and Review](ANALYSIS_AND_REVIEW.md).
 The app uses private temporary image copies and scoped Android grants, then
 removes its copies. Camera/gallery selection uses Android's installed apps;
 Mobile Maia adds no camera or broad media permission. Compact scanner diagnostics
-contain fixed stages, durations and outcomes, not images, paths, EXIF or positions.
+contain total duration and outcome, not images, paths, EXIF or positions.
 They leave the device only through an explicit diagnostic export.
 
 [Privacy](../PRIVACY.md), [model pins](../MODEL_PROVENANCE.md#open-board-scanner)

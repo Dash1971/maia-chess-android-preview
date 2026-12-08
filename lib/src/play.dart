@@ -1117,8 +1117,9 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
     return true;
   }
 
-  Future<void> _scanBoardFromHome({BoardScanImage? recoveredImage}) async {
-    if (!_controller.initialized ||
+  Future<void> _scanBoardFromHome({File? recoveredImage}) async {
+    if (widget.scanner.busy ||
+        !_controller.initialized ||
         _controller._storageBlocked ||
         _controller._startingGame) {
       if (recoveredImage != null) await widget.scanner.discard(recoveredImage);
