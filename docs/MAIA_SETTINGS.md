@@ -38,7 +38,9 @@ change Maia's playing rating. See [Analysis and Review](ANALYSIS_AND_REVIEW.md).
 
 **Save Maia sampling data** is opt-in and local. Capture records actual decisions
 without changing inference or random draws. The bounded store retains up to ten
-captured games independently of Recent games. Save/share its report or JSONL
+captured games within a 64 MiB cap, deleting the oldest games first, independently
+of Recent games. Turning capture off keeps existing data. Clear asks for confirmation;
+decisions completed afterward start a new capture file. Save/share its report or JSONL
 through the capture controls; clear it explicitly when no longer wanted. Exports
 may contain private games and move choices, so review them before sharing.
 
