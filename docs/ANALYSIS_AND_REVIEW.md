@@ -28,7 +28,7 @@ Maia expected-score display are explained in [Maia settings](MAIA_SETTINGS.md).
 
 The **Computer analysis** tab runs through the game, showing evaluations,
 accuracy, a graph and move-quality counts. Choose Fast, Balanced or Thorough in
-Settings. Graph points and classification counts select the corresponding move.
+Settings. Long-press Run computer analysis (including rerun) to choose a quality for that run only; the menu marks the Settings quality. Graph points and classification counts select the corresponding move.
 Stop cancels unfinished work; completed evaluations can appear before the
 classification stage finishes.
 
