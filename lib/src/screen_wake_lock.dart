@@ -2,9 +2,9 @@ part of '../main.dart';
 
 final _screenOnHolders = <Object>{};
 
-/// Keeps the screen on while any holder asks for it. On push and pop the new
-/// screen reports focus before the old one reports losing it, so one shared
-/// set decides instead of the last caller.
+/// Keeps the screen on while any holder asks for it. Focus reports on push and
+/// pop can arrive with the old screen's "off" last, so one shared set decides
+/// instead of the last caller (D73).
 void _keepScreenOn(Object holder, bool on) {
   final wasOn = _screenOnHolders.isNotEmpty;
   on ? _screenOnHolders.add(holder) : _screenOnHolders.remove(holder);
