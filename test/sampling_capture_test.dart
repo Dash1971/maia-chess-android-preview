@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -202,4 +203,47 @@ void main() {
     final report = await SamplingReport.read(await store.export());
     expect(report.summaries[id]!['result'], '1-0');
   });
+
+  for (final summaryFirst in [false, true]) {
+    test(
+      'torn append survives reopen, ${summaryFirst ? 'summary' : 'decision'} append and export',
+      () async {
+        await store.setEnabled(true);
+        final id = SamplingCapture.newId();
+        begin(id).finish('timeout');
+        await store.flush();
+        final file = File('${dir.path}/games/$id.jsonl');
+        // A process kill may split JSON and even a UTF-8 sequence.
+        await file.writeAsBytes([
+          ...utf8.encode('{"schema":1,"tokens":"unfinished'),
+          0xe2,
+          0x82,
+        ], mode: FileMode.append);
+        store.dispose();
+        store = SamplingCapture(directory: dir, metadata: const {});
+        await store.initialize();
+        expect(store.enabled, isTrue);
+        expect(store.failed, isFalse);
+        final resumed = begin(id);
+        if (summaryFirst) store.updateGame(id, {'result': '0-1'});
+        resumed.finish('clock-expired');
+        await store.flush();
+        final records = await readExport(store);
+        expect(records.map((r) => r['outcome']), ['timeout', 'clock-expired']);
+        final output = await store.export();
+        final manifest = jsonDecode((await output.readAsLines()).first) as Map;
+        expect(manifest['storageErrorObserved'], isTrue);
+        if (summaryFirst) expect(manifest['games'][id]['result'], '0-1');
+        expect(await SamplingReport.read(output), isA<SamplingReport>());
+        expect(store.failed, isFalse);
+        await store.clear();
+        begin(id).finish('timeout');
+        await store.flush();
+        final clean = jsonDecode(
+          (await (await store.export()).readAsLines()).first,
+        ) as Map;
+        expect(clean['storageErrorObserved'], isFalse);
+      },
+    );
+  }
 }

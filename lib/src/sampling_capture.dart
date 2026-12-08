@@ -21,6 +21,7 @@ class SamplingCapture extends ChangeNotifier {
   bool enabled = false, failed = false;
   int records = 0;
   bool _busy = false, _documentExport = false;
+  bool _storageErrorObserved = false;
   bool get busy => _busy || _documentExport;
   bool get hasStorage => _path != null;
   String? _path;
@@ -171,7 +172,7 @@ class SamplingCapture extends ChangeNotifier {
       final file = _game(data['gameId'] as String);
       await file.parent.create(recursive: true);
       await file.writeAsString(
-        '${jsonEncode(_encodeSamplingRecord(data))}\n',
+        '\n${jsonEncode(_encodeSamplingRecord(data))}\n',
         mode: FileMode.append,
       );
       records++;
@@ -200,7 +201,7 @@ class SamplingCapture extends ChangeNotifier {
       if (!await file.exists()) return;
       // Summary events share the game's append-only file; they are not decisions.
       await file.writeAsString(
-        '${jsonEncode({'type': 'game', 'game': data})}\n',
+        '\n${jsonEncode({'type': 'game', 'game': data})}\n',
         mode: FileMode.append,
       );
       await _prune();
@@ -227,9 +228,9 @@ class SamplingCapture extends ChangeNotifier {
 
   Future<int> _count(File file) => file
       .openRead()
-      .transform(utf8.decoder)
+      .transform(const Utf8Decoder(allowMalformed: true))
       .transform(const LineSplitter())
-      .where((line) => line.isNotEmpty && jsonDecode(line)['type'] != 'game')
+      .where((line) => line.isNotEmpty && !line.startsWith('{"type":"game"'))
       .length;
   Future<void> _prune() async {
     final files = await _games();
@@ -260,6 +261,7 @@ class SamplingCapture extends ChangeNotifier {
       _summaries.clear();
       records = 0;
       failed = false;
+      _storageErrorObserved = false;
     });
     try {
       await _writes;
@@ -351,10 +353,20 @@ class SamplingCapture extends ChangeNotifier {
     await for (final line
         in file
             .openRead()
-            .transform(utf8.decoder)
+            .transform(const Utf8Decoder(allowMalformed: true))
             .transform(const LineSplitter())) {
       if (line.isNotEmpty) {
-        yield Map<String, Object?>.from(jsonDecode(line) as Map);
+        try {
+          final data = jsonDecode(line);
+          if (data is! Map<String, dynamic>) {
+            throw const FormatException('Invalid capture record');
+          }
+          yield data;
+        } on FormatException {
+          // Android can kill an append halfway through a line. Preserve every
+          // complete record, including those written after a resumed game.
+          _storageErrorObserved = true;
+        }
       }
     }
   }
@@ -397,7 +409,7 @@ class SamplingCapture extends ChangeNotifier {
         'algorithm': 'mobile-maia-sampler-v1',
         'coverage': 'captured-decisions-only',
         'prunedGames': 0,
-        'storageErrorObserved': failed,
+        'storageErrorObserved': failed || _storageErrorObserved,
         'droppedRecords': 0,
         'pendingMeans':
             'no terminal outcome durably observed; possibly interrupted',
