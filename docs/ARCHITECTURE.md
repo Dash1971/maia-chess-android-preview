@@ -50,10 +50,15 @@ rows in one SQLite table and the live game is one JSON file, as in Lichess's
 [`game_storage.dart`](https://github.com/lichess-org/mobile/blob/main/lib/src/model/game/game_storage.dart)
 and [`offline_computer_game_storage.dart`](https://github.com/lichess-org/mobile/blob/main/lib/src/model/offline_computer/offline_computer_game_storage.dart).
 On the first 2.8 launch, games saved as files by older versions move into the
-database; the old files are deleted only when every game is there and reads
-back, otherwise they are kept and the move is retried at the next launch. A
+database. Each game's old files are deleted once its database row reads back;
+files that cannot be moved stay for a retry at the next launch. A
 saved game that can't be read is skipped and left in place, with a notice;
 known legacy conversion occurs when the item is selected. Export important
 games as PGN.
+
+Collection imports skip individual PGNs over 450,000 UTF-8 bytes, leaving room
+for JSON quote escaping and the two PGN copies stored after an annotation save.
+This limit applies to new imports, not the move from old files; oversized legacy
+rows can still exceed Android's read limit and block Recent.
 
 Source attribution and legal terms are in [third-party notices](../THIRD_PARTY_NOTICES.md).
