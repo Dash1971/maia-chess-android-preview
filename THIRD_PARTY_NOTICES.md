@@ -524,3 +524,17 @@ merge `236891dc6785f8e0eb268f3cba254fb4596910a9`, including
 `ui/lib/src/nosweat/book.ts` and the ten `translation/dest/site` Book strings.
 The Flutter port uses the existing bundled CC0 opening table. No additional
 font, runtime or opening dataset is packaged. The combined app remains AGPL-3.0-only.
+
+## Lichess platform plugins
+
+- [sound_effect 0.2.0](https://pub.dev/packages/sound_effect/versions/0.2.0): GPL-3.0; [Lichess source](https://github.com/lichess-org/flutter-sound-effect).
+- [file_picker 13.5.0](https://pub.dev/packages/file_picker/versions/13.5.0): MIT; copyright 2018 Miguel Ruivo.
+- [share_plus 13.3.1](https://pub.dev/packages/share_plus/versions/13.3.1): BSD-3-Clause; copyright 2017 Flutter project authors.
+- [url_launcher 6.3.3](https://pub.dev/packages/url_launcher/versions/6.3.3): BSD-3-Clause; copyright 2013 Flutter Authors.
+- [wakelock_plus 1.8.2](https://pub.dev/packages/wakelock_plus/versions/1.8.2): BSD-3-Clause; copyright 2020–2023 creativecreatorormaybenot.
+
+These plugins replace app-owned Android bridges. Their platform implementations
+and dependencies are pinned in pubspec.lock; full license texts are bundled in
+Flutter's license registry and available from the app's Licenses screen. The
+[reference Lichess dependency set](https://github.com/lichess-org/mobile/blob/88728a4c9807e1a2b35596b144b63e25a3ff82cc/pubspec.lock)
+uses these same five versions. Sound assets retain their separate attribution above.

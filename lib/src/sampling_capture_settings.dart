@@ -48,7 +48,9 @@ class _SamplingCaptureSettingsState extends State<SamplingCaptureSettings> {
         final images = readable
             ? await samplingPieceImages()
             : <String, String>{};
+        if (!mounted) return;
         await capture.saveDocument(
+          context: context,
           share: share,
           readable: readable,
           text: text,

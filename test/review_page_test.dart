@@ -1,3 +1,4 @@
+import 'fixtures/platform_plugins.dart';
 import 'fixtures/saved_game.dart';
 import 'fixtures/review_contract.dart';
 import 'fixtures/view.dart';
@@ -594,7 +595,7 @@ void main() {
     setImmediateMaiaPreferences({});
     final calls = <MethodCall>[];
     final messenger = tester.binding.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(maiaEngineChannel, (call) async {
+    installPlatformActions((call) async {
       calls.add(call);
       return null;
     });
@@ -622,7 +623,7 @@ void main() {
     final link = find.byKey(const ValueKey('sampling-research-link'));
     await tester.ensureVisible(link);
     await reviewTap(tester, link);
-    final openUrl = calls.singleWhere((call) => call.method == 'openUrl');
+    final openUrl = calls.singleWhere((call) => call.method == 'launchUrl');
     expect(openUrl.arguments, {
       'url':
           'https://github.com/Dash1971/mobile-maia-research/blob/'

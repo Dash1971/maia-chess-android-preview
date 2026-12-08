@@ -1,4 +1,6 @@
+import 'fixtures/platform_plugins.dart';
 import 'fixtures/saved_game.dart';
+
 import 'dart:async';
 
 import 'package:chessground/chessground.dart' as cg;
@@ -198,13 +200,12 @@ void main() {
     (tester) async {
       setImmediateMaiaPreferences({});
       final wake = <bool>[];
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(maiaEngineChannel, (call) async {
-            if (call.method == 'setKeepScreenOn') {
-              wake.add((call.arguments as Map)['enabled'] as bool);
-            }
-            return null;
-          });
+      installPlatformActions((call) async {
+        if (call.method == 'toggle') {
+          wake.add((call.arguments as Map)['enabled'] as bool);
+        }
+        return null;
+      });
       addTearDown(
         () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(maiaEngineChannel, null),

@@ -1,3 +1,4 @@
+import 'fixtures/platform_plugins.dart';
 import 'fixtures/review_contract.dart';
 import 'fixtures/widget_actions.dart';
 import 'fixtures/view.dart';
@@ -615,14 +616,13 @@ void main() {
                 source.playedPath.truncate(1) +
                 source.root.children.first.children[1].id;
             String? sent;
-            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-                .setMockMethodCallHandler(maiaEngineChannel, (call) async {
-                  if (call.method == (share ? 'sharePgn' : 'savePgnFile')) {
-                    sent = (call.arguments as Map)['pgn'] as String;
-                    return true;
-                  }
-                  return null;
-                });
+            installPlatformActions((call) async {
+              if (call.method == (share ? 'share' : 'saveFile')) {
+                sent = (call.arguments as Map)['pgn'] as String;
+                return true;
+              }
+              return null;
+            });
             await reviewPump(
               tester,
               reviewContract(
@@ -668,14 +668,13 @@ void main() {
           (tester) async {
             final source = annotate(game);
             String? sent;
-            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-                .setMockMethodCallHandler(maiaEngineChannel, (call) async {
-                  if (call.method == (share ? 'sharePgn' : 'savePgnFile')) {
-                    sent = (call.arguments as Map)['pgn'] as String;
-                    return true;
-                  }
-                  return null;
-                });
+            installPlatformActions((call) async {
+              if (call.method == (share ? 'share' : 'saveFile')) {
+                sent = (call.arguments as Map)['pgn'] as String;
+                return true;
+              }
+              return null;
+            });
             await reviewPump(
               tester,
               MaterialApp(

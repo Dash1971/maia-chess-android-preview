@@ -1,3 +1,5 @@
+import 'fixtures/platform_plugins.dart';
+
 import 'package:dartchess/dartchess.dart' as dc;
 
 import 'dart:async';
@@ -809,10 +811,7 @@ void main() {
     expect(savedGameMoves((await loadActiveSession())!), [
       standardUci(dc.Chess.initial, existing),
     ]);
-    expect(
-      (await loadActiveSession())!['pendingPhysicalMaiaMove'],
-      isNull,
-    );
+    expect((await loadActiveSession())!['pendingPhysicalMaiaMove'], isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
     await board.close();
@@ -961,10 +960,7 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
       expect(replies, 1);
-      expect(
-        (await loadActiveSession())!['pendingPhysicalMaiaMove'],
-        'e8f7',
-      );
+      expect((await loadActiveSession())!['pendingPhysicalMaiaMove'], 'e8f7');
       alert.complete();
       board.beepGate = null;
       await tester.pump(const Duration(milliseconds: 250));
@@ -975,10 +971,7 @@ void main() {
       physical = physical.play(physical.parseSan('Kxf7')!);
       board.position(ChessnutProtocol.pieceMapFromFen(physical.fen));
       await tester.pumpAndSettle();
-      expect(
-        (await loadActiveSession())!['pendingPhysicalMaiaMove'],
-        isNull,
-      );
+      expect((await loadActiveSession())!['pendingPhysicalMaiaMove'], isNull);
       physical = physical.play(physical.parseSan('d3')!);
       board.position(ChessnutProtocol.pieceMapFromFen(physical.fen));
       await tester.pumpAndSettle();
@@ -1190,8 +1183,8 @@ void main() {
     final values = <bool>[];
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(maiaEngineChannel, (call) async {
-      if (call.method == 'setKeepScreenOn') {
+    installPlatformActions((call) async {
+      if (call.method == 'toggle') {
         values.add(call.arguments['enabled'] as bool);
       }
       return null;

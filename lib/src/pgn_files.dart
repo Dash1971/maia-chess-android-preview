@@ -116,10 +116,30 @@ class PgnFiles {
     try {
       if (!includeAnalysis) pgn = await _withoutAnalysis(pgn);
       if (!context.mounted) return;
-      final saved = await maiaEngineChannel.invokeMethod<Object>(
-        share ? 'sharePgn' : 'savePgnFile',
-        {'pgn': pgn, if (share) 'shareTitle': l10n(context).sharePgn},
-      );
+      final bytes = utf8.encode(pgn);
+      if (bytes.length > 5 * 1024 * 1024) {
+        throw const FormatException('PGN exceeds 5 MB');
+      }
+      final bool saved;
+      if (share) {
+        await launchShareDialog(
+          context,
+          ShareParams(
+            files: [XFile.fromData(bytes, mimeType: 'application/x-chess-pgn')],
+            fileNameOverrides: ['mobile-maia.pgn'],
+            title: l10n(context).sharePgn,
+          ),
+        );
+        saved = false;
+      } else {
+        saved =
+            await FilePicker.saveFile(
+              fileName: 'mobile-maia.pgn',
+              bytes: bytes,
+              mimeType: 'application/x-chess-pgn',
+            ) !=
+            null;
+      }
       if (context.mounted && !share && saved == true) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(l10n(context).pgnSaved)));
@@ -290,14 +310,120 @@ class PgnFiles {
     return null;
   }
 
+  static String decodeText(Uint8List bytes) {
+    if (bytes.length > 5 * 1024 * 1024) {
+      throw const FormatException('PGN exceeds 5 MB');
+    }
+    String text;
+    if (bytes.length >= 2 &&
+        ((bytes[0] == 0xff && bytes[1] == 0xfe) ||
+            (bytes[0] == 0xfe && bytes[1] == 0xff))) {
+      if (bytes.length.isOdd) {
+        throw const FormatException('Malformed UTF-16 PGN');
+      }
+      final data = ByteData.sublistView(bytes),
+          endian = bytes[0] == 0xff ? Endian.little : Endian.big;
+      final units = [
+        for (var i = 2; i < bytes.length; i += 2) data.getUint16(i, endian),
+      ];
+      for (var i = 0; i < units.length; i++) {
+        if (units[i] >= 0xd800 && units[i] <= 0xdbff) {
+          if (++i >= units.length || units[i] < 0xdc00 || units[i] > 0xdfff) {
+            throw const FormatException('Malformed UTF-16 PGN');
+          }
+        } else if (units[i] >= 0xdc00 && units[i] <= 0xdfff) {
+          throw const FormatException('Malformed UTF-16 PGN');
+        }
+      }
+      text = String.fromCharCodes(units);
+    } else if (bytes.length >= 3 &&
+        bytes[0] == 0xef &&
+        bytes[1] == 0xbb &&
+        bytes[2] == 0xbf) {
+      text = utf8.decode(bytes.sublist(3));
+    } else {
+      try {
+        text = utf8.decode(bytes);
+      } on FormatException {
+        const upper = [
+          0x20ac,
+          0,
+          0x201a,
+          0x0192,
+          0x201e,
+          0x2026,
+          0x2020,
+          0x2021,
+          0x02c6,
+          0x2030,
+          0x0160,
+          0x2039,
+          0x0152,
+          0,
+          0x017d,
+          0,
+          0,
+          0x2018,
+          0x2019,
+          0x201c,
+          0x201d,
+          0x2022,
+          0x2013,
+          0x2014,
+          0x02dc,
+          0x2122,
+          0x0161,
+          0x203a,
+          0x0153,
+          0,
+          0x017e,
+          0x0178,
+        ];
+        text = String.fromCharCodes(
+          bytes.map((b) {
+            final c = b >= 0x80 && b <= 0x9f ? upper[b - 0x80] : b;
+            if (c == 0 && b != 0) {
+              throw const FormatException('Invalid Windows-1252 PGN');
+            }
+            return c;
+          }),
+        );
+      }
+    }
+    if (text.codeUnits.any(
+      (c) => (c < 32 && c != 9 && c != 10 && c != 13) || (c >= 127 && c <= 159),
+    )) {
+      throw const FormatException('PGN contains binary data');
+    }
+    if (utf8.encode(text).length > 5 * 1024 * 1024) {
+      throw const FormatException('PGN exceeds 5 MB');
+    }
+    return text;
+  }
+
   static Future<AnalysisSession?> open(
     BuildContext context, {
     PgnDestination destination = PgnDestination.analysis,
     Future<void> Function(AnalysisSession session, NativeTree tree)? onAnalyze,
     Future<void> Function(PgnCollection collection)? onChooseGame,
   }) async {
-    final text = await maiaEngineChannel.invokeMethod<String>('openPgnFile');
-    return text == null || !context.mounted
+    final file = await FilePicker.pickFile(
+      type: FileType.custom,
+      allowedExtensions: ['pgn'],
+    );
+    if (file == null) return null;
+    if ((file.lengthSync() ?? 0) > 5 * 1024 * 1024) {
+      throw const FormatException('PGN exceeds 5 MB');
+    }
+    final bytes = BytesBuilder(copy: false);
+    await for (final chunk in file.readAsByteStream()) {
+      bytes.add(chunk);
+      if (bytes.length > 5 * 1024 * 1024) {
+        throw const FormatException('PGN exceeds 5 MB');
+      }
+    }
+    final text = decodeText(bytes.takeBytes());
+    return !context.mounted
         ? null
         : importText(
             context,

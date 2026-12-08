@@ -1,3 +1,4 @@
+import 'fixtures/platform_plugins.dart';
 import 'fixtures/view.dart';
 import 'fixtures/pump_io.dart';
 
@@ -535,13 +536,10 @@ void main() {
           await tester.runAsync(
             () => store.save({'type': 'game', 'pgn': '1. d4 d5 *'}),
           );
-          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-              .setMockMethodCallHandler(
-                maiaEngineChannel,
-                (call) async => call.method == 'openPgnFile'
-                    ? '$annotated\n$incomplete'
-                    : null,
-              );
+          installPlatformActions(
+            (call) async =>
+                call.method == 'pickFile' ? '$annotated\n$incomplete' : null,
+          );
           final initial = AnalysisSession.fromPgn('1. c4 *');
           await tester.pumpWidget(
             MaterialApp(

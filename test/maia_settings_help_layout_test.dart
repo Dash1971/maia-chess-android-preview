@@ -1,3 +1,4 @@
+import 'fixtures/platform_plugins.dart';
 import 'fixtures/view.dart';
 
 import 'package:flutter/material.dart';
@@ -32,16 +33,13 @@ void main() {
       setTestView(tester, const Size(320, 568));
       final calls = <MethodCall>[];
       var failLink = false;
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        maiaEngineChannel,
-        (call) async {
-          calls.add(call);
-          if (failLink && call.method == 'openUrl') {
-            throw PlatformException(code: 'url_unavailable');
-          }
-          return null;
-        },
-      );
+      installPlatformActions((call) async {
+        calls.add(call);
+        if (failLink && call.method == 'launchUrl') {
+          throw PlatformException(code: 'url_unavailable');
+        }
+        return null;
+      });
       addTearDown(
         () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
           maiaEngineChannel,
@@ -121,7 +119,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(link.hitTestable(), findsOneWidget);
         await tester.tapAndSettle(link);
-        expect(calls.lastWhere((call) => call.method == 'openUrl').arguments, {
+        expect(calls.lastWhere((call) => call.method == 'launchUrl').arguments, {
           'url':
               'https://github.com/Dash1971/mobile-maia-research/blob/main/$path',
         });
