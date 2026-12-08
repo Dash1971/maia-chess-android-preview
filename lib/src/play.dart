@@ -2,7 +2,12 @@ part of '../main.dart';
 
 Future<void> _openExternalLink(BuildContext context, String url) async {
   try {
-    await maiaEngineChannel.invokeMethod<void>('openUrl', {'url': url});
+    if (!await launchUrl(
+      Uri.parse(url),
+      mode: LaunchMode.externalApplication,
+    )) {
+      throw PlatformException(code: 'url_unavailable');
+    }
   } on PlatformException {
     if (!context.mounted) return;
     await showDialog<void>(
@@ -1120,8 +1125,9 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
     return true;
   }
 
-  Future<void> _scanBoardFromHome({BoardScanImage? recoveredImage}) async {
-    if (!_controller.initialized ||
+  Future<void> _scanBoardFromHome({File? recoveredImage}) async {
+    if (widget.scanner.busy ||
+        !_controller.initialized ||
         _controller._storageBlocked ||
         _controller._startingGame) {
       if (recoveredImage != null) await widget.scanner.discard(recoveredImage);
@@ -1792,16 +1798,18 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
     final foreground =
         (lifecycleState ?? WidgetsBinding.instance.lifecycleState) ==
         AppLifecycleState.resumed;
-    final enabled = foreground && _controller._started && !_controller.finished;
+    final enabled =
+        foreground &&
+        _controller._focused &&
+        _controller._started &&
+        !_controller.finished;
     if (_screenWakeLockEnabled == enabled) return;
     _screenWakeLockEnabled = enabled;
     unawaited(
-      maiaEngineChannel
-          .invokeMethod<void>('setKeepScreenOn', {'enabled': enabled})
-          .catchError(
-            (Object error, StackTrace stackTrace) =>
-                AppDiagnostics.record('screen-wake-lock', error, stackTrace),
-          ),
+      WakelockPlus.toggle(enable: enabled).catchError(
+        (Object error, StackTrace stackTrace) =>
+            AppDiagnostics.record('screen-wake-lock', error, stackTrace),
+      ),
     );
   }
 
@@ -2287,8 +2295,14 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) => FocusDetector(
-    onFocusLost: () => _controller.focusChanged(false),
-    onFocusRegained: () => _controller.focusChanged(true),
+    onFocusLost: () {
+      _controller.focusChanged(false);
+      _updateScreenWakeLock();
+    },
+    onFocusRegained: () {
+      _controller.focusChanged(true);
+      _updateScreenWakeLock();
+    },
     onForegroundLost: () => unawaited(_controller.saveGame()),
     child: _buildPage(context),
   );

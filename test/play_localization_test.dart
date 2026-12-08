@@ -1,3 +1,4 @@
+import 'fixtures/platform_plugins.dart';
 import 'fixtures/saved_game.dart';
 
 import 'package:chessground/chessground.dart' as cg;
@@ -237,13 +238,12 @@ void main() {
         ),
         findsOneWidget,
       );
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(maiaEngineChannel, (call) async {
-            if (call.method == 'openUrl') {
-              throw PlatformException(code: 'url_unavailable');
-            }
-            return null;
-          });
+      installPlatformActions((call) async {
+        if (call.method == 'launchUrl') {
+          throw PlatformException(code: 'url_unavailable');
+        }
+        return null;
+      });
       await tester.ensureVisible(find.text('Open Brilly Finder'));
       await tester.tapAndSettle(find.text('Open Brilly Finder'));
       expect(find.text(english.noAppCanOpenLink), findsOneWidget);
@@ -282,8 +282,8 @@ void main() {
       );
       final links = <String>[];
       final messenger = tester.binding.defaultBinaryMessenger;
-      messenger.setMockMethodCallHandler(maiaEngineChannel, (call) async {
-        if (call.method == 'openUrl') {
+      installPlatformActions((call) async {
+        if (call.method == 'launchUrl') {
           links.add((call.arguments as Map)['url'] as String);
         }
         return null;

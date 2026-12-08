@@ -947,17 +947,12 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String analysisQualityDetails(String depth, num seconds, num extraSeconds) {
+  String analysisQualityDetails(String depth, num seconds) {
     final intl.NumberFormat secondsNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
     final String secondsString = secondsNumberFormat.format(seconds);
-    final intl.NumberFormat extraSecondsNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String extraSecondsString = extraSecondsNumberFormat.format(
-      extraSeconds,
-    );
 
-    return 'Profondeur $depth · jusqu’à $secondsString s par position, plus jusqu’à $extraSecondsString s pour vérifier les coups remarquables.';
+    return 'Profondeur $depth · jusqu’à $secondsString s par position.';
   }
 
   @override
@@ -1896,10 +1891,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get scanStillProcessing =>
       'Le traitement se poursuit sur votre appareil…';
-
-  @override
-  String get scanFinishingPrevious =>
-      'La numérisation précédente se termine. Réessayez dans un instant.';
 
   @override
   String get claimADraw => 'Revendiquer la partie nulle';

@@ -971,17 +971,12 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String analysisQualityDetails(String depth, num seconds, num extraSeconds) {
+  String analysisQualityDetails(String depth, num seconds) {
     final intl.NumberFormat secondsNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
     final String secondsString = secondsNumberFormat.format(seconds);
-    final intl.NumberFormat extraSecondsNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String extraSecondsString = extraSecondsNumberFormat.format(
-      extraSeconds,
-    );
 
-    return 'Глубина $depth · до $secondsString с на позицию и ещё до $extraSecondsString с на проверку выдающихся ходов.';
+    return 'Глубина $depth · до $secondsString с на позицию.';
   }
 
   @override
@@ -1922,10 +1917,6 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get scanStillProcessing =>
       'Обработка на вашем устройстве продолжается…';
-
-  @override
-  String get scanFinishingPrevious =>
-      'Предыдущее сканирование ещё завершается. Повторите попытку чуть позже.';
 
   @override
   String get claimADraw => 'Потребовать ничью';

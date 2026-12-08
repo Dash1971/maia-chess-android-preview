@@ -1223,7 +1223,7 @@
       }
     }
   },
-  "analysisQualityDetails": "Depth {depth} · up to {seconds, plural, one{{seconds} second} other{{seconds} seconds}} per position, plus up to {extraSeconds, plural, one{{extraSeconds} second} other{{extraSeconds} seconds}} checking standout moves.",
+  "analysisQualityDetails": "Depth {depth} · up to {seconds, plural, one{{seconds} second} other{{seconds} seconds}} per position.",
   "@analysisQualityDetails": {
     "description": "Localized play label with numeric display values or canonical chess moves.",
     "placeholders": {
@@ -1232,11 +1232,6 @@
         "example": "1"
       },
       "seconds": {
-        "type": "num",
-        "example": "1",
-        "format": "decimalPattern"
-      },
-      "extraSeconds": {
         "type": "num",
         "example": "1",
         "format": "decimalPattern"
@@ -2399,10 +2394,6 @@
   "scanStillProcessing": "Still processing on your device…",
   "@scanStillProcessing": {
     "description": "Board scanner: reassurance after 15 seconds; recognition runs locally."
-  },
-  "scanFinishingPrevious": "Finishing the previous scan. Try again shortly.",
-  "@scanFinishingPrevious": {
-    "description": "Board scanner: a previous native image/recognition job still owns the scanner after its UI was dismissed. Re-entry is temporarily busy; this is not a failure of a newly selected photo. No estimated remaining time."
   },
   "claimADraw": "Claim a draw",
   "@claimADraw": {

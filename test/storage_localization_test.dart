@@ -1,3 +1,5 @@
+import 'fixtures/platform_plugins.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -101,7 +103,7 @@ void main() {
       'PGN share $language passes localized native chooser title and exact PGN',
       (tester) async {
         final calls = <MethodCall>[];
-        messenger.setMockMethodCallHandler(maiaEngineChannel, (call) async {
+        installPlatformActions((call) async {
           calls.add(call);
           return null;
         });
@@ -123,11 +125,12 @@ void main() {
           tester.element(find.text('test share')),
         )!;
         await tester.tapAndSettle(find.text('test share'));
-        expect(calls.single.method, 'sharePgn');
-        expect(calls.single.arguments, {
-          'pgn': pgn,
-          'shareTitle': strings.sharePgn,
-        });
+        expect(calls.single.method, 'share');
+        expect(calls.single.arguments, containsPair('pgn', pgn));
+        expect(
+          calls.single.arguments,
+          containsPair('shareTitle', strings.sharePgn),
+        );
       },
     );
 

@@ -935,15 +935,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String analysisQualityDetails(String depth, num seconds, num extraSeconds) {
+  String analysisQualityDetails(String depth, num seconds) {
     final intl.NumberFormat secondsNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
     final String secondsString = secondsNumberFormat.format(seconds);
-    final intl.NumberFormat extraSecondsNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String extraSecondsString = extraSecondsNumberFormat.format(
-      extraSeconds,
-    );
 
     String _temp0 = intl.Intl.pluralLogic(
       seconds,
@@ -951,13 +946,7 @@ class AppLocalizationsEn extends AppLocalizations {
       other: '$secondsString seconds',
       one: '$secondsString second',
     );
-    String _temp1 = intl.Intl.pluralLogic(
-      extraSeconds,
-      locale: localeName,
-      other: '$extraSecondsString seconds',
-      one: '$extraSecondsString second',
-    );
-    return 'Depth $depth · up to $_temp0 per position, plus up to $_temp1 checking standout moves.';
+    return 'Depth $depth · up to $_temp0 per position.';
   }
 
   @override
@@ -1882,10 +1871,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scanStillProcessing => 'Still processing on your device…';
-
-  @override
-  String get scanFinishingPrevious =>
-      'Finishing the previous scan. Try again shortly.';
 
   @override
   String get claimADraw => 'Claim a draw';

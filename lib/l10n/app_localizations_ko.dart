@@ -870,17 +870,12 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String analysisQualityDetails(String depth, num seconds, num extraSeconds) {
+  String analysisQualityDetails(String depth, num seconds) {
     final intl.NumberFormat secondsNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
     final String secondsString = secondsNumberFormat.format(seconds);
-    final intl.NumberFormat extraSecondsNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String extraSecondsString = extraSecondsNumberFormat.format(
-      extraSeconds,
-    );
 
-    return '깊이 $depth · 포지션당 최대 $secondsString초, 눈에 띄는 수 확인에 추가로 최대 $extraSecondsString초.';
+    return '깊이 $depth · 포지션당 최대 $secondsString초.';
   }
 
   @override
@@ -1751,9 +1746,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get scanStillProcessing => '기기에서 계속 처리하고 있습니다…';
-
-  @override
-  String get scanFinishingPrevious => '이전 스캔을 마무리하고 있습니다. 잠시 후 다시 시도하세요.';
 
   @override
   String get claimADraw => '무승부 처리';

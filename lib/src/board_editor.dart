@@ -134,7 +134,7 @@ class BoardEditorPage extends StatefulWidget {
   final Future<void> Function(String fen)? onContinue;
   final BoardScanner scanner;
   final bool scanOnOpen;
-  final BoardScanImage? recoveredScan;
+  final File? recoveredScan;
   @override
   State<BoardEditorPage> createState() => _BoardEditorPageState();
 }
@@ -263,11 +263,8 @@ class _BoardEditorPageState extends State<BoardEditorPage> {
     }
   }
 
-  Future<void> _scanBoard({
-    bool closeOnCancel = false,
-    BoardScanImage? recovered,
-  }) async {
-    if (_scanning) return;
+  Future<void> _scanBoard({bool closeOnCancel = false, File? recovered}) async {
+    if (_scanning || widget.scanner.busy) return;
     final camera = recovered != null
         ? null
         : await showModalBottomSheet<bool>(
@@ -294,7 +291,7 @@ class _BoardEditorPageState extends State<BoardEditorPage> {
       return;
     }
     setState(() => _scanning = true);
-    BoardScanImage? image;
+    File? image;
     DialogRoute<void>? progress;
     NavigatorState? navigator;
     Future<void>? dialogClosed;
@@ -336,7 +333,6 @@ class _BoardEditorPageState extends State<BoardEditorPage> {
       if (mounted) {
         final strings = l10n(context);
         final message = switch (error) {
-          PlatformException(code: 'scan_busy') => strings.scanFinishingPrevious,
           PlatformException(code: 'scan_no_board') => strings.scanNoBoard,
           PlatformException(code: 'scan_too_large') =>
             strings.scanImageTooLarge,
@@ -389,10 +385,10 @@ class _BoardEditorPageState extends State<BoardEditorPage> {
     if (action == null || !mounted) return;
     if (action == 'share') {
       try {
-        await maiaEngineChannel.invokeMethod<void>('shareFen', {
-          'fen': _draft.fen,
-          'shareTitle': l10n(context).editorShareFen,
-        });
+        await launchShareDialog(
+          context,
+          ShareParams(text: _draft.fen, title: l10n(context).editorShareFen),
+        );
         return;
       } catch (error, stack) {
         unawaited(AppDiagnostics.record('share-fen', error, stack));

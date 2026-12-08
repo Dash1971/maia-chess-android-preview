@@ -949,17 +949,12 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String analysisQualityDetails(String depth, num seconds, num extraSeconds) {
+  String analysisQualityDetails(String depth, num seconds) {
     final intl.NumberFormat secondsNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
     final String secondsString = secondsNumberFormat.format(seconds);
-    final intl.NumberFormat extraSecondsNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String extraSecondsString = extraSecondsNumberFormat.format(
-      extraSeconds,
-    );
 
-    return 'गहराई $depth · हर स्थिति पर अधिकतम $secondsString सेकंड, और उल्लेखनीय चालें जाँचने के लिए अधिकतम $extraSecondsString अतिरिक्त सेकंड।';
+    return 'गहराई $depth · हर स्थिति पर अधिकतम $secondsString सेकंड।';
   }
 
   @override
@@ -1894,10 +1889,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get scanStillProcessing => 'आपके डिवाइस पर प्रक्रिया जारी है…';
-
-  @override
-  String get scanFinishingPrevious =>
-      'पिछला स्कैन पूरा हो रहा है। थोड़ी देर बाद फिर कोशिश करें।';
 
   @override
   String get claimADraw => 'बराबरी का दावा करें';

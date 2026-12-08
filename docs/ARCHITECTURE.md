@@ -14,7 +14,7 @@ endgame generation and Brilliant inference remain separate libraries.
 | lib/src/native_tree.dart and lichess/model/common | Native move-tree/path ownership, annotations and played-line boundaries. |
 | lib/src/pgn_* | Bounded parsing/import, portable evaluation/clock/NAG annotations and export. |
 | lib/src/chessnut.dart and electronic-board parts | Connection/session ownership and board handoffs. |
-| android/app/src/main/kotlin | Android engine, scanner, sharing and electronic-board bridges. |
+| android/app/src/main/kotlin | Android engine, scanner and electronic-board bridges; Flutter plugins own documents, sharing, audio, links and wakelock. |
 
 ## Game ownership and lifecycle
 

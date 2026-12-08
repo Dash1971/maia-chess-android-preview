@@ -845,7 +845,10 @@ void main() {
         final captureDirectory = (await tester.runAsync(
           () => Directory.systemTemp.createTemp('maia-reset-sampling-'),
         ))!;
-        final capture = SamplingCapture(directory: captureDirectory);
+        final capture = SamplingCapture(
+          metadata: const {},
+          directory: captureDirectory,
+        );
         SamplingCapture.instance = capture;
         await driveCapture(tester, () => capture.setEnabled(true));
         addTearDown(() async {
