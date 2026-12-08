@@ -37,15 +37,12 @@ data, permissions and licensing.
 
 ## Preview roadmap
 
-The current Preview development focus is 2.8:
-
-- [Book move labels and review counts](https://github.com/Dash1971/maia-chess-android-preview/issues/366).
-- [An expanded computer-analysis overview](https://github.com/Dash1971/maia-chess-android-preview/issues/435).
-- Smaller [CI/tooling](https://github.com/Dash1971/maia-chess-android-preview/issues/428), [documentation](https://github.com/Dash1971/maia-chess-android-preview/issues/433) and [obsolete-board code](https://github.com/Dash1971/maia-chess-android-preview/issues/439).
-
-These are Preview work, not a promise about an installed Stable build. See the
+The 2.8 Preview cycle focuses on testing [Book move labels and saved analysis](docs/ANALYSIS_AND_REVIEW.md),
+the expanded analysis overview, and signed upgrades that preserve games/settings.
+Check portrait, landscape and larger text, and [report reproducible issues](https://github.com/Dash1971/maia-chess-android-preview/issues).
+Preview work does not authorize a Stable release. See the
 [latest release notes](https://github.com/Dash1971/maia-chess-android-preview/releases)
-for published behavior.
+for published behavior and known limits.
 
 ## Electronic board support
 
