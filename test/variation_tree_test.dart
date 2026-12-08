@@ -441,6 +441,39 @@ void main() {
       });
     }
   });
+  test(
+    'saved-game Review offers only promotions that keep the played line',
+    () {
+      final tree = NativeTree.fromPgn(
+        '1. e4 e5 (1... c5 2. Nf3 (2. Nc3 Nc6) d6) 2. Nf3 *',
+      );
+      final sideLine = tree.readPath([0, 1])!;
+      final nested = tree.readPath([0, 1, 1])!;
+      expect(tree.promoteKeepsPlayedLine(nested, toMainline: false), isTrue);
+      expect(tree.promoteKeepsPlayedLine(nested, toMainline: true), isFalse);
+      expect(tree.promoteKeepsPlayedLine(sideLine, toMainline: false), isFalse);
+      expect(tree.promoteKeepsPlayedLine(sideLine, toMainline: true), isFalse);
+      final before = tree.exportPlayed();
+      tree.promote(nested, toMainline: false, editable: false);
+      expect(tree.root.mainlinePath, tree.playedPath);
+      expect(tree.readPath([0, 1, 0]), nested);
+      expect(tree.promoteKeepsPlayedLine(nested, toMainline: false), isFalse);
+      expect(tree.exportPlayed(), isNot(before));
+    },
+  );
+  test('saved-game Review offers promotions after the game ends', () {
+    final tree = NativeTree.fromPgn('1. e4 e5 2. Nf3 (2. Nc3 Nc6) *');
+    tree.playedPath = tree.playedPath.truncate(2);
+    final continuation = tree.readPath([0, 0, 1])!;
+    expect(
+      tree.promoteKeepsPlayedLine(continuation, toMainline: false),
+      isTrue,
+    );
+    expect(
+      tree.promoteKeepsPlayedLine(continuation, toMainline: true),
+      isTrue,
+    );
+  });
   group('Editable variations', () {
     setUp(() => SharedPreferences.setMockInitialValues({}));
     testWidgets(
@@ -605,7 +638,7 @@ void main() {
     for (final editable in [false, true]) {
       for (final action in ['Promote variation', 'Make main line']) {
         testWidgets(
-          '$action follows editable line or retains actual game, editable=$editable',
+          '$action follows editable line or is not offered, editable=$editable',
           (tester) async {
             final tree = NativeTree.fromPgn('1. e4 (1. d4 d5) e5 2. Nf3 *');
             tree.playedPath = tree.playedPath.truncate(1);
@@ -627,11 +660,17 @@ void main() {
             await tester.ensureVisible(find.text('d4'));
             await tester.longPress(find.text('d4').hitTestable());
             await tester.pumpAndSettle();
+            if (!editable) {
+              // Saved-game Review never offers to put d4 ahead of played e4.
+              expect(find.text(action), findsNothing);
+              await tester.pumpWidgetAndSettle(const SizedBox.shrink());
+              return;
+            }
             await tester.tapAndSettle(find.text(action));
             await flushReviewContent(tester);
             expect(saved, isNotNull);
-            expect(saved!.playedPath.size, editable ? 2 : 1);
-            expect(saved!.mainline.sanMoves, editable ? ['d4', 'd5'] : ['e4']);
+            expect(saved!.playedPath.size, 2);
+            expect(saved!.mainline.sanMoves, ['d4', 'd5']);
             final reopened = NativeTree.fromJson(saved!.toJson());
             expect(reopened.mainline.sanMoves, saved!.mainline.sanMoves);
             expect(reopened.export(), contains('Nf3'));
@@ -639,7 +678,7 @@ void main() {
               find.byKey(const ValueKey('next-move-button')),
             );
             await tester.pumpAndSettle();
-            expect(saved!.playedPath.size, editable ? 2 : 1);
+            expect(saved!.playedPath.size, 2);
             expect(
               tester
                   .widget<cg.Chessboard>(find.byType(cg.Chessboard))
