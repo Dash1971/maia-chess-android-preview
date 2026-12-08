@@ -129,9 +129,9 @@ void main() {
     },
   );
 
-  test('an imported game over 1.5 MB is skipped', () async {
+  test('an imported game over 750 KB is skipped', () async {
     // Android reads at most about 2 MB per saved row.
-    final note = List.filled(160000, 'Long note ').join();
+    final note = List.filled(80000, 'Long note ').join();
     final store = SessionRepository(directory);
     final imported = await store.importCollection(
       await PgnCollection.parse('1. e4 {$note} *\n\n1. d4 *'),

@@ -446,7 +446,7 @@ class SessionRepository {
 
   // -- Saved games (database rows) --------------------------------------------
 
-  static const _maxGameBytes = 1500000;
+  static const _maxGameBytes = 750000;
 
   static void _checkId(String id) {
     if (!RegExp(r'^[0-9a-z-]+$').hasMatch(id)) {
@@ -508,10 +508,10 @@ class SessionRepository {
 
   Directory get _oldGames => Directory('${directory.path}/games');
 
-  /// Copies every old saved-game file into the database, then deletes the old
-  /// files once every game is in the database and reads back. If anything is
-  /// missing, nothing is deleted and the next launch tries again; ids already in
-  /// the database are skipped, so an interrupted move is safe to rerun.
+  /// Copies every old saved-game file into the database. Each game's old files
+  /// are deleted once its row reads back; files that can't be moved stay, and
+  /// the next launch tries again. Ids already in the database are skipped, so
+  /// an interrupted move is safe to rerun.
   Future<void> _moveOldFiles(sql.Database db) async {
     final activeCopies = [
       File('${_active.path}.previous'),
@@ -739,7 +739,8 @@ class SessionRepository {
     final selected = <int>[];
     var tooLarge = 0;
     for (var i = 0; i < collection.games.length; i++) {
-      // Android reads at most about 2 MB per saved row, so skip larger games.
+      // Android reads at most about 2 MB per saved row. A saved row can be about
+      // twice the PGN, so skip games over 750 KB.
       if (utf8.encode(collection.games[i]).length > _maxGameBytes) {
         tooLarge++;
       } else if (seen.add(_pgnFingerprint(collection.games[i]))) {
