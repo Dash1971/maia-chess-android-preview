@@ -45,8 +45,15 @@ separate per-line ply limit. Validate collections before committing imports.
 ## Local storage and recovery
 
 Launch opens Home and archives interrupted ordinary games into Recent. Resume
-uses saved clock readings without charging closed-app time. Unreadable future
-items are skipped and preserved, with a notice; known legacy conversion occurs
-when the item is selected. Export important games as PGN.
+uses saved clock readings without charging closed-app time. Saved games are
+rows in one SQLite table and the live game is one JSON file, as in Lichess's
+[`game_storage.dart`](https://github.com/lichess-org/mobile/blob/main/lib/src/model/game/game_storage.dart)
+and [`offline_computer_game_storage.dart`](https://github.com/lichess-org/mobile/blob/main/lib/src/model/offline_computer/offline_computer_game_storage.dart).
+On the first 2.8 launch, games saved as files by older versions move into the
+database; the old files are deleted only when every game is there and reads
+back, otherwise they are kept and the move is retried at the next launch. A
+saved game that can't be read is skipped and left in place, with a notice;
+known legacy conversion occurs when the item is selected. Export important
+games as PGN.
 
 Source attribution and legal terms are in [third-party notices](../THIRD_PARTY_NOTICES.md).

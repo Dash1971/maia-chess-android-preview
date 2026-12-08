@@ -915,6 +915,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get gameStorageFailed => '저장된 대국에 접근할 수 없습니다. 다시 시도해 주세요.';
 
   @override
+  String get savedGamesUpdating => '저장된 대국을 업데이트하는 중…';
+
+  @override
+  String get savedGamesUpdateFailed =>
+      '일부 저장된 대국을 업데이트하지 못했습니다. 대국은 안전하며 다음에 다시 시도합니다.';
+
+  @override
   String recentWinResult(String result) {
     return '승리 ($result)';
   }

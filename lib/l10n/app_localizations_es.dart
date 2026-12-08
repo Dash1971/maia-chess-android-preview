@@ -1013,6 +1013,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo acceder al almacenamiento de partidas. Vuelve a intentarlo.';
 
   @override
+  String get savedGamesUpdating => 'Actualizando tus partidas guardadas…';
+
+  @override
+  String get savedGamesUpdateFailed =>
+      'No se pudieron actualizar algunas partidas guardadas. Están a salvo y se volverá a intentar la próxima vez.';
+
+  @override
   String recentWinResult(String result) {
     return 'Victoria ($result)';
   }

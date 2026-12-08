@@ -265,6 +265,8 @@
   "dateUnknown": "Дата неизвестна",
   "savedGameVersionUnsupported": "Эти сохранённые данные имеют неподдерживаемый формат. Обновите Mobile Maia, чтобы открыть их. Данные сохранены.",
   "gameStorageFailed": "Не удалось получить доступ к хранилищу сохранённых партий. Повторите попытку.",
+  "savedGamesUpdating": "Обновляем сохранённые партии…",
+  "savedGamesUpdateFailed": "Некоторые сохранённые партии не удалось обновить. Они в безопасности, попытка повторится в следующий раз.",
   "recentWinResult": "Победа ({result})",
   "recentLossResult": "Поражение ({result})",
   "recentDrawResult": "Ничья ({result})",

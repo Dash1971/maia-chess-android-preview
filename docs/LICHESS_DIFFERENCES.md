@@ -1,7 +1,7 @@
 # Mobile Maia differences
 
 Current owner-approved Maia choices and their reasons; follow Lichess plumbing
-elsewhere. D70 and D71 describe the approved 2.8 changes in their separate feature
+elsewhere. D70–D72 describe the approved 2.8 changes in their separate feature
 PRs; release availability comes from the channel release notes.
 
 - D01: <a id="d01"></a> Hold arrows escape nested variations and reach/reveal mainline endpoints, preserving fast navigation in the fixed Maia layout.
@@ -68,3 +68,4 @@ PRs; release availability comes from the channel release notes.
 - D69: <a id="d69"></a> A picker photo recovered after process death opens the scanner only while Home is current and idle; it does not restore a saved route/draft.
 - D70: <a id="d70"></a> Book labels known opening theory through the last named position, using the bundled opening table and Mute-style display/counts; explicit reruns replace quality grades and Book labels are never serialized.
 - D71: <a id="d71"></a> Expanded computer analysis reuses the graph/summary in a transient bottom sheet while the default layout retains the board and Stockfish/Maia lines together.
+- D72: <a id="d72"></a> Saved games use Lichess's SQLite `game` table but stay until the user deletes them (no 90-day `gameTTL`), and a row that can't be read is skipped with a notice instead of failing Recent, because the phone holds the only copy.

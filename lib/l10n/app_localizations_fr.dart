@@ -996,6 +996,13 @@ class AppLocalizationsFr extends AppLocalizations {
       'Impossible d’accéder au stockage des parties sauvegardées. Veuillez réessayer.';
 
   @override
+  String get savedGamesUpdating => 'Mise à jour de vos parties sauvegardées…';
+
+  @override
+  String get savedGamesUpdateFailed =>
+      'Certaines parties sauvegardées n’ont pas pu être mises à jour. Elles sont en sécurité et une nouvelle tentative aura lieu la prochaine fois.';
+
+  @override
   String recentWinResult(String result) {
     return 'Victoire ($result)';
   }

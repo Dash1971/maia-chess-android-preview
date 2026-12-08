@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:chessground/chessground.dart' as cg;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'fixtures/saved_games_db.dart';
 import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -181,10 +182,7 @@ void main() {
       final active = File('${store.directory.path}/active.json');
       final before = await active.readAsBytes();
       final id = (jsonDecode(await active.readAsString()) as Map)['id'];
-      final obstruction = Directory(
-        '${store.directory.path}/games/$id.json.pending',
-      );
-      await obstruction.create(recursive: true);
+      await blockSavedGameWrites(store);
       await tester.pumpWidgetAndSettle(const MaiaChessApp());
       expect(
         find.text('Could not access saved-game storage. Please try again.'),
@@ -194,9 +192,9 @@ void main() {
       expect(await active.readAsBytes(), before);
       expect(find.byType(cg.Chessboard), findsNothing);
       await tester.pumpWidgetAndSettle(const SizedBox.shrink());
-      await obstruction.delete();
+      await allowSavedGameWrites(store);
       ActiveSessionStore.setTestRepository(
-        SessionRepository.forTesting(store.directory),
+        SessionRepository.forTesting(store.directory, inMemory: true),
       );
       await tester.pumpWidgetAndSettle(const MaiaChessApp());
       expect(await loadActiveSession(), isNull);

@@ -996,6 +996,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not access saved-game storage. Please try again.';
 
   @override
+  String get savedGamesUpdating => 'Updating your saved games…';
+
+  @override
+  String get savedGamesUpdateFailed =>
+      'Some saved games couldn\'t be updated. They\'re safe and will be tried again next time.';
+
+  @override
   String recentWinResult(String result) {
     return 'Win ($result)';
   }

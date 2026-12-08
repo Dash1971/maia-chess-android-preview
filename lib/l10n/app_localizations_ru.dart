@@ -1020,6 +1020,13 @@ class AppLocalizationsRu extends AppLocalizations {
       'Не удалось получить доступ к хранилищу сохранённых партий. Повторите попытку.';
 
   @override
+  String get savedGamesUpdating => 'Обновляем сохранённые партии…';
+
+  @override
+  String get savedGamesUpdateFailed =>
+      'Некоторые сохранённые партии не удалось обновить. Они в безопасности, попытка повторится в следующий раз.';
+
+  @override
   String recentWinResult(String result) {
     return 'Победа ($result)';
   }

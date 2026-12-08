@@ -265,6 +265,8 @@
   "dateUnknown": "Date inconnue",
   "savedGameVersionUnsupported": "Ces données sauvegardées utilisent un format non pris en charge. Mettez Mobile Maia à jour pour les ouvrir. Les données ont été conservées.",
   "gameStorageFailed": "Impossible d’accéder au stockage des parties sauvegardées. Veuillez réessayer.",
+  "savedGamesUpdating": "Mise à jour de vos parties sauvegardées…",
+  "savedGamesUpdateFailed": "Certaines parties sauvegardées n’ont pas pu être mises à jour. Elles sont en sécurité et une nouvelle tentative aura lieu la prochaine fois.",
   "recentWinResult": "Victoire ({result})",
   "recentLossResult": "Défaite ({result})",
   "recentDrawResult": "Nulle ({result})",

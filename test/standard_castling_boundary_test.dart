@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'fixtures/saved_games_db.dart';
 import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -136,13 +137,12 @@ void main() {
     expect(await loadActiveSession(), isNull);
     final archived = (await ActiveSessionStore.recent()).single;
     expect(archived.data, jsonDecode(original));
-    final archive = File('${directory.path}/games/${archived.id}.json');
-    final originalBytes = await archive.readAsBytes();
+    final originalRow = await savedGameRow(directory, archived.id);
     await expectLater(
       ActiveSessionStore.open(archived.id),
       throwsFormatException,
     );
-    expect(await archive.readAsBytes(), originalBytes);
+    expect(await savedGameRow(directory, archived.id), originalRow);
     expect(await loadActiveSession(), isNull);
     for (final operation in <Future<dynamic> Function()>[
       ActiveSessionStore.startNew,
@@ -166,7 +166,7 @@ void main() {
     await ActiveSessionStore.save({'type': 'game', 'pgn': '1. e4 *'});
     expect((await loadActiveSession())!['pgn'], '1. e4 *');
     expect(prefs.getString('activeSessionV1'), future);
-    expect(await archive.readAsBytes(), originalBytes);
+    expect(await savedGameRow(directory, archived.id), originalRow);
   });
   for (final history in [false, true]) {
     testWidgets(

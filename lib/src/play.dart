@@ -328,10 +328,13 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
         ),
       );
     } else {
+      final stopUpdatingNotice = ActiveSessionStore.showWhileUpdating(context);
       try {
         await ActiveSessionStore.prepareHome();
+        stopUpdatingNotice();
         if (mounted) await ActiveSessionStore.showUnreadableNotice(context);
       } catch (error, stackTrace) {
+        stopUpdatingNotice();
         _controller.handleStorageFailure(error, stackTrace);
       }
       if (!mounted ||

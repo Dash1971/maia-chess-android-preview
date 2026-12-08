@@ -1165,7 +1165,9 @@ void main() {
       await store.save(second);
       final secondId = (await store.recent()).first.id;
       await store.open(firstId);
-      final obstruction = Directory('${directory.path}/active.json.pending');
+      // A folder in place of the live-game file makes the next save fail.
+      await File('${directory.path}/active.json').delete();
+      final obstruction = Directory('${directory.path}/active.json');
       await obstruction.create();
       Map<String, dynamic>? selected;
       var attempts = 0;

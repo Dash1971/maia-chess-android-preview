@@ -27,6 +27,7 @@ import 'package:multistockfish/multistockfish.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite/sqflite.dart' as sql;
 
 import 'l10n/app_localizations.dart';
 import 'src/brilliant_exchange.dart';

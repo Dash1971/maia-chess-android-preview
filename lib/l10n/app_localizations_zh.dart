@@ -904,6 +904,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get gameStorageFailed => '无法访问对局存储。请重试。';
 
   @override
+  String get savedGamesUpdating => '正在更新已保存的对局…';
+
+  @override
+  String get savedGamesUpdateFailed => '部分已保存的对局无法更新。它们是安全的，下次会再次尝试。';
+
+  @override
   String recentWinResult(String result) {
     return '获胜（$result）';
   }
