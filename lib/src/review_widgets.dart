@@ -1054,10 +1054,12 @@ class MoveClassificationSummary extends StatelessWidget {
     required this.selectedPly,
     required this.onSelected,
     this.book = BookReview.none,
+    this.compact = false,
     super.key,
   });
 
   final BookReview book;
+  final bool compact;
   final List<ClassifiedMove> moves;
   final int selectedPly;
   final ValueChanged<int> onSelected;
@@ -1117,7 +1119,10 @@ class MoveClassificationSummary extends StatelessWidget {
     return Card(
       key: const ValueKey('move-classification-summary'),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: compact ? 4 : 8,
+        ),
         child: Column(
           children: [
             Row(
@@ -1570,10 +1575,12 @@ class AccuracySummary extends StatelessWidget {
   const AccuracySummary({
     required this.scores,
     this.startsWithWhite = true,
+    this.compact = false,
     super.key,
   });
 
   final bool startsWithWhite;
+  final bool compact;
 
   final List<StockfishReview> scores;
 
@@ -1605,7 +1612,10 @@ class AccuracySummary extends StatelessWidget {
       label: l10n(context).accuracy,
       child: Card(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: compact ? 4 : 12,
+          ),
           child: Row(
             children: [
               const Icon(Icons.gps_fixed),

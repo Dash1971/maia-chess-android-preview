@@ -3191,7 +3191,10 @@ class _ReviewPageState extends State<ReviewPage>
     final line = _graphLine;
     if (scores != null && line != null) {
       return Padding(
-        padding: const EdgeInsets.all(8),
+        padding: EdgeInsets.symmetric(
+          horizontal: 8,
+          vertical: expanded ? 4 : 8,
+        ),
         child: Column(
           children: [
             Row(
@@ -3200,6 +3203,7 @@ class _ReviewPageState extends State<ReviewPage>
                 Expanded(
                   child: AccuracySummary(
                     scores: scores,
+                    compact: expanded,
                     startsWithWhite: line.positions.first.split(' ')[1] == 'w',
                   ),
                 ),
@@ -3212,16 +3216,16 @@ class _ReviewPageState extends State<ReviewPage>
                   ),
               ],
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: expanded ? 4 : 8),
             AnalysisGraph(
               scores: scores,
               positions: line.positions,
               classifications: _visibleClassifications,
               selectedPly: _selectedComputerAnalysisPly,
               onSelected: select,
-              height: expanded ? 180 : 130,
+              height: expanded ? 164 : 130,
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: expanded ? 4 : 8),
             if (_fullAnalysisRunning) ...[
               LinearProgressIndicator(
                 value: _fullAnalysisClassifying
@@ -3248,6 +3252,7 @@ class _ReviewPageState extends State<ReviewPage>
               MoveClassificationSummary(
                 moves: _visibleClassifications,
                 book: _displayBook,
+                compact: expanded,
                 selectedPly: _selectedComputerAnalysisPly,
                 onSelected: select,
               ),

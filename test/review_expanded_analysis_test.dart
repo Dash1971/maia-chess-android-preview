@@ -16,6 +16,8 @@ void main() {
     'expanded analysis dismisses and hands graph/count selection back',
     (tester) async {
       setTestView(tester, const Size(390, 844));
+      tester.view.padding = const FakeViewPadding(top: 24, bottom: 24);
+      addTearDown(tester.view.resetPadding);
       final tree = NativeTree.fromPgn(
         '1. e4 {[%eval 0.2]} e5 {[%eval 0.1]} '
         '2. Nf3 {[%eval 0.3]} Nc6 \$4 {[%eval 0.0]} *',
@@ -59,7 +61,7 @@ void main() {
         of: sheet,
         matching: find.byType(MoveClassificationSummary),
       );
-      expect(tester.getBottomRight(summary).dy, lessThan(844));
+      expect(tester.getBottomRight(summary).dy, lessThanOrEqualTo(820));
       await reviewTap(
         tester,
         find.byKey(const ValueKey('close-expanded-analysis')),
