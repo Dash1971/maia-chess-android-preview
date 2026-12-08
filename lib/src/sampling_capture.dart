@@ -29,16 +29,33 @@ class SamplingCapture extends ChangeNotifier {
   Future<void>? _initializing, _preparing;
   Future<void> _writes = Future.value();
 
-  Future<void> initialize() => _initializing ??= () async {
+  bool _initialized = false;
+  Future<void> initialize() async {
+    if (_initialized) return;
+    await (_initializing ??= _initialize());
+    _initialized = true;
+  }
+
+  Future<void> _initialize() async {
     enabled =
         (await SharedPreferences.getInstance()).get(
           samplingCapturePreference,
         ) ==
         true;
     if (enabled) await _prepare();
-  }();
+  }
 
-  Future<void> _prepare() => _preparing ??= () async {
+  Future<void> _prepare() async {
+    if (_path != null && _preparing == null) return;
+    final pending = _preparing ??= _prepareStorage();
+    try {
+      await pending;
+    } finally {
+      if (identical(_preparing, pending)) _preparing = null;
+    }
+  }
+
+  Future<void> _prepareStorage() async {
     try {
       final path =
           directory?.path ??
@@ -70,7 +87,7 @@ class SamplingCapture extends ChangeNotifier {
     } catch (_) {
       failed = true;
     }
-  }();
+  }
 
   Future<void> loadStoredData() async {
     await initialize();
