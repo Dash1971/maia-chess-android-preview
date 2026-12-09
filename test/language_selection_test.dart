@@ -9,6 +9,34 @@ void main() {
 
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
+  // Opens the language picker from its row and taps [label] in the dialog.
+  Future<void> pickLanguage(
+    WidgetTester tester,
+    String rowCode,
+    String label,
+  ) async {
+    await tester.tap(find.byKey(ValueKey('app-language-$rowCode')));
+    await tester.pumpAndSettle();
+    final choice = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.text(label),
+    );
+    await tester.scrollUntilVisible(
+      choice,
+      100,
+      scrollable: find
+          .descendant(
+            of: find.byType(AlertDialog),
+            matching: find.byType(Scrollable),
+          )
+          .last,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(choice);
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+  }
+
   testWidgets('language picker sorts native names like Lichess', (
     tester,
   ) async {
@@ -17,13 +45,24 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('home-settings-button')));
     await tester.pumpAndSettle();
 
-    final dropdown = tester.widget<DropdownButton<String>>(
+    await tester.tap(find.byKey(const ValueKey('app-language-system')));
+    await tester.pumpAndSettle();
+    // Read the picker's full choice list; the ListView builds lazily.
+    final list = tester.widget<ListView>(
       find.descendant(
-        of: find.byKey(const ValueKey('app-language-system')),
-        matching: find.byType(DropdownButton<String>),
+        of: find.byType(AlertDialog),
+        matching: find.byType(ListView),
       ),
     );
-    final items = dropdown.items!;
+    final items = (list.childrenDelegate as SliverChildListDelegate).children
+        .cast<RadioListTile<String>>();
+    expect(
+      tester
+          .widget<RadioGroup<String>>(find.byType(RadioGroup<String>))
+          .groupValue,
+      'system',
+    );
+    expect((items.first.title as Text?)?.data, 'System default');
     expect(items.first.value, 'system');
     expect(items.skip(1).map((item) => item.value), [
       'de',
@@ -37,7 +76,7 @@ void main() {
       'zh',
       'ko',
     ]);
-    expect(items.skip(1).map((item) => (item.child as Text).data), [
+    expect(items.skip(1).map((item) => (item.title as Text?)?.data), [
       'Deutsch',
       'English',
       'Español',
@@ -66,10 +105,8 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('home-settings-button')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('app-language-system')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('日本語').last);
-    await tester.pumpAndSettle();
+    await pickLanguage(tester, 'system', '日本語');
+    expect(find.byKey(const ValueKey('app-language-ja')), findsOneWidget);
 
     expect(find.text('対局設定'), findsOneWidget);
     expect(find.text('人間らしい思考時間'), findsOneWidget);
@@ -85,10 +122,8 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('home-settings-button')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('app-language-ja')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('English').last);
-    await tester.pumpAndSettle();
+    await pickLanguage(tester, 'ja', 'English');
+    expect(find.byKey(const ValueKey('app-language-en')), findsOneWidget);
     expect(find.text('Game settings'), findsOneWidget);
   });
 
@@ -110,16 +145,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('home-settings-button')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('app-language-system')));
-      await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.text(label),
-        100,
-        scrollable: find.byType(Scrollable).last,
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(label).last);
-      await tester.pumpAndSettle();
+      await pickLanguage(tester, 'system', label);
+      expect(find.byKey(ValueKey('app-language-$code')), findsOneWidget);
       expect(find.text(strings.gameSettings), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('settings-back-button')));
       await tester.pumpAndSettle();

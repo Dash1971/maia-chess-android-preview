@@ -82,34 +82,6 @@ class _BookIconPainter extends CustomPainter {
       color != oldDelegate.color;
 }
 
-class BookReviewDetails extends StatelessWidget {
-  const BookReviewDetails({required this.san, super.key});
-  final String san;
-  @override
-  Widget build(BuildContext context) => Semantics(
-    liveRegion: true,
-    label:
-        '$san, ${l10n(context).classificationBook}. ${l10n(context).classificationBookHelp}',
-    child: ExcludeSemantics(
-      child: Tooltip(
-        message: l10n(context).classificationBookHelp,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          child: Row(
-            children: [
-              const BookReviewIcon(),
-              const SizedBox(width: 6),
-              Text(san, style: const TextStyle(fontWeight: FontWeight.w700)),
-              const SizedBox(width: 8),
-              Flexible(child: Text(l10n(context).classificationBook)),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
 enum MoveClassification {
   brilliant('!!', 'Brilliant', Color(0xff15aabf)),
   good('!', 'Good', Color(0xff12b886)),

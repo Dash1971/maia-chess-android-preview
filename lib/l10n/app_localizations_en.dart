@@ -1423,9 +1423,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editorShareFen => 'Share FEN';
 
   @override
-  String get editorFenMetadata => 'FEN metadata';
-
-  @override
   String get editorHalfmoveClock => 'Halfmove clock';
 
   @override
@@ -1940,9 +1937,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get importAction => 'Import';
-
-  @override
-  String get continuePlaying => 'Continue playing';
 
   @override
   String get clearAnalysisConfirmation => 'Clear all moves and variations?';

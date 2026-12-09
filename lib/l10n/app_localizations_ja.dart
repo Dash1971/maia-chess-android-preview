@@ -1327,9 +1327,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get editorShareFen => 'FENを共有';
 
   @override
-  String get editorFenMetadata => 'FENの詳細';
-
-  @override
   String get editorHalfmoveClock => '半手カウンター';
 
   @override
@@ -1801,9 +1798,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get importAction => 'インポート';
-
-  @override
-  String get continuePlaying => '対局を続ける';
 
   @override
   String get clearAnalysisConfirmation => 'すべての指し手と変化を削除しますか？';

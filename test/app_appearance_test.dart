@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 import 'package:maia_chess/l10n/app_localizations.dart';
+import 'package:maia_chess/src/lichess/widgets/settings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fixtures/widget_actions.dart';
@@ -481,7 +482,7 @@ void main() {
               ),
             );
             expect(tester.takeException(), isNull);
-            // Exercise the open popup as well as its closed label. System theme
+            // Exercise the open picker as well as the row's value. System theme
             // must use its own message: French/Hindi language defaults explicitly
             // name language and are incorrect in this control.
             for (final (mode, label) in [
@@ -489,13 +490,23 @@ void main() {
               (ThemeMode.light, strings.appearanceLight),
               (ThemeMode.dark, strings.appearanceDark),
             ]) {
-              final field = find.byType(DropdownButtonFormField<ThemeMode>);
-              await tester.ensureVisible(field);
-              await tester.tapAndSettle(field);
-              final option = find.text(label).last;
+              final row = find.byType(SettingsListTile);
+              await tester.ensureVisible(row);
+              await tester.tapAndSettle(row);
+              expect(tester.takeException(), isNull);
+              final option = find.descendant(
+                of: find.byType(AlertDialog),
+                matching: find.text(label),
+              );
               await tester.ensureVisible(option);
               await tester.tapAndSettle(option);
+              expect(find.byType(AlertDialog), findsNothing);
               expect(controller.value.mode, mode);
+              expect(
+                find.byKey(ValueKey('appearance-mode-${mode.name}')),
+                findsOneWidget,
+              );
+              expect(tester.widget<SettingsListTile>(row).settingsValue, label);
               expect(tester.takeException(), isNull);
             }
             if (['fr', 'hi'].contains(locale.languageCode)) {
@@ -549,14 +560,27 @@ void main() {
           expect(tester.takeException(), isNull);
           await tester.tapAndSettle(find.byKey(ValueKey('app-language-$code')));
           expect(tester.takeException(), isNull);
+          final systemDefault = find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.text(strings.systemDefault),
+          );
           await tester.scrollUntilVisible(
-            find.text(strings.systemDefault),
+            systemDefault,
             -100,
-            scrollable: find.byType(Scrollable).last,
+            scrollable: find
+                .descendant(
+                  of: find.byType(AlertDialog),
+                  matching: find.byType(Scrollable),
+                )
+                .last,
           );
           await tester.pumpAndSettle();
-          await tester.tapAndSettle(find.text(strings.systemDefault).last);
+          await tester.tapAndSettle(systemDefault);
           expect(tester.takeException(), isNull);
+          expect(
+            find.byKey(const ValueKey('app-language-system')),
+            findsOneWidget,
+          );
           expect(
             (await SharedPreferences.getInstance()).containsKey(
               'appLanguageV1',

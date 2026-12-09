@@ -16,7 +16,9 @@ time. Cancel/Back closes it; late results cannot replace a dismissed editor.
 A failed scan leaves the previous draft available for correction or another try.
 
 The result supplies piece placement to the shared editor. Set side to move,
-castling rights, en-passant square and counters yourself where needed; a photo
+castling rights, en-passant square and counters yourself where needed (the
+editor's position sheet uses Lichess's chips and lists only possible en-passant
+squares); a photo
 cannot establish whether a king or rook moved earlier. Placement-only scans
 preserve these editable selections. **Rotate position 180°** corrects an upside-
 down placement; recheck metadata afterward. **Flip board** changes the view.

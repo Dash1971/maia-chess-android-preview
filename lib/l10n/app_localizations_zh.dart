@@ -1311,9 +1311,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get editorShareFen => '分享 FEN';
 
   @override
-  String get editorFenMetadata => 'FEN 元数据';
-
-  @override
   String get editorHalfmoveClock => '半回合计数';
 
   @override
@@ -1768,9 +1765,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get importAction => '导入';
-
-  @override
-  String get continuePlaying => '继续对局';
 
   @override
   String get clearAnalysisConfirmation => '清除所有着法和变着？';

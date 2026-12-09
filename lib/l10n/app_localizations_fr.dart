@@ -1436,9 +1436,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get editorShareFen => 'Partager la FEN';
 
   @override
-  String get editorFenMetadata => 'Métadonnées FEN';
-
-  @override
   String get editorHalfmoveClock => 'Compteur de demi-coups';
 
   @override
@@ -1954,9 +1951,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get importAction => 'Importer';
-
-  @override
-  String get continuePlaying => 'Continuer à jouer';
 
   @override
   String get clearAnalysisConfirmation =>

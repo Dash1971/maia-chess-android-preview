@@ -2460,12 +2460,6 @@ abstract class AppLocalizations {
   /// **'Share FEN'**
   String get editorShareFen;
 
-  /// Standard-chess board editor: FEN metadata. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning replaces piece placement and orientation while preserving editor position settings; castling rights are filtered by the king and rook squares.
-  ///
-  /// In en, this message translates to:
-  /// **'FEN metadata'**
-  String get editorFenMetadata;
-
   /// Standard-chess board editor: Halfmove clock. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning replaces piece placement and orientation while preserving editor position settings; castling rights are filtered by the king and rook squares.
   ///
   /// In en, this message translates to:
@@ -3317,12 +3311,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Import'**
   String get importAction;
-
-  /// Imported unfinished game Review: start a separate game at the recorded endpoint using the Continue from here settings.
-  ///
-  /// In en, this message translates to:
-  /// **'Continue playing'**
-  String get continuePlaying;
 
   /// Analysis confirmation before replacing a tree that contains moves, variations or analysis. Cancel preserves the entire tree.
   ///

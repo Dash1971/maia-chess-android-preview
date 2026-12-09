@@ -1833,10 +1833,6 @@
   "@editorShareFen": {
     "description": "Standard-chess board editor: Share FEN. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning replaces piece placement and orientation while preserving editor position settings; castling rights are filtered by the king and rook squares."
   },
-  "editorFenMetadata": "FEN metadata",
-  "@editorFenMetadata": {
-    "description": "Standard-chess board editor: FEN metadata. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning replaces piece placement and orientation while preserving editor position settings; castling rights are filtered by the king and rook squares."
-  },
   "editorHalfmoveClock": "Halfmove clock",
   "@editorHalfmoveClock": {
     "description": "Standard-chess board editor: Halfmove clock. Tool labels must distinguish moving existing pieces, repeated placement and erasure. Manual edits preserve FEN counters. Scanning replaces piece placement and orientation while preserving editor position settings; castling rights are filtered by the king and rook squares."
@@ -2448,7 +2444,6 @@
   },
   "confirmPgnImport": "{count, plural, one{Import {count} game into Recent games?} other{Import {count} games into Recent games?}}",
   "importAction": "Import",
-  "continuePlaying": "Continue playing",
   "@confirmPgnImport": {
     "description": "Confirmation before Recent games imports a picked collection containing multiple games. A single picked game imports directly; external VIEW/SEND opens Analysis without saving to Recent.",
     "placeholders": {
@@ -2459,9 +2454,6 @@
   },
   "@importAction": {
     "description": "Confirm importing PGN games into Recent games."
-  },
-  "@continuePlaying": {
-    "description": "Imported unfinished game Review: start a separate game at the recorded endpoint using the Continue from here settings."
   },
   "clearAnalysisConfirmation": "Clear all moves and variations?",
   "@clearAnalysisConfirmation": {

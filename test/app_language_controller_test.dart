@@ -252,7 +252,22 @@ void main() {
         await tester.tapAndSettle(
           find.byKey(const ValueKey('app-language-system')),
         );
-        await tester.tapAndSettle(find.text('日本語').last);
+        final japanese = find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('日本語'),
+        );
+        await tester.scrollUntilVisible(
+          japanese,
+          100,
+          scrollable: find
+              .descendant(
+                of: find.byType(AlertDialog),
+                matching: find.byType(Scrollable),
+              )
+              .last,
+        );
+        await tester.tapAndSettle(japanese);
+        expect(find.byKey(const ValueKey('app-language-ja')), findsOneWidget);
         tester.platformDispatcher.localesTestValue = const [Locale('ko', 'KR')];
         await tester.pumpAndSettle();
         expect(find.text('対局設定'), findsOneWidget);

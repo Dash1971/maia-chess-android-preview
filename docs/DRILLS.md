@@ -28,7 +28,8 @@ Resetting drill defaults does not delete saved games, captures or the resumable
 attempt.
 
 At completion, the outcome appears before the actions become active, preventing
-accidental taps. **Retry** repeats the position/color and chosen setup;
+accidental taps. The actions are one stack of full-width buttons, as in
+Lichess's game result dialog, with **New position** first. **Retry** repeats the position/color and chosen setup;
 **New position** chooses another start. **Analysis** lets you inspect the result,
 and **Drill menu** returns to setup. You can dismiss the result to inspect the
 final board.

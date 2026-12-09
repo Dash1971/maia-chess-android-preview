@@ -464,7 +464,6 @@ void main() {
           final review = tester.widget<ReviewPage>(find.byType(ReviewPage));
           expect(review.editableMainline, isFalse);
           expect(review.source.headers['Result'], result ?? '*');
-          expect(review.continuePlaying, result == null || result == '*');
           expect(
             find.byKey(const ValueKey('game-conclusion-dialog')),
             findsNothing,
@@ -846,7 +845,7 @@ void main() {
         expect(review.source.mainline.sanMoves, ['e4', 'e5']);
         expect(review.source.headers['Result'], '*');
         expect((await tester.runAsync(files))!, before);
-        await tester.tap(find.byKey(const ValueKey('continue-playing')));
+        await continueFromMenu(tester);
         await waitForCondition(
           tester,
           () => find.byType(AlertDialog).evaluate().isNotEmpty,
@@ -884,12 +883,12 @@ void main() {
         await waitForCondition(
           tester,
           () => find
-              .byKey(const ValueKey('continue-playing'))
+              .byKey(const ValueKey('analysis-actions-menu'))
               .hitTestable()
               .evaluate()
               .isNotEmpty,
         );
-        await tester.tap(find.byKey(const ValueKey('continue-playing')));
+        await continueFromMenu(tester);
         await waitForCondition(
           tester,
           () => find
@@ -1153,4 +1152,18 @@ void main() {
       },
     );
   });
+}
+
+/// Continues an imported game from its end with Continue from here, which
+/// replaced Review's separate Continue playing button.
+Future<void> continueFromMenu(WidgetTester tester) async {
+  final next = find.byKey(const ValueKey('next-move-button'));
+  if (next.evaluate().isNotEmpty) {
+    await tester.longPress(next);
+    await tester.pumpAndSettle();
+  }
+  await tester.tap(find.byKey(const ValueKey('analysis-actions-menu')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Continue from here'));
+  await tester.pump();
 }

@@ -131,7 +131,7 @@ void main() {
             await tester.pumpAndSettle();
             await tester.tap(find.byTooltip('Move list'));
             await tester.pumpAndSettle();
-            expect(find.byType(BookReviewDetails), findsOneWidget);
+            expect(find.byType(BookReviewIcon), findsWidgets);
             expect(tester.takeException(), isNull);
             await tester.pumpWidget(const SizedBox.shrink());
             await tester.pumpAndSettle();

@@ -118,31 +118,49 @@ void main() {
       find.byKey(const ValueKey('home-settings-button')),
     );
 
-    DropdownButtonFormField<GameAnalysisQuality> field() => tester.widget(
-      find.byType(DropdownButtonFormField<GameAnalysisQuality>),
-    );
-    expect(field().initialValue, GameAnalysisQuality.fast);
-    await tester.ensureVisible(
-      find.byType(DropdownButtonFormField<GameAnalysisQuality>),
-    );
-    await tester.tapAndSettle(
-      find.byType(DropdownButtonFormField<GameAnalysisQuality>),
-    );
-    await tester.tapAndSettle(find.text('Fast').last);
-    expect(
-      (await SharedPreferences.getInstance()).getString(
-        gameAnalysisQualityPreferenceKey,
-      ),
-      'fast',
-    );
+    Finder row(GameAnalysisQuality quality) =>
+        find.byKey(ValueKey('game-analysis-quality-${quality.name}'));
+    Future<void> choose(GameAnalysisQuality from, String label) async {
+      await tester.ensureVisible(row(from));
+      await tester.tapAndSettle(row(from));
+      await tester.tapAndSettle(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text(label),
+        ),
+      );
+      expect(find.byType(AlertDialog), findsNothing);
+    }
 
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump();
-    await tester.pumpWidgetAndSettle(const MaterialApp(home: GamePage()));
-    await tester.tapAndSettle(
-      find.byKey(const ValueKey('home-settings-button')),
+    Future<void> reopen() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+      await tester.pumpWidgetAndSettle(const MaterialApp(home: GamePage()));
+      await tester.tapAndSettle(
+        find.byKey(const ValueKey('home-settings-button')),
+      );
+    }
+
+    Future<String?> stored() async => (await SharedPreferences.getInstance())
+        .getString(gameAnalysisQualityPreferenceKey);
+
+    expect(row(GameAnalysisQuality.fast), findsOneWidget);
+    expect(
+      find.text('Depth 12 · up to 0.5 seconds per position.'),
+      findsOneWidget,
     );
-    expect(field().initialValue, GameAnalysisQuality.fast);
+    await choose(GameAnalysisQuality.fast, 'Balanced');
+    expect(row(GameAnalysisQuality.balanced), findsOneWidget);
+    expect(await stored(), 'balanced');
+
+    await reopen();
+    expect(row(GameAnalysisQuality.balanced), findsOneWidget);
+    await choose(GameAnalysisQuality.balanced, 'Fast');
+    expect(row(GameAnalysisQuality.fast), findsOneWidget);
+    expect(await stored(), 'fast');
+
+    await reopen();
+    expect(row(GameAnalysisQuality.fast), findsOneWidget);
     expect(
       find.text('Depth 12 · up to 0.5 seconds per position.'),
       findsOneWidget,
@@ -172,12 +190,8 @@ void main() {
       find.byKey(const ValueKey('home-settings-button')),
     );
     expect(
-      tester
-          .widget<DropdownButtonFormField<GameAnalysisQuality>>(
-            find.byType(DropdownButtonFormField<GameAnalysisQuality>),
-          )
-          .initialValue,
-      GameAnalysisQuality.thorough,
+      find.byKey(const ValueKey('game-analysis-quality-thorough')),
+      findsOneWidget,
     );
     await tester.ensureVisible(find.text('Reset settings to default'));
     await tester.tapAndSettle(find.text('Reset settings to default'));

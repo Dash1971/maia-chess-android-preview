@@ -1444,9 +1444,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get editorShareFen => 'Compartir FEN';
 
   @override
-  String get editorFenMetadata => 'Metadatos FEN';
-
-  @override
   String get editorHalfmoveClock => 'Contador de medias jugadas';
 
   @override
@@ -1961,9 +1958,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get importAction => 'Importar';
-
-  @override
-  String get continuePlaying => 'Seguir jugando';
 
   @override
   String get clearAnalysisConfirmation =>

@@ -112,7 +112,6 @@ class ReviewPage extends StatefulWidget {
     required this.onHome,
     this.returnToGame = false,
     this.returnToPrevious = false,
-    this.continuePlaying = false,
     this.evaluator,
     this.stockfishAnalyzer,
     this.maiaEvaluator,
@@ -146,7 +145,6 @@ class ReviewPage extends StatefulWidget {
   final FutureOr<bool> Function() onHome;
   final bool returnToGame;
   final bool returnToPrevious;
-  final bool continuePlaying;
   final Future<StockfishReview> Function(String fen)? evaluator;
 
   /// Injectable engine boundary; preserves the complete production pipeline.
@@ -2956,19 +2954,6 @@ class _ReviewPageState extends State<ReviewPage>
           ? 84
           : 56,
       headerActions: [
-        if (widget.continuePlaying)
-          IconButton(
-            key: const ValueKey('continue-playing'),
-            tooltip: l10n(context).continuePlaying,
-            icon: const Icon(Icons.play_arrow),
-            onPressed: () => _withPositionAction(() {
-              final session = AnalysisSession.fromTree(widget.source);
-              return _continuePosition(
-                session.positions.last,
-                session.positions,
-              );
-            }),
-          ),
         if (withTabs) ...[
           _analysisTab(
             graph: false,
@@ -3522,8 +3507,7 @@ class _ReviewPageState extends State<ReviewPage>
                     MediaQuery.textScalerOf(context).scale(1) > 1.3
                     ? 84.0
                     : 56.0;
-                final actionCount =
-                    (landscape ? 5 : 3) + (widget.continuePlaying ? 1 : 0);
+                final actionCount = landscape ? 5 : 3;
                 final controlsHeight =
                     available.maxWidth >= actionWidth * actionCount + 152
                     ? 56.0
@@ -3544,12 +3528,6 @@ class _ReviewPageState extends State<ReviewPage>
                     child: Column(
                       children: [
                         ReviewOpeningName(name: openingName),
-                        if (_openedVariation == _rootMainline &&
-                            _displayBook.contains(_variationIndex))
-                          BookReviewDetails(
-                            key: const ValueKey('review-book-details'),
-                            san: _rootMainline.sanMoves[_variationIndex - 1],
-                          ),
                         if (_engineEnabled)
                           Padding(
                             padding: const EdgeInsets.fromLTRB(12, 2, 12, 4),

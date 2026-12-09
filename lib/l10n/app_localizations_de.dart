@@ -1442,9 +1442,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get editorShareFen => 'FEN teilen';
 
   @override
-  String get editorFenMetadata => 'FEN-Metadaten';
-
-  @override
   String get editorHalfmoveClock => 'Halbzugzähler';
 
   @override
@@ -1961,9 +1958,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get importAction => 'Importieren';
-
-  @override
-  String get continuePlaying => 'Weiterspielen';
 
   @override
   String get clearAnalysisConfirmation => 'Alle Züge und Varianten löschen?';
