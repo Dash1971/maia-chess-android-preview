@@ -2,11 +2,14 @@
 
 Imported/adapted code is from [Lichess Mobile](https://github.com/lichess-org/mobile)
 commit d675ab834b246d1fffdb8b4e7ee770738929533d, except FocusDetector at
-9fb391283c8ecea3588d1c9d83efebef20a84d5e. Copyright Lichess contributors;
+9fb391283c8ecea3588d1c9d83efebef20a84d5e and YesNoDialog and the filter chips
+(widgets/filter.dart with BottomSheetScrollableContainer) at
+08d3fda1828bc35ac4c0544214505d30ae16b3bb. Copyright Lichess contributors;
 GPL-3.0, with the complete [license](LICENSE) bundled in the app.
 
 The copies comprise notation/castling helpers, mutable node/path and move types,
-clock display/kernel, PGN annotation symbols and FocusDetector. Local adaptations
+clock display/kernel, PGN annotation symbols, FocusDetector, YesNoDialog and
+filter chips (Android Material chips only). Local adaptations
 remove online/provider dependencies and unused APIs, preserve Maia UI/clock and
 recorded-game boundaries, keep distinct node IDs/annotations, and add precise
 local clock checkpoints. Generated uci/san_move parts accompany their types.

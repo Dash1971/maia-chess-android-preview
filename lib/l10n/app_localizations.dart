@@ -3395,6 +3395,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'vs Maia {rating}'**
   String recentVsMaia(String rating);
+
+  /// Recent games filter (#466), from Lichess (filterGames).
+  ///
+  /// In en, this message translates to:
+  /// **'Filter games'**
+  String get filterGames;
+
+  /// Recent games filter (#466), from Lichess (side).
+  ///
+  /// In en, this message translates to:
+  /// **'Side'**
+  String get side;
+
+  /// Recent games filter (#466), from Lichess (apply).
+  ///
+  /// In en, this message translates to:
+  /// **'Submit'**
+  String get apply;
+
+  /// Recent games filter (#466), from Lichess (wins).
+  ///
+  /// In en, this message translates to:
+  /// **'Wins'**
+  String get wins;
+
+  /// Recent games filter (#466), from Lichess (losses).
+  ///
+  /// In en, this message translates to:
+  /// **'Losses'**
+  String get losses;
+
+  /// Recent games filter (#466), from Lichess (draws).
+  ///
+  /// In en, this message translates to:
+  /// **'Draws'**
+  String get draws;
+
+  /// Recent games filter (#466), from Lichess (games).
+  ///
+  /// In en, this message translates to:
+  /// **'Games'**
+  String get games;
+
+  /// Recent games filter (#466), from Lichess (noGameFound).
+  ///
+  /// In en, this message translates to:
+  /// **'No games found'**
+  String get noGameFound;
+
+  /// Recent games filter (#466), from Lichess (studyShowResults).
+  ///
+  /// In en, this message translates to:
+  /// **'Results'**
+  String get results;
+
+  /// Recent games filter chip for finished games against Maia (#466).
+  ///
+  /// In en, this message translates to:
+  /// **'Finished'**
+  String get recentFinished;
 }
 
 class _AppLocalizationsDelegate

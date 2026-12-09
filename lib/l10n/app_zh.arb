@@ -546,5 +546,15 @@
   "no": "否",
   "mobileAreYouSure": "您确定吗？",
   "recentImported": "已导入",
-  "recentVsMaia": "vs Maia {rating}"
+  "recentVsMaia": "vs Maia {rating}",
+  "filterGames": "筛选对局",
+  "side": "执棋方",
+  "apply": "应用",
+  "wins": "胜局",
+  "losses": "负局",
+  "draws": "和局",
+  "games": "对局",
+  "noGameFound": "未找到对局",
+  "results": "结果",
+  "recentFinished": "已结束"
 }

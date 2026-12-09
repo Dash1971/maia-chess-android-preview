@@ -1997,4 +1997,34 @@ class AppLocalizationsHi extends AppLocalizations {
   String recentVsMaia(String rating) {
     return 'बनाम Maia $rating';
   }
+
+  @override
+  String get filterGames => 'खेलों को छानें (फ़िल्टर करें)';
+
+  @override
+  String get side => 'पक्ष';
+
+  @override
+  String get apply => 'लागू करें';
+
+  @override
+  String get wins => 'जीतें';
+
+  @override
+  String get losses => 'हारें';
+
+  @override
+  String get draws => 'ड्रा';
+
+  @override
+  String get games => 'खेल';
+
+  @override
+  String get noGameFound => 'कोई गेम नहीं मिला';
+
+  @override
+  String get results => 'परिणाम';
+
+  @override
+  String get recentFinished => 'समाप्त';
 }

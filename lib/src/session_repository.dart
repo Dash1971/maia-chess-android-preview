@@ -1308,6 +1308,161 @@ Widget? _recentGameResult(BuildContext context, RecentSession game) {
   );
 }
 
+/// The kinds of game the Recent filter tells apart (#466).
+enum RecentGameType { unfinished, finished, drill, imported }
+
+/// The Recent games filter, like Lichess's GameFilterState: one side, any
+/// results and any types (#466). Imported games have no side or result of
+/// yours, so those groups leave them out.
+@immutable
+class RecentFilter {
+  const RecentFilter({
+    this.white,
+    this.results = const {},
+    this.types = const {},
+  });
+
+  /// The side you played: true for White, false for Black, null for either.
+  final bool? white;
+  final Set<RecentGameOutcome> results;
+  final Set<RecentGameType> types;
+
+  /// Groups in use, shown on the filter button's badge as in Lichess.
+  int get count => [
+    white != null,
+    results.isNotEmpty,
+    types.isNotEmpty,
+  ].where((b) => b).length;
+
+  static RecentGameType typeOf(RecentSession game) =>
+      game.data['importedPgn'] == true
+      ? RecentGameType.imported
+      : game.isDrill
+      ? RecentGameType.drill
+      : game.isIncomplete
+      ? RecentGameType.unfinished
+      : RecentGameType.finished;
+
+  bool matches(RecentSession game) {
+    final imported = game.data['importedPgn'] == true;
+    if (imported && (white != null || results.isNotEmpty)) return false;
+    if (white != null && (game.data['playerIsWhite'] != false) != white) {
+      return false;
+    }
+    if (results.isNotEmpty && !results.contains(game.outcome)) return false;
+    return types.isEmpty || types.contains(typeOf(game));
+  }
+
+  RecentFilter copyWith({
+    bool? Function()? white,
+    Set<RecentGameOutcome>? results,
+    Set<RecentGameType>? types,
+  }) => RecentFilter(
+    white: white != null ? white() : this.white,
+    results: results ?? this.results,
+    types: types ?? this.types,
+  );
+}
+
+/// Lichess game_history_screen.dart _FilterGames: chip groups, then Reset and
+/// Apply.
+class _RecentFilterSheet extends StatefulWidget {
+  const _RecentFilterSheet(this.filter);
+
+  final RecentFilter filter;
+
+  @override
+  State<_RecentFilterSheet> createState() => _RecentFilterSheetState();
+}
+
+class _RecentFilterSheetState extends State<_RecentFilterSheet> {
+  late RecentFilter filter = widget.filter;
+
+  static const filterGroupSpace = SizedBox(height: 12.0);
+
+  Set<T> _toggle<T>(Set<T> set, T value, bool selected) =>
+      selected ? {...set, value} : ({...set}..remove(value));
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = l10n(context);
+    return BottomSheetScrollableContainer(
+      padding: const EdgeInsets.all(16.0),
+      children: [
+        Filter<bool>(
+          key: const ValueKey('recent-filter-side'),
+          filterName: strings.side,
+          filterType: FilterType.singleChoice,
+          choices: const [true, false],
+          choiceSelected: (choice) => filter.white == choice,
+          choiceLabel: (white) => Text(white ? strings.white : strings.black),
+          onSelected: (value, selected) => setState(() {
+            filter = filter.copyWith(white: () => selected ? value : null);
+          }),
+        ),
+        filterGroupSpace,
+        Filter<RecentGameOutcome>(
+          key: const ValueKey('recent-filter-results'),
+          filterName: strings.results,
+          filterType: FilterType.multipleChoice,
+          choices: const [
+            RecentGameOutcome.win,
+            RecentGameOutcome.loss,
+            RecentGameOutcome.draw,
+          ],
+          choiceSelected: filter.results.contains,
+          choiceLabel: (outcome) => Text(switch (outcome) {
+            RecentGameOutcome.win => strings.wins,
+            RecentGameOutcome.loss => strings.losses,
+            _ => strings.draws,
+          }),
+          onSelected: (value, selected) => setState(() {
+            filter = filter.copyWith(
+              results: _toggle(filter.results, value, selected),
+            );
+          }),
+        ),
+        filterGroupSpace,
+        Filter<RecentGameType>(
+          key: const ValueKey('recent-filter-types'),
+          filterName: strings.games,
+          filterType: FilterType.multipleChoice,
+          choices: RecentGameType.values,
+          choiceSelected: filter.types.contains,
+          choiceLabel: (type) => Text(switch (type) {
+            RecentGameType.unfinished => strings.recentIncomplete,
+            RecentGameType.finished => strings.recentFinished,
+            RecentGameType.drill => strings.endgameDrills,
+            RecentGameType.imported => strings.recentImported,
+          }),
+          onSelected: (value, selected) => setState(() {
+            filter = filter.copyWith(
+              types: _toggle(filter.types, value, selected),
+            );
+          }),
+        ),
+        // Lichess uses a Row; long translations at large text sizes stack.
+        OverflowBar(
+          alignment: MainAxisAlignment.end,
+          overflowAlignment: OverflowBarAlignment.end,
+          children: [
+            TextButton(
+              key: const ValueKey('recent-filter-reset'),
+              onPressed: () => setState(() => filter = const RecentFilter()),
+              child: Text(strings.reset),
+            ),
+            TextButton(
+              key: const ValueKey('recent-filter-apply'),
+              onPressed: () => Navigator.of(context).pop(filter),
+              child: Text(strings.apply),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
 class RecentGamesPage extends StatefulWidget {
   const RecentGamesPage({
     this.loadGames,
@@ -1335,6 +1490,18 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
   bool _exporting = false;
   bool _includePgnAnalysis = true;
   final Set<String> _selected = {};
+  RecentFilter _filter = const RecentFilter();
+
+  Future<void> _showFilter() async {
+    // Lichess game_history_screen.dart: the sheet returns the new filter.
+    final filter = await showModalBottomSheet<RecentFilter>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => _RecentFilterSheet(_filter),
+    );
+    if (filter != null && mounted) setState(() => _filter = filter);
+  }
 
   @override
   void initState() {
@@ -1355,7 +1522,10 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
         _games = games;
         _loadError = null;
         _selected.removeWhere((id) => !games.any((game) => game.id == id));
-        if (games.isEmpty) _selecting = false;
+        if (games.isEmpty) {
+          _selecting = false;
+          _filter = const RecentFilter();
+        }
       });
     } catch (error, stackTrace) {
       unawaited(AppDiagnostics.record('recent-games-load', error, stackTrace));
@@ -1550,7 +1720,8 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
 
   @override
   Widget build(BuildContext context) {
-    final games = _games;
+    final allGames = _games;
+    final games = allGames?.where(_filter.matches).toList();
     final page = Scaffold(
       appBar: AppBar(
         bottom: _updatingFiles || _exporting
@@ -1628,7 +1799,24 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
                     ),
               icon: const Icon(Icons.delete_outline),
             ),
-          ] else
+          ] else ...[
+            if (allGames != null && allGames.isNotEmpty)
+              // Lichess game_history_screen.dart: a badge counts the groups in use.
+              IconButton(
+                key: const ValueKey('recent-games-filter'),
+                tooltip: l10n(context).filterGames,
+                onPressed: _busy ? null : () => unawaited(_showFilter()),
+                icon: Badge.count(
+                  backgroundColor: Theme.of(context).colorScheme.secondary,
+                  textStyle: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSecondary,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  count: _filter.count,
+                  isLabelVisible: _filter.count > 0,
+                  child: const Icon(Icons.filter_list),
+                ),
+              ),
             PopupMenuButton<String>(
               key: const ValueKey('recent-games-menu'),
               enabled: !_busy,
@@ -1636,8 +1824,8 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
                 if (_busy) return;
                 if (action == 'import') unawaited(_importGames());
                 if (action == 'select') setState(() => _selecting = true);
-                if (action == 'delete-all' && games != null) {
-                  unawaited(_deleteGames(games));
+                if (action == 'delete-all' && allGames != null) {
+                  unawaited(_deleteGames(allGames));
                 }
               },
               itemBuilder: (_) => [
@@ -1645,7 +1833,7 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
                   value: 'import',
                   child: Text(l10n(context).importPgn),
                 ),
-                if (games != null && games.isNotEmpty) ...[
+                if (allGames != null && allGames.isNotEmpty) ...[
                   PopupMenuItem(
                     value: 'select',
                     child: Text(l10n(context).recentSelectGames),
@@ -1657,6 +1845,7 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
                 ],
               ],
             ),
+          ],
         ],
       ),
       body: Builder(
@@ -1670,7 +1859,9 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
           if (games.isEmpty) {
             return Center(
               child: Text(
-                l10n(context).recentEmpty,
+                allGames!.isEmpty
+                    ? l10n(context).recentEmpty
+                    : l10n(context).noGameFound,
                 textAlign: TextAlign.center,
               ),
             );

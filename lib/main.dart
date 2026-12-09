@@ -38,6 +38,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import 'l10n/app_localizations.dart';
 import 'src/brilliant_exchange.dart';
 import 'src/lichess/widgets/clock.dart';
+import 'src/lichess/widgets/filter.dart';
 import 'src/lichess/utils/focus_detector.dart';
 import 'src/lichess/widgets/pgn_annotations.dart';
 import 'src/lichess/widgets/yes_no_dialog.dart';

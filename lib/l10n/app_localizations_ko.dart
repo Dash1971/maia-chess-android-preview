@@ -1853,4 +1853,34 @@ class AppLocalizationsKo extends AppLocalizations {
   String recentVsMaia(String rating) {
     return 'vs Maia $rating';
   }
+
+  @override
+  String get filterGames => '대국 필터';
+
+  @override
+  String get side => '색';
+
+  @override
+  String get apply => '저장';
+
+  @override
+  String get wins => '승리';
+
+  @override
+  String get losses => '패배';
+
+  @override
+  String get draws => '무승부';
+
+  @override
+  String get games => '대국';
+
+  @override
+  String get noGameFound => '대국을 찾을 수 없습니다';
+
+  @override
+  String get results => '결과';
+
+  @override
+  String get recentFinished => '종료됨';
 }

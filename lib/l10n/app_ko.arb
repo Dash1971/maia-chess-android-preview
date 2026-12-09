@@ -546,5 +546,15 @@
   "no": "아니오",
   "mobileAreYouSure": "확실하십니까?",
   "recentImported": "가져옴",
-  "recentVsMaia": "vs Maia {rating}"
+  "recentVsMaia": "vs Maia {rating}",
+  "filterGames": "대국 필터",
+  "side": "색",
+  "apply": "저장",
+  "wins": "승리",
+  "losses": "패배",
+  "draws": "무승부",
+  "games": "대국",
+  "noGameFound": "대국을 찾을 수 없습니다",
+  "results": "결과",
+  "recentFinished": "종료됨"
 }

@@ -13,6 +13,14 @@ Maia are titled "vs Maia 1500". Drills show a target icon and other games a
 clock. Imported games show an upload icon, the players' names, "Imported"
 before the date and the result without a box.
 
+The filter button in the top bar opens Lichess's filter sheet. Pick a side
+(White or Black), any results (Wins, Losses, Draws) and any kinds of game
+(Unfinished, Finished, Endgame drills, Imported), then Submit. Choices in one
+group combine with "or" and groups combine with "and"; imported games have no
+side or result of yours, so picking a side or result hides them. The badge
+counts the groups in use, and Reset clears them. The filter lasts until you
+leave Recent games.
+
 Launch opens Home and puts an interrupted ordinary game in Recent as Unfinished.
 Opening it resumes the saved state; it does not deduct closed-app wall time.
 See [Play and clocks](PLAY_AND_CLOCKS.md). Unreadable future-format items can be

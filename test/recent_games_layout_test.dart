@@ -81,6 +81,19 @@ final _showcase = [
   _played('j', '2026.12.01', '1/2-1/2', white: false),
 ];
 
+Future<void> _capture(WidgetTester tester, String? output) async {
+  if (output == null) return;
+  final boundary = tester.renderObject<RenderRepaintBoundary>(
+    find.byType(RepaintBoundary).first,
+  );
+  await tester.runAsync(() async {
+    final image = await boundary.toImage(pixelRatio: 2);
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    await File(output).writeAsBytes(bytes!.buffer.asUint8List());
+    image.dispose();
+  });
+}
+
 void main() {
   final font = Platform.environment['MAIA_REPORT_FONT'];
   setUpAll(() async {
@@ -265,6 +278,129 @@ void main() {
     }
   }
 
+  test('filter matches side, results and types; imports have no side', () {
+    final byId = {for (final game in _showcase) game.id: game};
+    List<String> ids(RecentFilter filter) => [
+      for (final game in _showcase)
+        if (filter.matches(game)) game.id,
+    ];
+    expect(ids(const RecentFilter()), byId.keys.toList());
+    expect(ids(const RecentFilter(white: true)), ['a', 'e', 'g', 'i']);
+    expect(ids(const RecentFilter(white: false)), ['b', 'c', 'd', 'h', 'j']);
+    expect(ids(const RecentFilter(results: {RecentGameOutcome.win})), [
+      'a',
+      'b',
+      'g',
+      'h',
+    ]);
+    // Groups combine with "and"; chips in a group with "or".
+    expect(
+      ids(
+        const RecentFilter(
+          white: false,
+          results: {RecentGameOutcome.win, RecentGameOutcome.draw},
+        ),
+      ),
+      ['b', 'h', 'j'],
+    );
+    expect(ids(const RecentFilter(types: {RecentGameType.unfinished})), ['c']);
+    expect(ids(const RecentFilter(types: {RecentGameType.drill})), ['b', 'g']);
+    expect(ids(const RecentFilter(types: {RecentGameType.imported})), ['f']);
+    expect(ids(const RecentFilter(types: {RecentGameType.finished})), [
+      'a',
+      'd',
+      'e',
+      'h',
+      'i',
+      'j',
+    ]);
+    expect(
+      ids(const RecentFilter(white: true, types: {RecentGameType.imported})),
+      isEmpty,
+    );
+    expect(const RecentFilter().count, 0);
+    expect(
+      const RecentFilter(
+        white: true,
+        results: {RecentGameOutcome.win, RecentGameOutcome.loss},
+      ).count,
+      2,
+    );
+  });
+
+  Future<void> applyFilter(WidgetTester tester, List<String> chips) async {
+    await tester.tap(find.byKey(const ValueKey('recent-games-filter')));
+    await tester.pumpAndSettle();
+    for (final chip in chips) {
+      await tester.tap(find.text(chip));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.byKey(const ValueKey('recent-filter-apply')));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('filter button narrows the list, counts groups and resets', (
+    tester,
+  ) async {
+    await show(tester, width: 393, games: _showcase);
+    Finder badge() => find.descendant(
+      of: find.byKey(const ValueKey('recent-games-filter')),
+      matching: find.text('2'),
+    );
+    await applyFilter(tester, ['White', 'Wins']);
+    expect(find.byKey(const ValueKey('recent-game-a')), findsOneWidget);
+    for (final id in ['b', 'c', 'e', 'f', 'i']) {
+      expect(find.byKey(ValueKey('recent-game-$id')), findsNothing);
+    }
+    expect(badge(), findsOneWidget);
+
+    // Nothing matches: Lichess's "No games found".
+    await applyFilter(tester, ['Black', 'Imported']);
+    expect(find.text('No games found'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('recent-games-filter')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('recent-filter-reset')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('recent-filter-apply')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('recent-game-f')), findsOneWidget);
+    expect(badge(), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('filter sheet fits 320px at 200% text', (tester) async {
+    await show(tester, width: 320, scale: 2, games: _showcase);
+    await tester.tap(find.byKey(const ValueKey('recent-games-filter')));
+    await tester.pumpAndSettle();
+    expect(find.text('Endgame drills'), findsOneWidget);
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('recent-filter-apply')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('recent-filter-apply')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  if (font != null) {
+    testWidgets('Pixel 6a captures the filter sheet and filtered list', (
+      tester,
+    ) async {
+      await show(tester, width: 393, games: _showcase);
+      await tester.tap(find.byKey(const ValueKey('recent-games-filter')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('White'));
+      await tester.tap(find.text('Wins'));
+      await tester.pumpAndSettle();
+      await _capture(tester, Platform.environment['MAIA_FILTER_SHEET_CAPTURE']);
+      await tester.tap(find.byKey(const ValueKey('recent-filter-apply')));
+      await tester.pumpAndSettle();
+      await _capture(tester, Platform.environment['MAIA_FILTER_LIST_CAPTURE']);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   if (font != null) {
     testWidgets('Pixel 6a width fits results and captures the real layout', (
       tester,
@@ -293,18 +429,7 @@ void main() {
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
-      final output = Platform.environment['MAIA_LAYOUT_CAPTURE'];
-      if (output != null) {
-        final boundary = tester.renderObject<RenderRepaintBoundary>(
-          find.byType(RepaintBoundary).first,
-        );
-        await tester.runAsync(() async {
-          final image = await boundary.toImage(pixelRatio: 2);
-          final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-          await File(output).writeAsBytes(bytes!.buffer.asUint8List());
-          image.dispose();
-        });
-      }
+      await _capture(tester, Platform.environment['MAIA_LAYOUT_CAPTURE']);
     });
   }
 }

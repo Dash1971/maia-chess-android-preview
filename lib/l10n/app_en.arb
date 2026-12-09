@@ -2524,5 +2524,45 @@
         "description": "Locale-formatted original Maia opponent rating; never migrate historical game metadata."
       }
     }
+  },
+  "filterGames": "Filter games",
+  "@filterGames": {
+    "description": "Recent games filter (#466), from Lichess (filterGames)."
+  },
+  "side": "Side",
+  "@side": {
+    "description": "Recent games filter (#466), from Lichess (side)."
+  },
+  "apply": "Submit",
+  "@apply": {
+    "description": "Recent games filter (#466), from Lichess (apply)."
+  },
+  "wins": "Wins",
+  "@wins": {
+    "description": "Recent games filter (#466), from Lichess (wins)."
+  },
+  "losses": "Losses",
+  "@losses": {
+    "description": "Recent games filter (#466), from Lichess (losses)."
+  },
+  "draws": "Draws",
+  "@draws": {
+    "description": "Recent games filter (#466), from Lichess (draws)."
+  },
+  "games": "Games",
+  "@games": {
+    "description": "Recent games filter (#466), from Lichess (games)."
+  },
+  "noGameFound": "No games found",
+  "@noGameFound": {
+    "description": "Recent games filter (#466), from Lichess (noGameFound)."
+  },
+  "results": "Results",
+  "@results": {
+    "description": "Recent games filter (#466), from Lichess (studyShowResults)."
+  },
+  "recentFinished": "Finished",
+  "@recentFinished": {
+    "description": "Recent games filter chip for finished games against Maia (#466)."
   }
 }
