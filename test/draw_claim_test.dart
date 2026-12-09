@@ -284,9 +284,9 @@ void main() {
         final saved = await loadActiveSession();
         expect(saved!['whiteMillis'], 5000);
         expect(saved['blackMillis'], 5000);
-        expect(saved['pgn'], contains('[Result "1/2-1/2"]'));
+        expect(savedGamePgn(saved), contains('[Result "1/2-1/2"]'));
         if (mandatory) {
-          expect(saved['pgn'], contains('[Termination "75-move rule"]'));
+          expect(savedGamePgn(saved), contains('[Termination "75-move rule"]'));
           expect(
             find.descendant(
               of: find.byKey(const ValueKey('game-conclusion-dialog')),
@@ -345,7 +345,7 @@ void main() {
         await choose(tester, 'Claim a draw');
         final saved = await loadActiveSession();
         expect(saved!['forcedResult'], '1/2-1/2');
-        expect(saved['pgn'], contains('[Termination "Threefold repetition"]'));
+        expect(savedGamePgn(saved), contains('[Termination "Threefold repetition"]'));
         expect(find.text('Threefold repetition • Draw.'), findsWidgets);
         await disposeGame(tester);
       },

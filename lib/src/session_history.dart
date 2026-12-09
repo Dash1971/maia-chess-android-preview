@@ -33,7 +33,8 @@ class GameHistory {
 
   factory GameHistory.fromLegacy(Object? data) {
     final game = gameData(data);
-    final pgn = game?['pgn'];
+    final tree = game?['tree'];
+    final pgn = game?['pgn'] ?? (tree is Map ? tree['pgn'] : null);
     if (pgn is! String) return const GameHistory();
     final header = RegExp(r'\s*\[([A-Za-z0-9_]+)\s+"((?:[^"\\]|\\.)*)"\s*\]');
     var offset = pgn.startsWith('\uFEFF') ? 1 : 0;

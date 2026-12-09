@@ -294,8 +294,8 @@ void main() {
     expect(find.text('The game is a draw'), findsOneWidget);
     final saved = await loadActiveSession();
     expect(saved!['forcedResult'], '1/2-1/2');
-    expect(saved['pgn'], contains('[Termination "Draw by agreement"]'));
-    expect(saved['pgn'], contains('[Result "1/2-1/2"]'));
+    expect(savedGamePgn(saved), contains('[Termination "Draw by agreement"]'));
+    expect(savedGamePgn(saved), contains('[Result "1/2-1/2"]'));
   });
 
   testWidgets('a declined offer cannot repeat in the unchanged position', (

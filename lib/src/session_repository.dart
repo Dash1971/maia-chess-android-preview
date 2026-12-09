@@ -10,6 +10,16 @@ Object? _sessionPgn(Map? data) {
   return pgn;
 }
 
+/// A saved game keeps one copy of its moves (#461): its tree, or the original
+/// PGN when it has none. Export builds the PGN the way Review does.
+String? _savedGamePgn(Map? data) {
+  if (data?['tree'] case final Map tree) {
+    return NativeTree.fromJson(tree).exportPlayed();
+  }
+  final pgn = _sessionPgn(data);
+  return pgn is String ? pgn : null;
+}
+
 class RecentSession {
   RecentSession(this.id, this.updatedAt, this.data, {GameHistory? history})
     : history = history ?? GameHistory.fromLegacy(data);
@@ -438,6 +448,7 @@ class SessionRepository {
     Map<String, Object?> envelope, {
     bool checkSetup = true,
   }) async {
+    envelope = _storedOnce(envelope);
     validateSessionSchema(envelope['data'], checkSetup: checkSetup);
     final encoded = await _encode(envelope);
     await directory.create(recursive: true);
@@ -476,6 +487,7 @@ class SessionRepository {
     Map<String, Object?> envelope, {
     bool checkSetup = true,
   }) async {
+    envelope = _storedOnce(envelope);
     final id = envelope['id'] as String;
     _checkId(id);
     validateSessionSchema(envelope['data'], checkSetup: checkSetup);
@@ -484,6 +496,20 @@ class SessionRepository {
       _row(id, envelope['updatedAt'] as String?, await _encode(envelope)),
       conflictAlgorithm: sql.ConflictAlgorithm.replace,
     );
+  }
+
+  /// Also for the game nested in a Review or drill checkpoint.
+  static Map<String, Object?> _storedOnce(Map<String, Object?> envelope) {
+    final data = envelope['data'];
+    if (data is! Map) return envelope;
+    return {
+      ...envelope,
+      'data': withoutMoveCopies({
+        ...data,
+        for (final key in const ['activeGame', 'game'])
+          if (data[key] case final Map nested) key: withoutMoveCopies(nested),
+      }),
+    };
   }
 
   static Map<String, Object?> _row(
@@ -637,8 +663,11 @@ class SessionRepository {
     final data = envelope == null
         ? null
         : _recentGameData(envelope['data'], includeLive: true);
-    final pgn = _sessionPgn(data);
-    return pgn is String ? pgn : null;
+    try {
+      return _savedGamePgn(data);
+    } catch (_) {
+      return null; // One unreadable game must not block every import.
+    }
   }
 
   /// Use the exporter's formatting, without replaying every saved game. Raw
@@ -1129,7 +1158,7 @@ class SessionRepository {
     if (imported?['importedPgn'] == true) {
       // Imported games are documents, not resumable Maia sessions. Validation
       // and Review opening must not rotate records or adjudicate their result.
-      readSessionTree(imported!, imported['pgn'] as String);
+      readSessionTree(imported!, imported['pgn'] as String?);
       return {
         ...Map<String, dynamic>.from(_detach(imported) as Map),
         'importedSessionId': id,
@@ -1162,17 +1191,20 @@ class SessionRepository {
       final entry = await _readRow(id);
       final data = entry == null ? null : _recentGameData(entry['data']);
       if (data?['importedPgn'] != true) return;
-      final original = data!['pgn'] as String;
-      if (NativeTree.fromPgn(original).export() == pgn) return;
+      final stored = switch (data!['tree']) {
+        final Map tree => tree['pgn'],
+        _ => NativeTree.fromPgn(data['pgn'] as String).export(),
+      };
+      if (stored == pgn) return;
       await _writeRow({
         ...entry!,
         'data': {
           ...data,
           'schema': 2,
           'tree': serializedTree,
-          'pgn': pgn,
           'importFingerprint':
-              data['importFingerprint'] ?? _pgnFingerprint(original),
+              data['importFingerprint'] ??
+              _pgnFingerprint(_savedGamePgn(data)!),
         },
       });
     });
@@ -1195,8 +1227,9 @@ class SessionRepository {
     } on SavedTreeConversionException {
       failedConversion = true; // JSON-only tails are not part of portable PGN.
     }
+    if (!failedConversion) return _savedGamePgn(data);
     final pgn = _sessionPgn(data);
-    if (failedConversion && pgn is String) AnalysisSession.fromPgn(pgn);
+    if (pgn is String) AnalysisSession.fromPgn(pgn);
     return pgn is String ? pgn : null;
   });
 

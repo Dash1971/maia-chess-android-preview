@@ -1,4 +1,5 @@
 import 'fixtures/platform_plugins.dart';
+import 'fixtures/saved_game.dart';
 import 'fixtures/review_contract.dart';
 import 'fixtures/widget_actions.dart';
 import 'fixtures/view.dart';
@@ -566,7 +567,10 @@ void main() {
           expect(await pumpIo(tester, stored), before);
           if (imported) {
             await flushReviewContent(tester);
-            expect((await pumpIo(tester, stored))['pgn'], contains('d4 d5'));
+            expect(
+              savedGamePgn(await pumpIo(tester, stored)),
+              contains('d4 d5'),
+            );
             reviewBoard(tester).onMove!(dc.NormalMove.fromUci('g1f3'));
             await tester.pumpAndSettle();
             await tester.tapAndSettle(
@@ -577,7 +581,10 @@ void main() {
               tester,
               () => find.byType(BoardEditorPage).evaluate().isNotEmpty,
             );
-            expect((await pumpIo(tester, stored))['pgn'], contains('Nf3'));
+            expect(
+              savedGamePgn(await pumpIo(tester, stored)),
+              contains('Nf3'),
+            );
             await tester.binding.handlePopRoute();
             await tester.pumpAndSettle();
           }
@@ -592,7 +599,7 @@ void main() {
           final saved = await pumpIo(tester, stored);
           expect(saved['type'], 'game');
           expect(saved.containsKey('activeGame'), isFalse);
-          expect(saved['pgn'], contains('d4 d5'));
+          expect(savedGamePgn(saved), contains('d4 d5'));
           await reviewPump(tester, const SizedBox.shrink());
           await pumpIo(tester, repo.startNew);
           final recent = (await pumpIo(tester, repo.recent)).single;
@@ -1158,7 +1165,7 @@ void main() {
             final stored = (await tester.runAsync(
               () => SessionRepository(dir).load(),
             ))!;
-            expect(stored['pgn'], contains('[%eval'));
+            expect(savedGamePgn(stored), contains('[%eval'));
           }
           expect(pgn, contains('[%eval'));
           await tester.pumpWidgetAndSettle(const SizedBox.shrink());

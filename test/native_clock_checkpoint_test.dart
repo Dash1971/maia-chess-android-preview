@@ -335,12 +335,12 @@ void main() {
         await controller.commitHumanMove('f1c4');
         await controller.saveGame();
         final saved = (await loadActiveSession())!;
-        final parsed = dc.PgnGame.parsePgn(saved['pgn'] as String);
+        final parsed = dc.PgnGame.parsePgn(savedGamePgn(saved));
         final moves = parsed.moves.mainline().toList();
         expect(moves.map((move) => move.san), ['e4', 'e5', 'Bc4']);
         expect(moves.last.comments, ['[%clk 0:00:05]']);
-        expect(saved['pgn'], contains('Keep knight note'));
-        final branches = TreeFixture.parseTree(saved['pgn'] as String)
+        expect(savedGamePgn(saved), contains('Keep knight note'));
+        final branches = TreeFixture.parseTree(savedGamePgn(saved))
             .single
             .children;
         expect(branches.single.sanMoves, ['Nf3', 'Nc6']);
@@ -383,7 +383,7 @@ void main() {
         await tester.pumpAndSettle();
 
         final saved = (await loadActiveSession())!;
-        final exported = saved['pgn'] as String;
+        final exported = savedGamePgn(saved);
         expect(RegExp(r'\[%clk ').allMatches(exported).length, 2);
         expect(AnalysisSession.fromPgn(exported).uciMoves, ['e2e4', 'e7e5']);
         final native = NativeTree.fromJson(saved['tree'] as Map);
@@ -421,7 +421,7 @@ void main() {
         await tester.openRecentGame();
         boardOf(tester).onMove!(dc.NormalMove.fromUci('f1c4'));
         await tester.pumpAndSettle();
-        final continued = (await loadActiveSession())!['pgn'] as String;
+        final continued = savedGamePgn((await loadActiveSession())!);
         // The native root owns author prose. Played-PGN summaries are generated
         // export descriptions and must not be imported back as author comments.
         expect(
@@ -457,7 +457,7 @@ void main() {
         expect(saved['whiteMillis'], 7000);
         expect(saved['blackMillis'], 9000);
         expect(saved['clockHistory'], [null]);
-        expect(saved['pgn'], isNot(contains('[%clk')));
+        expect(savedGamePgn(saved), isNot(contains('[%clk')));
         controller.dispose();
       },
     );

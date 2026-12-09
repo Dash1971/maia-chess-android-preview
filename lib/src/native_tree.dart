@@ -410,6 +410,19 @@ class ReviewLine {
   int get hashCode => Object.hash(identityHashCode(tree), base, end);
 }
 
+/// A saved game keeps one copy of its moves (#461). With a tree, the export
+/// PGN and a drill's move lists can be rebuilt, so they are not kept beside it.
+Map<String, dynamic> withoutMoveCopies(Map data) {
+  final result = Map<String, dynamic>.from(data);
+  if (result['tree'] is Map) {
+    result
+      ..remove('pgn')
+      ..remove('positions')
+      ..remove('uciMoves');
+  }
+  return result;
+}
+
 /// Owner-approved A (#77/#317, December 2, 2026): consume old descriptors once,
 /// directly into native nodes. This is a reader, never an alternate tree model.
 NativeTree readSessionTree(Map data, String? pgn) =>
@@ -700,14 +713,9 @@ Map<String, dynamic> convertLegacySessionTrees(Map<String, dynamic> data) {
     } catch (error) {
       throw SavedTreeConversionException(error);
     }
-    result =
-        {
-            ...result,
-            'tree': tree.toJson(),
-            if (data['type'] == 'game') 'pgn': tree.exportPlayed(),
-          }
-          ..remove('variations')
-          ..remove('treeIsAuthoritative');
+    result = withoutMoveCopies({...result, 'tree': tree.toJson()})
+      ..remove('variations')
+      ..remove('treeIsAuthoritative');
   }
   if (result['tree'] is Map ||
       (result['activeGame'] as Map?)?['schema'] == 2 ||

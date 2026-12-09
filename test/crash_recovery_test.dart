@@ -68,7 +68,7 @@ void main() {
           expect(await loadActiveSession(), isNull);
           final saved = (await ActiveSessionStore.recent()).single;
           expect(saved.isIncomplete, isTrue);
-          expect(saved.data['pgn'], game['pgn']);
+          expect(savedGamePgn(saved.data), savedGamePgn(game));
           expect(saved.data['whiteMillis'], 61000);
           expect(saved.data['blackMillis'], 52000);
           expect(saved.data['clockPaused'], isTrue);
@@ -152,8 +152,9 @@ void main() {
       expect(await loadActiveSession(), isNull);
       final saved = (await ActiveSessionStore.recent()).single;
       expect(saved.isIncomplete, isTrue);
-      expect(saved.data['pgn'], pgn);
+      if (tree == null) expect(savedGamePgn(saved.data), pgn);
       if (tree != null) expect(saved.data['tree'], tree);
+      if (tree != null) expect(savedGameMoves(saved.data), isEmpty);
       if (variations != null) expect(saved.data['variations'], variations);
       expect(find.byKey(const ValueKey('home-start-game')), findsOneWidget);
       await tester.pumpWidgetAndSettle(const SizedBox.shrink());

@@ -216,7 +216,7 @@ void main() {
       expect(preferences.getString('activeSessionV1'), '{not valid json');
       expect(await AppDiagnostics.report(), contains('[legacy-session-load]'));
       await ActiveSessionStore.save({'type': 'game', 'pgn': '1. e4 *'});
-      expect((await loadActiveSession())!['pgn'], '1. e4 *');
+      expect(savedGamePgn((await loadActiveSession())!), '1. e4 *');
       await ActiveSessionStore.prepareHome();
       expect(preferences.getString('activeSessionV1'), isNull);
     },
@@ -943,7 +943,7 @@ void main() {
       expect(find.byKey(const ValueKey('game-home-button')), findsOneWidget);
       reviewBoard(tester).onMove!(dc.NormalMove.fromUci('e2e4'));
       await tester.pumpAndSettle();
-      expect((await loadActiveSession())!['pgn'], contains('e4'));
+      expect(savedGamePgn((await loadActiveSession())!), contains('e4'));
 
       await reviewTap(tester, find.byKey(const ValueKey('game-home-button')));
       expect(
