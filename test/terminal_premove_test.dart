@@ -120,7 +120,7 @@ void main() {
             ],
             scenario.$3,
           ]);
-          expect(saved['pgn'], contains('[Result "${scenario.$5}"]'));
+          expect(savedGamePgn(saved), contains('[Result "${scenario.$5}"]'));
           await disposeGame(tester);
         },
       );

@@ -194,7 +194,7 @@ void main() {
       expect(game.startingPositionHistory, [before, target]);
       var saved = (await loadActiveSession())!;
       expect(saved['chessnutResetPending'], true);
-      expect(saved['pgn'], contains(target));
+      expect(savedGamePgn(saved), contains(target));
       expect(predictions, 0);
       expect(
         board.leds.last.toSet(),

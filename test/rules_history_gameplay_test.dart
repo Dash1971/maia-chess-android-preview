@@ -211,7 +211,7 @@ void main() {
           expect(boardOf(tester).controller.fen, expected);
           final saved = (await loadActiveSession())!;
           expect(savedGameMoves(saved), [human, maiaMove]);
-          final replay = AnalysisSession.fromPgn(saved['pgn'] as String);
+          final replay = AnalysisSession.fromPgn(savedGamePgn(saved));
           expect(replay.uciMoves, [human, maiaMove]);
           expect(replay.sanMoves, List.filled(2, kingside ? 'O-O' : 'O-O-O'));
           await disposeGame(tester);

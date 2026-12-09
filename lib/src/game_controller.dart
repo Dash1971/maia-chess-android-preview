@@ -452,8 +452,7 @@ class GameController extends ChangeNotifier {
   }
 
   Future<void> restoreGameRecord(Map<String, dynamic> saved, {bool paused = false}) async {
-    final savedPgn = saved['pgn'] as String;
-    final parsedTree = readSessionTree(saved, savedPgn);
+    final parsedTree = readSessionTree(saved, saved['pgn'] as String?);
     final restored = parsedTree.root.nodeAt(parsedTree.playedPath).position;
     final headers = parsedTree.headers;
     final storedResult = headers['Result'];
@@ -528,7 +527,8 @@ class GameController extends ChangeNotifier {
       _boardFlipped = saved['flipped'] as bool? ?? false;
       importedPgn = saved['importedPgn'] == true;
       _importFingerprint = importedPgn
-          ? saved['importFingerprint'] as String? ?? SessionRepository._pgnFingerprint(savedPgn)
+          ? saved['importFingerprint'] as String? ??
+                SessionRepository._pgnFingerprint(saved['pgn'] as String? ?? parsedTree.exportPlayed())
           : null;
       savedAsIncomplete =
           !finished &&
@@ -608,14 +608,14 @@ class GameController extends ChangeNotifier {
             : savedAsIncomplete
             ? 'incomplete'
             : 'active'),
-    'pgn': exportPgn(),
     if (importedPgn) ...{
       'importedPgn': true,
       'importFingerprint': _importFingerprint,
       'importedWhite': tree.headers['White'],
       'importedBlack': tree.headers['Black'],
     },
-    'tree': tree.toJson(),
+    // The tree is the one saved copy; export builds the PGN from it (#461).
+    'tree': _exportTree().toJson(),
     'playerIsWhite': playerIsWhite,
     'elo': elo,
     'samplingGameId': samplingGameId,
@@ -685,6 +685,7 @@ class GameController extends ChangeNotifier {
 
   Map<String, dynamic> drillGameRecord() => {
     ...snapshot(),
+    'pgn': tree.exportPlayed(),
     'positions': positionFens.toList(),
     'uciMoves': uciMoves.toList(),
     'result': result,
@@ -761,10 +762,12 @@ class GameController extends ChangeNotifier {
     return _tree;
   }
 
-  String exportPgn() {
+  NativeTree _exportTree() {
     if (drill != null) _setDrillPgnHeaders();
-    return annotatedTree().exportPlayed();
+    return annotatedTree();
   }
+
+  String exportPgn() => _exportTree().exportPlayed();
 
   void _setDrillPgnHeaders() {
     final cfg = drill!.config!;

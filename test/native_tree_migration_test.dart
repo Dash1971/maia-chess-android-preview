@@ -39,7 +39,7 @@ void main() {
     Map<String, dynamic> oldGame(Map row) => {
       'schema': 1,
       'type': 'game',
-      'pgn': row['pgn'],
+      'pgn': savedGamePgn(row),
       'variations': [row['legacyVariation']],
       'whiteMillis': 59123,
       'blackMillis': 42123,
@@ -113,12 +113,12 @@ void main() {
               expect(data[key], (original['data'] as Map)[key]);
             }
             expect(
-              AnalysisSession.fromPgn(data['pgn'] as String).uciMoves,
+              AnalysisSession.fromPgn(savedGamePgn(data)).uciMoves,
               AnalysisSession.fromPgn(
                 (original['data'] as Map)['pgn'] as String,
               ).uciMoves,
             );
-            expect(data['pgn'], contains('Keep editable tail note'));
+            expect(savedGamePgn(data), contains('Keep editable tail note'));
             expect(data.containsKey('variations'), isFalse);
             final tree = NativeTree.fromJson(data['tree'] as Map);
             expect(tree.playedPath.size, length);
@@ -197,7 +197,7 @@ void main() {
             final original =
                 jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
             final source = original['data'] as Map;
-            final expected = NativeTree.fromPgn(source['pgn'] as String);
+            final expected = NativeTree.fromPgn(savedGamePgn(source));
             final file = await write(original, archive: archive);
             final repository = SessionRepository(directory);
             final exported = await repository.readPgnForExport(
@@ -215,7 +215,7 @@ void main() {
             expect(converted['schema'], 2);
             expect(converted.containsKey('variations'), isFalse);
             expect(tree.export(), expected.export());
-            expect(converted['pgn'], expected.export());
+            expect(savedGamePgn(converted), expected.export());
             expect(tree.uciMoves, source['uciMoves']);
             expect(tree.playedPath, tree.root.mainlinePath);
             final branch = tree.root.nodeAt(
@@ -236,7 +236,13 @@ void main() {
               everyElement(isNull),
             );
             for (final entry in source.entries) {
-              if (const ['schema', 'pgn', 'variations'].contains(entry.key)) {
+              if (const [
+                'schema',
+                'pgn',
+                'positions',
+                'uciMoves',
+                'variations',
+              ].contains(entry.key)) {
                 continue;
               }
               expect(converted[entry.key], entry.value, reason: '${entry.key}');
@@ -576,7 +582,7 @@ void main() {
     }
     test('Review and source game convert independently before a single atomic write', () async {
       final outer = cases[1], source = cases[2];
-      final session = AnalysisSession.fromPgn(outer['pgn'] as String);
+      final session = AnalysisSession.fromPgn(savedGamePgn(outer));
       final data = {
         'schema': 1,
         'type': 'review',
@@ -642,7 +648,7 @@ void main() {
             File('${directory.path}/active.json'),
           );
           expect(
-            (current['data'] as Map)['pgn'],
+            savedGamePgn(current['data'] as Map),
             contains('[Date "2001.02.03"]'),
           );
           expect(GameHistory.fromJson(current['gameHistory']).playedOn, isNull);
@@ -707,7 +713,7 @@ void main() {
         await tester.pumpWidgetAndSettle(const MaterialApp(home: GamePage()));
         await tester.openRecentGame();
         final saved = (await loadActiveSession())!;
-        final pgn = saved['pgn'] as String;
+        final pgn = savedGamePgn(saved);
         expect(pgn, contains('Keep Sicilian note'));
         final root = TreeFixture.parseTree(pgn).single;
         expect(root.sanMoves, ['e4', 'e5']);

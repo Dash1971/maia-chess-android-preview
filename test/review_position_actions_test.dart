@@ -497,7 +497,7 @@ void main() {
         );
         final retained = (await pumpIo(tester, loadActiveSession))!;
         expect(retained['recentState'], 'completed');
-        expect(retained['pgn'], source['data']['pgn']);
+        expect(savedGamePgn(retained), savedGamePgn(source['data'] as Map));
         expect(envelope()['id'], source['id']);
         expect(envelope()['gameHistory'], source['gameHistory']);
         expect(find.byType(ReviewPage), findsNothing);
@@ -510,7 +510,7 @@ void main() {
           tester,
           () => repository.readPgnForExport(child['id'] as String),
         ),
-        child['data']['pgn'],
+        savedGamePgn(child['data'] as Map),
       );
       expect(
         await pumpIo(
@@ -560,7 +560,7 @@ void main() {
         );
         final retained = (await pumpIo(tester, loadActiveSession))!;
         expect(retained['recentState'], 'completed');
-        expect(retained['pgn'], source['data']['pgn']);
+        expect(savedGamePgn(retained), savedGamePgn(source['data'] as Map));
         expect(envelope()['id'], source['id']);
         expect(envelope()['gameHistory'], source['gameHistory']);
         expect(find.byType(ReviewPage), findsNothing);
@@ -573,7 +573,7 @@ void main() {
           );
           expect(recent, hasLength(2));
         } else {
-          expect(recent.single.data['pgn'], contains('Keep this note'));
+          expect(savedGamePgn(recent.single.data), contains('Keep this note'));
         }
         expect(tester.takeException(), isNull);
         await close(tester);

@@ -791,7 +791,7 @@ void main() {
     board.position(ChessnutProtocol.pieceMapFromFen(rejected.fen));
     await tester.pumpAndSettle();
     expect(requests, 0);
-    expect((await loadActiveSession())!['pgn'], tree.exportPlayed());
+    expect(savedGamePgn((await loadActiveSession())!), tree.exportPlayed());
     expect(
       board.ledCommands.last.toSet(),
       ChessnutProtocol.mismatchSquares(
@@ -1091,7 +1091,7 @@ void main() {
     expect(find.text('The game is a draw'), findsNothing);
     expect(find.text('Checkmate — Maia wins.'), findsOneWidget);
     final saved = await loadActiveSession();
-    expect(saved!['pgn'], contains('[Result "0-1"]'));
+    expect(savedGamePgn(saved!), contains('[Result "0-1"]'));
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
@@ -1134,7 +1134,7 @@ void main() {
     ]);
     expect(find.text('Checkmate — you win!'), findsOneWidget);
     final saved = await loadActiveSession();
-    expect(saved!['pgn'], contains('[Result "0-1"]'));
+    expect(savedGamePgn(saved!), contains('[Result "0-1"]'));
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
@@ -1174,7 +1174,7 @@ void main() {
     expect(find.text('Black is victorious'), findsOneWidget);
     expect(find.text('The game is a draw'), findsNothing);
     final saved = await loadActiveSession();
-    expect(saved!['pgn'], contains('[Result "0-1"]'));
+    expect(savedGamePgn(saved!), contains('[Result "0-1"]'));
   });
 
   testWidgets('unlimited mobile games keep the screen awake', (tester) async {

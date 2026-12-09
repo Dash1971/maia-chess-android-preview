@@ -1,4 +1,5 @@
 import 'fixtures/platform_plugins.dart';
+import 'fixtures/saved_game.dart';
 import 'fixtures/view.dart';
 import 'fixtures/pump_io.dart';
 
@@ -185,7 +186,7 @@ void main() {
         for (var attempt = 0; attempt < 2; attempt++) {
           final opened = await store.open('overlong-original');
           expect(
-            AnalysisSession.fromPgn(opened!['pgn'] as String).sanMoves,
+            AnalysisSession.fromPgn(savedGamePgn(opened!)).sanMoves,
             hasLength(2001),
           );
           final tree = NativeTree.fromPgn(pgn).copy();
@@ -203,7 +204,7 @@ void main() {
             isEmpty,
           );
         }
-        expect((await store.load())!['pgn'], pgn);
+        expect(savedGamePgn((await store.load())!), pgn);
       },
     );
     test(
@@ -222,7 +223,7 @@ void main() {
         expect(comments.last.text, 'Genuine comment 999');
         await store.importCollection(collection);
         expect(
-          (await store.recent()).single.data['pgn'],
+          savedGamePgn((await store.recent()).single.data),
           collection.games.single,
         );
       },
@@ -237,7 +238,7 @@ void main() {
       await tester.runAsync(() => store.importCollection(collection));
       final record = (await tester.runAsync(store.recent))!.single;
       final selected = (await tester.runAsync(() => store.open(record.id)))!;
-      final session = AnalysisSession.fromPgn(selected['pgn'] as String);
+      final session = AnalysisSession.fromPgn(savedGamePgn(selected));
       expect(session.sanMoves, hasLength(5004));
       expect(
         (await tester.runAsync(() => store.readPgnForExport(record.id)))!,
@@ -406,7 +407,7 @@ void main() {
           );
           final before = (await tester.runAsync(store.recent))!;
           final importedId = before
-              .singleWhere((g) => g.data['pgn'] == collection.games.first)
+              .singleWhere((g) => savedGamePgn(g.data) == collection.games.first)
               .id;
           final recentRow = find.byKey(ValueKey('recent-game-$importedId'));
           final originalFiles = (await tester.runAsync(files))!;
@@ -703,6 +704,25 @@ void main() {
         },
       );
     }
+    test('an edited import is stored once and exports like Review (#461)', () async {
+      final collection = await PgnCollection.parse(
+        '[White "Alice"]\n[Black "Bob"]\n[Result "*"]\n\n1. e4 e5 *',
+      );
+      await store.importCollection(collection);
+      final game = (await store.recent()).single;
+      final tree = savedGameTree((await store.open(game.id))!);
+      tree.root.addMoveAt(
+        tree.playedPath,
+        tree.root.nodeAt(tree.playedPath).position.parseSan('Nf3')!,
+      );
+      await store.saveImportedAnnotations(game.id, tree);
+      final saved = (await store.recent()).single.data;
+      expect(saved.containsKey('pgn'), isFalse);
+      final exported = await store.readPgnForExport(game.id);
+      expect(exported, tree.exportPlayed());
+      expect(exported, contains('Analysis after ply 2'));
+      expect((await store.importCollection(collection)).duplicates, 1);
+    });
     for (final result in ['1-0', '0-1', '1/2-1/2', '*']) {
       test(
         'opening an imported $result is read-only and annotation saves retain identity',
@@ -721,8 +741,8 @@ void main() {
           final selected = (await store.open(game.id))!;
           expect(selected['importedSessionId'], game.id);
           expect(await files(), before);
-          expect((await store.load())!['pgn'], '1. d4 d5 *');
-          final tree = NativeTree.fromPgn(selected['pgn'] as String);
+          expect(savedGamePgn((await store.load())!), '1. d4 d5 *');
+          final tree = NativeTree.fromPgn(savedGamePgn(selected));
           tree.comments = [dc.PgnComment.fromPgn('Explicit analysis note')];
           final saving = store.saveImportedAnnotations(game.id, tree);
           tree.comments = [dc.PgnComment.fromPgn('Later unsaved mutation')];
@@ -732,13 +752,13 @@ void main() {
           expect(after.updatedAt, game.updatedAt);
           expect(after.history.toJson(), game.history.toJson());
           expect(after.title, 'Alice — Maia-3 79M (2000)');
-          expect(after.data['pgn'], contains('Explicit analysis note'));
+          expect(savedGamePgn(after.data), contains('Explicit analysis note'));
           expect(
             NativeTree.fromJson(after.data['tree'] as Map).comments.single.text,
             'Explicit analysis note',
           );
           expect((await store.importCollection(collection)).duplicates, 1);
-          expect((await store.load())!['pgn'], '1. d4 d5 *');
+          expect(savedGamePgn((await store.load())!), '1. d4 d5 *');
         },
       );
     }
@@ -809,7 +829,7 @@ void main() {
         await tester.pumpAndSettle();
         // Canceling continuation leaves the import a document.
         expect(
-          (await pumpIo(tester, store.recent)).single.data['pgn'],
+          savedGamePgn((await pumpIo(tester, store.recent)).single.data),
           contains('1. e4 e5 *'),
         );
         await tester.pageBack();
@@ -861,10 +881,12 @@ void main() {
         expect(child.startingSide, PlayerSide.white);
         final entries = await pumpIo(tester, store.recent);
         expect(
-          entries
-              .where((entry) => entry.data['importedPgn'] == true)
-              .single
-              .data['pgn'],
+          savedGamePgn(
+            entries
+                .where((entry) => entry.data['importedPgn'] == true)
+                .single
+                .data,
+          ),
           '[White "Alice"]\n[Black "Bob"]\n[Result "*"]\n1. e4 e5 *',
         );
         await waitForCondition(

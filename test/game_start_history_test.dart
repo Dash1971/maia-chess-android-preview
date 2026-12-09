@@ -35,7 +35,7 @@ void main() {
     return RegExp(
       r'^\[Date\s+"([^"]+)"\]',
       multiLine: true,
-    ).firstMatch(saved['pgn'] as String)!.group(1)!;
+    ).firstMatch(savedGamePgn(saved))!.group(1)!;
   }
 
   testWidgets('explicit Home start uses local PGN date and resume keeps it', (
@@ -89,7 +89,7 @@ void main() {
         isIn([_dateTag(beforeReset), _dateTag(DateTime.now())]),
       );
       expect(savedGameMoves(saved), isEmpty);
-      expect(saved['pgn'], isNot(contains('2001.02.03')));
+      expect(savedGamePgn(saved), isNot(contains('2001.02.03')));
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
     },
@@ -125,7 +125,7 @@ void main() {
         dateOf(saved),
         isIn([_dateTag(beforeStart), _dateTag(DateTime.now())]),
       );
-      expect(saved['pgn'], isNot(contains('2001.02.03')));
+      expect(savedGamePgn(saved), isNot(contains('2001.02.03')));
       expect(source.pgn, contains('[Date "2001.02.03"]'));
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
@@ -155,7 +155,7 @@ void main() {
       expect(find.text(strings.savedGameVersionUnsupported), findsNothing);
       await ActiveSessionStore.startNew();
       await ActiveSessionStore.save({'type': 'game', 'pgn': '1. e4 *'});
-      expect((await loadActiveSession())!['pgn'], '1. e4 *');
+      expect(savedGamePgn((await loadActiveSession())!), '1. e4 *');
       expect(
         (await SharedPreferences.getInstance()).getString('activeSessionV1'),
         future,
@@ -185,7 +185,7 @@ void main() {
       SharedPreferences.setMockInitialValues({'activeSessionV1': future});
       await ActiveSessionStore.startNew(gameStartedAt: DateTime.now());
       await ActiveSessionStore.save({'type': 'game', 'pgn': '1. d4 *'});
-      expect((await loadActiveSession())!['pgn'], '1. d4 *');
+      expect(savedGamePgn((await loadActiveSession())!), '1. d4 *');
       expect(
         (await SharedPreferences.getInstance()).getString('activeSessionV1'),
         future,
@@ -268,7 +268,7 @@ void main() {
       store.release.complete();
       await flushIo(until: () => store.saves > beforeReleaseSaves);
       final saved = (await tester.runAsync(store.load))!;
-      expect(saved['pgn'], isNot(contains('2001.02.03')));
+      expect(savedGamePgn(saved), isNot(contains('2001.02.03')));
       expect(savedGameMoves(saved), isEmpty);
       expect(saved['clockPaused'], isTrue);
       expect(saved['recentState'], 'active');
@@ -359,7 +359,7 @@ void main() {
       () => SessionRepository(directory).load(),
     ))!;
     expect(dateOf(retained), '2001.02.03');
-    expect(retained['pgn'], contains('1. e4 e5'));
+    expect(savedGamePgn(retained), contains('1. e4 e5'));
     expect(savedGameMoves(retained), ['e2e4', 'e7e5', 'g1f3']);
     expect([retained['whiteMillis'], retained['blackMillis']], [5000, 5000]);
     expect(tester.takeException(), isNull);

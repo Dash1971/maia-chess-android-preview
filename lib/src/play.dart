@@ -1055,7 +1055,7 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
       if (selected == null || !mounted) return;
       final importedId = selected['importedSessionId'];
       if (importedId is String) {
-        final source = readSessionTree(selected, selected['pgn'] as String);
+        final source = readSessionTree(selected, selected['pgn'] as String?);
         var returnToRecent = true;
         await Navigator.of(context).push<void>(
           MaterialPageRoute(

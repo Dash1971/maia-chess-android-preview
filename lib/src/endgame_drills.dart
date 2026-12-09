@@ -224,7 +224,11 @@ class EndgameDrillController extends ChangeNotifier {
       final record = version == 1
           ? _legacyGame(saved, cfg, root, white)
           : Map<String, dynamic>.from(saved['game'] as Map);
-      final session = AnalysisSession.fromPgn(record['pgn'] as String);
+      final pgn = switch (record['tree']) {
+        final Map tree => NativeTree.fromJson(tree).exportPlayed(),
+        _ => record['pgn'] as String,
+      };
+      final session = AnalysisSession.fromPgn(pgn);
       if (!sameChessPosition(session.positions.first, root) ||
           session.uciMoves.length > 20000 ||
           record['playerIsWhite'] != white) {
@@ -235,8 +239,7 @@ class EndgameDrillController extends ChangeNotifier {
           throw const FormatException('Invalid drill clocks');
         }
       }
-      final resultTag =
-          pg.readPgnGame(record['pgn'] as String).game.headers['Result'] ?? '*';
+      final resultTag = pg.readPgnGame(pgn).game.headers['Result'] ?? '*';
       const results = ['1-0', '0-1', '1/2-1/2'];
       final forced = record['forcedResult'];
       if ((!results.contains(resultTag) && resultTag != '*') ||
@@ -272,6 +275,7 @@ class EndgameDrillController extends ChangeNotifier {
           .toList();
       final restoredRecord = <String, dynamic>{
         ...record,
+        'pgn': pgn,
         'positions': session.positions,
         'uciMoves': session.uciMoves,
         'clockPaused': true,

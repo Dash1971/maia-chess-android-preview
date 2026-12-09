@@ -513,7 +513,7 @@ void main() {
         find.byKey(const ValueKey('board-candidate-board-one')),
       );
       expect(board.selected, ['board-one']);
-      expect((await loadActiveSession())!['pgn'], contains('e4'));
+      expect(savedGamePgn((await loadActiveSession())!), contains('e4'));
       await dispose(tester);
     },
   );
@@ -534,7 +534,7 @@ void main() {
     expect(board.reconnects, isEmpty);
     expect(board.discoveries, 0);
     expect(find.byKey(const ValueKey('chessnut-status-banner')), findsNothing);
-    expect((await loadActiveSession())!['pgn'], contains('Qh4#'));
+    expect(savedGamePgn((await loadActiveSession())!), contains('Qh4#'));
     await dispose(tester);
   });
 
@@ -685,7 +685,7 @@ void main() {
         expect(cancel.hitTestable(), findsOneWidget);
         expect(confirm.hitTestable(), findsOneWidget);
         await tester.tapAndSettle(cancel);
-        expect((await loadActiveSession())!['pgn'], contains('e4'));
+        expect(savedGamePgn((await loadActiveSession())!), contains('e4'));
         await dispose(tester);
         await ActiveSessionStore.startNew();
         await tester.pumpWidgetAndSettle(

@@ -50,7 +50,7 @@ void main() {
         await File('${directory.path}/active.json.pending')
             .writeAsString('{partial');
         final restarted = SessionRepository(directory);
-        expect((await restarted.load())!['pgn'], '1. e4 *');
+        expect(savedGamePgn((await restarted.load())!), '1. e4 *');
         expect(
           await File('${directory.path}/active.json.previous').exists(),
           isFalse,
@@ -100,7 +100,7 @@ void main() {
           'pgn': '[Result "*"]\n\n1. e4 *',
         });
 
-        expect((await store.load())!['pgn'], contains('e4'));
+        expect(savedGamePgn((await store.load())!), contains('e4'));
         expect(await store.recent(), isEmpty);
         await store.startNew();
         await store.save({'type': 'analysis', 'pgn': '1. d4 *'});
@@ -129,7 +129,7 @@ void main() {
       final completed = (await store.recent()).single;
       expect(completed.id, incomplete.id);
       expect(completed.isIncomplete, isFalse);
-      expect(completed.data['pgn'], contains('1-0'));
+      expect(savedGamePgn(completed.data), contains('1-0'));
     });
     test('recent game labels show colors and final result', () {
       for (final (data, title, result) in [
@@ -183,7 +183,7 @@ void main() {
         await store.startNew();
         final reopened = await store.open(recent.id);
         expect(reopened!['type'], 'game');
-        expect(reopened['pgn'], contains('0-1'));
+        expect(savedGamePgn(reopened), contains('0-1'));
         final standalone = {
           'schema': 2,
           'type': 'analysis',

@@ -297,7 +297,7 @@ void main() {
     expectRange(tester.widget<Slider>(find.byType(Slider).first));
     final retained = (await loadActiveSession())!;
     expect(retained['elo'], 500);
-    expect(retained['pgn'], legacy['pgn']);
+    expect(savedGamePgn(retained), savedGamePgn(legacy));
     expect(retained['recentState'], 'incomplete');
     expect((await ActiveSessionStore.recent()).single.id, legacyId);
     await openSettings(tester);
@@ -307,7 +307,10 @@ void main() {
     );
     await tester.tapAndSettle(find.text('Play'));
     expect((await loadActiveSession())?['elo'], 600);
-    expect((await loadActiveSession())?['pgn'], contains('Maia-3 79M (600)'));
+    expect(
+      savedGamePgn((await loadActiveSession())!),
+      contains('Maia-3 79M (600)'),
+    );
     expect(tester.takeException(), isNull);
   });
 }

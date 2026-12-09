@@ -122,8 +122,8 @@ void main() {
         expect(lines, hasLength(1));
         expect(lines.single.sanMoves, ['d4', 'd5']);
         expect(lines.single.children.single.sanMoves, ['c5']);
-        expect(saved['pgn'], contains('Keep counterattack'));
-        expect(AnalysisSession.fromPgn(saved['pgn'] as String).uciMoves, [
+        expect(savedGamePgn(saved), contains('Keep counterattack'));
+        expect(AnalysisSession.fromPgn(savedGamePgn(saved)).uciMoves, [
           'e2e4',
           'e7e5',
         ]);
@@ -186,7 +186,7 @@ void main() {
 
           Future<void> verify() async {
             final saved = (await loadActiveSession())!;
-            final pgn = saved['pgn'] as String;
+            final pgn = savedGamePgn(saved);
             expect(savedGameMoves(saved), uci);
             expect(AnalysisSession.fromPgn(pgn).uciMoves, uci);
             expect(saved['clockHistory'], clocks);
@@ -270,7 +270,7 @@ void main() {
             }
             await verify();
             if (turn % 4 == 0) {
-              final before = (await loadActiveSession())!['pgn'];
+              final before = savedGamePgn((await loadActiveSession())!);
               await tester.tapAndSettle(
                 find.byKey(const ValueKey('game-actions-menu')),
               );
@@ -278,7 +278,7 @@ void main() {
               Navigator.of(tester.element(find.byType(ReviewPage))).pop();
               await tester.pumpAndSettle();
               expect(
-                (await loadActiveSession())!['pgn'],
+                savedGamePgn((await loadActiveSession())!),
                 before,
                 reason:
                     'Review visit must preserve the complete PGN at turn $turn',
@@ -392,14 +392,14 @@ void main() {
         maia.reply('g1g2');
         await tester.pumpAndSettle();
         final before = (await loadActiveSession())!;
-        expectSingleAbandonedLine(before['pgn'] as String);
+        expectSingleAbandonedLine(savedGamePgn(before));
         for (var visit = 0; visit < 8; visit++) {
           await action(tester, 'Analysis Board');
           expect(find.byType(ReviewPage), findsOneWidget);
           Navigator.of(tester.element(find.byType(ReviewPage))).pop();
           await tester.pumpAndSettle();
           final saved = (await loadActiveSession())!;
-          expectSingleAbandonedLine(saved['pgn'] as String);
+          expectSingleAbandonedLine(savedGamePgn(saved));
           for (final key in [
             'uciMoves',
             'positions',
@@ -470,17 +470,17 @@ void main() {
           await tester.openRecentGame();
           await tester.pumpAndSettle();
           final before = (await loadActiveSession())!;
-          expectImported(before['pgn'] as String);
+          expectImported(savedGamePgn(before));
           await tester.tapAndSettle(
             find.widgetWithText(TextButton, 'Analysis Board'),
           );
           Navigator.of(tester.element(find.byType(ReviewPage))).pop();
           await tester.pumpAndSettle();
           final saved = (await loadActiveSession())!;
-          expectImported(saved['pgn'] as String);
+          expectImported(savedGamePgn(saved));
           expect(saved['clockHistory'], before['clockHistory']);
           expect(
-            AnalysisSession.fromPgn(saved['pgn'] as String).uciMoves,
+            AnalysisSession.fromPgn(savedGamePgn(saved)).uciMoves,
             hasLength(25),
           );
           expect(saved['forcedResult'], '1-0');

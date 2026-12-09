@@ -73,10 +73,10 @@ void main() {
       find.widgetWithText(ListTile, 'Jugar en la aplicación'),
     );
     final saved = await loadActiveSession();
-    expect(saved!['pgn'], contains('1. e4 e5 2. Nf3 Nc6'));
+    expect(savedGamePgn(saved!), contains('1. e4 e5 2. Nf3 Nc6'));
     expect(saved['status'], 'Your move.');
     expect(saved['statusCode'], 'yourMove');
-    expect(saved['pgn'], isNot(contains('Juega')));
+    expect(savedGamePgn(saved), isNot(contains('Juega')));
     expect(tester.takeException(), isNull);
     await tester.pumpWidgetAndSettle(const SizedBox.shrink());
     await board.close();
@@ -127,7 +127,7 @@ void main() {
       findsOneWidget,
     );
     final after = await loadActiveSession();
-    expect(after!['pgn'], before!['pgn']);
+    expect(savedGamePgn(after!), savedGamePgn(before!));
     expect(after['statusCode'], before['statusCode']);
     expect(tester.takeException(), isNull);
     await tester.pumpWidgetAndSettle(const SizedBox.shrink());

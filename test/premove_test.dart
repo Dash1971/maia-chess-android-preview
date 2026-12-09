@@ -70,8 +70,8 @@ void main() {
       expect(find.text('Black is victorious'), findsOneWidget);
       expect(find.text('The game is a draw'), findsNothing);
       final saved = await loadActiveSession();
-      expect(saved!['pgn'], contains('Rxe1#'));
-      expect(saved['pgn'], contains('[Result "0-1"]'));
+      expect(savedGamePgn(saved!), contains('Rxe1#'));
+      expect(savedGamePgn(saved), contains('[Result "0-1"]'));
     });
   });
   group('Game interaction', () {
@@ -658,7 +658,7 @@ void main() {
           );
           if (action == 'takeback') {
             expect(
-              AnalysisSession.fromPgn(saved['pgn'] as String).uciMoves,
+              AnalysisSession.fromPgn(savedGamePgn(saved)).uciMoves,
               isEmpty,
             );
             expect(
