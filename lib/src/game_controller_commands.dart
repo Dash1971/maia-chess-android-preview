@@ -429,6 +429,7 @@ extension GameControllerCommands on GameController {
         lastDrawOfferFen = null;
         savedAsIncomplete = false;
         importedPgn = false;
+        _savedDrillId = null;
         _chessnutGameActive = _useChessnutGo;
         _pendingPhysicalMaiaMove = null;
         _chessnutTakebackRestoreActive = false;

@@ -5,7 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 
 import 'drill_board_interaction_test.dart' show DrillBoardFixture;
-import 'drill_gamepage_parity_test.dart' show action;
+import 'drill_gamepage_parity_test.dart'
+    show action, resignDrill, saveFromResult;
 import 'drill_review_boundary_test.dart' show failedMove, strings, size;
 import 'endgame_drill_controller_test.dart' show MemoryDrillStore;
 import 'fixtures/immediate_maia_preferences.dart';
@@ -43,9 +44,10 @@ void main() {
             await f.move(tester, 'd3d4');
             await f.reply(tester, 'a7a6');
             final s = strings(tester);
+            await resignDrill(tester);
             store.fail = checkpoint;
             store.failArchive = !checkpoint;
-            await action(tester, s.drillSaveGame);
+            await saveFromResult(tester);
             expect(store.archives, isEmpty);
             if (setup) {
               await tester.binding.handlePopRoute();
@@ -140,8 +142,9 @@ void main() {
       await f.move(tester, 'd3d4');
       await f.reply(tester, 'a7a6');
       final s = strings(tester);
+      await resignDrill(tester);
       store.failArchive = true;
-      await action(tester, s.drillSaveGame);
+      await saveFromResult(tester);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       await tester.binding.handlePopRoute();

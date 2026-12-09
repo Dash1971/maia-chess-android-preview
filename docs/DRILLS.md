@@ -33,8 +33,9 @@ accidental taps. **Retry** repeats the position/color and chosen setup;
 and **Drill menu** returns to setup. You can dismiss the result to inspect the
 final board.
 
-Use **Save game** explicitly before leaving an attempt you want to keep in
-[Recent games](PGN_AND_RECENT_GAMES.md). Finished drill history is not saved
+**Save** appears once a drill is finished, in the result and in the drill
+menu. It keeps the drill in [Recent games](PGN_AND_RECENT_GAMES.md), where it
+keeps its drill label when reopened. Finished drill history is not saved
 merely because you visited Analysis or left the screen.
 
 Maia-specific choices: [shared drill play and clocks](LICHESS_DIFFERENCES.md#d10)

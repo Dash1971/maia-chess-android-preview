@@ -974,26 +974,9 @@ class SessionRepository {
       'drillAttemptId': id,
     };
     return _serial(() async {
-      var destination = id;
-      var previous = await _readRow(destination);
-      // Reopening/continuing a saved drill in Recent games makes an ordinary
-      // game. Never overwrite those later moves with its old practice copy.
-      // Derive a stable fork so retrying after a failed save stays idempotent.
-      for (
-        var forks = 0;
-        previous != null && (previous['data'] as Map?)?['drillAttemptId'] != id;
-        forks++
-      ) {
-        if (forks == 16) {
-          throw const FileSystemException('Could not preserve saved game');
-        }
-        final digest = crypto.sha256.convert(
-          utf8.encode('$destination\n${jsonEncode(previous['data'])}'),
-        );
-        destination =
-            'drill-${id.split('-')[1]}-${BigInt.parse('$digest', radix: 16)}';
-        previous = await _readRow(destination);
-      }
+      // Only a finished drill is saved, and a finished drill can't be resumed,
+      // so saving again only repeats the same save.
+      final previous = await _readRow(id);
       // A drill id carries its start time, so it sorts among that day's games.
       final started = DateTime.fromMicrosecondsSinceEpoch(
         int.parse(id.split('-')[1]),
@@ -1003,7 +986,7 @@ class SessionRepository {
           'gameHistory': GameHistory.started(started).toJson(),
           ...?previous,
           'version': 1,
-          'id': destination,
+          'id': id,
           'updatedAt': DateTime.now().toUtc().toIso8601String(),
           'data': snapshot,
         }),

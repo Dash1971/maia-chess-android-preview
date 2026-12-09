@@ -129,6 +129,8 @@ class GameController extends ChangeNotifier {
   String? lastDrawOfferFen;
   bool savedAsIncomplete = false, importedPgn = false;
   String? _importFingerprint;
+  // A saved drill keeps its drill label when reopened from Recent games.
+  String? _savedDrillId;
   bool storageConversionFailed = false;
   bool storageRecovered = false;
   String? drillAttemptId;
@@ -526,6 +528,7 @@ class GameController extends ChangeNotifier {
       );
       _boardFlipped = saved['flipped'] as bool? ?? false;
       importedPgn = saved['importedPgn'] == true;
+      _savedDrillId = saved['drillAttemptId'] as String?;
       _importFingerprint = importedPgn
           ? saved['importFingerprint'] as String? ??
                 SessionRepository._pgnFingerprint(saved['pgn'] as String? ?? parsedTree.exportPlayed())
@@ -608,6 +611,7 @@ class GameController extends ChangeNotifier {
             : savedAsIncomplete
             ? 'incomplete'
             : 'active'),
+    'drillAttemptId': ?_savedDrillId,
     if (importedPgn) ...{
       'importedPgn': true,
       'importFingerprint': _importFingerprint,
