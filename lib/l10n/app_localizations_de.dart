@@ -2007,4 +2007,34 @@ class AppLocalizationsDe extends AppLocalizations {
   String recentVsMaia(String rating) {
     return 'gegen Maia $rating';
   }
+
+  @override
+  String get filterGames => 'Partien filtern';
+
+  @override
+  String get side => 'Farbe';
+
+  @override
+  String get apply => 'Anwenden';
+
+  @override
+  String get wins => 'Siege';
+
+  @override
+  String get losses => 'Niederlagen';
+
+  @override
+  String get draws => 'Remisen';
+
+  @override
+  String get games => 'Partien';
+
+  @override
+  String get noGameFound => 'Kein Spiel gefunden';
+
+  @override
+  String get results => 'Ergebnisse';
+
+  @override
+  String get recentFinished => 'Beendet';
 }

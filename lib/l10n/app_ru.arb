@@ -546,5 +546,15 @@
   "no": "Нет",
   "mobileAreYouSure": "Вы уверены?",
   "recentImported": "Импортирована",
-  "recentVsMaia": "против Maia {rating}"
+  "recentVsMaia": "против Maia {rating}",
+  "filterGames": "Фильтр партий",
+  "side": "Сторона",
+  "apply": "Сохранить",
+  "wins": "Победы",
+  "losses": "Поражения",
+  "draws": "Ничьих",
+  "games": "Игры",
+  "noGameFound": "Партий не найдено",
+  "results": "Результаты",
+  "recentFinished": "Завершённые"
 }

@@ -2029,4 +2029,34 @@ class AppLocalizationsRu extends AppLocalizations {
   String recentVsMaia(String rating) {
     return 'против Maia $rating';
   }
+
+  @override
+  String get filterGames => 'Фильтр партий';
+
+  @override
+  String get side => 'Сторона';
+
+  @override
+  String get apply => 'Сохранить';
+
+  @override
+  String get wins => 'Победы';
+
+  @override
+  String get losses => 'Поражения';
+
+  @override
+  String get draws => 'Ничьих';
+
+  @override
+  String get games => 'Игры';
+
+  @override
+  String get noGameFound => 'Партий не найдено';
+
+  @override
+  String get results => 'Результаты';
+
+  @override
+  String get recentFinished => 'Завершённые';
 }

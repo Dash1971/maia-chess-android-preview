@@ -1846,4 +1846,34 @@ class AppLocalizationsJa extends AppLocalizations {
   String recentVsMaia(String rating) {
     return 'vs Maia $rating';
   }
+
+  @override
+  String get filterGames => '条件で絞り込む';
+
+  @override
+  String get side => '先手後手';
+
+  @override
+  String get apply => '適用';
+
+  @override
+  String get wins => '勝';
+
+  @override
+  String get losses => '敗';
+
+  @override
+  String get draws => 'ドロー';
+
+  @override
+  String get games => '局';
+
+  @override
+  String get noGameFound => '対局が見つかりません';
+
+  @override
+  String get results => '結果';
+
+  @override
+  String get recentFinished => '終局';
 }

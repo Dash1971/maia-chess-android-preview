@@ -1813,4 +1813,34 @@ class AppLocalizationsZh extends AppLocalizations {
   String recentVsMaia(String rating) {
     return 'vs Maia $rating';
   }
+
+  @override
+  String get filterGames => '筛选对局';
+
+  @override
+  String get side => '执棋方';
+
+  @override
+  String get apply => '应用';
+
+  @override
+  String get wins => '胜局';
+
+  @override
+  String get losses => '负局';
+
+  @override
+  String get draws => '和局';
+
+  @override
+  String get games => '对局';
+
+  @override
+  String get noGameFound => '未找到对局';
+
+  @override
+  String get results => '结果';
+
+  @override
+  String get recentFinished => '已结束';
 }

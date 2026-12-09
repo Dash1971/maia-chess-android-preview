@@ -546,5 +546,15 @@
   "no": "いいえ",
   "mobileAreYouSure": "本当にいいですか？",
   "recentImported": "インポート済み",
-  "recentVsMaia": "vs Maia {rating}"
+  "recentVsMaia": "vs Maia {rating}",
+  "filterGames": "条件で絞り込む",
+  "side": "先手後手",
+  "apply": "適用",
+  "wins": "勝",
+  "losses": "敗",
+  "draws": "ドロー",
+  "games": "局",
+  "noGameFound": "対局が見つかりません",
+  "results": "結果",
+  "recentFinished": "終局"
 }

@@ -546,5 +546,15 @@
   "no": "Não",
   "mobileAreYouSure": "Você tem certeza?",
   "recentImported": "Importada",
-  "recentVsMaia": "x Maia {rating}"
+  "recentVsMaia": "x Maia {rating}",
+  "filterGames": "Filtrar partidas",
+  "side": "Cor",
+  "apply": "Aplicar",
+  "wins": "Vitórias",
+  "losses": "Derrotas",
+  "draws": "Empates",
+  "games": "Partidas",
+  "noGameFound": "Nenhuma partida encontrada",
+  "results": "Resultados",
+  "recentFinished": "Terminadas"
 }
