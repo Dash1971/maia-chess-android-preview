@@ -50,6 +50,13 @@ libraries because the NDK otherwise gives byte-identical native code different
 inputs, preventing a stale native cache from retaining an older `__DATE__`
 value.
 
+Preview's JNI plugin also disables the Android linker build ID. Otherwise its
+stripped `libdartjni.so` files retain build IDs that differ across build paths,
+even when every other byte is identical. This preserves the existing 16 KB
+alignment and native code. Stable's current lockfile has no JNI plugin, so this
+Preview-specific project configuration has no current Stable counterpart; carry
+it with the plugin stack during the planned app promotion.
+
 The pinned `multistockfish_light` package downloads the Stockfish 19 Light NNUE
 network during CMake configuration. Before every release build, Mobile Maia
 applies a narrowly guarded patch to that exact package version and source line.
