@@ -486,12 +486,6 @@ abstract class AppLocalizations {
   /// **'Leave current game?'**
   String get leaveCurrentGame;
 
-  /// Live game: Your game will be kept in Recent games.
-  ///
-  /// In en, this message translates to:
-  /// **'Your game will be kept in Recent games.'**
-  String get yourGameWillBeKeptInRecentGames;
-
   /// Live game: Cancel
   ///
   /// In en, this message translates to:
@@ -1095,19 +1089,7 @@ abstract class AppLocalizations {
   /// Recent Games display only; preserve canonical game/PGN data.
   ///
   /// In en, this message translates to:
-  /// **'Player — Maia {rating}'**
-  String recentPlayerMaia(String rating);
-
-  /// Recent Games display only; preserve canonical game/PGN data.
-  ///
-  /// In en, this message translates to:
-  /// **'Maia {rating} — Player'**
-  String recentMaiaPlayer(String rating);
-
-  /// Recent Games display only; preserve canonical game/PGN data.
-  ///
-  /// In en, this message translates to:
-  /// **'Incomplete'**
+  /// **'Unfinished'**
   String get recentIncomplete;
 
   /// Fallback result label for an archived record without an unambiguous canonical final result. Preserve the established local wording; this label does not assert that chess play ended. Underlying status and saved game data stay unchanged.
@@ -1193,12 +1175,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Completed games and incomplete games saved from Home will appear here.'**
   String get recentEmpty;
-
-  /// Recent Games display only; preserve canonical game/PGN data.
-  ///
-  /// In en, this message translates to:
-  /// **'{result} · {date}'**
-  String recentGameSummary(String result, String date);
 
   /// User-facing diagnostic or PGN operation text. Diagnostic logs remain canonical.
   ///
@@ -1493,12 +1469,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Check, checkmate, and illegal moves'**
   String get checkCheckmateIllegalMoves;
-
-  /// Play screen: This will end the game immediately.
-  ///
-  /// In en, this message translates to:
-  /// **'This will end the game immediately.'**
-  String get resignEndsImmediately;
 
   /// Play screen: Up to 64 premoves can be queued.
   ///
@@ -2688,24 +2658,6 @@ abstract class AppLocalizations {
   /// **'Could not export the selected games. Saved games were not changed.'**
   String get recentExportFailed;
 
-  /// Adaptive layout: Recent games table column
-  ///
-  /// In en, this message translates to:
-  /// **'Date'**
-  String get recentDateColumn;
-
-  /// Adaptive layout: Recent games table column
-  ///
-  /// In en, this message translates to:
-  /// **'Game'**
-  String get recentGameColumn;
-
-  /// Adaptive layout: Recent games table column
-  ///
-  /// In en, this message translates to:
-  /// **'Result'**
-  String get recentResultColumn;
-
   /// Adaptive layout: settings category for existing reset and diagnostic actions
   ///
   /// In en, this message translates to:
@@ -3413,6 +3365,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Expand analysis'**
   String get expandAnalysis;
+
+  /// Confirm dialog: Yes button, from Lichess (YesNoDialog).
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get yes;
+
+  /// Confirm dialog: No button, from Lichess (YesNoDialog).
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get no;
+
+  /// Confirm dialog body, from Lichess (YesNoDialog).
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure?'**
+  String get mobileAreYouSure;
+
+  /// Recent games: label before the date of a game imported from a PGN file (#465).
+  ///
+  /// In en, this message translates to:
+  /// **'Imported'**
+  String get recentImported;
+
+  /// Recent games title after a white or black dot showing the player's side (#465).
+  ///
+  /// In en, this message translates to:
+  /// **'vs Maia {rating}'**
+  String recentVsMaia(String rating);
 }
 
 class _AppLocalizationsDelegate

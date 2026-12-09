@@ -29,7 +29,7 @@ Analysis pauses play; returning to play resumes an already running clock.
 Takeback does not refund live elapsed time or increment. Clocks shown in history
 and exported PGN remain the recorded readings rather than a new live-clock value.
 
-Launch opens Home. Interrupted ordinary games appear as Incomplete in
+Launch opens Home. Interrupted ordinary games appear as Unfinished in
 [Recent games](PGN_AND_RECENT_GAMES.md). Open one to resume its saved position and
 clock readings; time spent with the app closed is not deducted, and the clock
 waits for the next move before starting again.

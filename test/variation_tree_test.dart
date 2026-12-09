@@ -469,10 +469,7 @@ void main() {
       tree.promoteKeepsPlayedLine(continuation, toMainline: false),
       isTrue,
     );
-    expect(
-      tree.promoteKeepsPlayedLine(continuation, toMainline: true),
-      isTrue,
-    );
+    expect(tree.promoteKeepsPlayedLine(continuation, toMainline: true), isTrue);
   });
   group('Editable variations', () {
     setUp(() => SharedPreferences.setMockInitialValues({}));

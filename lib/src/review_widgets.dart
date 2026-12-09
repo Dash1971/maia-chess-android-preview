@@ -1351,7 +1351,7 @@ class AnalysisGraph extends StatelessWidget {
   Widget build(BuildContext context) {
     final selected = scores[selectedPly.clamp(0, scores.length - 1)];
     final scoreLabel = selected.mate == null
-        ? '${selected.evaluation >= 0 ? '+' : ''}${displayNumber(context, selected.evaluation / 100, decimalDigits: 1)}'
+        ? signedPawns(context, selected.evaluation)
         : '#${selected.mate}';
     final boundedPly = selectedPly.clamp(0, scores.length - 1);
     return Semantics(
@@ -1593,6 +1593,15 @@ class AnalysisGraphPainter extends CustomPainter {
       oldDelegate.endgameLabel != endgameLabel;
 }
 
+/// Lichess `_evalString`: an even score is "0.0", never "+0.0" or "-0.0".
+String signedPawns(BuildContext context, int centipawns) {
+  final pawns = centipawns / 100;
+  if ((pawns * 10).round() == 0) {
+    return displayNumber(context, 0, decimalDigits: 1);
+  }
+  return '${pawns > 0 ? '+' : ''}${displayNumber(context, pawns, decimalDigits: 1)}';
+}
+
 class EvaluationBar extends StatelessWidget {
   const EvaluationBar({
     required this.evaluation,
@@ -1621,59 +1630,70 @@ class EvaluationBar extends StatelessWidget {
         : score == null
         ? 0.5
         : (1 + StockfishReview(score, '').whiteWinningChances) / 2;
-    return SizedBox(
-      width: max(24.0, MediaQuery.textScalerOf(context).scale(24)),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final whiteHeight = constraints.maxHeight * whiteShare;
-          final whiteFavored = (mate ?? score ?? 0) >= 0;
-          final favoredAtBottom =
-              whiteFavored == (orientation == dc.Side.white);
-          return Stack(
-            children: [
-              Positioned.fill(
-                child: ColoredBox(
-                  color: enabled
-                      ? const Color(0xff262421)
-                      : const Color(0xff4a4d4b),
+    // Lichess EngineGauge: board-seeded colors and an 800 ms ease to each new value.
+    final colors = ColorScheme.fromSeed(
+      seedColor: boardPreferencesOf(context).board.scheme.darkSquare,
+      brightness: Theme.of(context).brightness,
+      dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
+    );
+    final whiteFavored = (mate ?? score ?? 0) >= 0;
+    final favoredAtBottom = whiteFavored == (orientation == dc.Side.white);
+    return Opacity(
+      opacity: enabled ? 1 : 0.5,
+      child: SizedBox(
+        width: max(24.0, MediaQuery.textScalerOf(context).scale(24)),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(end: enabled ? whiteShare : 0),
+          duration: const Duration(milliseconds: 800),
+          curve: Curves.ease,
+          builder: (context, share, _) => LayoutBuilder(
+            builder: (context, constraints) => Stack(
+              children: [
+                Positioned.fill(
+                  child: ColoredBox(
+                    color: Color.lerp(
+                      colors.onSecondaryFixedVariant,
+                      colors.onSecondaryFixed,
+                      0.2,
+                    )!,
+                  ),
                 ),
-              ),
-              if (enabled)
                 Positioned(
                   left: 0,
                   right: 0,
                   top: orientation == dc.Side.black ? 0 : null,
                   bottom: orientation == dc.Side.white ? 0 : null,
-                  height: whiteHeight,
-                  child: const ColoredBox(color: Color(0xfff0f0f0)),
+                  height: constraints.maxHeight * share,
+                  child: ColoredBox(color: colors.secondaryFixedDim),
                 ),
-              if (enabled && (score != null || mate != null))
-                Align(
-                  alignment: favoredAtBottom
-                      ? Alignment.bottomCenter
-                      : Alignment.topCenter,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        _scoreLabel(context, score, mate),
-                        key: const ValueKey('evaluation-score-label'),
-                        maxLines: 1,
-                        style: TextStyle(
-                          color: (mate ?? score!) < 0
-                              ? Colors.white
-                              : Colors.black,
-                          fontSize: 9,
-                          fontWeight: FontWeight.w800,
+                if (enabled && (score != null || mate != null))
+                  Align(
+                    alignment: favoredAtBottom
+                        ? Alignment.bottomCenter
+                        : Alignment.topCenter,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          _scoreLabel(context, score, mate),
+                          key: const ValueKey('evaluation-score-label'),
+                          maxLines: 1,
+                          style: TextStyle(
+                            color: whiteFavored
+                                ? colors.onSecondaryFixed.withValues(alpha: 0.7)
+                                : colors.secondaryFixed,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-            ],
-          );
-        },
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -1681,8 +1701,7 @@ class EvaluationBar extends StatelessWidget {
   String _scoreLabel(BuildContext context, int? score, int? mate) {
     if (mate != null) return '#$mate';
     if (score == null) return '';
-    final pawns = score / 100;
-    return '${pawns >= 0 ? '+' : ''}${displayNumber(context, pawns, decimalDigits: 1)}';
+    return signedPawns(context, score);
   }
 }
 

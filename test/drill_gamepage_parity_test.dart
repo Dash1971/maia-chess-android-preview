@@ -35,7 +35,7 @@ Future<void> action(WidgetTester tester, String label) async {
 Future<void> resignDrill(WidgetTester tester) async {
   final s = AppLocalizations.of(tester.element(find.byType(GamePage)))!;
   await action(tester, s.resign);
-  await tester.tap(find.widgetWithText(FilledButton, s.resign));
+  await tester.tap(find.widgetWithText(TextButton, s.yes));
   await tester.pumpAndSettle();
   await tester.pump(const Duration(milliseconds: 1600));
   await tester.pumpAndSettle();
@@ -515,7 +515,7 @@ void main() {
           );
           await f.mount(tester, const Size(390, 844));
           if (mandatory) {
-            await tester.tap(find.text('Continue'));
+            await tester.tap(find.text('No'));
             await tester.pumpAndSettle();
           }
           await f.move(tester, 'd3d4');
@@ -526,7 +526,7 @@ void main() {
               find.byKey(const ValueKey('draw-claim-dialog')),
               findsOneWidget,
             );
-            await tester.tap(find.widgetWithText(FilledButton, 'Claim a draw'));
+            await tester.tap(find.widgetWithText(TextButton, 'Yes'));
             await tester.pumpAndSettle();
           }
           expect(f.controller.moves, ['d3d4', 'h6h5']);
@@ -566,7 +566,7 @@ void main() {
       await f.mount(tester, const Size(390, 844));
       final s = AppLocalizations.of(tester.element(find.byType(GamePage)))!;
       await action(tester, s.resign);
-      await tester.tap(find.widgetWithText(FilledButton, s.resign));
+      await tester.tap(find.widgetWithText(TextButton, s.yes));
       await tester.pumpAndSettle();
       expect(find.text(s.maiaWins), findsOneWidget);
       expect(find.text(s.drillCheckmated), findsNothing);

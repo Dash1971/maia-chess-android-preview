@@ -155,7 +155,7 @@ void main() {
             );
             expect(await loadActiveSession(), isNotNull);
             await back(tester);
-            await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
+            await tester.tap(find.widgetWithText(TextButton, 'Yes'));
             await tester.pumpAndSettle();
           }
           if (state != 'fresh') {
@@ -225,7 +225,7 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.text('Leave current game?'), findsOneWidget);
-      await tester.tap(find.text('Cancel'));
+      await tester.tap(find.text('No'));
       await tester.pumpAndSettle();
       await disposeGame(tester);
     });

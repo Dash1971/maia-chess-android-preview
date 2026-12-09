@@ -195,7 +195,7 @@ void main() {
         );
         await save('phone-menu');
         await tester.tapAndSettle(find.text('Resign'));
-        await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Resign'));
+        await tester.tapAndSettle(find.widgetWithText(TextButton, 'Yes'));
         await save('phone-result-pause');
         await tester.pump(const Duration(milliseconds: 1600));
         await tester.pumpAndSettle();

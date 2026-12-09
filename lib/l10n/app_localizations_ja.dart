@@ -202,9 +202,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get leaveCurrentGame => '対局から離れますか？';
 
   @override
-  String get yourGameWillBeKeptInRecentGames => '対局は「最近の対局」に保存されます。';
-
-  @override
   String get cancel => 'キャンセル';
 
   @override
@@ -540,16 +537,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pieceKnight => 'ナイト';
 
   @override
-  String recentPlayerMaia(String rating) {
-    return 'プレイヤー — Maia $rating';
-  }
-
-  @override
-  String recentMaiaPlayer(String rating) {
-    return 'Maia $rating — プレイヤー';
-  }
-
-  @override
   String get recentIncomplete => '未完了';
 
   @override
@@ -611,11 +598,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get recentEmpty => '終了した対局と、ホームに戻る際に保存した未完了の対局がここに表示されます。';
-
-  @override
-  String recentGameSummary(String result, String date) {
-    return '$result · $date';
-  }
 
   @override
   String get diagnosticsScreenError => 'Mobile Maiaの画面でエラーが発生しました。';
@@ -773,9 +755,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get checkCheckmateIllegalMoves => 'チェック・チェックメイト・反則手';
-
-  @override
-  String get resignEndsImmediately => '対局は直ちに終了します。';
 
   @override
   String get premoveLimit => 'プリムーブは64手まで予約できます。';
@@ -1456,15 +1435,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get recentExportFailed => '選択した対局をエクスポートできませんでした。保存済みの対局は変更されていません。';
 
   @override
-  String get recentDateColumn => '日付';
-
-  @override
-  String get recentGameColumn => '対局';
-
-  @override
-  String get recentResultColumn => '結果';
-
-  @override
   String get settingsDiagnostics => '診断';
 
   @override
@@ -1859,4 +1829,21 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get expandAnalysis => '解析を拡大';
+
+  @override
+  String get yes => 'はい';
+
+  @override
+  String get no => 'いいえ';
+
+  @override
+  String get mobileAreYouSure => '本当にいいですか？';
+
+  @override
+  String get recentImported => 'インポート済み';
+
+  @override
+  String recentVsMaia(String rating) {
+    return 'vs Maia $rating';
+  }
 }

@@ -203,9 +203,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get leaveCurrentGame => '현재 대국을 나가시겠습니까?';
 
   @override
-  String get yourGameWillBeKeptInRecentGames => '대국은 최근 대국에 보관됩니다.';
-
-  @override
   String get cancel => '취소';
 
   @override
@@ -541,16 +538,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get pieceKnight => '나이트';
 
   @override
-  String recentPlayerMaia(String rating) {
-    return '플레이어 — Maia $rating';
-  }
-
-  @override
-  String recentMaiaPlayer(String rating) {
-    return 'Maia $rating — 플레이어';
-  }
-
-  @override
   String get recentIncomplete => '미완료';
 
   @override
@@ -612,11 +599,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get recentEmpty => '완료된 대국과 홈으로 돌아갈 때 저장한 미완료 대국이 여기에 표시됩니다.';
-
-  @override
-  String recentGameSummary(String result, String date) {
-    return '$result · $date';
-  }
 
   @override
   String get diagnosticsScreenError => 'Mobile Maia 화면에 오류가 발생했습니다.';
@@ -774,9 +756,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get checkCheckmateIllegalMoves => '체크, 체크메이트, 규칙에 맞지 않는 수';
-
-  @override
-  String get resignEndsImmediately => '대국이 즉시 종료됩니다.';
 
   @override
   String get premoveLimit => '최대 64수까지 미리 입력할 수 있습니다.';
@@ -1462,15 +1441,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get recentExportFailed => '선택한 대국을 내보낼 수 없습니다. 저장된 대국은 변경되지 않았습니다.';
 
   @override
-  String get recentDateColumn => '날짜';
-
-  @override
-  String get recentGameColumn => '대국';
-
-  @override
-  String get recentResultColumn => '결과';
-
-  @override
   String get settingsDiagnostics => '진단';
 
   @override
@@ -1866,4 +1836,21 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get expandAnalysis => '분석 확대';
+
+  @override
+  String get yes => '예';
+
+  @override
+  String get no => '아니오';
+
+  @override
+  String get mobileAreYouSure => '확실하십니까?';
+
+  @override
+  String get recentImported => '가져옴';
+
+  @override
+  String recentVsMaia(String rating) {
+    return 'vs Maia $rating';
+  }
 }

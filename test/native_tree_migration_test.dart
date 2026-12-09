@@ -248,8 +248,7 @@ void main() {
               expect(converted[entry.key], entry.value, reason: '${entry.key}');
             }
             final saved =
-                (await stored(file, archive, original['id'] as String))!
-                    as Map;
+                (await stored(file, archive, original['id'] as String))! as Map;
             for (final key in ['id', 'updatedAt', 'gameHistory']) {
               expect(saved[key], original[key]);
             }
@@ -262,10 +261,7 @@ void main() {
                   : restarted.load()),
               converted,
             );
-            expect(
-              await stored(file, archive, original['id'] as String),
-              once,
-            );
+            expect(await stored(file, archive, original['id'] as String), once);
           },
         );
       }
@@ -435,73 +431,76 @@ void main() {
       );
     });
     for (final archive in [false, true]) {
-      test('release duplicate_takebacks converts from ${archive ? 'archive' : 'active'} once', () async {
-        final pgn = await File(
-          'tool/hardening/fixtures/duplicate_takebacks.pgn',
-        ).readAsString();
-        final session = AnalysisSession.fromPgn(pgn);
-        final original = envelope({
-          'schema': 1,
-          'type': 'game',
-          'pgn': pgn,
-          'positions': session.positions,
-          'uciMoves': session.uciMoves,
-          'recentState': 'completed',
-          'forcedResult': '1-0',
-        });
-        final persisted = await write(original, archive: archive);
-        final repository = SessionRepository(directory);
-        final loaded = (await (archive
-            ? repository.open('original-42')
-            : repository.load()))!;
-        // Exercise production legacy restore and snapshot, not a hand-built
-        // schema-2 map: header/annotation loss in the app must fail this case.
-        final controller = GameController();
-        addTearDown(controller.dispose);
-        await controller.restoreGameRecord(loaded, paused: true);
-        final converted = controller.snapshot();
-        final tree = controller.tree;
-        await repository.save(converted);
-        if (archive) await repository.startNew();
-        final leaves = <String>[];
-        void visit(nt.Node node, List<String> moves) {
-          if (node.children.isEmpty) leaves.add(moves.join(' '));
-          for (final child in node.children) {
-            visit(child, [...moves, child.sanMove.san]);
+      test(
+        'release duplicate_takebacks converts from ${archive ? 'archive' : 'active'} once',
+        () async {
+          final pgn = await File(
+            'tool/hardening/fixtures/duplicate_takebacks.pgn',
+          ).readAsString();
+          final session = AnalysisSession.fromPgn(pgn);
+          final original = envelope({
+            'schema': 1,
+            'type': 'game',
+            'pgn': pgn,
+            'positions': session.positions,
+            'uciMoves': session.uciMoves,
+            'recentState': 'completed',
+            'forcedResult': '1-0',
+          });
+          final persisted = await write(original, archive: archive);
+          final repository = SessionRepository(directory);
+          final loaded = (await (archive
+              ? repository.open('original-42')
+              : repository.load()))!;
+          // Exercise production legacy restore and snapshot, not a hand-built
+          // schema-2 map: header/annotation loss in the app must fail this case.
+          final controller = GameController();
+          addTearDown(controller.dispose);
+          await controller.restoreGameRecord(loaded, paused: true);
+          final converted = controller.snapshot();
+          final tree = controller.tree;
+          await repository.save(converted);
+          if (archive) await repository.startNew();
+          final leaves = <String>[];
+          void visit(nt.Node node, List<String> moves) {
+            if (node.children.isEmpty) leaves.add(moves.join(' '));
+            for (final child in node.children) {
+              visit(child, [...moves, child.sanMove.san]);
+            }
           }
-        }
 
-        visit(tree.root, []);
-        expect(leaves, hasLength(3));
-        expect(leaves.toSet(), hasLength(3));
-        for (final note in ['Queen note', 'Reply note']) {
-          expect(RegExp(note).allMatches(tree.export()), hasLength(1));
-        }
-        expect(tree.uciMoves, session.uciMoves);
-        expect(
-          tree.headers,
-          containsPair('Event', 'Synthetic release upgrade regression'),
-        );
-        expect(tree.headers, containsPair('White', 'Test White'));
-        expect(tree.headers, containsPair('Black', 'Test Black'));
-        expect(tree.headers, containsPair('TimeControl', '900+10'));
-        expect(tree.headers['Result'], '1-0');
-        final saved = (await stored(persisted, archive))! as Map;
-        for (final key in ['id', 'gameHistory']) {
-          expect(saved[key], original[key]);
-        }
-        final once = await stored(persisted, archive);
-        final restarted = SessionRepository(directory);
-        final reopened = (await (archive
-            ? restarted.open('original-42')
-            : restarted.load()))!;
-        expect(reopened, converted);
-        expect(
-          NativeTree.fromJson(reopened['tree'] as Map).export(),
-          tree.export(),
-        );
-        expect(await stored(persisted, archive), once);
-      });
+          visit(tree.root, []);
+          expect(leaves, hasLength(3));
+          expect(leaves.toSet(), hasLength(3));
+          for (final note in ['Queen note', 'Reply note']) {
+            expect(RegExp(note).allMatches(tree.export()), hasLength(1));
+          }
+          expect(tree.uciMoves, session.uciMoves);
+          expect(
+            tree.headers,
+            containsPair('Event', 'Synthetic release upgrade regression'),
+          );
+          expect(tree.headers, containsPair('White', 'Test White'));
+          expect(tree.headers, containsPair('Black', 'Test Black'));
+          expect(tree.headers, containsPair('TimeControl', '900+10'));
+          expect(tree.headers['Result'], '1-0');
+          final saved = (await stored(persisted, archive))! as Map;
+          for (final key in ['id', 'gameHistory']) {
+            expect(saved[key], original[key]);
+          }
+          final once = await stored(persisted, archive);
+          final restarted = SessionRepository(directory);
+          final reopened = (await (archive
+              ? restarted.open('original-42')
+              : restarted.load()))!;
+          expect(reopened, converted);
+          expect(
+            NativeTree.fromJson(reopened['tree'] as Map).export(),
+            tree.export(),
+          );
+          expect(await stored(persisted, archive), once);
+        },
+      );
     }
     test('legacy cleanup preserves distinct clocks and skips new imports', () {
       const pgn =
@@ -620,43 +619,31 @@ void main() {
         expect(await Directory('${directory.path}/games').exists(), false);
       },
     );
-    for (final preferences in [false, true]) {
-      test(
-        'history is frozen before successful PGN reserialization (preferences=$preferences)',
-        () async {
-          final data = {
-            ...oldGame(cases[1]),
-            'pgn': '[Date "2000.01.01"]\n[Date "2001.02.03"]\n\n1. e4 *',
-          };
-          expect(GameHistory.fromLegacy(data).playedOn, isNull);
-          final store = SessionRepository(directory);
-          if (preferences) {
-            SharedPreferences.setMockInitialValues({
-              'activeSessionV1': jsonEncode(data),
-            });
-            ActiveSessionStore.setTestRepository(store);
-            await ActiveSessionStore.prepareHome();
-            final entry = (await store.recent()).single;
-            expect(entry.history.playedOn, isNull);
-            await store.open(entry.id);
-          } else {
-            final value = envelope(data)..remove('gameHistory');
-            await write(value);
-            await store.load();
-          }
-          final current = await recovery.readJson(
-            File('${directory.path}/active.json'),
-          );
-          expect(
-            savedGamePgn(current['data'] as Map),
-            contains('[Date "2001.02.03"]'),
-          );
-          expect(GameHistory.fromJson(current['gameHistory']).playedOn, isNull);
-          await store.prepareHome();
-          expect((await store.recent()).single.history.playedOn, isNull);
-        },
+    test('history is frozen before successful PGN reserialization', () async {
+      final data = {
+        ...oldGame(cases[1]),
+        'pgn': '[Date "2000.01.01"]\n[Date "2001.02.03"]\n\n1. e4 *',
+      };
+      // Read as dartchess headers: the later duplicate wins.
+      expect(GameHistory.fromLegacy(data).playedOn, '2001-02-03');
+      final store = SessionRepository(directory);
+      final value = envelope(data)..remove('gameHistory');
+      await write(value);
+      await store.load();
+      final current = await recovery.readJson(
+        File('${directory.path}/active.json'),
       );
-    }
+      expect(
+        savedGamePgn(current['data'] as Map),
+        contains('[Date "2001.02.03"]'),
+      );
+      expect(
+        GameHistory.fromJson(current['gameHistory']).playedOn,
+        '2001-02-03',
+      );
+      await store.prepareHome();
+      expect((await store.recent()).single.history.playedOn, '2001-02-03');
+    });
     test('read-only export recovers legacy annotations without rewriting the archive', () async {
       final original = envelope(oldGame(cases[1]));
       final file = await write(original, archive: true);

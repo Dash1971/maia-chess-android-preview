@@ -206,10 +206,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get leaveCurrentGame => 'मौजूदा खेल से बाहर जाएँ?';
 
   @override
-  String get yourGameWillBeKeptInRecentGames =>
-      'आपका खेल हाल के खेलों में सहेजा जाएगा।';
-
-  @override
   String get cancel => 'रद्द करें';
 
   @override
@@ -590,16 +586,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get pieceKnight => 'घोड़ा';
 
   @override
-  String recentPlayerMaia(String rating) {
-    return 'खिलाड़ी — Maia $rating';
-  }
-
-  @override
-  String recentMaiaPlayer(String rating) {
-    return 'Maia $rating — खिलाड़ी';
-  }
-
-  @override
   String get recentIncomplete => 'अधूरा';
 
   @override
@@ -679,11 +665,6 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get recentEmpty =>
       'पूरे हुए खेल और होम पर लौटते समय सहेजे गए अधूरे खेल यहाँ दिखाई देंगे।';
-
-  @override
-  String recentGameSummary(String result, String date) {
-    return '$result · $date';
-  }
 
   @override
   String get diagnosticsScreenError => 'Mobile Maia की स्क्रीन में त्रुटि आई।';
@@ -851,9 +832,6 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get checkCheckmateIllegalMoves =>
       'शह, शहमात और नियमों के विरुद्ध चालें';
-
-  @override
-  String get resignEndsImmediately => 'इससे खेल तुरंत समाप्त हो जाएगा।';
 
   @override
   String get premoveLimit => 'अधिकतम 64 चालें पहले से चुनी जा सकती हैं।';
@@ -1577,15 +1555,6 @@ class AppLocalizationsHi extends AppLocalizations {
       'चुने गए खेल निर्यात नहीं किए जा सके। सहेजे गए खेलों में कोई बदलाव नहीं हुआ।';
 
   @override
-  String get recentDateColumn => 'तारीख';
-
-  @override
-  String get recentGameColumn => 'बाज़ी';
-
-  @override
-  String get recentResultColumn => 'परिणाम';
-
-  @override
   String get settingsDiagnostics => 'निदान';
 
   @override
@@ -2011,4 +1980,21 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get expandAnalysis => 'विश्लेषण बड़ा करें';
+
+  @override
+  String get yes => 'हाँ';
+
+  @override
+  String get no => 'नहीं';
+
+  @override
+  String get mobileAreYouSure => 'पक्का?';
+
+  @override
+  String get recentImported => 'आयातित';
+
+  @override
+  String recentVsMaia(String rating) {
+    return 'बनाम Maia $rating';
+  }
 }

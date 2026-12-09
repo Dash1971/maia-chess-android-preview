@@ -206,10 +206,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get leaveCurrentGame => 'Выйти из текущей партии?';
 
   @override
-  String get yourGameWillBeKeptInRecentGames =>
-      'Ваша партия сохранится в разделе «Недавние игры».';
-
-  @override
   String get cancel => 'Отменить';
 
   @override
@@ -598,16 +594,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get pieceKnight => 'Конь';
 
   @override
-  String recentPlayerMaia(String rating) {
-    return 'Игрок — Maia $rating';
-  }
-
-  @override
-  String recentMaiaPlayer(String rating) {
-    return 'Maia $rating — Игрок';
-  }
-
-  @override
   String get recentIncomplete => 'Не завершена';
 
   @override
@@ -701,11 +687,6 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get recentEmpty =>
       'Здесь появятся завершённые партии и незавершённые партии, сохранённые при переходе на главную.';
-
-  @override
-  String recentGameSummary(String result, String date) {
-    return '$result · $date';
-  }
 
   @override
   String get diagnosticsScreenError =>
@@ -873,9 +854,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get checkCheckmateIllegalMoves => 'Шах, мат и невозможные ходы';
-
-  @override
-  String get resignEndsImmediately => 'Это немедленно завершит партию.';
 
   @override
   String get premoveLimit => 'Можно задать до 64 предварительных ходов.';
@@ -1602,15 +1580,6 @@ class AppLocalizationsRu extends AppLocalizations {
       'Не удалось экспортировать выбранные партии. Сохранённые партии не изменены.';
 
   @override
-  String get recentDateColumn => 'Дата';
-
-  @override
-  String get recentGameColumn => 'Партия';
-
-  @override
-  String get recentResultColumn => 'Результат';
-
-  @override
   String get settingsDiagnostics => 'Диагностика';
 
   @override
@@ -2043,4 +2012,21 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get expandAnalysis => 'Развернуть анализ';
+
+  @override
+  String get yes => 'Да';
+
+  @override
+  String get no => 'Нет';
+
+  @override
+  String get mobileAreYouSure => 'Вы уверены?';
+
+  @override
+  String get recentImported => 'Импортирована';
+
+  @override
+  String recentVsMaia(String rating) {
+    return 'против Maia $rating';
+  }
 }

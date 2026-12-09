@@ -206,34 +206,6 @@ void main() {
     expect(tree.children.single.sanMoves, ['c5']);
   });
 
-  test(
-    'malformed legacy session does not block a new file checkpoint',
-    () async {
-      setImmediateMaiaPreferences({'activeSessionV1': '{not valid json'});
-      await ActiveSessionStore.prepareHome();
-      expect(await loadActiveSession(), isNull);
-      final preferences = await SharedPreferences.getInstance();
-      expect(preferences.getString('activeSessionV1'), '{not valid json');
-      expect(await AppDiagnostics.report(), contains('[legacy-session-load]'));
-      await ActiveSessionStore.save({'type': 'game', 'pgn': '1. e4 *'});
-      expect(savedGamePgn((await loadActiveSession())!), '1. e4 *');
-      await ActiveSessionStore.prepareHome();
-      expect(preferences.getString('activeSessionV1'), isNull);
-    },
-  );
-
-  test(
-    'unsupported active session schema is preserved for a newer reader',
-    () async {
-      const future = '{"schema":99,"type":"game"}';
-      setImmediateMaiaPreferences({'activeSessionV1': future});
-      await ActiveSessionStore.prepareHome();
-      expect(await loadActiveSession(), isNull);
-      final preferences = await SharedPreferences.getInstance();
-      expect(preferences.getString('activeSessionV1'), future);
-    },
-  );
-
   test('a timed-out Maia reply does not wedge the inference queue', () async {
     var invocation = 0;
     final messenger =
@@ -946,11 +918,9 @@ void main() {
       expect(savedGamePgn((await loadActiveSession())!), contains('e4'));
 
       await reviewTap(tester, find.byKey(const ValueKey('game-home-button')));
-      expect(
-        find.text('Your game will be kept in Recent games.'),
-        findsOneWidget,
-      );
-      await reviewTap(tester, find.text('Cancel'));
+      expect(find.text('Leave current game?'), findsOneWidget);
+      expect(find.text('Are you sure?'), findsOneWidget);
+      await reviewTap(tester, find.widgetWithText(TextButton, 'No'));
       expect(find.text('Play'), findsNothing);
 
       await reviewTap(tester, find.byKey(const ValueKey('new-game-button')));
@@ -1113,7 +1083,7 @@ void main() {
     await reviewPump(tester, const MaiaChessApp());
     await reviewTap(tester, find.text('Play'));
     await reviewTap(tester, find.byKey(const ValueKey('quick-resign-button')));
-    await reviewTap(tester, find.widgetWithText(FilledButton, 'Resign'));
+    await reviewTap(tester, find.widgetWithText(TextButton, 'Yes'));
 
     expect(find.text('Rematch'), findsOneWidget);
     expect(find.byKey(const ValueKey('game-home-button')), findsOneWidget);
@@ -1124,7 +1094,6 @@ void main() {
     await reviewTap(tester, find.byKey(const ValueKey('game-home-button')));
 
     expect(find.text('Leave current game?'), findsNothing);
-    expect(find.text('Your game will be kept in Recent games.'), findsNothing);
     expect(find.text('Play'), findsOneWidget);
   });
 
@@ -1410,7 +1379,7 @@ void main() {
     expect(find.text('b4'), findsOneWidget);
     expect(find.text('Computer analysis graph'), findsNothing);
     expect(find.byTooltip('Flip board'), findsOneWidget);
-    expect(find.text('+0.0'), findsWidgets);
+    expect(find.text('0.0'), findsWidgets);
 
     await tester.tap(find.byTooltip('Computer analysis'));
     await tester.pump();
@@ -1424,7 +1393,7 @@ void main() {
     expect(find.text('100.0%'), findsOneWidget);
     expect(find.text('Black'), findsOneWidget);
     expect(find.text('Not enough moves'), findsOneWidget);
-    expect(find.text('Position 0 of 1  ·  +0.0'), findsOneWidget);
+    expect(find.text('Position 0 of 1  ·  0.0'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

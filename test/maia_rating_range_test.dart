@@ -292,7 +292,7 @@ void main() {
     );
     await tester.tapAndSettle(find.byKey(const ValueKey('game-home-button')));
     expect(find.text('Leave current game?'), findsOneWidget);
-    await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Continue'));
+    await tester.tapAndSettle(find.widgetWithText(TextButton, 'Yes'));
     expect(find.text('Maia rating · 600'), findsOneWidget);
     expectRange(tester.widget<Slider>(find.byType(Slider).first));
     final retained = (await loadActiveSession())!;

@@ -14,7 +14,9 @@ import 'package:chessground/chessground.dart' as cg;
 import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import 'fixtures/saved_games_db.dart';
+
 import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -351,7 +353,7 @@ void main() {
           if (stage == _StartupStage.saving) {
             final childId = envelope()['id'];
             await tap(tester, find.byKey(const ValueKey('game-home-button')));
-            await tap(tester, find.text('Cancel'));
+            await tap(tester, find.text('No'));
             expect(tester.state(find.byType(GamePage)), same(child));
             expect(envelope()['id'], childId);
           }
@@ -368,7 +370,7 @@ void main() {
         }
         await settle(tester);
         if (!fail) {
-          await tap(tester, find.widgetWithText(FilledButton, 'Continue'));
+          await tap(tester, find.widgetWithText(TextButton, 'Yes'));
         }
         expect(find.byType(ReviewPage), findsOneWidget);
         expect(envelope(), source);
@@ -411,7 +413,7 @@ void main() {
     await tap(tester, find.byKey(const ValueKey('continuation-start-game')));
     await tester.binding.handlePopRoute();
     await settle(tester);
-    await tap(tester, find.widgetWithText(FilledButton, 'Continue'));
+    await tap(tester, find.widgetWithText(TextButton, 'Yes'));
     expect(find.byType(ReviewPage), findsOneWidget);
     expect(envelope(), source);
     expect(sourceLease.isOwner, isTrue);
@@ -484,7 +486,7 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('game-home-button')));
       }
       await settle(tester);
-      await tap(tester, find.widgetWithText(FilledButton, 'Continue'));
+      await tap(tester, find.widgetWithText(TextButton, 'Yes'));
       if (exit == 'back') {
         expect(envelope(), source);
         expect(find.byType(ReviewPage), findsOneWidget);

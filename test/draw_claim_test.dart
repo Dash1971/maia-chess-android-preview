@@ -89,7 +89,7 @@ void main() {
           expect(dialog, findsOneWidget);
         }
         // A quiet reply retains eligibility; a pawn reply resets the halfmove clock.
-        await choose(tester, 'Claim a draw');
+        await choose(tester, 'Yes');
         final saved = (await loadActiveSession())!;
         expect(
           savedGameMoves(saved),
@@ -150,7 +150,7 @@ void main() {
             expect(dialog, findsOneWidget);
             expect(thinking, findsNothing);
             expect(savedGameMoves((await loadActiveSession())!), ['h8g8']);
-            await choose(tester, accept ? 'Claim a draw' : 'Continue');
+            await choose(tester, accept ? 'Yes' : 'No');
             final saved = await loadActiveSession();
             expect(
               savedGameMoves(saved!),
@@ -197,7 +197,7 @@ void main() {
     expect(dialog, findsOneWidget);
     expect(savedGameMoves((await loadActiveSession())!), ['h8g8']);
     expect(maia.requests.length, 1);
-    await choose(tester, 'Continue');
+    await choose(tester, 'No');
     expect(savedGameMoves((await loadActiveSession())!), ['h8g8', 'a2a3']);
     expect(maia.requests.length, 2);
     await disposeGame(tester);
@@ -228,13 +228,11 @@ void main() {
           );
           expect(dialog, findsOneWidget);
           expect(
-            find.widgetWithText(FilledButton, strings.claimADraw).hitTestable(),
+            find.widgetWithText(TextButton, strings.yes).hitTestable(),
             findsOneWidget,
           );
           expect(
-            find
-                .widgetWithText(TextButton, strings.continueAction)
-                .hitTestable(),
+            find.widgetWithText(TextButton, strings.no).hitTestable(),
             findsOneWidget,
           );
           expect(tester.takeException(), isNull);
@@ -332,7 +330,7 @@ void main() {
         await tester.pumpAndSettle();
         // Returning restarts the canceled request while the claim stays open.
         expect(maia.requests, hasLength(playerWhite ? 0 : 2));
-        await choose(tester, 'Continue');
+        await choose(tester, 'No');
         expect(maia.requests, hasLength(playerWhite ? 0 : 2));
         expect(
           boardOf(tester).controller.game.playerSide.name,
@@ -342,10 +340,13 @@ void main() {
           find.byKey(const ValueKey('game-actions-menu')),
         );
         await tester.tapAndSettle(find.text('Claim a draw'));
-        await choose(tester, 'Claim a draw');
+        await choose(tester, 'Yes');
         final saved = await loadActiveSession();
         expect(saved!['forcedResult'], '1/2-1/2');
-        expect(savedGamePgn(saved), contains('[Termination "Threefold repetition"]'));
+        expect(
+          savedGamePgn(saved),
+          contains('[Termination "Threefold repetition"]'),
+        );
         expect(find.text('Threefold repetition • Draw.'), findsWidgets);
         await disposeGame(tester);
       },

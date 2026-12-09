@@ -392,23 +392,14 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
     final t = l10n(context);
     final route = DialogRoute<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => YesNoDialog(
         key: const ValueKey('draw-claim-dialog'),
-        scrollable: true,
         title: Text(
           fiftyMove ? t.fiftyMovesWithoutProgress : t.threefoldRepetition,
         ),
         content: Text(t.claimADraw),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(t.continueAction),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(t.claimADraw),
-          ),
-        ],
+        onYes: () => Navigator.pop(context, true),
+        onNo: () => Navigator.pop(context, false),
       ),
     );
     _claimRoute = route;
@@ -1850,18 +1841,11 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
     if (!_controller.canOfferDraw) return;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => YesNoDialog(
         title: Text(l10n(context).offerDraw),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l10n(context).cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l10n(context).offerDraw),
-          ),
-        ],
+        content: Text(l10n(context).mobileAreYouSure),
+        onYes: () => Navigator.pop(context, true),
+        onNo: () => Navigator.pop(context, false),
       ),
     );
     if (confirmed != true || !mounted || !_controller.canOfferDraw) return;
@@ -1880,19 +1864,11 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
     final generation = _controller._generation;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => YesNoDialog(
         title: Text(l10n(context).resign),
-        content: Text(l10n(context).resignEndsImmediately),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l10n(context).cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l10n(context).resign),
-          ),
-        ],
+        content: Text(l10n(context).mobileAreYouSure),
+        onYes: () => Navigator.pop(context, true),
+        onNo: () => Navigator.pop(context, false),
       ),
     );
     if (confirmed != true ||
@@ -1912,19 +1888,11 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
   Future<bool> _confirmEraseCurrentGame() async =>
       await showDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
+        builder: (context) => YesNoDialog(
           title: Text(l10n(context).leaveCurrentGame),
-          content: Text(l10n(context).yourGameWillBeKeptInRecentGames),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(l10n(context).cancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(l10n(context).continueAction),
-            ),
-          ],
+          content: Text(l10n(context).mobileAreYouSure),
+          onYes: () => Navigator.pop(context, true),
+          onNo: () => Navigator.pop(context, false),
         ),
       ) ??
       false;

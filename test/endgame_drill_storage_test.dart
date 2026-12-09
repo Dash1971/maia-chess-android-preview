@@ -58,6 +58,7 @@ void main() {
     expect((await ordinary.recent()).length, recentBefore.length);
     expect(await Directory('${directory.path}/drills/games').exists(), false);
   });
+
   /// A finished attempt (lost on time) restored from the drill store.
   Future<void> finishedDrill() async {
     await SessionRepository(Directory('${directory.path}/drills')).save(
@@ -180,11 +181,9 @@ void main() {
     );
     await c.restore();
     expect(c.hasAttempt, true);
-    final envelope =
-        jsonDecode(
-              await File('${directory.path}/drills/active.json').readAsString(),
-            )
-            as Map;
+    final envelope = jsonDecode(
+      await File('${directory.path}/drills/active.json').readAsString(),
+    ) as Map;
     final game = (envelope['data'] as Map)['game'] as Map;
     expect(game['tree'], isA<Map>());
     for (final key in ['pgn', 'positions', 'uciMoves']) {

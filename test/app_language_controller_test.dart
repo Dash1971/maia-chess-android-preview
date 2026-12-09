@@ -57,9 +57,9 @@ void main() {
       },
     );
     test(
-      'read failure falls back without throwing or changing a game',
+      'read failure falls back without throwing or changing other preferences',
       () async {
-        SharedPreferences.setMockInitialValues({'activeSessionV1': 'retained'});
+        SharedPreferences.setMockInitialValues({'otherPreference': 'retained'});
         final controller = AppLanguageController(
           read: () async => throw StateError('read failed'),
         );
@@ -68,7 +68,7 @@ void main() {
         expect(controller.selectedCode, isNull);
         expect(controller.persistenceFailed, isTrue);
         expect(
-          (await SharedPreferences.getInstance()).getString('activeSessionV1'),
+          (await SharedPreferences.getInstance()).getString('otherPreference'),
           'retained',
         );
       },

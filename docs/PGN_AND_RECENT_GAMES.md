@@ -5,7 +5,15 @@ Review; unfinished games played in Mobile Maia can resume. Imported games open
 in Review, including games with an unfinished result. Back from Review returns
 to the same list position.
 
-Launch opens Home and puts an interrupted ordinary game in Recent as Incomplete.
+Each game is one row, as in Lichess's game list: an icon, the title, the date
+underneath, and the result on the right, green for a win and red for a loss.
+The result sits in a white box when you played White and a black box when you
+played Black; an unfinished game shows a pause icon in its box. Games against
+Maia are titled "vs Maia 1500". Drills show a target icon and other games a
+clock. Imported games show an upload icon, the players' names, "Imported"
+before the date and the result without a box.
+
+Launch opens Home and puts an interrupted ordinary game in Recent as Unfinished.
 Opening it resumes the saved state; it does not deduct closed-app wall time.
 See [Play and clocks](PLAY_AND_CLOCKS.md). Unreadable future-format items can be
 skipped and preserved while other games remain usable; follow the displayed notice.

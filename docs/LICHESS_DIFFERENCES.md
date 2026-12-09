@@ -1,7 +1,7 @@
 # Mobile Maia differences
 
 Current owner-approved Maia choices and their reasons; follow Lichess plumbing
-elsewhere. D70–D73 describe the approved 2.8 changes in their separate feature
+elsewhere. D70–D75 describe the approved 2.8 changes in their separate feature
 PRs; release availability comes from the channel release notes.
 
 - D01: <a id="d01"></a> Hold arrows escape nested variations and reach/reveal mainline endpoints, preserving fast navigation in the fixed Maia layout.
@@ -44,7 +44,7 @@ PRs; release availability comes from the channel release notes.
 - D39: <a id="d39"></a> Drill entry shows setup, unfinished attempts can resume, and completed attempts save explicitly; dismissible results and reset preserve practice control.
 - D41: <a id="d41"></a> Back from Recent Review returns to the same list/scroll, supporting browsing saved games without losing position.
 - D42: <a id="d42"></a> Saved games retain original identity/date and historical clocks; imported results use neutral colors because player identity cannot be inferred safely.
-- D43: <a id="d43"></a> Launch opens Home and archives interrupted ordinary games as Incomplete, so users choose recovery from Recent rather than resume automatically.
+- D43: <a id="d43"></a> Launch opens Home and archives interrupted ordinary games as unfinished (pause icon in the result box) in Recent, so users choose recovery from Recent rather than resume automatically; Lichess lists ongoing games separately.
 - D44: <a id="d44"></a> Recent supports atomic collection import with duplicate skipping and read-only selected/all export, preserving annotations within the shared 5 MiB collection limit; new imports skip individual PGNs over 450,000 UTF-8 bytes to leave room for Android's saved-row read limit.
 - D47: <a id="d47"></a> Phone threefold/50-move draws use reached-position claims; mandatory fivefold/75-move draws remain automatic, avoiding an intended-next-move tournament UI.
 - D48: <a id="d48"></a> Lichess plumbing changes preserve Mobile Maia’s established Home, fixed analysis panes and Maia controls rather than imply a UI redesign.
@@ -70,3 +70,5 @@ PRs; release availability comes from the channel release notes.
 - D71: <a id="d71"></a> Expanded computer analysis reuses the graph/summary in a transient bottom sheet while the default layout retains the board and Stockfish/Maia lines together.
 - D72: <a id="d72"></a> Saved games use Lichess's SQLite `game` table but stay until the user deletes them (no 90-day `gameTTL`), and a row that can't be read is skipped with a notice instead of failing Recent, because the phone holds the only copy.
 - D73: <a id="d73"></a> Screens keep the screen on through one shared set of holders, not Lichess's per-screen `WakelockWidget` on/off. Focus reports come in 500 ms batches, and a switch that starts about 200–290 ms into a batch splits the new screen's "on" and the old screen's "off" across two batches. The old screen's "off" then lands last, so opening Review from a live game, or going back to it, would let the screen sleep. Reported upstream as [lichess-org/mobile#4188](https://github.com/lichess-org/mobile/issues/4188); follow Lichess's fix once it lands.
+- D74: <a id="d74"></a> Review keeps its own move list rather than Lichess's `PgnTreeView`, because D01 (hold arrows leave side lines), D64 (protected played moves) and D70 (Book labels) live there; a port would add code and rebuild all three (#465).
+- D75: <a id="d75"></a> Recent shows each result in a white or black box for the side the player had, so games of one color are quick to find; Lichess's game list colors the result only. (#465)

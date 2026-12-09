@@ -206,10 +206,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get leaveCurrentGame => 'Quitter la partie en cours ?';
 
   @override
-  String get yourGameWillBeKeptInRecentGames =>
-      'Votre partie sera conservée dans les parties récentes.';
-
-  @override
   String get cancel => 'Annuler';
 
   @override
@@ -588,16 +584,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get pieceKnight => 'Cavalier';
 
   @override
-  String recentPlayerMaia(String rating) {
-    return 'Vous — Maia $rating';
-  }
-
-  @override
-  String recentMaiaPlayer(String rating) {
-    return 'Maia $rating — Vous';
-  }
-
-  @override
   String get recentIncomplete => 'Inachevée';
 
   @override
@@ -676,11 +662,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get recentEmpty =>
       'Les parties terminées et les parties inachevées enregistrées lors du retour à l’accueil apparaîtront ici.';
-
-  @override
-  String recentGameSummary(String result, String date) {
-    return '$result · $date';
-  }
 
   @override
   String get diagnosticsScreenError =>
@@ -849,10 +830,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get checkCheckmateIllegalMoves =>
       'Échec, échec et mat et coups illégaux';
-
-  @override
-  String get resignEndsImmediately =>
-      'Cela mettra immédiatement fin à la partie.';
 
   @override
   String get premoveLimit => 'Vous pouvez préparer jusqu’à 64 pré-coups.';
@@ -1578,15 +1555,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Impossible d’exporter les parties sélectionnées. Les parties enregistrées n’ont pas été modifiées.';
 
   @override
-  String get recentDateColumn => 'Date de jeu';
-
-  @override
-  String get recentGameColumn => 'Partie';
-
-  @override
-  String get recentResultColumn => 'Résultat';
-
-  @override
   String get settingsDiagnostics => 'Diagnostic';
 
   @override
@@ -2016,4 +1984,21 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get expandAnalysis => 'Agrandir l’analyse';
+
+  @override
+  String get yes => 'Oui';
+
+  @override
+  String get no => 'Non';
+
+  @override
+  String get mobileAreYouSure => 'Êtes-vous sûr ?';
+
+  @override
+  String get recentImported => 'Importée';
+
+  @override
+  String recentVsMaia(String rating) {
+    return 'contre Maia $rating';
+  }
 }

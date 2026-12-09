@@ -188,7 +188,10 @@ void main() {
       await disposeGame(tester);
       await mount();
       await tester.pumpAndSettle();
-      expect(savedGamePgn((await loadActiveSession())!), savedGamePgn(completed));
+      expect(
+        savedGamePgn((await loadActiveSession())!),
+        savedGamePgn(completed),
+      );
       expect(_ending, findsOneWidget);
       await disposeGame(tester);
       await board.close();
