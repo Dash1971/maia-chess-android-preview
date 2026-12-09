@@ -357,4 +357,38 @@ void main() {
     expect(find.byType(RecentGamesPage), findsNothing);
     expect(find.text('Play'), findsOneWidget);
   });
+
+  testWidgets('the filter survives opening a game and clears on leaving', (
+    tester,
+  ) async {
+    await mount(tester);
+    final filter = find.byKey(const ValueKey('recent-games-filter'));
+    // The tooltip names the button; the badge count is not read alone.
+    expect(find.byTooltip('Filter games'), findsOneWidget);
+    await tester.tapAndSettle(filter);
+    await tester.tapAndSettle(find.text('Unfinished'));
+    await tester.tapAndSettle(
+      find.byKey(const ValueKey('recent-filter-apply')),
+    );
+    expect(row(41), findsOneWidget);
+    expect(row(40), findsNothing);
+
+    await tester.tapAndSettle(row(41));
+    expect(find.byType(RecentGamesPage), findsNothing);
+    await back(tester);
+    await tester.tapAndSettle(find.widgetWithText(TextButton, 'Yes'));
+    expect(find.byType(RecentGamesPage), findsOneWidget);
+    expect(row(41), findsOneWidget);
+    expect(row(40), findsNothing);
+    expect(
+      find.descendant(of: filter, matching: find.text('1')),
+      findsOneWidget,
+    );
+
+    await back(tester);
+    expect(find.text('Play'), findsOneWidget);
+    await tester.tapAndSettle(find.text('Recent games'));
+    expect(row(0), findsOneWidget);
+    expect(find.descendant(of: filter, matching: find.text('1')), findsNothing);
+  });
 }

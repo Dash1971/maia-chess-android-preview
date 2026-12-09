@@ -1492,6 +1492,14 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
   final Set<String> _selected = {};
   RecentFilter _filter = const RecentFilter();
 
+  // Opening a game replaces Recent with a new page; like the scroll position,
+  // the filter comes back through the page's storage (#466).
+  void _setFilter(RecentFilter filter) {
+    _filter = filter;
+    PageStorage.maybeOf(context)
+        ?.writeState(context, filter, identifier: 'recent-filter');
+  }
+
   Future<void> _showFilter() async {
     // Lichess game_history_screen.dart: the sheet returns the new filter.
     final filter = await showModalBottomSheet<RecentFilter>(
@@ -1500,12 +1508,17 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
       useSafeArea: true,
       builder: (_) => _RecentFilterSheet(_filter),
     );
-    if (filter != null && mounted) setState(() => _filter = filter);
+    if (filter != null && mounted) setState(() => _setFilter(filter));
   }
 
   @override
   void initState() {
     super.initState();
+    _filter =
+        PageStorage.maybeOf(context)
+                ?.readState(context, identifier: 'recent-filter')
+            as RecentFilter? ??
+        const RecentFilter();
     unawaited(_reload());
   }
 
@@ -1524,7 +1537,7 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
         _selected.removeWhere((id) => !games.any((game) => game.id == id));
         if (games.isEmpty) {
           _selecting = false;
-          _filter = const RecentFilter();
+          _setFilter(const RecentFilter());
         }
       });
     } catch (error, stackTrace) {
@@ -1806,15 +1819,18 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
                 key: const ValueKey('recent-games-filter'),
                 tooltip: l10n(context).filterGames,
                 onPressed: _busy ? null : () => unawaited(_showFilter()),
-                icon: Badge.count(
-                  backgroundColor: Theme.of(context).colorScheme.secondary,
-                  textStyle: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSecondary,
-                    fontWeight: FontWeight.bold,
+                // The tooltip names the button; the count is visual only.
+                icon: ExcludeSemantics(
+                  child: Badge.count(
+                    backgroundColor: Theme.of(context).colorScheme.secondary,
+                    textStyle: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSecondary,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    count: _filter.count,
+                    isLabelVisible: _filter.count > 0,
+                    child: const Icon(Icons.filter_list),
                   ),
-                  count: _filter.count,
-                  isLabelVisible: _filter.count > 0,
-                  child: const Icon(Icons.filter_list),
                 ),
               ),
             PopupMenuButton<String>(
