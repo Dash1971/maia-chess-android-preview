@@ -1213,7 +1213,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get samplingLowerNotice => '온도나 Top-P를 낮추면 Maia가 더 강하게 둘 수 있습니다.';
 
   @override
-  String get appearance => '화면 모양';
+  String get appearance => '테마';
 
   @override
   String get appearanceSystemColors => '시스템 색상 사용';
@@ -1236,7 +1236,7 @@ class AppLocalizationsKo extends AppLocalizations {
       '화면 모양을 변경했지만 저장하지 못했습니다. 다시 시도해 주세요.';
 
   @override
-  String get appearanceTheme => '테마';
+  String get appearanceTheme => '배경';
 
   @override
   String get appearanceLight => '밝게';

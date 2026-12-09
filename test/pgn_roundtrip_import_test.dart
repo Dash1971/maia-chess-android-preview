@@ -28,6 +28,17 @@ void main() {
       await for (final entry in dir.list(recursive: true))
         if (entry is File) entry.path: base64Encode(await entry.readAsBytes()),
     };
+    // The saved games themselves: the first import after a save fills in that
+    // row's duplicate-check columns, which is not a change to the game.
+    Future<Object> savedGames() async => {
+      for (final MapEntry(:key, :value) in (await files()).entries)
+        if (!key.contains('games.db')) key: value,
+      'rows': await (await store.databaseForTesting).query(
+        'game',
+        columns: ['id', 'lastModified', 'data'],
+        orderBy: 'id',
+      ),
+    };
     Future<String> exportAll() async {
       final games = await store.recent();
       return RecentGamesPgn.export(
@@ -76,13 +87,13 @@ void main() {
           });
           if (move == 'e4') await store.startNew();
         }
-        final before = await files();
+        final before = await savedGames();
         final result = await store.importCollection(
           await PgnCollection.parse(await exportAll()),
         );
         expect(result.imported, 0);
         expect(result.duplicates, 2);
-        expect(await files(), before);
+        expect(await savedGames(), before);
       },
     );
     test(

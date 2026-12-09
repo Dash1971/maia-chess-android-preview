@@ -2758,29 +2758,36 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
                 widget.startingFen != null &&
                 !_controller._started &&
                 !_controller._storageFailed));
-    return PopScope<void>(
-      canPop:
-          !showingSettings &&
-          !starting &&
-          (!_controller._started ||
-              (widget.returnToPrevious && _controller._storageFailed)),
-      onPopInvokedWithResult: (didPop, _) async {
-        if (didPop) {
-          // The source can restore before this child's pop animation ends.
-          if (widget.returnToPrevious) _controller._clearingGameSession = true;
-          return;
-        }
-        if (_gameBoardController.pendingPromotion != null) {
-          _gameBoardController.pendingPromotion = null;
-          return;
-        }
-        if (starting) return;
-        if (showingSettings) {
-          setState(() => _controller._settingsOpen = false);
-        } else if (_controller._started) {
-          await _requestHome(returnToRecentGames: true);
-        }
-      },
+    return ValueListenableBuilder<bool>(
+      valueListenable: SessionRepository.movingSavedGames,
+      builder: (context, moving, page) => PopScope<void>(
+        canPop:
+            !moving &&
+            !showingSettings &&
+            !starting &&
+            (!_controller._started ||
+                (widget.returnToPrevious && _controller._storageFailed)),
+        onPopInvokedWithResult: (didPop, _) async {
+          if (didPop) {
+            // The source can restore before this child's pop animation ends.
+            if (widget.returnToPrevious) {
+              _controller._clearingGameSession = true;
+            }
+            return;
+          }
+          if (_gameBoardController.pendingPromotion != null) {
+            _gameBoardController.pendingPromotion = null;
+            return;
+          }
+          if (starting) return;
+          if (showingSettings) {
+            setState(() => _controller._settingsOpen = false);
+          } else if (_controller._started) {
+            await _requestHome(returnToRecentGames: true);
+          }
+        },
+        child: page!,
+      ),
       child: page,
     );
   }

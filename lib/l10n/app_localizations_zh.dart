@@ -1194,7 +1194,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get samplingLowerNotice => '降低温度或Top-P后，Maia可能会下得更强。';
 
   @override
-  String get appearance => '外观';
+  String get appearance => '主题';
 
   @override
   String get appearanceSystemColors => '使用系统颜色';
@@ -1215,7 +1215,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appearancePreferenceError => '外观已更改，但无法保存。请重试。';
 
   @override
-  String get appearanceTheme => '主题';
+  String get appearanceTheme => '背景';
 
   @override
   String get appearanceLight => '浅色';

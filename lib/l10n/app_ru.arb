@@ -360,7 +360,7 @@
   "appearancePureBlack": "Полностью чёрный фон",
   "appearancePureBlackHelp": "Использовать чёрный фон в тёмном режиме",
   "appearancePreferenceError": "Оформление изменено, но сохранить его не удалось. Попробуйте ещё раз.",
-  "appearanceTheme": "Оформление",
+  "appearanceTheme": "Тема",
   "appearanceLight": "Светлая",
   "appearanceDark": "Тёмная",
   "appearanceSystemDefault": "Системная",

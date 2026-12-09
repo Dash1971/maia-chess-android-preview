@@ -1208,7 +1208,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get samplingLowerNotice => '温度またはTop-Pを低くすると、Maiaがより強くなる可能性があります。';
 
   @override
-  String get appearance => '外観';
+  String get appearance => 'テーマ';
 
   @override
   String get appearanceSystemColors => 'OS と同じ色設定を使う';
@@ -1230,7 +1230,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get appearancePreferenceError => '外観を変更しましたが、保存できませんでした。もう一度お試しください。';
 
   @override
-  String get appearanceTheme => 'テーマ';
+  String get appearanceTheme => '背景';
 
   @override
   String get appearanceLight => 'ライト';

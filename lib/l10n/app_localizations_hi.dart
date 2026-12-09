@@ -1311,7 +1311,7 @@ class AppLocalizationsHi extends AppLocalizations {
       'तापमान या Top-P कम रखने पर Maia अधिक मज़बूती से खेल सकता है।';
 
   @override
-  String get appearance => 'दिखावट';
+  String get appearance => 'थीम';
 
   @override
   String get appearanceSystemColors => 'सिस्टम कलर्स का उपयोग करें';
@@ -1335,7 +1335,7 @@ class AppLocalizationsHi extends AppLocalizations {
       'दिखावट बदल गई है, लेकिन सहेजी नहीं जा सकी। कृपया फिर से कोशिश करें।';
 
   @override
-  String get appearanceTheme => 'थीम';
+  String get appearanceTheme => 'पृष्ठभूमि';
 
   @override
   String get appearanceLight => 'हल्के रंग वाली थीम';

@@ -360,7 +360,7 @@
   "appearancePureBlack": "Tiefschwarzer Hintergrund",
   "appearancePureBlackHelp": "Im dunklen Modus schwarze Hintergründe verwenden",
   "appearancePreferenceError": "Das Erscheinungsbild wurde geändert, konnte aber nicht gespeichert werden. Bitte erneut versuchen.",
-  "appearanceTheme": "Erscheinungsbild",
+  "appearanceTheme": "Hintergrund",
   "appearanceLight": "Hell",
   "appearanceDark": "Dunkel",
   "appearanceSystemDefault": "Mit Gerät synchronisieren",

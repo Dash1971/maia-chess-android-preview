@@ -1681,9 +1681,9 @@
   "@samplingLowerNotice": {
     "description": "Neutral strength notice when either positive sampling setting is below its recommended default (Temperature < 1.0 or Top-P < 0.95), with or without opening variety. Also show the limited-opening notice when opening variety is off. No move-number qualifier or Good luck. Zero settings use the separate argmax notice. Maia-specific, no Lichess equivalent."
   },
-  "appearance": "Appearance",
+  "appearance": "Theme",
   "@appearance": {
-    "description": "Appearance setting: Appearance"
+    "description": "Settings section for theme, board and pieces. Lichess mobileTheme."
   },
   "appearanceSystemColors": "Use system colors",
   "@appearanceSystemColors": {
@@ -1709,9 +1709,9 @@
   "@appearancePreferenceError": {
     "description": "Appearance setting: Appearance changed, but could not be saved. Please try again."
   },
-  "appearanceTheme": "Theme",
+  "appearanceTheme": "Background",
   "@appearanceTheme": {
-    "description": "Appearance mode label, following Lichess."
+    "description": "Light, dark or system row. Lichess background."
   },
   "appearanceLight": "Light",
   "@appearanceLight": {

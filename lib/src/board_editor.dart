@@ -728,9 +728,10 @@ class _BoardEditorPageState extends State<BoardEditorPage> {
           width: size,
           height: 44,
           child: Material(
+            // Lichess's backing: black pieces stay visible on a black theme.
             color: selected
                 ? colors.secondaryContainer
-                : colors.surfaceContainerHighest,
+                : Theme.of(context).disabledColor,
             child: InkWell(
               onTap: press,
               child: Center(child: child),
@@ -753,8 +754,8 @@ class _BoardEditorPageState extends State<BoardEditorPage> {
           dc.Role.knight,
           dc.Role.bishop,
           dc.Role.rook,
-          dc.Role.king,
           dc.Role.queen,
+          dc.Role.king,
         ])
           Builder(
             builder: (context) {

@@ -1358,7 +1358,7 @@ class AppLocalizationsRu extends AppLocalizations {
       'Оформление изменено, но сохранить его не удалось. Попробуйте ещё раз.';
 
   @override
-  String get appearanceTheme => 'Оформление';
+  String get appearanceTheme => 'Тема';
 
   @override
   String get appearanceLight => 'Светлая';

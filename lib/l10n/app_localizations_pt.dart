@@ -1322,7 +1322,7 @@ class AppLocalizationsPt extends AppLocalizations {
       'Maia pode jogar mais forte com uma temperatura ou um Top-P mais baixos.';
 
   @override
-  String get appearance => 'Aparência';
+  String get appearance => 'Tema';
 
   @override
   String get appearanceSystemColors => 'Usar cores do sistema';
@@ -1345,7 +1345,7 @@ class AppLocalizationsPt extends AppLocalizations {
       'A aparência foi alterada, mas não foi possível salvá-la. Tente novamente.';
 
   @override
-  String get appearanceTheme => 'Tema';
+  String get appearanceTheme => 'Cor tema';
 
   @override
   String get appearanceLight => 'Claro';

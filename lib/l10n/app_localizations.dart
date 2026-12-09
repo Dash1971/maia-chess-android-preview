@@ -2232,10 +2232,10 @@ abstract class AppLocalizations {
   /// **'Maia may play stronger with lower Temperature or Top-P.'**
   String get samplingLowerNotice;
 
-  /// Appearance setting: Appearance
+  /// Settings section for theme, board and pieces. Lichess mobileTheme.
   ///
   /// In en, this message translates to:
-  /// **'Appearance'**
+  /// **'Theme'**
   String get appearance;
 
   /// Appearance setting: Use system colors
@@ -2274,10 +2274,10 @@ abstract class AppLocalizations {
   /// **'Appearance changed, but could not be saved. Please try again.'**
   String get appearancePreferenceError;
 
-  /// Appearance mode label, following Lichess.
+  /// Light, dark or system row. Lichess background.
   ///
   /// In en, this message translates to:
-  /// **'Theme'**
+  /// **'Background'**
   String get appearanceTheme;
 
   /// Light appearance mode, not brightness intensity or piece color. Follow the Lichess theme action in its platform context.

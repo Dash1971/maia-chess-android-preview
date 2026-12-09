@@ -1342,7 +1342,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Das Erscheinungsbild wurde geändert, konnte aber nicht gespeichert werden. Bitte erneut versuchen.';
 
   @override
-  String get appearanceTheme => 'Erscheinungsbild';
+  String get appearanceTheme => 'Hintergrund';
 
   @override
   String get appearanceLight => 'Hell';
