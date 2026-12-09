@@ -498,10 +498,18 @@ class SessionRepository {
     );
   }
 
+  /// Also for the game nested in a Review or drill checkpoint.
   static Map<String, Object?> _storedOnce(Map<String, Object?> envelope) {
     final data = envelope['data'];
-    if (data is! Map || data['tree'] is! Map) return envelope;
-    return {...envelope, 'data': withoutMoveCopies(data)};
+    if (data is! Map) return envelope;
+    return {
+      ...envelope,
+      'data': withoutMoveCopies({
+        ...data,
+        for (final key in const ['activeGame', 'game'])
+          if (data[key] case final Map nested) key: withoutMoveCopies(nested),
+      }),
+    };
   }
 
   static Map<String, Object?> _row(
@@ -655,7 +663,11 @@ class SessionRepository {
     final data = envelope == null
         ? null
         : _recentGameData(envelope['data'], includeLive: true);
-    return _savedGamePgn(data);
+    try {
+      return _savedGamePgn(data);
+    } catch (_) {
+      return null; // One unreadable game must not block every import.
+    }
   }
 
   /// Use the exporter's formatting, without replaying every saved game. Raw

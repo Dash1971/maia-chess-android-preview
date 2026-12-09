@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -187,5 +188,37 @@ void main() {
       before,
     );
     expect(await ordinary.recent(), isEmpty);
+  });
+  test('a drill checkpoint keeps one copy of its moves (#461)', () async {
+    final drills = SessionRepository(Directory('${directory.path}/drills'));
+    await drills.save(
+      checkpoint(
+        const DrillConfig(kind: EndgameKind.queen, noPawns: true),
+        queenRoot,
+        moves: ['e1d2', 'h8g8'],
+      ),
+    );
+    await c.restore();
+    expect(c.hasAttempt, true);
+    final envelope =
+        jsonDecode(
+              await File('${directory.path}/drills/active.json').readAsString(),
+            )
+            as Map;
+    final game = (envelope['data'] as Map)['game'] as Map;
+    expect(game['tree'], isA<Map>());
+    for (final key in ['pgn', 'positions', 'uciMoves']) {
+      expect(game.containsKey(key), isFalse, reason: key);
+    }
+    final reopened = EndgameDrillController(
+      responseDelay: (_) async {},
+      store: EndgameDrillStore(repository: drills),
+      positions: FixedPositions(),
+      evaluator: (_, _) async => policy(),
+    );
+    addTearDown(reopened.dispose);
+    await reopened.restore();
+    expect(reopened.moves, ['e1d2', 'h8g8']);
+    expect(reopened.history, c.history);
   });
 }

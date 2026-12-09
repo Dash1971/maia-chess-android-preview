@@ -704,6 +704,38 @@ void main() {
         },
       );
     }
+    test('an unreadable saved tree does not block imports', () async {
+      await (await store.databaseForTesting).insert('game', {
+        'id': 'broken',
+        'lastModified': '2026-01-01T00:00:00.000',
+        'data': jsonEncode({
+          'version': 1,
+          'id': 'broken',
+          'updatedAt': '2026-01-01T00:00:00.000',
+          'data': {
+            'schema': 2,
+            'type': 'game',
+            'recentState': 'completed',
+            'pgn': '1. e4 e5 *',
+            'tree': {
+              'version': 2,
+              'pgn': '1. e4 e5 *',
+              'playedPath': [99],
+            },
+          },
+        }),
+      });
+      final before = await savedGameRow(dir, 'broken');
+      final result = await store.importCollection(
+        await PgnCollection.parse('1. d4 d5 *'),
+      );
+      expect(result.duplicates, 0);
+      expect(
+        (await store.recent()).where((g) => g.data['importedPgn'] == true),
+        hasLength(1),
+      );
+      expect(await savedGameRow(dir, 'broken'), before);
+    });
     test('an edited import is stored once and exports like Review (#461)', () async {
       final collection = await PgnCollection.parse(
         '[White "Alice"]\n[Black "Bob"]\n[Result "*"]\n\n1. e4 e5 *',

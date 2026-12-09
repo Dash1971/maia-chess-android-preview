@@ -175,7 +175,11 @@ void main() {
           'tree': analysis.toJson(),
         };
         await store.save(saved);
-        expect(await SessionRepository(directory).load(), saved);
+        // The nested game keeps only its tree (#461).
+        expect(await SessionRepository(directory).load(), {
+          ...saved,
+          'activeGame': {...saved['activeGame']! as Map}..remove('pgn'),
+        });
         final recent = (await store.recent()).single;
         expect(recent.data['type'], 'game');
         expect(recent.resultLabel, '0-1');
