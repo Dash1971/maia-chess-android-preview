@@ -36,28 +36,21 @@ class GameHistory {
     final tree = game?['tree'];
     final pgn = game?['pgn'] ?? (tree is Map ? tree['pgn'] : null);
     if (pgn is! String) return const GameHistory();
-    final header = RegExp(r'\s*\[([A-Za-z0-9_]+)\s+"((?:[^"\\]|\\.)*)"\s*\]');
-    var offset = pgn.startsWith('\uFEFF') ? 1 : 0;
+    // dartchess headers, as Lichess reads them; movetext is not parsed.
     String? date;
-    var count = 0;
-    while (offset < pgn.length) {
-      final match = header.matchAsPrefix(pgn, offset);
-      if (match == null) {
-        break; // Never interpret tags inside movetext/comments.
-      }
-      offset = match.end;
-      if (offset > 8192) return const GameHistory();
-      if (match[1] == 'Date') {
-        count++;
-        date = match[2];
-      }
-    }
-    if (count != 1 ||
-        date == null ||
-        !RegExp(r'^\d{4}\.\d{2}\.\d{2}$').hasMatch(date)) {
+    try {
+      pg.visitPgnGames(
+        pgn,
+        parseMoves: false,
+        onGame: (record) => date ??= record.game.headers['Date'],
+      );
+    } on Object {
       return const GameHistory();
     }
-    final parsed = _calendarDate(date.replaceAll('.', '-'));
+    if (date == null || !RegExp(r'^\d{4}\.\d{2}\.\d{2}$').hasMatch(date!)) {
+      return const GameHistory();
+    }
+    final parsed = _calendarDate(date!.replaceAll('.', '-'));
     return GameHistory(playedOn: parsed == null ? null : _dateText(parsed));
   }
 

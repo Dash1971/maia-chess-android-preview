@@ -563,10 +563,7 @@ void main() {
       expect(pending, isNotNull);
       board.bytes(BoardKind.squareOff, 'OK'.codeUnits);
       await tester.pumpAndSettle();
-      expect(
-        (await loadActiveSession())!['pendingPhysicalMaiaMove'],
-        pending,
-      );
+      expect((await loadActiveSession())!['pendingPhysicalMaiaMove'], pending);
       expect(board.confirmations, isEmpty);
       await tester.tapAndSettle(
         find.byKey(const ValueKey('chessnut-status-button')),
@@ -576,10 +573,7 @@ void main() {
         find.byKey(const ValueKey('chessnut-status-banner')),
         findsNothing,
       );
-      expect(
-        (await loadActiveSession())!['pendingPhysicalMaiaMove'],
-        isNull,
-      );
+      expect((await loadActiveSession())!['pendingPhysicalMaiaMove'], isNull);
       expect(board.motorMoves, hasLength(1));
       await dispose(tester);
     },

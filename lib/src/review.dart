@@ -2167,8 +2167,7 @@ class _ReviewPageState extends State<ReviewPage>
 
   String _formatLineEvaluation(StockfishLine line) {
     if (line.mate != null) return '#${line.mate}';
-    final pawns = line.evaluation / 100;
-    return '${pawns >= 0 ? '+' : ''}${displayNumber(context, pawns, decimalDigits: 1)}';
+    return signedPawns(context, line.evaluation);
   }
 
   Widget _notationMove({

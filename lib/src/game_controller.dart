@@ -309,7 +309,11 @@ class GameController extends ChangeNotifier {
       activated: activated,
     );
     if (ending != null) _setEnding(ending, natural: natural != null);
-    _status = natural != null ? _resultText : _PlayMessage.restore(savedStatus);
+    // Saves from 2.2 and earlier have no status code: show the result, or a neutral status.
+    _status = natural != null
+        ? _resultText
+        : _PlayMessage.restore(savedStatus) ??
+              (ending != null ? _resultText : _PlayMessage.gameRestored);
     _changed();
   }
 
@@ -521,7 +525,7 @@ class GameController extends ChangeNotifier {
             saved['maiaFailed'] == true ||
             saved['chessnutResetPending'] == true,
         activated: drill?.clockActivated ?? false,
-        savedStatus: saved['statusCode'] ?? saved['status'],
+        savedStatus: saved['statusCode'],
         recordedResult: recordedResult,
         forcedResult: saved['forcedResult'],
         maiaFailed: saved['maiaFailed'] == true,
@@ -531,7 +535,9 @@ class GameController extends ChangeNotifier {
       _savedDrillId = saved['drillAttemptId'] as String?;
       _importFingerprint = importedPgn
           ? saved['importFingerprint'] as String? ??
-                SessionRepository._pgnFingerprint(saved['pgn'] as String? ?? parsedTree.exportPlayed())
+                SessionRepository._pgnFingerprint(
+                  saved['pgn'] as String? ?? parsedTree.exportPlayed(),
+                )
           : null;
       savedAsIncomplete =
           !finished &&
@@ -637,7 +643,6 @@ class GameController extends ChangeNotifier {
     'savedAt': DateTime.now().toUtc().toIso8601String(),
     'forcedResult': forcedResult,
     if (lastDrawOfferFen != null) 'lastDrawOfferFen': lastDrawOfferFen,
-    'status': _status.legacy,
     'statusCode': _status.name,
     'clockPaused': clock.paused,
     'maiaFailed': _maiaFailed,

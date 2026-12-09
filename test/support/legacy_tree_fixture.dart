@@ -150,9 +150,8 @@ List<Map<String, dynamic>> fixtureJson(Map data) {
         .toList();
     if (data['type'] == 'game') {
       lines = TreeFixture.annotationsForMainline(
-        AnalysisSession.fromPgn(
-          NativeTree.fromJson(tree).exportPlayed(),
-        ).sanMoves,
+        AnalysisSession.fromPgn(NativeTree.fromJson(tree).exportPlayed())
+            .sanMoves,
         lines,
       );
     }

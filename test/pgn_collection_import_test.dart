@@ -407,7 +407,9 @@ void main() {
           );
           final before = (await tester.runAsync(store.recent))!;
           final importedId = before
-              .singleWhere((g) => savedGamePgn(g.data) == collection.games.first)
+              .singleWhere(
+                (g) => savedGamePgn(g.data) == collection.games.first,
+              )
               .id;
           final recentRow = find.byKey(ValueKey('recent-game-$importedId'));
           final originalFiles = (await tester.runAsync(files))!;
@@ -438,13 +440,17 @@ void main() {
             for (final brightness in Brightness.values) {
               expect(importedGame.outcome.colorFor(brightness), isNull);
             }
-            final text = tester.widget<Text>(
-              find.descendant(of: recentRow, matching: find.text(result!)),
-            );
-            expect(
-              text.style?.color,
-              Theme.of(tester.element(recentRow)).textTheme.bodyMedium?.color,
-            );
+            final trailing = tester.widget<ListTile>(recentRow).trailing;
+            if (result == '*') {
+              expect(trailing, isNull);
+            } else {
+              final text = (trailing! as SizedBox).child! as Text;
+              expect(text.data, result == '1/2-1/2' ? '½-½' : result);
+              expect(
+                text.style?.color,
+                Theme.of(tester.element(recentRow)).textTheme.bodySmall?.color,
+              );
+            }
             expect(
               await tester.runAsync(() => store.readPgnForExport(importedId)),
               imported,
@@ -736,25 +742,28 @@ void main() {
       );
       expect(await savedGameRow(dir, 'broken'), before);
     });
-    test('an edited import is stored once and exports like Review (#461)', () async {
-      final collection = await PgnCollection.parse(
-        '[White "Alice"]\n[Black "Bob"]\n[Result "*"]\n\n1. e4 e5 *',
-      );
-      await store.importCollection(collection);
-      final game = (await store.recent()).single;
-      final tree = savedGameTree((await store.open(game.id))!);
-      tree.root.addMoveAt(
-        tree.playedPath,
-        tree.root.nodeAt(tree.playedPath).position.parseSan('Nf3')!,
-      );
-      await store.saveImportedAnnotations(game.id, tree);
-      final saved = (await store.recent()).single.data;
-      expect(saved.containsKey('pgn'), isFalse);
-      final exported = await store.readPgnForExport(game.id);
-      expect(exported, tree.exportPlayed());
-      expect(exported, contains('Analysis after ply 2'));
-      expect((await store.importCollection(collection)).duplicates, 1);
-    });
+    test(
+      'an edited import is stored once and exports like Review (#461)',
+      () async {
+        final collection = await PgnCollection.parse(
+          '[White "Alice"]\n[Black "Bob"]\n[Result "*"]\n\n1. e4 e5 *',
+        );
+        await store.importCollection(collection);
+        final game = (await store.recent()).single;
+        final tree = savedGameTree((await store.open(game.id))!);
+        tree.root.addMoveAt(
+          tree.playedPath,
+          tree.root.nodeAt(tree.playedPath).position.parseSan('Nf3')!,
+        );
+        await store.saveImportedAnnotations(game.id, tree);
+        final saved = (await store.recent()).single.data;
+        expect(saved.containsKey('pgn'), isFalse);
+        final exported = await store.readPgnForExport(game.id);
+        expect(exported, tree.exportPlayed());
+        expect(exported, contains('Analysis after ply 2'));
+        expect((await store.importCollection(collection)).duplicates, 1);
+      },
+    );
     for (final result in ['1-0', '0-1', '1/2-1/2', '*']) {
       test(
         'opening an imported $result is read-only and annotation saves retain identity',
@@ -939,12 +948,9 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('game-home-button')));
         await waitForCondition(
           tester,
-          () => find
-              .widgetWithText(FilledButton, 'Continue')
-              .evaluate()
-              .isNotEmpty,
+          () => find.widgetWithText(TextButton, 'Yes').evaluate().isNotEmpty,
         );
-        await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
+        await tester.tap(find.widgetWithText(TextButton, 'Yes'));
         await waitForCondition(
           tester,
           () =>

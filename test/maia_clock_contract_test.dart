@@ -443,7 +443,7 @@ void _lifecycleCases() {
     await f.mount(tester, const Size(390, 844));
     await tester.tap(find.byKey(const ValueKey('quick-resign-button')));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Resign'));
+    await tester.tap(find.widgetWithText(TextButton, 'Yes'));
     await tester.pumpAndSettle();
     final result = f.controller.result;
     expect(result, '0-1');

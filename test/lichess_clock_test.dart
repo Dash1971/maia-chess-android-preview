@@ -300,7 +300,7 @@ void main() {
           final saved = await loadActiveSession();
           expect(saved!['forcedResult'], '1/2-1/2');
           expect(savedGamePgn(saved), contains('[Result "1/2-1/2"]'));
-          expect(saved['status'], contains('Draw'));
+          expect(saved['statusCode'], 'timeoutInsufficientMaterial');
         },
       );
     }

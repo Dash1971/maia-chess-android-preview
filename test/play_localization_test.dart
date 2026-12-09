@@ -33,8 +33,7 @@ void main() {
       'type': 'game',
       'recentState': 'incomplete',
       'pgn': '1. e4 e5 2. Nf3 Nc6 *',
-      'status':
-          'Your move on Chessnut.', // Canonical status from a legacy save.
+      'statusCode': 'yourMoveChessnut',
       'electronicBoard': 'chessnut-go',
       'clockPaused': true,
     });
@@ -74,8 +73,8 @@ void main() {
     );
     final saved = await loadActiveSession();
     expect(savedGamePgn(saved!), contains('1. e4 e5 2. Nf3 Nc6'));
-    expect(saved['status'], 'Your move.');
     expect(saved['statusCode'], 'yourMove');
+    expect(saved.containsKey('status'), isFalse);
     expect(savedGamePgn(saved), isNot(contains('Juega')));
     expect(tester.takeException(), isNull);
     await tester.pumpWidgetAndSettle(const SizedBox.shrink());

@@ -248,10 +248,7 @@ void main() {
       expect(saved['timePreset'], TimePreset.unlimited.name);
       board.bytes(BoardKind.squareOff, 'OK'.codeUnits);
       await tester.pumpAndSettle();
-      expect(
-        (await loadActiveSession())!['pendingPhysicalMaiaMove'],
-        pending,
-      );
+      expect((await loadActiveSession())!['pendingPhysicalMaiaMove'], pending);
       expect(board.confirmations, isEmpty);
 
       await tester.pumpWidgetAndSettle(const SizedBox.shrink());

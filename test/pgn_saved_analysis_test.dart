@@ -194,7 +194,7 @@ void main() {
       },
     );
     test('common eval depths and decimal precision are accepted', () {
-      const source = '{[%eval +0.25,18]} 1. e4 {[%eval -0.17, 12]} *';
+      const source = '{[%eval +0.25,18]} 1. e4 {[%eval -0.17,12]} *';
       expect(pgn_fixture.read(source).scores!.map((s) => s.evaluation), [
         25,
         -17,
@@ -581,10 +581,7 @@ void main() {
               tester,
               () => find.byType(BoardEditorPage).evaluate().isNotEmpty,
             );
-            expect(
-              savedGamePgn(await pumpIo(tester, stored)),
-              contains('Nf3'),
-            );
+            expect(savedGamePgn(await pumpIo(tester, stored)), contains('Nf3'));
             await tester.binding.handlePopRoute();
             await tester.pumpAndSettle();
           }

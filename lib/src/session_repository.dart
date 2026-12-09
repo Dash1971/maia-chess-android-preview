@@ -82,9 +82,7 @@ class RecentSession {
       '0',
       strings.localeName,
     ).format(rating is num ? rating : 1600);
-    return data['playerIsWhite'] is! bool || data['playerIsWhite'] == true
-        ? strings.recentPlayerMaia(displayRating)
-        : strings.recentMaiaPlayer(displayRating);
+    return strings.recentVsMaia(displayRating);
   }
 
   String localizedResult(BuildContext context) {
@@ -161,53 +159,14 @@ enum RecentGameOutcome {
   }
 }
 
-/// Insert a styled result through the localization placeholder, so translated
-/// date/result order and punctuation remain owned by the existing message.
-Widget _recentResultSubtitle(
-  BuildContext context,
-  RecentSession game,
-  String date,
-) {
-  final strings = l10n(context);
-  final result = game.localizedResult(context);
-  final outcome = game.outcome;
-  final description = switch (outcome) {
-    RecentGameOutcome.win => strings.recentWinResult(result),
-    RecentGameOutcome.loss => strings.recentLossResult(result),
-    RecentGameOutcome.draw => strings.recentDrawResult(result),
-    _ => result,
-  };
-  const marker = '\uFFFC';
-  final parts = strings.recentGameSummary(marker, date).split(marker);
-  return Text.rich(
-    TextSpan(
-      children: [
-        for (var index = 0; index < parts.length; index++) ...[
-          if (index > 0)
-            TextSpan(
-              text: result,
-              style: TextStyle(color: _recentResultColor(context, game)),
-            ),
-          TextSpan(text: parts[index]),
-        ],
-      ],
-    ),
-    semanticsLabel: strings.recentGameSummary(description, date),
-  );
+/// Bundled date names; loading them is synchronous despite the Future.
+final _dateSymbols = initializeDateFormatting();
+
+String _recentGameDate(BuildContext context, DateTime? date) {
+  if (date == null) return l10n(context).dateUnknown;
+  unawaited(_dateSymbols);
+  return DateFormat.yMMMd(l10n(context).localeName).format(date);
 }
-
-Color? _recentResultColor(BuildContext context, RecentSession game) =>
-    game.data['importedPgn'] == true
-    ? null
-    : game.isIncomplete
-    ? Theme.of(context).colorScheme.onSurfaceVariant
-    : game.outcome.colorFor(Theme.of(context).brightness);
-
-String _recentGameDate(BuildContext context, DateTime? date) => date == null
-    ? l10n(context).dateUnknown
-    : '${date.year.toString().padLeft(4, '0')}/'
-          '${date.month.toString().padLeft(2, '0')}/'
-          '${date.day.toString().padLeft(2, '0')}';
 
 /// Saved games are rows in one SQLite `game` table, in the shape of Lichess's
 /// `game_storage.dart`. The live game is one plain JSON file, like Lichess's
@@ -849,9 +808,7 @@ class SessionRepository {
     if (envelope?['data'] case final Map data) {
       Map<String, dynamic> converted;
       try {
-        converted = safelyConvertLegacySessionTrees(
-          Map<String, dynamic>.from(data),
-        );
+        converted = convertLegacySessionTrees(Map<String, dynamic>.from(data));
       } catch (error, stack) {
         unawaited(AppDiagnostics.record('saved-tree-conversion', error, stack));
         rethrow;
@@ -915,19 +872,7 @@ class SessionRepository {
     _ => value,
   };
 
-  Future<void> save(Map<String, Object?> data) => _save(data);
-
-  Future<void> migrateLegacyCheckpoint(Map<String, dynamic> original) => _save(
-    original,
-    originalHistory: GameHistory.fromLegacy(original),
-    checkSetup: false,
-  );
-
-  Future<void> _save(
-    Map<String, Object?> data, {
-    GameHistory? originalHistory,
-    bool checkSetup = true,
-  }) {
+  Future<void> save(Map<String, Object?> data) {
     final snapshot = Map<String, Object?>.from(_detach(data) as Map);
     return _serial(() async {
       final previous = await _convertSelected(await _current(), _writeActive);
@@ -943,9 +888,7 @@ class SessionRepository {
           'id': id,
           'updatedAt': now.toUtc().toIso8601String(),
           'data': snapshot,
-          if (originalHistory != null) 'gameHistory': originalHistory.toJson(),
         }),
-        checkSetup: checkSetup,
       );
     });
   }
@@ -1206,7 +1149,7 @@ class SessionRepository {
     var data = originalData;
     var failedConversion = false;
     try {
-      if (data != null) data = safelyConvertLegacySessionTrees(data);
+      if (data != null) data = convertLegacySessionTrees(data);
     } on SavedTreeConversionException {
       failedConversion = true; // JSON-only tails are not part of portable PGN.
     }
@@ -1236,38 +1179,132 @@ class SessionRepository {
 
 /// Saved drills get a small Endgame drills icon, like Lichess marks the kind
 /// of game at the start of each history row.
-Widget _recentGameTitle(
-  BuildContext context,
-  RecentSession game, {
-  TextAlign? textAlign,
-  int? maxLines,
-  TextOverflow? overflow,
-  TextStyle? style,
-}) {
-  final title = game.localizedTitle(context);
-  return Text.rich(
-    TextSpan(
-      children: [
-        if (game.isDrill)
-          WidgetSpan(
-            alignment: PlaceholderAlignment.middle,
-            child: Padding(
-              padding: const EdgeInsetsDirectional.only(end: 4),
-              child: Icon(
-                Icons.adjust,
-                size: MediaQuery.textScalerOf(context).scale(14),
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-                semanticLabel: l10n(context).endgameDrills,
+Widget _recentGameIcon(BuildContext context, RecentSession game) {
+  final strings = l10n(context);
+  // Lichess perfIconColor.
+  final color = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6);
+  if (game.data['importedPgn'] != true && game.isDrill) {
+    return Semantics(
+      label: strings.endgameDrills,
+      child: CustomPaint(
+        key: const ValueKey('recent-drill-icon'),
+        size: const Size.square(22),
+        painter: _TargetIconPainter(color),
+      ),
+    );
+  }
+  if (game.data['importedPgn'] == true) {
+    return Icon(
+      Icons.upload,
+      size: 22,
+      color: color,
+      semanticLabel: strings.recentImported,
+    );
+  }
+  return Icon(Icons.schedule, size: 22, color: color);
+}
+
+/// An outline bullseye for drills: three rings, as in the approved mockup.
+class _TargetIconPainter extends CustomPainter {
+  const _TargetIconPainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final unit = size.width / 24;
+    final center = size.center(Offset.zero);
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2 * unit;
+    for (final radius in [1.0, 5.0, 9.0]) {
+      canvas.drawCircle(center, radius * unit, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TargetIconPainter old) => old.color != color;
+}
+
+String _recentGameSubtitle(BuildContext context, RecentSession game) {
+  final date = _recentGameDate(context, game.history.playedDate);
+  return game.data['importedPgn'] == true
+      ? '${l10n(context).recentImported} · $date'
+      : date;
+}
+
+/// The result on the right, as in Lichess; an unfinished game says so.
+Widget? _recentGameResult(BuildContext context, RecentSession game) {
+  final strings = l10n(context);
+  final label = game.resultLabel;
+  if (label == 'Completed' ||
+      (label == 'Incomplete' && game.data['importedPgn'] == true)) {
+    return null;
+  }
+  final text = label == 'Incomplete'
+      ? strings.recentIncomplete
+      : label == '1/2-1/2'
+      ? '½-½'
+      : label;
+  final result = game.localizedResult(context);
+  final semantics = switch (game.outcome) {
+    RecentGameOutcome.win => strings.recentWinResult(result),
+    RecentGameOutcome.loss => strings.recentLossResult(result),
+    RecentGameOutcome.draw => strings.recentDrawResult(result),
+    _ => result,
+  };
+  final style = Theme.of(context).textTheme.bodySmall!
+      .copyWith(fontWeight: label == 'Incomplete' ? null : FontWeight.w600);
+  final scaler = MediaQuery.textScalerOf(context);
+  if (game.data['importedPgn'] == true) {
+    // No side to show; centered in the same width so results line up.
+    return SizedBox(
+      width: scaler.scale(44),
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        maxLines: 1,
+        semanticsLabel: semantics,
+        style: style,
+      ),
+    );
+  }
+  // A same-size box in the color you played (#465); a pause icon marks an
+  // unfinished game.
+  final white = game.data['playerIsWhite'] != false;
+  final onBox = white ? Brightness.light : Brightness.dark;
+  final spoken = '${white ? strings.white : strings.black}, $semantics';
+  final ink = game.isIncomplete
+      ? RecentGameOutcome.draw.colorFor(onBox)
+      : game.outcome.colorFor(onBox);
+  return SizedBox(
+    key: ValueKey(white ? 'recent-side-white' : 'recent-side-black'),
+    width: scaler.scale(44),
+    height: scaler.scale(24),
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        color: white ? Colors.white : const Color(0xff2c2c2a),
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+        ),
+      ),
+      child: Center(
+        child: game.isIncomplete
+            ? Icon(
+                Icons.pause,
+                size: scaler.scale(16),
+                color: ink,
+                semanticLabel: spoken,
+              )
+            : Text(
+                text,
+                maxLines: 1,
+                semanticsLabel: spoken,
+                style: style.copyWith(color: ink, height: 1),
               ),
-            ),
-          ),
-        TextSpan(text: title),
-      ],
+      ),
     ),
-    textAlign: textAlign,
-    maxLines: maxLines,
-    overflow: overflow,
-    style: style,
   );
 }
 
@@ -1638,247 +1675,51 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
               ),
             );
           }
-          return LayoutBuilder(
-            builder: (context, constraints) {
-              final strings = l10n(context);
-              final theme = Theme.of(context).textTheme;
-              final dateStyle = theme.bodySmall!.copyWith(
-                fontFeatures: const [ui.FontFeature.tabularFigures()],
-              );
-              final resultStyle = theme.bodyMedium!;
-              double textWidth(String text, TextStyle style) {
-                final painter = TextPainter(
-                  text: TextSpan(text: text, style: style),
-                  textDirection: Directionality.of(context),
-                  textScaler: MediaQuery.textScalerOf(context),
-                  maxLines: 1,
-                )..layout();
-                final width = painter.width.ceilToDouble() + 2;
-                painter.dispose();
-                return width;
-              }
-
-              final dateWidth = [
-                textWidth(strings.recentDateColumn, theme.labelMedium!),
-                textWidth('8888/88/88', dateStyle),
-                if (games.any((game) => game.history.playedDate == null))
-                  textWidth(strings.dateUnknown, dateStyle),
-              ].reduce(max);
-              final resultWidth = [
-                textWidth(strings.recentResultColumn, theme.labelMedium!),
-                for (final label in {
-                  strings.recentIncomplete,
-                  strings.recentCompleted,
-                  '1/2-1/2',
-                })
-                  textWidth(label, resultStyle),
-              ].reduce(max);
-              final minimumGameWidth = MediaQuery.textScalerOf(context)
-                  .scale(96);
-              if (min(constraints.maxWidth, 1100) <
-                  dateWidth +
-                      resultWidth +
-                      minimumGameWidth +
-                      56 +
-                      (_selecting ? 48 : 0)) {
-                return ListView.builder(
-                  key: const PageStorageKey('recent-games-list'),
-                  itemCount: games.length,
-                  itemBuilder: (context, index) {
-                    final game = games[index];
-                    final date = game.history.playedDate;
-                    return ListTile(
-                      key: ValueKey('recent-game-${game.id}'),
-                      selected: _selected.contains(game.id),
-                      leading: _selecting
-                          ? Checkbox(
-                              value: _selected.contains(game.id),
-                              onChanged: (_) => _toggleSelection(game.id),
-                            )
-                          : null,
-                      title: _recentGameTitle(context, game),
-                      subtitle: _recentResultSubtitle(
-                        context,
-                        game,
-                        _recentGameDate(context, date),
-                      ),
-                      onTap: () {
-                        if (_busy) return;
-                        if (_selecting) {
-                          _toggleSelection(game.id);
-                          return;
-                        }
-                        unawaited(_openGame(game));
-                      },
-                      onLongPress: () => _toggleSelection(game.id),
-                    );
-                  },
-                );
-              }
-              return Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1100),
-                  child: Column(
-                    children: [
-                      Padding(
-                        key: const ValueKey('recent-table-header'),
-                        padding: const EdgeInsetsDirectional.fromSTEB(
-                          12,
-                          8,
-                          12,
-                          8,
-                        ),
-                        child: DefaultTextStyle(
-                          style: Theme.of(context).textTheme.labelMedium!,
-                          child: Row(
-                            children: [
-                              if (_selecting) const SizedBox(width: 48),
-                              SizedBox(
-                                width: dateWidth,
-                                child: Semantics(
-                                  header: true,
-                                  child: Text(strings.recentDateColumn),
-                                ),
-                              ),
-                              const SizedBox(width: 16),
-                              Expanded(
-                                child: Semantics(
-                                  header: true,
-                                  child: Text(
-                                    strings.recentGameColumn,
-                                    textAlign: TextAlign.center,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 16),
-                              SizedBox(
-                                width: resultWidth,
-                                child: Semantics(
-                                  header: true,
-                                  child: Text(
-                                    strings.recentResultColumn,
-                                    textAlign: TextAlign.center,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const Divider(height: 1),
-                      Expanded(
-                        child: ListView.builder(
-                          key: const PageStorageKey('recent-games-list'),
-                          itemCount: games.length,
-                          itemBuilder: (context, index) {
-                            final game = games[index];
-                            final played = game.history.playedDate;
-                            final date = _recentGameDate(context, played);
-                            final result = game.localizedResult(context);
-                            final description = switch (game.outcome) {
-                              RecentGameOutcome.win => strings.recentWinResult(
-                                result,
-                              ),
-                              RecentGameOutcome.loss =>
-                                strings.recentLossResult(result),
-                              RecentGameOutcome.draw =>
-                                strings.recentDrawResult(result),
-                              _ => result,
-                            };
-                            return Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                ListTile(
-                                  key: ValueKey('recent-game-${game.id}'),
-                                  minTileHeight: 52,
-                                  minVerticalPadding: 4,
-                                  horizontalTitleGap: 16,
-                                  contentPadding:
-                                      const EdgeInsetsDirectional.symmetric(
-                                        horizontal: 12,
-                                      ),
-                                  selected: _selected.contains(game.id),
-                                  leading: SizedBox(
-                                    width: dateWidth + (_selecting ? 48 : 0),
-                                    child: Row(
-                                      children: [
-                                        if (_selecting)
-                                          SizedBox(
-                                            width: 48,
-                                            child: Checkbox(
-                                              value: _selected.contains(
-                                                game.id,
-                                              ),
-                                              onChanged: (_) =>
-                                                  _toggleSelection(game.id),
-                                            ),
-                                          ),
-                                        Expanded(
-                                          child: Text(
-                                            date,
-                                            maxLines: 1,
-                                            softWrap: false,
-                                            style: dateStyle,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  title: Row(
-                                    children: [
-                                      Expanded(
-                                        child: _recentGameTitle(
-                                          context,
-                                          game,
-                                          textAlign: TextAlign.center,
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .bodyMedium,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 16),
-                                      SizedBox(
-                                        width: resultWidth,
-                                        child: Text(
-                                          result,
-                                          textAlign: TextAlign.center,
-                                          maxLines: 1,
-                                          softWrap: false,
-                                          semanticsLabel: description,
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .bodyMedium
-                                              ?.copyWith(
-                                                color: _recentResultColor(
-                                                  context,
-                                                  game,
-                                                ),
-                                              ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  onTap: () {
-                                    if (_busy) return;
-                                    if (_selecting) {
-                                      _toggleSelection(game.id);
-                                    } else {
-                                      unawaited(_openGame(game));
-                                    }
-                                  },
-                                  onLongPress: () => _toggleSelection(game.id),
-                                ),
-                                const Divider(height: 1),
-                              ],
-                            );
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
+          // Lichess game_list_tile.dart: icon, title, date and a colored result.
+          return ListView.separated(
+            key: const PageStorageKey('recent-games-list'),
+            itemCount: games.length,
+            separatorBuilder: (_, _) => const Divider(height: 1),
+            itemBuilder: (context, index) {
+              final game = games[index];
+              final selected = _selected.contains(game.id);
+              final text = Theme.of(context).textTheme;
+              final onSurface = Theme.of(context).colorScheme.onSurface;
+              return ListTile(
+                key: ValueKey('recent-game-${game.id}'),
+                selected: selected,
+                visualDensity: VisualDensity.compact,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                minVerticalPadding: 10,
+                minLeadingWidth: 22,
+                horizontalTitleGap: 14,
+                // Names stand out; the date is small and gray underneath.
+                titleTextStyle: text.bodyLarge?.copyWith(
+                  color: onSurface,
+                  fontWeight: FontWeight.w600,
                 ),
+                subtitleTextStyle: text.bodySmall?.copyWith(
+                  fontSize: 13,
+                  color: onSurface.withValues(alpha: 0.6),
+                ),
+                leading: _selecting
+                    ? Checkbox(
+                        value: selected,
+                        onChanged: (_) => _toggleSelection(game.id),
+                      )
+                    : _recentGameIcon(context, game),
+                title: Text(game.localizedTitle(context)),
+                subtitle: Text(_recentGameSubtitle(context, game)),
+                trailing: _recentGameResult(context, game),
+                onTap: () {
+                  if (_busy) return;
+                  if (_selecting) {
+                    _toggleSelection(game.id);
+                    return;
+                  }
+                  unawaited(_openGame(game));
+                },
+                onLongPress: () => _toggleSelection(game.id),
               );
             },
           );

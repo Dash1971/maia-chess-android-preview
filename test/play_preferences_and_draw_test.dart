@@ -289,7 +289,7 @@ void main() {
       tester.widget<AlertDialog>(find.byType(AlertDialog)).title,
       isA<Text>().having((title) => title.data, 'title', 'Offer draw'),
     );
-    await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Offer draw'));
+    await tester.tapAndSettle(find.widgetWithText(TextButton, 'Yes'));
 
     expect(find.text('The game is a draw'), findsOneWidget);
     final saved = await loadActiveSession();
@@ -315,7 +315,7 @@ void main() {
     );
     await tester.tapAndSettle(find.byKey(const ValueKey('game-actions-menu')));
     await tester.tapAndSettle(find.text('Offer draw'));
-    await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Offer draw'));
+    await tester.tapAndSettle(find.widgetWithText(TextButton, 'Yes'));
     expect(find.text('Maia declined the draw.'), findsWidgets);
 
     await tester.pump(const Duration(seconds: 5));

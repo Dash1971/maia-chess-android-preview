@@ -261,55 +261,49 @@ void main() {
         await tester.pumpWidgetAndSettle(const SizedBox.shrink());
       });
     }
-    testWidgets(
-      'portrait table keeps compact rows and direct tap / long press',
-      (tester) async {
-        // Ahem's wide test glyphs need extra room for measured columns. The
-        // real-font phone-width regression lives in recent_games_layout_test.
-        size(
-          tester,
-          Size(Platform.environment['MAIA_FONT_DIR'] == null ? 480 : 360, 800),
-        );
-        final records = List.generate(
-          12,
-          (i) => RecentSession('row-$i', DateTime.utc(2026, 11, 15), {
-            'type': 'game',
-            'playerIsWhite': true,
-            'elo': 1600,
-            'pgn': '[Date "2026.11.15"]\n[Result "1-0"]\n\n1. e4 1-0',
-          }),
-        );
-        String? opened;
-        await tester.pumpWidgetAndSettle(
-          app(
-            RecentGamesPage(
-              loadGames: () async => records,
-              openGame: (id) async {
-                opened = id;
-                return null;
-              },
-            ),
+    testWidgets('portrait list keeps compact rows and direct tap / long press', (
+      tester,
+    ) async {
+      // The real-font phone-width regression lives in recent_games_layout_test.
+      size(
+        tester,
+        Size(Platform.environment['MAIA_FONT_DIR'] == null ? 480 : 360, 800),
+      );
+      final records = List.generate(
+        12,
+        (i) => RecentSession('row-$i', DateTime.utc(2026, 11, 15), {
+          'type': 'game',
+          'playerIsWhite': true,
+          'elo': 1600,
+          'pgn': '[Date "2026.11.15"]\n[Result "1-0"]\n\n1. e4 1-0',
+        }),
+      );
+      String? opened;
+      await tester.pumpWidgetAndSettle(
+        app(
+          RecentGamesPage(
+            loadGames: () async => records,
+            openGame: (id) async {
+              opened = id;
+              return null;
+            },
           ),
-        );
-        expect(
-          find.byKey(const ValueKey('recent-table-header')),
-          findsOneWidget,
-        );
-        final first = find.byKey(const ValueKey('recent-game-row-0'));
-        expect(tester.getSize(first).height, inInclusiveRange(48, 56));
-        await capture(tester, 'recent-portrait');
-        await tester.tapAndSettle(first);
-        expect(opened, 'row-0');
-        await tester.longPress(first);
-        await tester.pumpAndSettle();
-        expect(find.text('1 selected'), findsOneWidget);
-        expect(
-          find.byKey(const ValueKey('export-selected-games')),
-          findsOneWidget,
-        );
-        expect(tester.takeException(), isNull);
-      },
-    );
+        ),
+      );
+      final first = find.byKey(const ValueKey('recent-game-row-0'));
+      expect(tester.getSize(first).height, inInclusiveRange(56, 80));
+      await capture(tester, 'recent-portrait');
+      await tester.tapAndSettle(first);
+      expect(opened, 'row-0');
+      await tester.longPress(first);
+      await tester.pumpAndSettle();
+      expect(find.text('1 selected'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('export-selected-games')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
     testWidgets('short landscape budgets board padding after Android insets', (
       tester,
     ) async {

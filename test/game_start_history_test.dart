@@ -132,14 +132,20 @@ void main() {
     },
   );
   testWidgets(
-    'future preference shows a dismissible notice and allows Play and Analysis',
+    'future saved game shows a dismissible notice and allows Play and Analysis',
     (tester) async {
       final future = jsonEncode({
-        'schema': 3,
-        'type': 'game',
-        'pgn': '1. e4 *',
+        'version': 1,
+        'id': 'future-game',
+        'data': {'schema': 3, 'type': 'game', 'pgn': '1. e4 *'},
       });
-      SharedPreferences.setMockInitialValues({'activeSessionV1': future});
+      final active = File(
+        '${(await ActiveSessionStore.repository).directory.path}/active.json',
+      );
+      await tester.runAsync(() async {
+        await active.parent.create(recursive: true);
+        await active.writeAsString(future);
+      });
       await tester.pumpWidget(const MaterialApp(home: GamePage()));
       await tester.pumpAndSettle();
       final strings = await AppLocalizations.delegate.load(const Locale('en'));
@@ -156,40 +162,9 @@ void main() {
       await ActiveSessionStore.startNew();
       await ActiveSessionStore.save({'type': 'game', 'pgn': '1. e4 *'});
       expect(savedGamePgn((await loadActiveSession())!), '1. e4 *');
-      expect(
-        (await SharedPreferences.getInstance()).getString('activeSessionV1'),
-        future,
-      );
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
-    },
-  );
-
-  test(
-    'future legacy preference is retained while a new game can be saved',
-    () async {
-      final directory = await Directory.systemTemp.createTemp(
-        'maia-future-legacy-',
-      );
-      ActiveSessionStore.setTestRepository(SessionRepository(directory));
-      addTearDown(() async {
-        ActiveSessionStore.setTestRepository(null);
-        await directory.delete(recursive: true);
-      });
-      final future = jsonEncode({
-        'schema': 3,
-        'type': 'game',
-        'pgn': '1. e4 *',
-      });
-      SharedPreferences.setMockInitialValues({'activeSessionV1': future});
-      await ActiveSessionStore.startNew(gameStartedAt: DateTime.now());
-      await ActiveSessionStore.save({'type': 'game', 'pgn': '1. d4 *'});
-      expect(savedGamePgn((await loadActiveSession())!), '1. d4 *');
-      expect(
-        (await SharedPreferences.getInstance()).getString('activeSessionV1'),
-        future,
-      );
     },
   );
 

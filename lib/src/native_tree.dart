@@ -728,7 +728,3 @@ Map<String, dynamic> convertLegacySessionTrees(Map<String, dynamic> data) {
   }
   return result;
 }
-
-Map<String, dynamic> safelyConvertLegacySessionTrees(
-  Map<String, dynamic> data,
-) => convertLegacySessionTrees(data);

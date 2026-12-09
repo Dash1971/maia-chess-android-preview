@@ -273,11 +273,11 @@ void main() {
             await tester.pumpAndSettle();
             await tester.tap(find.text('Offer draw'));
             await tester.pumpAndSettle();
-            await tester.tap(find.widgetWithText(FilledButton, 'Offer draw'));
+            await tester.tap(find.widgetWithText(TextButton, 'Yes'));
           } else {
             await tester.tap(find.byKey(const ValueKey('quick-resign-button')));
             await tester.pumpAndSettle();
-            await tester.tap(find.widgetWithText(FilledButton, 'Resign'));
+            await tester.tap(find.widgetWithText(TextButton, 'Yes'));
           }
           await tester.pumpAndSettle();
           final saved = (await loadActiveSession())!;

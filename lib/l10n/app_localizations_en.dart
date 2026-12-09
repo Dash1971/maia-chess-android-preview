@@ -205,10 +205,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get leaveCurrentGame => 'Leave current game?';
 
   @override
-  String get yourGameWillBeKeptInRecentGames =>
-      'Your game will be kept in Recent games.';
-
-  @override
   String get cancel => 'Cancel';
 
   @override
@@ -584,17 +580,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pieceKnight => 'Knight';
 
   @override
-  String recentPlayerMaia(String rating) {
-    return 'Player — Maia $rating';
-  }
-
-  @override
-  String recentMaiaPlayer(String rating) {
-    return 'Maia $rating — Player';
-  }
-
-  @override
-  String get recentIncomplete => 'Incomplete';
+  String get recentIncomplete => 'Unfinished';
 
   @override
   String get recentCompleted => 'Completed';
@@ -670,11 +656,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get recentEmpty =>
       'Completed games and incomplete games saved from Home will appear here.';
-
-  @override
-  String recentGameSummary(String result, String date) {
-    return '$result · $date';
-  }
 
   @override
   String get diagnosticsScreenError =>
@@ -839,9 +820,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get checkCheckmateIllegalMoves =>
       'Check, checkmate, and illegal moves';
-
-  @override
-  String get resignEndsImmediately => 'This will end the game immediately.';
 
   @override
   String get premoveLimit => 'Up to 64 premoves can be queued.';
@@ -1562,15 +1540,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not export the selected games. Saved games were not changed.';
 
   @override
-  String get recentDateColumn => 'Date';
-
-  @override
-  String get recentGameColumn => 'Game';
-
-  @override
-  String get recentResultColumn => 'Result';
-
-  @override
   String get settingsDiagnostics => 'Diagnostics';
 
   @override
@@ -1999,4 +1968,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get expandAnalysis => 'Expand analysis';
+
+  @override
+  String get yes => 'Yes';
+
+  @override
+  String get no => 'No';
+
+  @override
+  String get mobileAreYouSure => 'Are you sure?';
+
+  @override
+  String get recentImported => 'Imported';
+
+  @override
+  String recentVsMaia(String rating) {
+    return 'vs Maia $rating';
+  }
 }

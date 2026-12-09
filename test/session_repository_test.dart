@@ -2,7 +2,6 @@ import 'dart:io';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
 import 'package:dartchess/dartchess.dart' as dc;
@@ -249,38 +248,6 @@ void main() {
         },
       );
     }
-    test('migration is durable before removing the old preference', () async {
-      final legacy = {'schema': 1, 'type': 'game', 'pgn': '1. e4 *'};
-      SharedPreferences.setMockInitialValues({
-        'activeSessionV1': jsonEncode(legacy),
-      });
-      final preferences = await SharedPreferences.getInstance();
-      ActiveSessionStore.setTestRepository(store);
-      await ActiveSessionStore.prepareHome();
-      expect(preferences.getString('activeSessionV1'), isNull);
-      final restarted = SessionRepository(directory);
-      expect(await restarted.load(), isNull);
-      final entry = (await restarted.recent()).single;
-      expect(entry.data, legacy);
-      expect(await restarted.open(entry.id), legacy);
-    });
-    test('interrupted migration cannot resurrect an archived game', () async {
-      final legacy = {'schema': 1, 'type': 'game', 'pgn': '1. e4 *'};
-      SharedPreferences.setMockInitialValues({
-        'activeSessionV1': jsonEncode(legacy),
-      });
-      // Simulate process death after the new file is durable but before the old
-      // preference was removed, followed by a successful Home operation.
-      await store.save(legacy);
-      await store.startNew();
-      final preferences = await SharedPreferences.getInstance();
-      final restarted = SessionRepository(directory);
-      ActiveSessionStore.setTestRepository(restarted);
-      await ActiveSessionStore.prepareHome();
-      expect(await restarted.load(), isNull);
-      expect(preferences.getString('activeSessionV1'), isNull);
-      expect((await store.recent()).single.data, legacy);
-    });
     testWidgets(
       'Recent games supports multi-select, select all, and delete all',
       (tester) async {
@@ -321,18 +288,18 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Player — Maia 500'), findsOneWidget);
-        expect(find.text('Player — Maia 1500'), findsOneWidget);
-        expect(find.text('Incomplete'), findsOneWidget);
-        expect(find.text('2026/09/05'), findsOneWidget);
+        expect(find.textContaining('vs Maia 500'), findsOneWidget);
+        expect(find.textContaining('vs Maia 1500'), findsOneWidget);
+        expect(find.byIcon(Icons.pause), findsOneWidget);
+        expect(find.text('Sep 5, 2026'), findsOneWidget);
         expect(find.text('1-0'), findsOneWidget);
-        expect(find.text('2026/09/04'), findsOneWidget);
+        expect(find.text('Sep 4, 2026'), findsOneWidget);
         await tester.tap(find.byKey(const ValueKey('recent-games-menu')));
         await tester.pumpAndSettle();
         expect(find.text('Delete all games'), findsOneWidget);
         await tester.tap(find.text('Select games'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Player — Maia 500'));
+        await tester.tap(find.textContaining('vs Maia 500'));
         await tester.pumpAndSettle();
         expect(find.text('1 selected'), findsOneWidget);
         await tester.tap(find.byKey(const ValueKey('select-all-games')));
@@ -341,8 +308,8 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('select-all-games')));
         await tester.pumpAndSettle();
         expect(find.text('0 selected'), findsOneWidget);
-        await tester.tap(find.text('Player — Maia 500'));
-        await tester.tap(find.text('Player — Maia 1500'));
+        await tester.tap(find.textContaining('vs Maia 500'));
+        await tester.tap(find.textContaining('vs Maia 1500'));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('delete-selected-games')));
         await tester.pumpAndSettle();
@@ -350,7 +317,7 @@ void main() {
         await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
         await tester.pumpAndSettle();
         expect(deletionBatches.single, {'first', 'second'});
-        expect(find.text('Player — Maia 2000'), findsOneWidget);
+        expect(find.textContaining('vs Maia 2000'), findsOneWidget);
 
         await tester.tap(find.byKey(const ValueKey('recent-games-menu')));
         await tester.pumpAndSettle();

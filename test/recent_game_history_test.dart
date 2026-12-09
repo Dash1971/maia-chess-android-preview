@@ -5,7 +5,6 @@ import 'fixtures/saved_games_db.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 Map<String, Object?> game(String? date, {String note = ''}) => {
   'schema': 1,
@@ -23,7 +22,6 @@ void main() {
     store = SessionRepository(directory);
   });
   tearDown(() async {
-    ActiveSessionStore.setTestRepository(null);
     await directory.delete(recursive: true);
   });
 
@@ -53,18 +51,15 @@ void main() {
     return file;
   }
 
-  test(
-    'legacy listing sorts original dates, not edits',
-    () async {
-      await fixture('old-game', '2020.02.29', updated: '2035-01-01T00:00:00Z');
-      await fixture('new-game', '2021.01.03', updated: '2021-01-03T00:00:00Z');
-      final recent = await store.recent();
-      expect(recent.map((e) => e.id), ['new-game', 'old-game']);
-      expect(recent.last.history.playedOn, '2020-02-29');
-      expect(recent.last.history.playedDate, DateTime.utc(2020, 2, 29));
-      expect(recent.last.history.startedAt, isNull);
-    },
-  );
+  test('legacy listing sorts original dates, not edits', () async {
+    await fixture('old-game', '2020.02.29', updated: '2035-01-01T00:00:00Z');
+    await fixture('new-game', '2021.01.03', updated: '2021-01-03T00:00:00Z');
+    final recent = await store.recent();
+    expect(recent.map((e) => e.id), ['new-game', 'old-game']);
+    expect(recent.last.history.playedOn, '2020-02-29');
+    expect(recent.last.history.playedDate, DateTime.utc(2020, 2, 29));
+    expect(recent.last.history.startedAt, isNull);
+  });
 
   test(
     'a saved drill sorts by its start time and is marked as a drill',
@@ -156,7 +151,7 @@ void main() {
   }
 
   test(
-    'duplicate Date headers are ambiguous, even with one valid date',
+    'duplicate Date headers read as dartchess headers: the later one wins',
     () async {
       await fixture(
         'duplicate',
@@ -166,7 +161,7 @@ void main() {
           'pgn': '[Date "2024.02.29"]\n[Date "2024.03.01"]\n\n*',
         },
       );
-      expect((await store.recent()).single.history.playedOn, isNull);
+      expect((await store.recent()).single.history.playedOn, '2024-03-01');
     },
   );
 
@@ -207,19 +202,6 @@ void main() {
       (await SessionRepository(directory).recent()).map((e) => e.id),
       first,
     );
-  });
-
-  test('legacy preference migration infers PGN date without inventing start instant', () async {
-    SharedPreferences.setMockInitialValues({
-      'activeSessionV1': jsonEncode(game('2020.02.29')),
-    });
-    final prefs = await SharedPreferences.getInstance();
-    ActiveSessionStore.setTestRepository(store);
-    await ActiveSessionStore.prepareHome();
-    expect(prefs.getString('activeSessionV1'), isNull);
-    final history = (await store.recent()).single.history;
-    expect(history.playedOn, '2020-02-29');
-    expect(history.startedAt, isNull);
   });
 
   test(
@@ -275,15 +257,9 @@ void main() {
   );
 
   test(
-    'migration of undated preference remains unknown after a later PGN edit',
+    'undated legacy active game remains unknown after a later PGN edit',
     () async {
-      SharedPreferences.setMockInitialValues({
-        'activeSessionV1': jsonEncode(game(null)),
-      });
-      ActiveSessionStore.setTestRepository(store);
-      await ActiveSessionStore.prepareHome();
-      final entry = (await store.recent()).single;
-      await store.open(entry.id);
+      await fixture('undated', null, active: true);
       await store.save(game('2024.02.29'));
       expect(
         (await SessionRepository(directory).recent()).single.history.playedOn,
@@ -350,37 +326,4 @@ void main() {
     expect(reopened['notes'], ['original']);
     expect((await store.recent()).single.history.playedOn, '2020-02-29');
   });
-
-  for (final existingFile in [false, true]) {
-    test(
-      'an unreadable legacy preference remains untouched while normal saves continue ($existingFile)',
-      () async {
-        final raw = jsonEncode({...game('2020.01.01'), 'schema': 99});
-        SharedPreferences.setMockInitialValues({'activeSessionV1': raw});
-        final prefs = await SharedPreferences.getInstance();
-        if (existingFile) await store.save(game('2024.01.01'));
-        ActiveSessionStore.setTestRepository(store);
-        await ActiveSessionStore.prepareHome();
-        expect(await store.load(), isNull);
-        final recent = await store.recent();
-        if (existingFile) {
-          expect(recent.single.data['pgn'], contains('2024.01.01'));
-        } else {
-          expect(recent, isEmpty);
-        }
-        expect(prefs.getString('activeSessionV1'), raw);
-        expect(await ActiveSessionStore.takeUnreadableNotice(), true);
-        expect(await ActiveSessionStore.takeUnreadableNotice(), false);
-        await store.save(game('2025.01.01'));
-        await ActiveSessionStore.prepareHome();
-        expect(await store.load(), isNull);
-        expect(
-          (await store.recent()).map((entry) => entry.data['pgn']),
-          contains(contains('2025.01.01')),
-        );
-        expect(prefs.getString('activeSessionV1'), raw);
-        expect(await ActiveSessionStore.takeUnreadableNotice(), false);
-      },
-    );
-  }
 }

@@ -176,9 +176,7 @@ void main() {
           expect(find.byType(RecentGamesPage), findsNothing);
           expect(archive.activeId, 'game-41');
           await back(tester, predictive: predictive);
-          await tester.tapAndSettle(
-            find.widgetWithText(FilledButton, 'Continue'),
-          );
+          await tester.tapAndSettle(find.widgetWithText(TextButton, 'Yes'));
           expect(find.byType(RecentGamesPage), findsOneWidget);
           expect(archive.records['game-41']!['recentState'], 'incomplete');
           expect(archive.activeId, 'game-41');
@@ -203,7 +201,7 @@ void main() {
       await tester.tapAndSettle(
         find.byKey(const ValueKey('quick-resign-button')),
       );
-      await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Resign'));
+      await tester.tapAndSettle(find.widgetWithText(TextButton, 'Yes'));
       expect(
         find.byKey(const ValueKey('game-conclusion-dialog')),
         findsOneWidget,

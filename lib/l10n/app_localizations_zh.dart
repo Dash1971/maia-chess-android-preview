@@ -200,9 +200,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get leaveCurrentGame => '离开当前对局？';
 
   @override
-  String get yourGameWillBeKeptInRecentGames => '对局将保留在“最近对局”中。';
-
-  @override
   String get cancel => '取消';
 
   @override
@@ -537,16 +534,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pieceKnight => '马';
 
   @override
-  String recentPlayerMaia(String rating) {
-    return '玩家 — Maia $rating';
-  }
-
-  @override
-  String recentMaiaPlayer(String rating) {
-    return 'Maia $rating — 玩家';
-  }
-
-  @override
   String get recentIncomplete => '未完成';
 
   @override
@@ -608,11 +595,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get recentEmpty => '已完成的对局，以及返回首页时保存的未完成对局，会显示在这里。';
-
-  @override
-  String recentGameSummary(String result, String date) {
-    return '$result · $date';
-  }
 
   @override
   String get diagnosticsScreenError => 'Mobile Maia 的界面出现了错误。';
@@ -766,9 +748,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get checkCheckmateIllegalMoves => '将军、将杀和非法走法';
-
-  @override
-  String get resignEndsImmediately => '这将立即结束对局。';
 
   @override
   String get premoveLimit => '最多可设置 64 步预走棋。';
@@ -1437,15 +1416,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get recentExportFailed => '无法导出所选对局。已保存的对局未被更改。';
 
   @override
-  String get recentDateColumn => '日期';
-
-  @override
-  String get recentGameColumn => '对局';
-
-  @override
-  String get recentResultColumn => '结果';
-
-  @override
   String get settingsDiagnostics => '诊断';
 
   @override
@@ -1826,4 +1796,21 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get expandAnalysis => '展开分析';
+
+  @override
+  String get yes => '是';
+
+  @override
+  String get no => '否';
+
+  @override
+  String get mobileAreYouSure => '您确定吗？';
+
+  @override
+  String get recentImported => '已导入';
+
+  @override
+  String recentVsMaia(String rating) {
+    return 'vs Maia $rating';
+  }
 }

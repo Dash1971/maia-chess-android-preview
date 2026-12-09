@@ -101,15 +101,10 @@ void main() {
             if (!finished) {
               await pumpUntil(
                 tester,
-                () => find
-                    .text(strings.yourGameWillBeKeptInRecentGames)
-                    .evaluate()
-                    .isNotEmpty,
+                () => find.text(strings.leaveCurrentGame).evaluate().isNotEmpty,
               );
               await tester.pumpAndSettle();
-              await tester.tap(
-                find.widgetWithText(FilledButton, strings.continueAction),
-              );
+              await tester.tap(find.widgetWithText(TextButton, strings.yes));
             }
             await pumpUntil(
               tester,
@@ -245,28 +240,25 @@ void main() {
     },
   );
 
-  test(
-    'a failed checkpoint write does not block later saves',
-    () async {
-      final directory = await Directory.systemTemp.createTemp(
-        'maia-write-failure-',
-      );
-      addTearDown(() => directory.delete(recursive: true));
-      final store = SessionRepository(directory);
-      await store.save({'type': 'game', 'pgn': '1. e4 *'});
-      final active = File('${directory.path}/active.json');
-      await active.delete();
-      final obstruction = Directory(active.path);
-      await obstruction.create();
-      await expectLater(
-        store.save({'type': 'game', 'pgn': '1. d4 *'}),
-        throwsA(isA<FileSystemException>()),
-      );
-      await obstruction.delete();
-      await store.save({'type': 'game', 'pgn': '1. e4 e5 *'});
-      expect((await SessionRepository(directory).load())!['pgn'], '1. e4 e5 *');
-    },
-  );
+  test('a failed checkpoint write does not block later saves', () async {
+    final directory = await Directory.systemTemp.createTemp(
+      'maia-write-failure-',
+    );
+    addTearDown(() => directory.delete(recursive: true));
+    final store = SessionRepository(directory);
+    await store.save({'type': 'game', 'pgn': '1. e4 *'});
+    final active = File('${directory.path}/active.json');
+    await active.delete();
+    final obstruction = Directory(active.path);
+    await obstruction.create();
+    await expectLater(
+      store.save({'type': 'game', 'pgn': '1. d4 *'}),
+      throwsA(isA<FileSystemException>()),
+    );
+    await obstruction.delete();
+    await store.save({'type': 'game', 'pgn': '1. e4 e5 *'});
+    expect((await SessionRepository(directory).load())!['pgn'], '1. e4 e5 *');
+  });
 
   test(
     'large archives remain sorted, reopenable, and deletable after restart',

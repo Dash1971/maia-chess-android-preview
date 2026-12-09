@@ -72,7 +72,7 @@ void main() {
               .byKey(const ValueKey('draw-claim-dialog'))
               .evaluate()
               .isNotEmpty) {
-            await tester.tapAndSettle(find.text('Continue'));
+            await tester.tapAndSettle(find.text('No'));
           }
           await queueMove(tester, scenario.$4);
           if (multiple) {

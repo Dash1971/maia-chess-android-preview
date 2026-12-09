@@ -168,7 +168,7 @@ void main() {
         final s = strings(tester);
         await action(tester, s.resign);
         f.store.fail = true;
-        await tester.tapAndSettle(find.widgetWithText(FilledButton, s.resign));
+        await tester.tapAndSettle(find.widgetWithText(TextButton, s.yes));
         await tester.pump(const Duration(milliseconds: 1600));
         await tester.pumpAndSettle();
         await tester.tapAndSettle(find.text(s.analysisBoard));

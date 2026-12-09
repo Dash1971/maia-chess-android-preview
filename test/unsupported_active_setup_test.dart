@@ -104,72 +104,27 @@ void main() {
     });
   }
 
-  for (final drill in [false, true]) {
-    test(
-      'unadmitted ${drill ? 'drill Start' : 'legacy preference'} cannot overwrite its source',
-      () async {
-        final prefs = await SharedPreferences.getInstance();
-        final data = drill
-            ? {
-                ...recovery.drill(recovery.unsupportedFen, version: 3),
-                'game': null,
-              }
-            : unknownRecord('root-unknown');
-        const key = 'activeSessionV1';
-        final original = jsonEncode(data);
-        if (drill) {
-          await seedDrillCheckpoint(data);
-        } else {
-          await prefs.setString(key, original);
-        }
-        if (drill) {
-          final controller = drillController();
-          await controller.restore();
-          expect(
-            await controller.newPosition(
-              const DrillConfig(kind: EndgameKind.queen),
-            ),
-            false,
-          );
-          expect(controller.unsupportedCheckpoint, true);
-        } else {
-          ActiveSessionStore.setTestRepository(store);
-          await ActiveSessionStore.prepareHome();
-          expect(await ActiveSessionStore.takeUnreadableNotice(), true);
-          expect(await ActiveSessionStore.takeUnreadableNotice(), false);
-        }
-        if (drill) {
-          await expectLater(
-            EndgameDrillStore().load(),
-            recovery.unsupportedFormat,
-          );
-        } else {
-          expect(prefs.getString(key), original);
-        }
-        expect(
-          await root
-              .list()
-              .where((entry) => !entry.path.endsWith('games.db'))
-              .toList(),
-          isEmpty,
-        );
-        if (!drill) {
-          await store.save(game(valid: true));
-          await ActiveSessionStore.prepareHome();
-          expect(prefs.getString(key), original);
-          expect(await store.load(), isNull);
-          expect((await store.recent()).single.data, game(valid: true));
-          expect(await ActiveSessionStore.takeUnreadableNotice(), false);
-          // A later process still preserves and notices the unknown preference.
-          ActiveSessionStore.setTestRepository(store);
-          await ActiveSessionStore.prepareHome();
-          expect(prefs.getString(key), original);
-          expect(await ActiveSessionStore.takeUnreadableNotice(), true);
-          expect(await ActiveSessionStore.takeUnreadableNotice(), false);
-        }
-      },
+  test('unadmitted drill Start cannot overwrite its source', () async {
+    await seedDrillCheckpoint({
+      ...recovery.drill(recovery.unsupportedFen, version: 3),
+      'game': null,
+    });
+    final controller = drillController();
+    await controller.restore();
+    expect(
+      await controller.newPosition(const DrillConfig(kind: EndgameKind.queen)),
+      false,
     );
-  }
+    expect(controller.unsupportedCheckpoint, true);
+    await expectLater(EndgameDrillStore().load(), recovery.unsupportedFormat);
+    expect(
+      await root
+          .list()
+          .where((entry) => !entry.path.endsWith('games.db'))
+          .toList(),
+      isEmpty,
+    );
+  });
 
   for (final malformed in [false, true]) {
     test(
@@ -186,13 +141,11 @@ void main() {
   }
 
   test('future drill file is preserved while the normal recovery slot stays intact', () async {
-    final prefs = await SharedPreferences.getInstance();
-    final normal = jsonEncode(game(valid: true));
     final original = {
       ...recovery.drill(recovery.unsupportedFen, version: 99),
       'game': game(),
     };
-    await prefs.setString('activeSessionV1', normal);
+    await store.save(game(valid: true));
     final file = File('${root.path}/drills/active.json');
     await file.parent.create();
     final raw = jsonEncode(envelope(original));
@@ -207,7 +160,7 @@ void main() {
     expect(await drills.takeUnreadableNotice(), false);
     expect(recovery.snapshot(root, recursive: true), before);
     expect(await file.readAsString(), raw);
-    expect(prefs.getString('activeSessionV1'), normal);
+    expect((await store.load())!['pgn'], game(valid: true)['pgn']);
   });
 
   test(
@@ -243,9 +196,7 @@ void main() {
     test(
       'source-less v1 drill ${recovered ? 'recovers' : 'restores'} and can start again',
       () async {
-        final prefs = await SharedPreferences.getInstance();
-        final ordinary = jsonEncode(game(valid: true));
-        await prefs.setString('activeSessionV1', ordinary);
+        await ActiveSessionStore.save(game(valid: true));
         await seedDrillCheckpoint({
           'schema': 1,
           ...recovery.drillV1(recovered ? recovery.unsupportedFen : queenRoot),
@@ -263,7 +214,10 @@ void main() {
           true,
         );
         expect(await EndgameDrillStore().load(), isNotNull);
-        expect(prefs.getString('activeSessionV1'), ordinary);
+        expect(
+          (await (await ActiveSessionStore.repository).load())!['pgn'],
+          game(valid: true)['pgn'],
+        );
       },
     );
   }
