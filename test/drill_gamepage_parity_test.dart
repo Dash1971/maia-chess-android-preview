@@ -31,6 +31,22 @@ Future<void> action(WidgetTester tester, String label) async {
   await tester.pumpAndSettle();
 }
 
+/// Resigns the drill and waits for the result dialog, where Save is offered.
+Future<void> resignDrill(WidgetTester tester) async {
+  final s = AppLocalizations.of(tester.element(find.byType(GamePage)))!;
+  await action(tester, s.resign);
+  await tester.tap(find.widgetWithText(FilledButton, s.resign));
+  await tester.pumpAndSettle();
+  await tester.pump(const Duration(milliseconds: 1600));
+  await tester.pumpAndSettle();
+}
+
+Future<void> saveFromResult(WidgetTester tester) async {
+  final s = AppLocalizations.of(tester.element(find.byType(GamePage)))!;
+  await tester.tap(find.text(s.drillSaveGame));
+  await tester.pumpAndSettle();
+}
+
 bool _inactiveClocks(WidgetTester tester) => tester
     .widgetList<Clock>(find.byType(Clock))
     .every((clock) => !clock.active);
@@ -382,11 +398,9 @@ void main() {
       await f.reply(tester, 'a7a6');
       expect(await loadActiveSession(), before);
       expect(f.store.archives, isEmpty);
-      await action(
-        tester,
-        AppLocalizations.of(tester.element(find.byType(GamePage)))!
-            .drillSaveGame,
-      );
+      await resignDrill(tester);
+      expect(f.store.archives, isEmpty);
+      await saveFromResult(tester);
       expect(f.store.archives.length, 1);
       expect(f.store.archives.values.single['pgn'], contains('[%clk '));
       expect(await loadActiveSession(), before);

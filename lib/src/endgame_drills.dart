@@ -605,15 +605,15 @@ class EndgameDrillController extends ChangeNotifier {
     return problem == null;
   }
 
+  /// Only a finished drill is saved to Recent games.
   Future<bool> saveGame({Map<String, dynamic>? game}) async {
-    if (!hasAttempt || busy) return false;
+    if (!hasAttempt || busy || !finished) return false;
     final owner = attemptId!;
     _archiveRequested = true;
     // The explicit Save request includes both writes. Retry must complete the
     // archive even when the first failure occurred in the checkpoint write.
     if (!await persistGame(game ?? gameRecord, owner)) return false;
     final record = gameRecord;
-    final completed = finished;
     try {
       await _writes;
       if (owner != attemptId || _disposed) return false;
@@ -621,7 +621,7 @@ class EndgameDrillController extends ChangeNotifier {
         ...record,
         'schema': record['tree'] is Map ? 2 : 1,
         'type': 'game',
-        'recentState': completed ? 'completed' : 'incomplete',
+        'recentState': 'completed',
         // A saved copy opens as an ordinary untimed game, not a drill.
         'timePreset': 'unlimited', 'clockPaused': true,
       });

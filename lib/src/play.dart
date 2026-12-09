@@ -2111,11 +2111,13 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
                   title: Text(l10n(context).retry),
                   onTap: () => Navigator.pop(context, 'retry'),
                 ),
-                ListTile(
-                  leading: const Icon(Icons.save_outlined),
-                  title: Text(l10n(context).drillSaveGame),
-                  onTap: () => Navigator.pop(context, 'save-drill'),
-                ),
+                // Only a finished drill is saved, so a saved drill is never continued.
+                if (_controller.finished)
+                  ListTile(
+                    leading: const Icon(Icons.save_outlined),
+                    title: Text(l10n(context).drillSaveGame),
+                    onTap: () => Navigator.pop(context, 'save-drill'),
+                  ),
               ],
               ListTile(
                 leading: const Icon(Icons.refresh),
