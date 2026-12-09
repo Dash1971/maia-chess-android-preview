@@ -3075,7 +3075,7 @@ void main() {
     }
 
     testWidgets(
-      'selected opening has Book badge/details; a sideline cannot inherit it',
+      'selected opening has the Book badge; a sideline cannot inherit it',
       (tester) async {
         setTestView(tester, const Size(430, 1050));
         await mount(tester, analyzedGame());
@@ -3085,17 +3085,16 @@ void main() {
         await tester.pumpAndSettle();
         expect(reviewPainter(tester).book, isTrue);
         expect(reviewPainter(tester).classification, isNull);
-        expect(
-          find.byKey(const ValueKey('review-book-details')),
-          findsOneWidget,
-        );
         expect(find.text('Nxe4⩲'), findsOneWidget);
         final sideline = find.text('c5!!');
         await tester.ensureVisible(sideline);
         await tester.tap(sideline);
         await tester.pumpAndSettle();
-        expect(find.byKey(const ValueKey('review-book-details')), findsNothing);
-        expect(find.byType(BookReviewDetails), findsNothing);
+        // The sideline has no review overlay, so no inherited Book badge.
+        expect(
+          find.byKey(const ValueKey('review-board-overlay')),
+          findsNothing,
+        );
       },
     );
 
@@ -3197,9 +3196,8 @@ void main() {
         final e4 = find.byKey(const ValueKey('mainline-move-0'));
         await tester.tap(e4);
         await tester.pumpAndSettle();
-        expect(find.byType(BookReviewDetails), findsOneWidget);
+        expect(reviewPainter(tester).book, isTrue);
         await mount(tester, NativeTree.fromPgn('1. d4 d5 *'));
-        expect(find.byType(BookReviewDetails), findsNothing);
         expect(find.byType(BookReviewIcon), findsNothing);
         await tester.tap(find.byTooltip('Computer analysis'));
         await tester.pumpAndSettle();
@@ -3209,7 +3207,7 @@ void main() {
 
     for (final locale in AppLocalizations.supportedLocales) {
       testWidgets(
-        '${locale.languageCode}: localized Book row/details stay usable at large text',
+        '${locale.languageCode}: localized Book row stays usable at large text',
         (tester) async {
           setTestView(tester, const Size(320, 1000));
           final semantics = tester.ensureSemantics();
@@ -3219,7 +3217,6 @@ void main() {
                 body: SingleChildScrollView(
                   child: Column(
                     children: [
-                      const BookReviewDetails(san: 'Nxe4'),
                       MoveClassificationSummary(
                         moves: const [],
                         book: BookReview.fromPositions(positions('$fork *')),
@@ -3237,15 +3234,9 @@ void main() {
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
           final l = AppLocalizations.of(
-            tester.element(find.byType(BookReviewDetails)),
+            tester.element(find.byType(MoveClassificationSummary)),
           )!;
-          expect(find.text(l.classificationBook), findsNWidgets(2));
-          expect(
-            find.bySemanticsLabel(
-              RegExp(RegExp.escape(l.classificationBookHelp)),
-            ),
-            findsOneWidget,
-          );
+          expect(find.text(l.classificationBook), findsOneWidget);
           semantics.dispose();
         },
       );

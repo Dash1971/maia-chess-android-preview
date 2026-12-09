@@ -46,7 +46,8 @@ may contain private games and move choices, so review them before sharing.
 
 Language and appearance are independent preferences. Settings provides ten UI
 languages, theme/system-color choices, board/piece designs, sound/haptics and
-clock/input preferences. Resetting Settings restores its defaults without
+clock/input preferences. As in Lichess, each choice is a row showing its value;
+tapping it opens the choices. Resetting Settings restores its defaults without
 erasing games or sampling captures; clearing captures is a separate action.
 
 Maia-specific choices: [ratings/defaults](LICHESS_DIFFERENCES.md#d22),

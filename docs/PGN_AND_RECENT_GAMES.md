@@ -2,7 +2,8 @@
 
 Open **Recent games** on Home to browse saved games. Finished games open in
 Review; unfinished games played in Mobile Maia can resume. Imported games open
-in Review, including games with an unfinished result. Back from Review returns
+in Review, including games with an unfinished result; to play one on, go to
+the last move and use **Continue from here**. Back from Review returns
 to the same list position.
 
 Each game is one row, as in Lichess's game list: an icon, the title, the date

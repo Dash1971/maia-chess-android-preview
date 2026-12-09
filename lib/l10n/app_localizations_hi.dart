@@ -1435,9 +1435,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get editorShareFen => 'FEN साझा करें';
 
   @override
-  String get editorFenMetadata => 'FEN की अतिरिक्त जानकारी';
-
-  @override
   String get editorHalfmoveClock => 'आधी चालों की गिनती';
 
   @override
@@ -1952,9 +1949,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get importAction => 'आयात करें';
-
-  @override
-  String get continuePlaying => 'खेलना जारी रखें';
 
   @override
   String get clearAnalysisConfirmation => 'सभी चालें और विविधताएँ साफ़ करें?';

@@ -1055,7 +1055,6 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
               playerIsWhite: true,
               title: l10n(context).gameReview,
               returnToPrevious: true,
-              continuePlaying: selected['recentState'] == 'incomplete',
               editableMainline: false,
               maiaElo: _analysisElo,
               secondMaiaElo: _secondMaiaEnabled ? _secondMaiaElo : null,
@@ -3027,32 +3026,16 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
     required IconData icon,
     required List<Widget> children,
     Widget? trailing,
-    bool excludeTitleSemantics = false,
+    bool showHeader = true,
   }) {
     return AdaptiveSettingsSection(
       title: title,
       icon: icon,
-      child: Card(
-        key: key,
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          children: [
-            ListTile(
-              leading: Icon(icon),
-              title: Semantics(
-                excludeSemantics: excludeTitleSemantics,
-                header: !excludeTitleSemantics,
-                child: Text(
-                  title,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-              ),
-              trailing: trailing,
-            ),
-            const Divider(height: 1),
-            ...children,
-          ],
-        ),
+      child: ListSection(
+        cardKey: key,
+        header: showHeader ? Text(title) : null,
+        headerTrailing: trailing,
+        children: children,
       ),
     );
   }
@@ -3062,36 +3045,33 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
       if (AppLanguageSettings.maybeOf(context) case final language?) ...[
         _settingsSection(
           title: l10n(context).language,
-          excludeTitleSemantics: true,
+          showHeader: false,
           icon: Icons.language,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-              child: DropdownButtonFormField<String>(
-                key: ValueKey(
-                  'app-language-${language.selectedCode ?? 'system'}',
-                ),
-                isExpanded: true,
-                // Native language names may wrap at large text sizes.
-                itemHeight: null,
-                isDense: false,
-                initialValue: language.selectedCode ?? 'system',
-                decoration: InputDecoration(
-                  labelText: l10n(context).language,
-                  border: const OutlineInputBorder(),
-                ),
-                items: [
-                  DropdownMenuItem(
-                    value: 'system',
-                    child: Text(l10n(context).systemDefault),
-                  ),
-                  for (final choice in sortedAppLanguageChoices())
-                    DropdownMenuItem(
-                      value: choice.key,
-                      child: Text(choice.value),
-                    ),
+            SettingsListTile(
+              key: ValueKey(
+                'app-language-${language.selectedCode ?? 'system'}',
+              ),
+              icon: const Icon(Icons.language),
+              settingsLabel: Text(l10n(context).language),
+              settingsValue: language.selectedCode == null
+                  ? l10n(context).systemDefault
+                  : appLanguageNativeNames[language.selectedCode] ??
+                        language.selectedCode!,
+              onTap: () => showChoicePicker<String>(
+                context,
+                title: Text(l10n(context).language),
+                choices: [
+                  'system',
+                  for (final choice in sortedAppLanguageChoices()) choice.key,
                 ],
-                onChanged: (value) =>
+                selectedItem: language.selectedCode ?? 'system',
+                labelBuilder: (code) => Text(
+                  code == 'system'
+                      ? l10n(context).systemDefault
+                      : appLanguageNativeNames[code] ?? code,
+                ),
+                onSelectedItemChanged: (value) =>
                     language.onChanged(value == 'system' ? null : value),
               ),
             ),
@@ -3105,7 +3085,6 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
               ),
           ],
         ),
-        const SizedBox(height: 8),
       ],
       if (AppAppearanceSettings.maybeOf(context) != null) ...[
         AdaptiveSettingsSection(
@@ -3113,14 +3092,12 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
           icon: Icons.palette_outlined,
           child: const AppearanceSettingsSection(),
         ),
-        const SizedBox(height: 8),
       ],
       AdaptiveSettingsSection(
         title: l10n(context).boardSettings,
         icon: Icons.grid_on_outlined,
         child: const BoardSettingsSection(),
       ),
-      const SizedBox(height: 8),
       _settingsSection(
         key: const ValueKey('game-settings-section'),
         title: l10n(context).gameSettings,
@@ -3142,36 +3119,17 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
             value: _gameHapticsEnabled,
             onChanged: (value) => unawaited(_setGameHapticsEnabled(value)),
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: DropdownButtonFormField<ClockTenths>(
-              key: const ValueKey('clock-tenths-setting'),
-              initialValue: _clockTenths,
-              isExpanded: true,
-              itemHeight: null,
-              decoration: InputDecoration(
-                labelText: l10n(context).tenthsOfSeconds,
-              ),
-              items: ClockTenths.values
-                  .map(
-                    (mode) => DropdownMenuItem(
-                      value: mode,
-                      child: Text(
-                        switch (mode) {
-                          ClockTenths.never => l10n(context).never,
-                          ClockTenths.lessThan10s => l10n(
-                            context,
-                          ).whenTimeRemainingLessThanTenSeconds,
-                          ClockTenths.always => l10n(context).always,
-                        },
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  )
-                  .toList(growable: false),
-              onChanged: (mode) {
-                if (mode == null) return;
+          SettingsListTile(
+            key: const ValueKey('clock-tenths-setting'),
+            settingsLabel: Text(l10n(context).tenthsOfSeconds),
+            settingsValue: _clockTenthsLabel(_clockTenths),
+            onTap: () => showChoicePicker<ClockTenths>(
+              context,
+              title: Text(l10n(context).tenthsOfSeconds),
+              choices: ClockTenths.values,
+              selectedItem: _clockTenths,
+              labelBuilder: (mode) => Text(_clockTenthsLabel(mode)),
+              onSelectedItemChanged: (mode) {
                 setState(() => _clockTenths = mode);
                 unawaited(_saveEnginePreferences());
               },
@@ -3239,7 +3197,6 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
           ),
         ],
       ),
-      const SizedBox(height: 8),
       _settingsSection(
         key: const ValueKey('engine-settings-section'),
         title: l10n(context).engineSettings,
@@ -3381,7 +3338,6 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
           const SamplingCaptureSettings(),
         ],
       ),
-      const SizedBox(height: 8),
       _settingsSection(
         key: const ValueKey('analysis-settings-section'),
         title: l10n(context).analysisSettings,
@@ -3436,65 +3392,32 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
               ),
             ),
           const MaiaScoreSetting(),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                ExcludeSemantics(
-                  child: Text(l10n(context).gameAnalysisQuality),
-                ),
-                const SizedBox(height: 8),
-                Semantics(
-                  label: l10n(context).gameAnalysisQuality,
-                  child: DropdownButtonFormField<GameAnalysisQuality>(
-                    key: ValueKey(
-                      'game-analysis-quality-${_gameAnalysisQuality.name}',
-                    ),
-                    isExpanded: true,
-                    itemHeight: null,
-                    isDense: false,
-                    initialValue: _gameAnalysisQuality,
-                    decoration: const InputDecoration(
-                      border: OutlineInputBorder(),
-                      contentPadding: EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 4,
-                      ),
-                    ),
-                    items: GameAnalysisQuality.values
-                        .map(
-                          (quality) => DropdownMenuItem(
-                            value: quality,
-                            child: Text(
-                              localizedAnalysisQuality(context, quality),
-                            ),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (value) {
-                      if (value == null) return;
-                      setState(() => _gameAnalysisQuality = value);
-                      unawaited(_saveEnginePreferences());
-                    },
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  localizedAnalysisQualityDescription(
-                    context,
-                    _gameAnalysisQuality,
-                  ),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
+          SettingsListTile(
+            key: ValueKey('game-analysis-quality-${_gameAnalysisQuality.name}'),
+            settingsLabel: Text(l10n(context).gameAnalysisQuality),
+            settingsValue: localizedAnalysisQuality(
+              context,
+              _gameAnalysisQuality,
+            ),
+            explanation: localizedAnalysisQualityDescription(
+              context,
+              _gameAnalysisQuality,
+            ),
+            onTap: () => showChoicePicker<GameAnalysisQuality>(
+              context,
+              title: Text(l10n(context).gameAnalysisQuality),
+              choices: GameAnalysisQuality.values,
+              selectedItem: _gameAnalysisQuality,
+              labelBuilder: (quality) =>
+                  Text(localizedAnalysisQuality(context, quality)),
+              onSelectedItemChanged: (quality) {
+                setState(() => _gameAnalysisQuality = quality);
+                unawaited(_saveEnginePreferences());
+              },
             ),
           ),
         ],
       ),
-      const SizedBox(height: 8),
       _settingsSection(
         title: 'Chessnut',
         icon: Icons.bluetooth_outlined,
@@ -3510,69 +3433,81 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
           ),
         ],
       ),
-      const SizedBox(height: 16),
       AdaptiveSettingsSection(
         title: l10n(context).settingsDiagnostics,
         icon: Icons.bug_report_outlined,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ListenableBuilder(
-              listenable: SamplingCapture.instance,
-              builder: (context, _) => Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(
-                  key: const ValueKey('reset-settings-defaults'),
-                  onPressed: _resettingSettings || SamplingCapture.instance.busy
-                      ? null
-                      : _confirmResetSettings,
-                  child: Text(l10n(context).resetSettingsDefaults),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ListSectionHeader(title: Text(l10n(context).settingsDiagnostics)),
+              ListenableBuilder(
+                listenable: SamplingCapture.instance,
+                builder: (context, _) => Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    key: const ValueKey('reset-settings-defaults'),
+                    onPressed:
+                        _resettingSettings || SamplingCapture.instance.busy
+                        ? null
+                        : _confirmResetSettings,
+                    child: Text(l10n(context).resetSettingsDefaults),
+                  ),
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: Text(
-                l10n(context).resetSettingsDefaultsScope,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-            if (appFlavor == 'dev') ...[
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Text(l10n(context).devDiagnosticsHelp),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Text(
+                  l10n(context).resetSettingsDefaultsScope,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
               ),
-              OutlinedButton.icon(
-                key: const ValueKey('save-dev-diagnostics'),
-                onPressed: () => DevDiagnostics.save(context),
-                icon: const Icon(Icons.save_alt),
-                label: Text(l10n(context).saveDevDiagnostics),
-              ),
-              const SizedBox(height: 8),
-            ],
+              if (appFlavor == 'dev') ...[
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Text(l10n(context).devDiagnosticsHelp),
+                ),
+                OutlinedButton.icon(
+                  key: const ValueKey('save-dev-diagnostics'),
+                  onPressed: () => DevDiagnostics.save(context),
+                  icon: const Icon(Icons.save_alt),
+                  label: Text(l10n(context).saveDevDiagnostics),
+                ),
+                const SizedBox(height: 8),
+              ],
 
-            OutlinedButton.icon(
-              key: const ValueKey('copy-diagnostics'),
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(52),
+              OutlinedButton.icon(
+                key: const ValueKey('copy-diagnostics'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                ),
+                onPressed: () async {
+                  await AppDiagnostics.copyToClipboard();
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(
+                    context,
+                  ).showSnackBar(SnackBar(content: Text(l10n(context).copied)));
+                },
+                icon: const Icon(Icons.copy),
+                label: Text(l10n(context).copyDiagnostics),
               ),
-              onPressed: () async {
-                await AppDiagnostics.copyToClipboard();
-                if (!mounted) return;
-                ScaffoldMessenger.of(
-                  context,
-                ).showSnackBar(SnackBar(content: Text(l10n(context).copied)));
-              },
-              icon: const Icon(Icons.copy),
-              label: Text(l10n(context).copyDiagnostics),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     ],
   );
+
+  String _clockTenthsLabel(ClockTenths mode) => switch (mode) {
+    ClockTenths.never => l10n(context).never,
+    ClockTenths.lessThan10s => l10n(
+      context,
+    ).whenTimeRemainingLessThanTenSeconds,
+    ClockTenths.always => l10n(context).always,
+  };
 
   String _playerLabel(dc.Side color) => color == _controller._playerColor
       ? l10n(context).you

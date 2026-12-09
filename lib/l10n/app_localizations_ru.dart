@@ -1459,9 +1459,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get editorShareFen => 'Поделиться FEN';
 
   @override
-  String get editorFenMetadata => 'Параметры FEN';
-
-  @override
   String get editorHalfmoveClock => 'Счётчик полуходов';
 
   @override
@@ -1984,9 +1981,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get importAction => 'Импортировать';
-
-  @override
-  String get continuePlaying => 'Продолжить игру';
 
   @override
   String get clearAnalysisConfirmation => 'Удалить все ходы и варианты?';

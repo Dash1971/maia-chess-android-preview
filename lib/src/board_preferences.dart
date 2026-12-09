@@ -232,54 +232,6 @@ String dragTargetLabel(BuildContext context, cg.DragTargetKind target) =>
 class BoardSettingsSection extends StatelessWidget {
   const BoardSettingsSection({super.key});
 
-  Future<void> _chooseTarget(
-    BuildContext context,
-    BoardPreferencesController controller,
-  ) async {
-    final selected = await showDialog<cg.DragTargetKind>(
-      context: context,
-      builder: (context) {
-        var choice = controller.value.dragTarget;
-        return StatefulBuilder(
-          builder: (context, setState) => AlertDialog(
-            title: Text(l10n(context).boardDragTarget),
-            scrollable: true,
-            content: RadioGroup<cg.DragTargetKind>(
-              groupValue: choice,
-              onChanged: (value) {
-                if (value != null) setState(() => choice = value);
-              },
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (final target in cg.DragTargetKind.values)
-                    RadioListTile<cg.DragTargetKind>(
-                      key: ValueKey('board-target-${target.name}'),
-                      value: target,
-                      title: Text(dragTargetLabel(context, target)),
-                    ),
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(l10n(context).cancel),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(context, choice),
-                child: Text(l10n(context).done),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-    if (selected != null && context.mounted) {
-      await controller.select(controller.value.copyWith(dragTarget: selected));
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final controller = BoardPreferencesScope.maybeOf(context);
@@ -297,104 +249,98 @@ class BoardSettingsSection extends StatelessWidget {
       value: enabled,
       onChanged: (enabled) => unawaited(controller.select(next(enabled))),
     );
-    return Card(
-      key: const ValueKey('board-settings-section'),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ListTile(
-            leading: const Icon(Icons.grid_on_outlined),
-            title: Semantics(
-              header: true,
-              child: Text(
-                strings.boardSettings,
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
+    return ListSection(
+      cardKey: const ValueKey('board-settings-section'),
+      header: Text(strings.boardSettings),
+      children: [
+        ListTile(
+          key: const ValueKey('board-design-selector'),
+          leading: SizedBox.square(
+            dimension: 44,
+            child: value.board.scheme.background,
+          ),
+          title: Text(strings.boardDesign),
+          subtitle: Text(value.board.label),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const BoardStylePicker(pieceSets: false),
             ),
           ),
-          const Divider(height: 1),
-          ListTile(
-            key: const ValueKey('board-design-selector'),
-            leading: SizedBox.square(
-              dimension: 44,
-              child: value.board.scheme.background,
-            ),
-            title: Text(strings.boardDesign),
-            subtitle: Text(value.board.label),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => const BoardStylePicker(pieceSets: false),
-              ),
+        ),
+        ListTile(
+          key: const ValueKey('board-piece-selector'),
+          leading: SizedBox.square(
+            dimension: 44,
+            child: Image(
+              image: value.pieces.assets[dc.PieceKind.whiteKnight]!,
+              excludeFromSemantics: true,
             ),
           ),
-          ListTile(
-            key: const ValueKey('board-piece-selector'),
-            leading: SizedBox.square(
-              dimension: 44,
-              child: Image(
-                image: value.pieces.assets[dc.PieceKind.whiteKnight]!,
-                excludeFromSemantics: true,
-              ),
-            ),
-            title: Text(strings.boardPieceSet),
-            subtitle: Text(value.pieces.label),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => const BoardStylePicker(pieceSets: true),
-              ),
+          title: Text(strings.boardPieceSet),
+          subtitle: Text(value.pieces.label),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const BoardStylePicker(pieceSets: true),
             ),
           ),
-          const Divider(height: 1),
-          toggle(
-            'coordinates',
-            strings.boardCoordinates,
-            value.coordinates,
-            (enabled) => value.copyWith(coordinates: enabled),
-          ),
-          toggle(
-            'legal-moves',
-            strings.boardLegalMoves,
-            value.legalMoves,
-            (enabled) => value.copyWith(legalMoves: enabled),
-          ),
-          toggle(
-            'last-move',
-            strings.boardLastMove,
-            value.lastMove,
-            (enabled) => value.copyWith(lastMove: enabled),
-          ),
-          toggle(
-            'animation',
-            strings.boardAnimation,
-            value.animation,
-            (enabled) => value.copyWith(animation: enabled),
-          ),
-          toggle(
-            'magnify',
-            strings.boardMagnify,
-            value.magnify,
-            (enabled) => value.copyWith(magnify: enabled),
-          ),
-          ListTile(
-            key: const ValueKey('board-drag-target'),
+        ),
+        const Divider(height: 1),
+        toggle(
+          'coordinates',
+          strings.boardCoordinates,
+          value.coordinates,
+          (enabled) => value.copyWith(coordinates: enabled),
+        ),
+        toggle(
+          'legal-moves',
+          strings.boardLegalMoves,
+          value.legalMoves,
+          (enabled) => value.copyWith(legalMoves: enabled),
+        ),
+        toggle(
+          'last-move',
+          strings.boardLastMove,
+          value.lastMove,
+          (enabled) => value.copyWith(lastMove: enabled),
+        ),
+        toggle(
+          'animation',
+          strings.boardAnimation,
+          value.animation,
+          (enabled) => value.copyWith(animation: enabled),
+        ),
+        toggle(
+          'magnify',
+          strings.boardMagnify,
+          value.magnify,
+          (enabled) => value.copyWith(magnify: enabled),
+        ),
+        SettingsListTile(
+          key: const ValueKey('board-drag-target'),
+          settingsLabel: Text(strings.boardDragTarget),
+          settingsValue: dragTargetLabel(context, value.dragTarget),
+          onTap: () => showChoicePicker<cg.DragTargetKind>(
+            context,
             title: Text(strings.boardDragTarget),
-            subtitle: Text(dragTargetLabel(context, value.dragTarget)),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => _chooseTarget(context, controller),
-          ),
-          if (controller.persistenceFailed)
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Semantics(
-                liveRegion: true,
-                child: Text(strings.boardPreferenceError),
-              ),
+            choices: cg.DragTargetKind.values,
+            selectedItem: value.dragTarget,
+            labelBuilder: (target) => Text(dragTargetLabel(context, target)),
+            onSelectedItemChanged: (target) => unawaited(
+              controller.select(value.copyWith(dragTarget: target)),
             ),
-        ],
-      ),
+          ),
+        ),
+        if (controller.persistenceFailed)
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Semantics(
+              liveRegion: true,
+              child: Text(strings.boardPreferenceError),
+            ),
+          ),
+      ],
     );
   }
 }

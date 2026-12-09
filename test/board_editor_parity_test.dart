@@ -185,10 +185,9 @@ void main() {
         await tester.tapAndSettle(
           find.byKey(const ValueKey('editor-castle-K')),
         );
-        await tester.tapAndSettle(
-          find.byKey(const ValueKey('editor-turn-black')),
-        );
-        await tester.tapAndSettle(find.text('FEN metadata'));
+        await tester.tapAndSettle(find.text('Black to move'));
+        // The start position has no possible en passant capture.
+        expect(find.text('En-passant target'), findsNothing);
         await tester.ensureVisible(
           find.byKey(const ValueKey('editor-fullmove')),
         );
@@ -205,6 +204,26 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+    testWidgets('en passant chips list only possible squares', (tester) async {
+      await tester.pumpWidgetAndSettle(
+        app(fen: '4k3/8/8/2PpP3/8/8/8/4K3 w - - 0 1'),
+      );
+      await tester.tapAndSettle(find.byKey(const ValueKey('editor-settings')));
+      expect(find.text('En-passant target'), findsOneWidget);
+      ChoiceChip chip() =>
+          tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'd6'));
+      expect(find.widgetWithText(ChoiceChip, 'd6'), findsOneWidget);
+      expect(find.text('e6'), findsNothing);
+      expect(chip().selected, isFalse);
+      await tester.tapAndSettle(find.text('d6'));
+      expect(chip().selected, isTrue);
+      await tester.tapAndSettle(find.text('d6'));
+      expect(chip().selected, isFalse);
+      // With Black to move, no white pawn can have just moved two squares.
+      await tester.tapAndSettle(find.text('Black to move'));
+      expect(find.text('En-passant target'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
     testWidgets(
       'incomplete analysis/continuation is blocked without leaving the editor',
       (tester) async {

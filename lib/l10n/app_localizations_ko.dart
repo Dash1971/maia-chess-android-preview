@@ -1333,9 +1333,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get editorShareFen => 'FEN 공유';
 
   @override
-  String get editorFenMetadata => 'FEN 메타데이터';
-
-  @override
   String get editorHalfmoveClock => '반수 카운터';
 
   @override
@@ -1808,9 +1805,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get importAction => '가져오기';
-
-  @override
-  String get continuePlaying => '계속 플레이';
 
   @override
   String get clearAnalysisConfirmation => '모든 수와 변화 수순을 지울까요?';

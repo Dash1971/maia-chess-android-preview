@@ -131,37 +131,78 @@ void main() {
     );
   });
 
-  testWidgets('target chooser Cancel and Done are independent and accessible', (
-    tester,
-  ) async {
-    final controller = BoardPreferencesController();
-    addTearDown(controller.dispose);
-    await tester.pumpWidget(
-      BoardPreferencesScope(
-        controller: controller,
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: const Scaffold(
-            body: SingleChildScrollView(child: BoardSettingsSection()),
+  testWidgets(
+    'target picker applies a choice on tap, Cancel keeps it, and is accessible',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      final controller = BoardPreferencesController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        BoardPreferencesScope(
+          controller: controller,
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const Scaffold(
+              body: SingleChildScrollView(child: BoardSettingsSection()),
+            ),
           ),
         ),
-      ),
-    );
-    final target = find.byKey(const ValueKey('board-drag-target'));
-    await tester.ensureVisible(target);
-    await tester.tapAndSettle(target);
-    await tester.tapAndSettle(
-      find.byKey(const ValueKey('board-target-square')),
-    );
-    await tester.tapAndSettle(find.text('Cancel'));
-    expect(controller.value.dragTarget, cg.DragTargetKind.circle);
-    await tester.tapAndSettle(target);
-    await tester.tapAndSettle(find.byKey(const ValueKey('board-target-none')));
-    await tester.tapAndSettle(find.text('Done'));
-    expect(controller.value.dragTarget, cg.DragTargetKind.none);
-    expect(controller.value.coordinates, isTrue);
-  });
+      );
+      final target = find.byKey(const ValueKey('board-drag-target'));
+      Finder choice(String label) => find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text(label),
+      );
+      await tester.ensureVisible(target);
+      expect(
+        tester.getSemantics(target),
+        isSemantics(label: 'Dragged piece target: Circle', isButton: true),
+      );
+
+      // Cancel closes without changing the target.
+      await tester.tapAndSettle(target);
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.byType(RadioListTile<cg.DragTargetKind>), findsNWidgets(3));
+      for (final (label, kind) in [
+        ('Circle', cg.DragTargetKind.circle),
+        ('Square', cg.DragTargetKind.square),
+        ('None', cg.DragTargetKind.none),
+      ]) {
+        final tile = find.ancestor(
+          of: choice(label),
+          matching: find.byType(RadioListTile<cg.DragTargetKind>),
+        );
+        expect(
+          tester.getSemantics(tile),
+          isSemantics(
+            label: label,
+            isInMutuallyExclusiveGroup: true,
+            hasCheckedState: true,
+            isChecked: kind == cg.DragTargetKind.circle,
+            isEnabled: true,
+            hasTapAction: true,
+          ),
+        );
+      }
+      expect(find.text('Done'), findsNothing);
+      await tester.tapAndSettle(find.text('Cancel'));
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(controller.value.dragTarget, cg.DragTargetKind.circle);
+
+      // Choosing a radio applies it at once and closes the picker.
+      await tester.tapAndSettle(target);
+      await tester.tapAndSettle(choice('None'));
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(controller.value.dragTarget, cg.DragTargetKind.none);
+      expect(controller.value.coordinates, isTrue);
+      expect(
+        tester.getSemantics(target),
+        isSemantics(label: 'Dragged piece target: None', isButton: true),
+      );
+      semantics.dispose();
+    },
+  );
 
   for (final locale in AppLocalizations.supportedLocales) {
     testWidgets(

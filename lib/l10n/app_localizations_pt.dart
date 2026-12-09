@@ -1445,9 +1445,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get editorShareFen => 'Compartilhar FEN';
 
   @override
-  String get editorFenMetadata => 'Metadados FEN';
-
-  @override
   String get editorHalfmoveClock => 'Contador de meios-lances';
 
   @override
@@ -1965,9 +1962,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get importAction => 'Importar';
-
-  @override
-  String get continuePlaying => 'Continuar jogando';
 
   @override
   String get clearAnalysisConfirmation => 'Limpar todos os lances e variantes?';

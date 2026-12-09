@@ -224,90 +224,62 @@ class AppearanceSettingsSection extends StatelessWidget {
     if (controller == null) return const SizedBox.shrink();
     final value = controller.value;
     final strings = l10n(context);
-    return Card(
-      key: const ValueKey('appearance-settings-section'),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ListTile(
-            leading: const Icon(Icons.palette_outlined),
-            title: Semantics(
-              header: true,
-              child: Text(
-                strings.appearance,
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-            ),
+    String modeLabel(ThemeMode mode) => switch (mode) {
+      ThemeMode.system => strings.appearanceSystemDefault,
+      ThemeMode.light => strings.appearanceLight,
+      ThemeMode.dark => strings.appearanceDark,
+    };
+    return ListSection(
+      cardKey: const ValueKey('appearance-settings-section'),
+      header: Text(strings.appearance),
+      children: [
+        SettingsListTile(
+          key: ValueKey('appearance-mode-${value.mode.name}'),
+          icon: const Icon(Icons.brightness_6_outlined),
+          settingsLabel: Text(strings.appearanceTheme),
+          settingsValue: modeLabel(value.mode),
+          onTap: () => showChoicePicker<ThemeMode>(
+            context,
+            title: Text(strings.appearanceTheme),
+            choices: ThemeMode.values,
+            selectedItem: value.mode,
+            labelBuilder: (mode) => Text(modeLabel(mode)),
+            onSelectedItemChanged: (mode) =>
+                unawaited(controller.select(value.copyWith(mode: mode))),
           ),
-          const Divider(height: 1),
+        ),
+        SwitchListTile(
+          key: const ValueKey('appearance-system-colors'),
+          title: Text(strings.appearanceSystemColors),
+          subtitle: Text(
+            controller.dynamicColors == null
+                ? strings.appearanceSystemColorsUnavailable
+                : strings.appearanceSystemColorsHelp,
+          ),
+          value: value.systemColors,
+          onChanged: controller.dynamicColors == null
+              ? null
+              : (enabled) => unawaited(
+                  controller.select(value.copyWith(systemColors: enabled)),
+                ),
+        ),
+        SwitchListTile(
+          key: const ValueKey('appearance-pure-black'),
+          title: Text(strings.appearancePureBlack),
+          subtitle: Text(strings.appearancePureBlackHelp),
+          value: value.pureBlack,
+          onChanged: (enabled) =>
+              unawaited(controller.select(value.copyWith(pureBlack: enabled))),
+        ),
+        if (controller.persistenceFailed)
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-            child: DropdownButtonFormField<ThemeMode>(
-              key: ValueKey('appearance-mode-${value.mode.name}'),
-              initialValue: value.mode,
-              isExpanded: true,
-              itemHeight: null,
-              isDense: false,
-              decoration: InputDecoration(
-                labelText: strings.appearanceTheme,
-                border: const OutlineInputBorder(),
-              ),
-              items: [
-                DropdownMenuItem(
-                  value: ThemeMode.system,
-                  child: Text(strings.appearanceSystemDefault),
-                ),
-                DropdownMenuItem(
-                  value: ThemeMode.light,
-                  child: Text(strings.appearanceLight),
-                ),
-                DropdownMenuItem(
-                  value: ThemeMode.dark,
-                  child: Text(strings.appearanceDark),
-                ),
-              ],
-              onChanged: (mode) {
-                if (mode != null) {
-                  unawaited(controller.select(value.copyWith(mode: mode)));
-                }
-              },
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Semantics(
+              liveRegion: true,
+              child: Text(strings.appearancePreferenceError),
             ),
           ),
-          SwitchListTile(
-            key: const ValueKey('appearance-system-colors'),
-            title: Text(strings.appearanceSystemColors),
-            subtitle: Text(
-              controller.dynamicColors == null
-                  ? strings.appearanceSystemColorsUnavailable
-                  : strings.appearanceSystemColorsHelp,
-            ),
-            value: value.systemColors,
-            onChanged: controller.dynamicColors == null
-                ? null
-                : (enabled) => unawaited(
-                    controller.select(value.copyWith(systemColors: enabled)),
-                  ),
-          ),
-          SwitchListTile(
-            key: const ValueKey('appearance-pure-black'),
-            title: Text(strings.appearancePureBlack),
-            subtitle: Text(strings.appearancePureBlackHelp),
-            value: value.pureBlack,
-            onChanged: (enabled) => unawaited(
-              controller.select(value.copyWith(pureBlack: enabled)),
-            ),
-          ),
-          if (controller.persistenceFailed)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: Semantics(
-                liveRegion: true,
-                child: Text(strings.appearancePreferenceError),
-              ),
-            ),
-        ],
-      ),
+      ],
     );
   }
 }
