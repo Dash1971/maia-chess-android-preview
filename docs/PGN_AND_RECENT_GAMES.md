@@ -8,6 +8,7 @@ to the same list position.
 
 Each game is one row, as in Lichess's game list: an icon, the title, the date
 underneath, and the result on the right, green for a win and red for a loss.
+Icons and results stay vertically centered beside the game details.
 The result sits in a white box when you played White and a black box when you
 played Black; an unfinished game shows a pause icon in its box. Games against
 Maia are titled "vs Maia 1500". Drills show a target icon and other games a
