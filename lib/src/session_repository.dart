@@ -440,7 +440,7 @@ class SessionRepository {
           'data TEXT NOT NULL, '
           'fingerprint TEXT, '
           'importFingerprint TEXT, '
-          "recentOrder TEXT NOT NULL DEFAULT '')",
+          'recentOrder TEXT)',
         );
         await _createFingerprintIndexes(db);
         await _createRecentOrderIndex(db);
@@ -465,8 +465,10 @@ class SessionRepository {
         }
         if (from < 3) {
           // Recent reads 20 games at a time in this order, as Lichess's game
-          // history does. An older build reopening this file keeps the
-          // column but writes '' to it, so every row is filled in again.
+          // history does. Instant: existing rows get NULL and Recent fills
+          // them in before it reads (_fillRecentOrder), outside this
+          // transaction, so a game that can't be read never stops the app
+          // opening. Rows an older build writes get NULL again.
           final columns = {
             for (final column in await db.rawQuery(
               'PRAGMA table_info($_table)',
@@ -474,13 +476,9 @@ class SessionRepository {
               column['name'],
           };
           if (!columns.contains('recentOrder')) {
-            await db.execute(
-              "ALTER TABLE $_table ADD COLUMN recentOrder TEXT NOT NULL "
-              "DEFAULT ''",
-            );
+            await db.execute('ALTER TABLE $_table ADD COLUMN recentOrder TEXT');
           }
           await _createRecentOrderIndex(db);
-          await _fillRecentOrder(db);
         }
       },
     );
@@ -777,41 +775,71 @@ class SessionRepository {
     }
   }
 
-  /// Fills in every row's `recentOrder` when the database upgrades.
-  Future<void> _fillRecentOrder(sql.DatabaseExecutor db) async {
-    final slow = Timer(
-      const Duration(seconds: 1),
-      () => updatingSavedGames.value = true,
-    );
-    try {
+  /// Fills in `recentOrder` where it is NULL: every game after the upgrade
+  /// to schema 3, and any game an older build saved since. A page that
+  /// can't be read is retried a game at a time; a game that still can't be
+  /// read gets '' and is left out of Recent, with the notice, as before.
+  Future<void> _fillRecentOrder() async {
+    final db = await _db;
+    while (true) {
       final ids = [
         for (final row in await db.query(
           _table,
           columns: ['id'],
-          orderBy: 'rowid',
+          where: 'recentOrder IS NULL',
+          limit: _exportPageGames,
         ))
           row['id'] as String,
       ];
-      await for (final rows in _readPages(db, ids)) {
-        final orders = _inline
-            ? _recentOrders(rows)
-            : await Isolate.run(() => _recentOrders(rows));
-        final writes = db.batch();
-        for (final (id, order) in orders) {
-          writes.update(
-            _table,
-            {'recentOrder': order},
-            where: 'id = ?',
-            whereArgs: [id],
-          );
+      if (ids.isEmpty) return;
+      try {
+        await for (final rows in _readPages(db, ids)) {
+          await _writeRecentOrders(db, rows);
         }
-        await writes.commit(noResult: true);
+      } catch (error, stack) {
+        unawaited(AppDiagnostics.record('recent-order-fill', error, stack));
+        for (final id in ids) {
+          try {
+            await for (final rows in _readPages(db, [id])) {
+              await _writeRecentOrders(db, rows);
+            }
+          } catch (_) {
+            _noteUnreadable(['game:$id']);
+          }
+        }
       }
-    } finally {
-      slow.cancel();
-      updatingSavedGames.value = false;
+      // Rows that are gone or still unfilled get '' so the loop ends.
+      await db.update(
+        _table,
+        {'recentOrder': ''},
+        where: '${_idList(ids.length)} AND recentOrder IS NULL',
+        whereArgs: ids,
+      );
     }
   }
+
+  Future<void> _writeRecentOrders(
+    sql.DatabaseExecutor db,
+    List<(String, String)> rows,
+  ) async {
+    final orders = _inline
+        ? _recentOrders(rows)
+        : await _recentOrdersOffMain(rows);
+    final writes = db.batch();
+    for (final (id, order) in orders) {
+      writes.update(
+        _table,
+        {'recentOrder': order},
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+    }
+    await writes.commit(noResult: true);
+  }
+
+  static Future<List<(String, String)>> _recentOrdersOffMain(
+    List<(String, String)> rows,
+  ) => Isolate.run(() => _recentOrders(rows));
 
   static List<(String, String)> _recentOrders(List<(String, String)> rows) => [
     for (final (id, source) in rows)
@@ -1512,21 +1540,25 @@ class SessionRepository {
   /// stored games (`game_storage.dart` `page`): newest first, each page
   /// starting after the last game of the one before. Lichess filters each
   /// page of 20 after reading it, so a filtered page can come back short or
-  /// empty; here a page keeps reading until [max] games match [filter] or no
-  /// games are left. The live game, when Recent lists it, takes its place in
-  /// order.
+  /// empty; here a page reads on until [max] games match [filter], but at
+  /// most [_scanGames] more games per call, so a filter few games match
+  /// never holds up saves while it reads the whole library. A short page
+  /// still has a [RecentPage.next]; Recent loads on until its screen is
+  /// full. The live game, when Recent lists it, takes its place in order.
   Future<RecentPage> recentPage({
     RecentCursor? after,
     RecentFilter filter = const RecentFilter(),
     int max = 20,
   }) => _serial(() async {
+    await _fillRecentOrder();
     final db = await _db;
     final active = _recentSession(await _readActive());
     final games = <RecentSession>[];
     final unreadable = <String>[];
     var cursor = after;
     var end = false;
-    while (games.length < max) {
+    var scanned = 0;
+    while (games.length < max && scanned < max + _scanGames) {
       final limit = filter.count == 0 ? max - games.length : _exportPageGames;
       final where = [
         if (active != null) 'id != ?',
@@ -1561,6 +1593,7 @@ class SessionRepository {
         final byId = {for (final game in decoded) game.id: game};
         for (final (id, _) in rows) {
           cursor = RecentCursor(order[id]!, id);
+          scanned++;
           if (byId[id] case final game? when filter.matches(game)) {
             games.add(game);
             if (games.length == max) break;
@@ -1591,19 +1624,45 @@ class SessionRepository {
     return RecentPage(games, end ? null : cursor);
   });
 
+  /// How many games a filtered page reads beyond the games it returns.
+  static const _scanGames = 200;
+
   /// Every game Recent lists, read a page at a time.
   Future<List<RecentSession>> recent() async => [
     await for (final page in _recentPages(const RecentFilter())) ...page,
   ];
 
   /// The ids of every game matching [filter], in Recent's order, for Select
-  /// all and Delete all. Only the ids are kept.
+  /// all and Delete all. Without a filter only the ids are read; with one,
+  /// every game is read a page at a time and only the ids are kept.
   Future<List<String>> recentIds({
     RecentFilter filter = const RecentFilter(),
-  }) async => [
-    await for (final page in _recentPages(filter))
-      for (final game in page) game.id,
-  ];
+  }) async {
+    if (filter.count > 0) {
+      return [
+        await for (final page in _recentPages(filter))
+          for (final game in page) game.id,
+      ];
+    }
+    return _serial(() async {
+      await _fillRecentOrder();
+      final db = await _db;
+      final active = _recentSession(await _readActive());
+      final keys = [
+        for (final row in await db.query(
+          _table,
+          columns: ['id', 'recentOrder'],
+          // '' marks a saved row Recent doesn't list.
+          where: "recentOrder != ''${active == null ? '' : ' AND id != ?'}",
+          whereArgs: [?active?.id],
+        ))
+          RecentCursor(row['recentOrder'] as String, row['id'] as String),
+        if (active != null)
+          RecentCursor(_recentOrderOf(active.history), active.id),
+      ]..sort((a, b) => b.compareTo(a));
+      return [for (final key in keys) key.id];
+    });
+  }
 
   Stream<List<RecentSession>> _recentPages(RecentFilter filter) async* {
     RecentCursor? after;
@@ -1617,6 +1676,7 @@ class SessionRepository {
   /// [ids] in Recent's order, leaving out any no longer saved, without
   /// reading the games.
   Future<List<String>> sortRecentIds(Iterable<String> ids) => _serial(() async {
+    await _fillRecentOrder();
     final db = await _db;
     final wanted = ids.toSet();
     final keys = <RecentCursor>[];
@@ -2359,7 +2419,7 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
   /// Lichess game_history.dart `getNext`.
   Future<void> _loadMore() async {
     final after = _next;
-    if (after == null || _loadingMore || _busy) return;
+    if (after == null || _loadingMore) return;
     final filter = _filter;
     setState(() {
       _loadingMore = true;
@@ -2808,7 +2868,8 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
           if (games == null) {
             return const Center(child: CircularProgressIndicator());
           }
-          if (games.isEmpty) {
+          // A filter few games match can need several reads to find any.
+          if (games.isEmpty && _next == null) {
             return Center(
               child: Text(
                 _hasGames
@@ -2827,16 +2888,22 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
             separatorBuilder: (_, _) => const Divider(height: 1),
             itemBuilder: (context, index) {
               if (index == games.length) {
-                return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 32.0),
-                  child: Center(
-                    child: _moreFailed && !_loadingMore
-                        ? Text(
-                            l10n(context).recentLoadFailed,
-                            textAlign: TextAlign.center,
-                          )
-                        : const CircularProgressIndicator(),
-                  ),
+                if (_moreFailed && !_loadingMore) {
+                  // Tap to try again, as well as scrolling.
+                  return InkWell(
+                    onTap: () => unawaited(_loadMore()),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 32.0),
+                      child: Text(
+                        l10n(context).recentLoadFailed,
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  );
+                }
+                return const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 32.0),
+                  child: Center(child: CircularProgressIndicator()),
                 );
               }
               final game = games[index];

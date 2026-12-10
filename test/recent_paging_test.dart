@@ -130,6 +130,53 @@ void main() {
     ]);
   });
 
+  test('a filter few games match reads a bounded part per page', () async {
+    // 400 imports, then one game played as White, the oldest.
+    await store.startNew(gameStartedAt: DateTime.utc(2020, 1, 1, 9));
+    await store.save({
+      'type': 'game',
+      'pgn': '1. e4 e5 *',
+      'recentState': 'completed',
+      'playerIsWhite': true,
+    });
+    await store.startNew();
+    await store.importCollection(
+      await PgnCollection.parse(
+        [for (var i = 0; i < 400; i++) imported(i, date: '2026.03.01')]
+            .join('\n\n'),
+      ),
+    );
+    const white = RecentFilter(white: true);
+    final first = await store.recentPage(filter: white);
+    expect(first.games, isEmpty);
+    expect(first.hasMore, isTrue);
+    expect(await pages(store, filter: white), hasLength(1));
+    expect(await store.recentIds(filter: white), hasLength(1));
+  });
+
+  test('ids without a filter come from the index, in order', () async {
+    await mixedLibrary();
+    final listed = [for (final game in await pages(store)) game.id];
+    expect(await store.open(listed[5]), isNotNull);
+    expect(await store.recentIds(), listed);
+  });
+
+  test('a game that can\'t be read is left out, not fatal', () async {
+    await mixedLibrary();
+    final listed = [for (final game in await pages(store)) game.id];
+    final db = await store.databaseForTesting;
+    await db.update(
+      'game',
+      {'data': '{broken', 'recentOrder': null},
+      where: 'id = ?',
+      whereArgs: [listed[3]],
+    );
+    final after = [for (final game in await pages(store)) game.id];
+    expect(after, [...listed]..removeAt(3));
+    expect(await store.recentIds(), after);
+    expect(store.takeUnreadableNotice(), isTrue);
+  });
+
   test('a game opened from Recent is listed once, in its place', () async {
     await mixedLibrary();
     final before = [for (final game in await pages(store)) game.id];
@@ -204,6 +251,7 @@ void main() {
     expect([for (final game in await pages(upgraded)) game.id], expected);
     final db = await upgraded.databaseForTesting;
     expect(await db.getVersion(), 3);
+    expect(await db.query('game', where: 'recentOrder IS NULL'), isEmpty);
     expect(await db.query('game', where: "recentOrder = ''"), isEmpty);
     expect(upgraded.recoveredOnOpenForTesting, isTrue);
   });
@@ -212,8 +260,8 @@ void main() {
     await mixedLibrary();
     final expected = [for (final game in await pages(store)) game.id];
     final db = await store.databaseForTesting;
-    // An older build resets the version and leaves recentOrder at ''.
-    await db.update('game', {'recentOrder': ''});
+    // An older build resets the version, and each game it saves gets NULL.
+    await db.update('game', {'recentOrder': null});
     await db.setVersion(2);
     await db.close();
     final reopened = SessionRepository.forTesting(directory);
@@ -251,6 +299,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(library.requests.length, 4);
       expect(library.requests.skip(1).every((r) => r.$2 == 20), isTrue);
+    });
+
+    testWidgets('empty pages with more to read keep loading', (tester) async {
+      library.emptyPages = 3;
+      await mount(tester);
+      expect(library.requests, hasLength(4));
+      expect(find.text('No games found'), findsNothing);
+      expect(find.byKey(const ValueKey('recent-game-game-0')), findsOneWidget);
     });
 
     testWidgets('Select all and Delete all cover games not loaded yet', (
@@ -296,6 +352,10 @@ class _Library extends SessionRepository {
   final requests = <(String?, int)>[];
   final deleted = <String>[];
 
+  /// Pages that come back empty but with more to read, as a filter few
+  /// games match does.
+  int emptyPages = 0;
+
   @override
   Future<RecentPage> recentPage({
     RecentCursor? after,
@@ -303,6 +363,10 @@ class _Library extends SessionRepository {
     int max = 20,
   }) async {
     requests.add((after?.id, max));
+    if (emptyPages > 0) {
+      emptyPages--;
+      return const RecentPage([], RecentCursor('', 'none'));
+    }
     final all = [
       for (final game in games)
         if (!deleted.contains(game.id) && filter.matches(game)) game,
@@ -325,6 +389,14 @@ class _Library extends SessionRepository {
         if (wanted.contains(game.id) && !deleted.contains(game.id)) game.id,
     ];
   }
+
+  @override
+  Future<List<String>> recentIds({
+    RecentFilter filter = const RecentFilter(),
+  }) async => [
+    for (final game in games)
+      if (!deleted.contains(game.id) && filter.matches(game)) game.id,
+  ];
 
   @override
   Future<void> deleteMany(Iterable<String> ids) async => deleted.addAll(ids);
