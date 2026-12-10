@@ -133,7 +133,7 @@ class _TestShare extends SharePlatform {
         'pgn': bytes == null ? null : utf8.decode(bytes),
         'bytes': bytes,
         'pgns': [for (final content in contents) utf8.decode(content)],
-        'names': params.fileNameOverrides,
+        'names': [for (final file in files) file.name],
         'fen': params.text,
         'shareTitle': params.title,
         'params': params,

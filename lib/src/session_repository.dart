@@ -1945,10 +1945,16 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
           read,
           includeAnalysis: _includePgnAnalysis,
         )) {
-          folder ??= await Directory.systemTemp.createTemp('pgn-export-');
-          final file = File('${folder.path}/${files.length + 1}.pgn');
+          folder ??= await _newExportFolder();
+          final file = File('${folder.path}/part-${files.length + 1}.pgn');
           await file.writeAsString(part, flush: true);
           files.add(file);
+        }
+        // Final names, which Share passes on: mobile-maia-1-of-3.pgn, …
+        for (var i = 0; i < files.length; i++) {
+          files[i] = await files[i].rename(
+            '${folder!.path}/${PgnFiles.exportName(i, files.length)}',
+          );
         }
         if (!mounted) return;
         await PgnFiles.exportFiles(
@@ -1978,6 +1984,23 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
         });
       }
     }
+  }
+
+  /// A new folder for export files. Folders over an hour old are left from
+  /// an export the app did not finish (Share returns only once the app is
+  /// back in front), so they are removed first.
+  static Future<Directory> _newExportFolder() async {
+    final stale = DateTime.now().subtract(const Duration(hours: 1));
+    await for (final old in Directory.systemTemp.list()) {
+      if (old is Directory &&
+          old.uri.pathSegments.reversed
+              .firstWhere((s) => s.isNotEmpty)
+              .startsWith('pgn-export-') &&
+          (await old.stat()).modified.isBefore(stale)) {
+        await old.delete(recursive: true).catchError((_) => old);
+      }
+    }
+    return Directory.systemTemp.createTemp('pgn-export-');
   }
 
   Future<void> _deleteGames(List<RecentSession> games) async {

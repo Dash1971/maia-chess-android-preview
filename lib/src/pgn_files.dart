@@ -150,7 +150,12 @@ class PgnFiles {
     }
   }
 
-  /// Saves or shares an export split into [files] of at most 5 MiB each.
+  /// The name of file [index] of an export split into [count] files.
+  static String exportName(int index, int count) =>
+      count == 1 ? 'mobile-maia.pgn' : 'mobile-maia-${index + 1}-of-$count.pgn';
+
+  /// Saves or shares an export split into [files] of at most 5 MiB each,
+  /// already named with [exportName] (Share sends the files' own names).
   /// Save asks where to put each file and stops at the first cancel; Share
   /// sends them together.
   static Future<void> exportFiles(
@@ -159,9 +164,6 @@ class PgnFiles {
     bool share = false,
     String? failureMessage,
   }) async {
-    String name(int i) => files.length == 1
-        ? 'mobile-maia.pgn'
-        : 'mobile-maia-${i + 1}-of-${files.length}.pgn';
     try {
       if (share) {
         await launchShareDialog(
@@ -171,7 +173,6 @@ class PgnFiles {
               for (final file in files)
                 XFile(file.path, mimeType: 'application/x-chess-pgn'),
             ],
-            fileNameOverrides: [for (var i = 0; i < files.length; i++) name(i)],
             title: l10n(context).sharePgn,
           ),
         );
@@ -184,7 +185,7 @@ class PgnFiles {
           throw const FormatException('PGN exceeds 5 MB');
         }
         final path = await FilePicker.saveFile(
-          fileName: name(i),
+          fileName: exportName(i, files.length),
           bytes: bytes,
           mimeType: 'application/x-chess-pgn',
         );
