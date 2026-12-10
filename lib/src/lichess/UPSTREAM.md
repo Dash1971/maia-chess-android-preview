@@ -14,7 +14,7 @@ The copies comprise notation/castling helpers, mutable node/path and move types,
 clock display/kernel, PGN annotation symbols, FocusDetector, YesNoDialog,
 filter chips (Android Material chips only), settings rows (Android only) and the
 inline move list (letter notation only; numbering continues from a set-up
-position). Local adaptations
+position; scrolling stays inside the strip and returns to the start at ply 0). Local adaptations
 remove online/provider dependencies and unused APIs, preserve Maia UI/clock and
 recorded-game boundaries, keep distinct node IDs/annotations, and add precise
 local clock checkpoints. Generated uci/san_move parts accompany their types.

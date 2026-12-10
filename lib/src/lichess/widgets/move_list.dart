@@ -3,7 +3,10 @@
 //
 // widgets/move_list.dart, inline type only, with letter piece notation (no
 // Riverpod preference), a scroll key, and move numbers that continue from a
-// set-up position (a first Black move is numbered "N...").
+// set-up position (a first Black move is numbered "N..."). Scrolling moves only
+// the strip (Lichess's Scrollable.ensureVisible also moves outer scroll views,
+// such as the game screen's small-screen fallback), and the start position
+// (no current move) scrolls the strip back to its beginning.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -66,35 +69,42 @@ class _MoveListState extends State<MoveList> {
   final currentMoveKey = GlobalKey();
   final _debounce = _Debouncer(const Duration(milliseconds: 100));
 
+  final _scrollController = ScrollController();
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (currentMoveKey.currentContext != null) {
-        Scrollable.ensureVisible(currentMoveKey.currentContext!, alignment: 0.5);
-      }
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToCurrentMove());
   }
 
   @override
   void dispose() {
     _debounce.cancel();
+    _scrollController.dispose();
     super.dispose();
   }
 
   @override
   void didUpdateWidget(covariant MoveList oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _debounce(() {
-      if (currentMoveKey.currentContext != null) {
-        Scrollable.ensureVisible(
-          currentMoveKey.currentContext!,
-          alignment: 0.5,
-          duration: _scrollAnimationDuration,
-          curve: Curves.easeIn,
-        );
+    _debounce(() => _scrollToCurrentMove(animate: true));
+  }
+
+  void _scrollToCurrentMove({bool animate = false}) {
+    if (!mounted || !_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    final duration = animate ? _scrollAnimationDuration : Duration.zero;
+    if (widget.currentMoveIndex == 0) {
+      if (animate) {
+        position.animateTo(position.minScrollExtent, duration: duration, curve: Curves.easeIn);
+      } else {
+        position.jumpTo(position.minScrollExtent);
       }
-    });
+      return;
+    }
+    final move = currentMoveKey.currentContext?.findRenderObject();
+    if (move == null) return;
+    position.ensureVisible(move, alignment: 0.5, duration: duration, curve: Curves.easeIn);
   }
 
   @override
@@ -106,6 +116,7 @@ class _MoveListState extends State<MoveList> {
       width: double.infinity,
       child: SingleChildScrollView(
         key: widget.scrollKey,
+        controller: _scrollController,
         padding: const EdgeInsets.only(left: 5),
         scrollDirection: Axis.horizontal,
         child: Row(

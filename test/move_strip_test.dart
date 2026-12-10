@@ -98,6 +98,35 @@ void main() {
     await disposeGame(tester);
   });
 
+  testWidgets('going back to the start scrolls the strip to 1. e4', (
+    tester,
+  ) async {
+    await openGame(tester, _najdorf);
+    expectVisibleInStrip(tester, 'b5');
+
+    await tester.longPress(
+      find.byKey(const ValueKey('game-previous-move-button')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('START'), findsOneWidget);
+    expectVisibleInStrip(tester, 'e4');
+    await disposeGame(tester);
+  });
+
+  testWidgets('stepping keeps the outer panel where it is', (tester) async {
+    await openGame(tester, _najdorf, view: const Size(844, 240), scale: 3);
+    final previous = find.byKey(const ValueKey('game-previous-move-button'));
+    await tester.ensureVisible(previous);
+    await tester.pumpAndSettle();
+    final before = tester.getRect(previous);
+
+    await tester.tap(previous);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(previous), before);
+    expect(tester.takeException(), isNull);
+    await disposeGame(tester);
+  });
+
   testWidgets('tapping a move shows that position, as in Lichess', (
     tester,
   ) async {
