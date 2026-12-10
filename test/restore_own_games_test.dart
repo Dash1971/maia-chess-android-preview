@@ -107,4 +107,29 @@ void main() {
         '${g.history.playedOn}';
     expect(restored.map(describe), first.map(describe));
   });
+
+  test(
+    'a game imported from elsewhere stays an import after a round trip',
+    () async {
+      // A Lichess game against Maia: the side and rating are read, as before,
+      // but it was not played here.
+      const lichess =
+          '[Event "Rated blitz game"]\n[Site "https://lichess.org/abcd1234"]\n'
+          '[Date "2026.10.01"]\n[White "Player"]\n'
+          '[Black "Maia-3 79M (1600)"]\n[Result "0-1"]\n\n'
+          '1. f3 e5 2. g4 Qh4# 0-1';
+      final first = (await import([lichess])).single;
+      expect(first.data['importedPgn'], isTrue);
+      final ids = [first.id];
+      final pgn = await exportRecentPgn(ids, await store.exportReader(ids));
+      expect(pgn, contains('[Site "https://lichess.org/abcd1234"]'));
+
+      await store.deleteMany(ids);
+      final again = (await import([pgn])).single;
+      expect(again.data['importedPgn'], isTrue);
+      expect(RecentFilter.typeOf(again), RecentGameType.imported);
+      expect(again.title, first.title);
+      expect(again.history.playedOn, '2026-10-01');
+    },
+  );
 }
