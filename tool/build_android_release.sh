@@ -42,3 +42,5 @@ python3 tool/prepare_reproducible_stockfish.py \
 # Keep the established release-tooling path stable despite the explicit flavor.
 cp build/app/outputs/flutter-apk/app-preview-release.apk \
   build/app/outputs/flutter-apk/app-release.apk
+
+python3 tool/verify_native_build_ids.py build/app/outputs/flutter-apk/app-release.apk
