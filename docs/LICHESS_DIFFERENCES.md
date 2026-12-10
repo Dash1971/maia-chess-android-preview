@@ -1,7 +1,7 @@
 # Mobile Maia differences
 
 Current owner-approved Maia choices and their reasons; follow Lichess plumbing
-elsewhere. D70–D78 describe the approved 2.8 changes in their separate feature
+elsewhere. D70–D79 describe the approved 2.8 changes in their separate feature
 PRs; release availability comes from the channel release notes.
 
 - D01: <a id="d01"></a> Hold arrows escape nested variations and reach/reveal mainline endpoints, preserving fast navigation in the fixed Maia layout.
@@ -75,3 +75,4 @@ PRs; release availability comes from the channel release notes.
 - D76: <a id="d76"></a> The live game file is written to `active.json.tmp` and renamed over `active.json`; Lichess's `offline_computer_game_storage.dart` overwrites its file in place. Lichess's offline game is a minor feature beside server-stored games, but here the live file is the player's only copy of an unfinished game, so a full disk or a kill mid-write must leave the previous save whole.
 - D77: <a id="d77"></a> Home ignores Back while the saved-games database opens (including a schema upgrade and the one-time move of old files), and while that one-time work is pending (no database yet, a version older than the current schema, or old files left) it opens with sqflite's `rollbackActiveTransactionOnOpen` (Lichess keeps the release default, off). Back, or Android closing the screen, mid-upgrade or mid-move ends the app's Flutter side while the process lives on, leaving that transaction open; without the rollback every later query waits behind it and Home stays disabled until the app is swiped away. Lichess has no startup schema upgrade or move. The option stays off otherwise because a second opener would roll back a live transaction.
 - D78: <a id="d78"></a> The `game` table adds indexed `fingerprint` and `importFingerprint` columns (schema version 2) so PGN import finds duplicates with a query instead of decoding every saved game; Lichess has no import into saved games. Saving a game replaces its row and clears both, and the next import fills in only those rows. Delete uses one `WHERE id IN (…)` statement per 500 games. Export reads games as it reaches them, a page of up to 100 games and about 1 MB at a time, so memory stays bounded and reading stops at the export size limit.
+- D79: <a id="d79"></a> Importing a game or finished drill that Mobile Maia exported (`Site "Mobile Maia"`, its `Event`, and "Player" against a Maia rating) restores it to Recent as that Maia game or drill, with its side, rating, result and date, instead of as an imported game, so an export works as a backup. Lichess saves no imported games, and its website treats every import as an imported game. Clocks are not in the PGN, so an unfinished game continues untimed, as an imported one does.

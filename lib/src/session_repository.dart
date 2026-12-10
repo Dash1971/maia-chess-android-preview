@@ -833,6 +833,34 @@ class SessionRepository {
 
   /// A saved game's two duplicate-check keys: its exported PGN and, for an
   /// imported game, the PGN it was imported from. Empty when it has none.
+  /// A game or finished drill this app exported, recognized by the headers it
+  /// writes: `Site "Mobile Maia"`, its Event, and "Player" against Maia.
+  /// Anything else, including a hand-edited result on a drill, is an import.
+  static ({bool playerIsWhite, int elo, bool drill})? _ownGame(
+    Map<String, String> headers,
+  ) {
+    if (headers['Site'] != 'Mobile Maia') return null;
+    final drill = switch (headers['Event']) {
+      'Mobile Maia Game' => false,
+      'Mobile Maia Endgame Drill'
+          when (headers['XMobileMaiaDrill'] ?? '').isNotEmpty &&
+              const ['1-0', '0-1', '1/2-1/2'].contains(headers['Result']) =>
+        true,
+      _ => null,
+    };
+    if (drill == null) return null;
+    final maiaName = drill
+        ? RegExp(r'^Maia ([0-9]{3,4})$')
+        : RegExp(r'^Maia-3 79M \(([0-9]{3,4})\)$');
+    final white = headers['White'] ?? '', black = headers['Black'] ?? '';
+    final playerIsWhite = white == 'Player';
+    if (playerIsWhite == (black == 'Player')) return null;
+    final maia = maiaName.firstMatch(playerIsWhite ? black : white);
+    final elo = maia == null ? null : _decodeMaiaRating(int.tryParse(maia[1]!));
+    if (elo == null) return null;
+    return (playerIsWhite: playerIsWhite, elo: elo, drill: drill);
+  }
+
   static (String, String) _rowFingerprints(String source) {
     final entry = _tryDecode(source).$1;
     final pgn = _storedPgn(entry);
@@ -1012,21 +1040,32 @@ class SessionRepository {
       final maiaRating = maia == null
           ? null
           : _decodeMaiaRating(int.tryParse(maia[1]!));
+      final own = _ownGame(headers);
       final data = <String, Object?>{
         'schema': 1,
         'type': 'game',
         'pgn': pgn,
         'recentState': result == '*' ? 'incomplete' : 'completed',
         'clockPaused': true,
-        'importedPgn': true,
-        // Reuse the import parser's result; keep the original PGN untouched.
-        'importedResult': result,
-        'importFingerprint': fingerprint,
-        'importedWhite': ?headers['White'],
-        'importedBlack': ?headers['Black'],
-        if (maiaRating != null && (whiteMaia == null || blackMaia == null)) ...{
-          'playerIsWhite': blackMaia != null,
-          'elo': maiaRating,
+        if (own != null) ...{
+          // A game this app exported comes back as the game it was.
+          'playerIsWhite': own.playerIsWhite,
+          'elo': own.elo,
+          'importFingerprint': fingerprint,
+          if (own.drill)
+            'drillAttemptId': 'drill-${job.now.microsecondsSinceEpoch}-$i',
+        } else ...{
+          'importedPgn': true,
+          // Reuse the import parser's result; keep the original PGN untouched.
+          'importedResult': result,
+          'importFingerprint': fingerprint,
+          'importedWhite': ?headers['White'],
+          'importedBlack': ?headers['Black'],
+          if (maiaRating != null &&
+              (whiteMaia == null || blackMaia == null)) ...{
+            'playerIsWhite': blackMaia != null,
+            'elo': maiaRating,
+          },
         },
       };
       validateSessionSchema(data);
