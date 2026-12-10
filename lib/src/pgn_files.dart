@@ -146,14 +146,72 @@ class PgnFiles {
       }
     } catch (error, stack) {
       unawaited(AppDiagnostics.record('pgn-export', error, stack));
-      if (context.mounted) {
+      if (context.mounted) _showExportFailure(context, failureMessage);
+    }
+  }
+
+  /// Saves or shares an export split into [files] of at most 5 MiB each.
+  /// Save asks where to put each file and stops at the first cancel; Share
+  /// sends them together.
+  static Future<void> exportFiles(
+    BuildContext context,
+    List<File> files, {
+    bool share = false,
+    String? failureMessage,
+  }) async {
+    String name(int i) => files.length == 1
+        ? 'mobile-maia.pgn'
+        : 'mobile-maia-${i + 1}-of-${files.length}.pgn';
+    try {
+      if (share) {
+        await launchShareDialog(
+          context,
+          ShareParams(
+            files: [
+              for (final file in files)
+                XFile(file.path, mimeType: 'application/x-chess-pgn'),
+            ],
+            fileNameOverrides: [for (var i = 0; i < files.length; i++) name(i)],
+            title: l10n(context).sharePgn,
+          ),
+        );
+        return;
+      }
+      var saved = 0;
+      for (var i = 0; i < files.length; i++) {
+        final bytes = await files[i].readAsBytes();
+        if (bytes.length > RecentGamesPgn.maxBytes) {
+          throw const FormatException('PGN exceeds 5 MB');
+        }
+        final path = await FilePicker.saveFile(
+          fileName: name(i),
+          bytes: bytes,
+          mimeType: 'application/x-chess-pgn',
+        );
+        if (path == null) break;
+        saved++;
+      }
+      if (context.mounted && saved > 0) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(failureMessage ?? l10n(context).pgnExportFailed),
+            content: Text(
+              files.length == 1
+                  ? l10n(context).pgnSaved
+                  : l10n(context).pgnFilesSaved(saved),
+            ),
           ),
         );
       }
+    } catch (error, stack) {
+      unawaited(AppDiagnostics.record('pgn-export', error, stack));
+      if (context.mounted) _showExportFailure(context, failureMessage);
     }
+  }
+
+  static void _showExportFailure(BuildContext context, String? message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message ?? l10n(context).pgnExportFailed)),
+    );
   }
 
   static Future<String> _withoutAnalysis(String pgn) =>
@@ -647,10 +705,6 @@ class PgnImportProgress {
   double get fraction => total == 0 ? 0 : (completed / total).clamp(0, 1);
 }
 
-class PgnExportTooLarge implements Exception {
-  const PgnExportTooLarge();
-}
-
 class PgnExportGameTooLarge implements Exception {
   const PgnExportGameTooLarge();
 }
@@ -731,17 +785,21 @@ class PgnCollection {
   }
 }
 
-/// Match Android's 5 MiB PGN export limit, including UTF-8 and separators.
-/// Imports and individual games use the same 5 MiB limit.
-/// Read and validate one game at a time; only the bounded combined PGN is retained.
+/// Recent Games export, in files of at most 5 MiB (UTF-8, separators
+/// included) so each one imports back; imports and single games share the
+/// limit. Games are read and converted one at a time, and only the file being
+/// built is held.
 class RecentGamesPgn {
   static const maxBytes = AnalysisSession.maxPgnBytes;
 
-  static Future<String> export(
+  /// Yields the selection as complete PGN files in [orderedIds] order. A file
+  /// ends before the game that would take it past [maxBytes]; a game that is
+  /// too large on its own throws [PgnExportGameTooLarge].
+  static Stream<String> exportParts(
     List<String> orderedIds,
     Future<String?> Function(String id) readPgn, {
     bool includeAnalysis = true,
-  }) async {
+  }) async* {
     if (orderedIds.isEmpty || orderedIds.toSet().length != orderedIds.length) {
       throw const FormatException(
         'Expected a nonempty selection of unique games.',
@@ -765,11 +823,15 @@ class RecentGamesPgn {
       );
       final gameBytes = utf8.encode(game).length;
       if (gameBytes > maxBytes) throw const PgnExportGameTooLarge();
-      bytes += gameBytes;
-      if (bytes > maxBytes) throw const PgnExportTooLarge();
+      if (bytes + gameBytes > maxBytes) {
+        yield output.toString();
+        output.clear();
+        bytes = 0;
+      }
       output.write(game);
+      bytes += gameBytes;
     }
-    return output.toString();
+    yield output.toString();
   }
 
   static String _singleGame(String source, {bool includeAnalysis = true}) {

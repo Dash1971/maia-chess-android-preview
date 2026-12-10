@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -5,6 +6,7 @@ import 'package:maia_chess/main.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'fixtures/saved_game.dart';
+import 'fixtures/recent_export.dart';
 
 void main() {
   late Directory directory;
@@ -141,12 +143,12 @@ void main() {
 
   test('export reads large games about 1 MB at a time', () async {
     final comment = 'x' * 400000;
-    // Imports have the same 5 MiB limit, so add the games ten at a time.
-    for (var batch = 0; batch < 6; batch++) {
+    // Imports have the same 5 MiB limit, so add the games five at a time.
+    for (var batch = 0; batch < 3; batch++) {
       await store.importCollection(
         await PgnCollection.parse(
           [
-            for (var i = batch * 10; i < batch * 10 + 10; i++)
+            for (var i = batch * 5; i < batch * 5 + 5; i++)
               '[Event "Big $i"]\n[Result "*"]\n\n1. e4 { $comment } *',
           ].join('\n\n'),
         ),
@@ -163,13 +165,13 @@ void main() {
     await store.deleteMany(ids);
   });
 
-  test('export of large games stops at the size limit', () async {
+  test('export of large games splits into files that import back', () async {
     final comment = 'x' * 400000;
-    for (var batch = 0; batch < 6; batch++) {
+    for (var batch = 0; batch < 3; batch++) {
       await store.importCollection(
         await PgnCollection.parse(
           [
-            for (var i = batch * 10; i < batch * 10 + 10; i++)
+            for (var i = batch * 5; i < batch * 5 + 5; i++)
               '[Event "Big $i"]\n[Result "*"]\n\n1. e4 { $comment } *',
           ].join('\n\n'),
         ),
@@ -177,15 +179,17 @@ void main() {
     }
     final ids = [for (final game in await store.recent()) game.id];
     final convert = await store.exportReader(ids);
-    final reads = <String>[];
-    await expectLater(
-      RecentGamesPgn.export(ids, (id) {
-        reads.add(id);
-        return convert(id);
-      }),
-      throwsA(isA<PgnExportTooLarge>()),
-    );
-    expect(reads.length, lessThan(ids.length));
+    final files = await exportRecentFiles(ids, convert);
+    expect(files.length, greaterThan(1));
+    var games = 0;
+    for (final file in files) {
+      expect(
+        utf8.encode(file).length,
+        lessThanOrEqualTo(RecentGamesPgn.maxBytes),
+      );
+      games += (await PgnCollection.parse(file)).games.length;
+    }
+    expect(games, 15);
   });
 
   group('recovery from an interrupted open', () {

@@ -13,6 +13,8 @@ import 'package:maia_chess/l10n/app_localizations.dart';
 import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fixtures/recent_export.dart';
+
 const annotated = '''[Event "Annotated"]
 [Date "2026.11.13"]
 [White "Player"]
@@ -43,7 +45,8 @@ List<dc.PgnGame<dc.PgnNodeData>> parse(String pgn) =>
 
 Future<void> waitForExport(WidgetTester tester) async {
   await tester.pump();
-  for (var i = 0; i < 100; i++) {
+  // Up to about 12 s: a split export converts 12 MiB of games.
+  for (var i = 0; i < 600; i++) {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 20)),
     );
@@ -98,9 +101,7 @@ Future<void> export(WidgetTester tester, {bool share = false}) async {
 // rather than assuming source length equals the final UTF-8 export size.
 Future<String> gameWithExportSize(int bytes) async {
   const template = '[Event "Sized"]\n\n{x} *';
-  final baseline = await RecentGamesPgn.export([
-    'sample',
-  ], (_) async => template);
+  final baseline = await exportRecentPgn(['sample'], (_) async => template);
   return template.replaceFirst(
     '{x}',
     '{${'x' * (bytes - utf8.encode(baseline).length + 1)}}',
@@ -120,7 +121,7 @@ void main() {
       ['one'],
       ['one', 'two', 'three'],
     ]) {
-      final pgn = await RecentGamesPgn.export(ids, (id) async => sources[id]);
+      final pgn = await exportRecentPgn(ids, (id) async => sources[id]);
       final parsed = parse(pgn);
       expect(parsed, hasLength(ids.length));
       expect(pgn, endsWith('\n\n'));
@@ -141,25 +142,22 @@ void main() {
   });
 
   test('rejects empty, duplicate, missing, illegal and multi-game records without silent omissions', () async {
-    expect(RecentGamesPgn.export([], (_) async => '*'), throwsFormatException);
+    expect(exportRecentPgn([], (_) async => '*'), throwsFormatException);
     expect(
-      RecentGamesPgn.export(['a', 'a'], (_) async => '*'),
+      exportRecentPgn(['a', 'a'], (_) async => '*'),
+      throwsFormatException,
+    );
+    expect(exportRecentPgn(['a'], (_) async => null), throwsFormatException);
+    expect(
+      exportRecentPgn(['a'], (_) async => '1. e5 *'),
       throwsFormatException,
     );
     expect(
-      RecentGamesPgn.export(['a'], (_) async => null),
+      exportRecentPgn(['a'], (_) async => '$incomplete\n\n$annotated'),
       throwsFormatException,
     );
     expect(
-      RecentGamesPgn.export(['a'], (_) async => '1. e5 *'),
-      throwsFormatException,
-    );
-    expect(
-      RecentGamesPgn.export(['a'], (_) async => '$incomplete\n\n$annotated'),
-      throwsFormatException,
-    );
-    expect(
-      RecentGamesPgn.export(['a'], (_) async => '1. e4 * 1. d4 *'),
+      exportRecentPgn(['a'], (_) async => '1. e4 * 1. d4 *'),
       throwsFormatException,
     );
   });
@@ -167,7 +165,7 @@ void main() {
   test('PGN escape lines do not become moves or erase percent lines inside comments', () async {
     const pgn =
         '   % ignored before headers\n[Event "Escapes"]\n\n{ Note % inside the comment stays }\n1. e4 *';
-    final output = await RecentGamesPgn.export(['a'], (_) async => pgn);
+    final output = await exportRecentPgn(['a'], (_) async => pgn);
     expect(output, contains('inside the comment stays'));
     expect(dc.PgnGame.parsePgn(output).headers['Event'], 'Escapes');
     expect(output, isNot(contains('ignored before headers')));
@@ -178,7 +176,7 @@ void main() {
     () async {
       const pgn =
           '[Event "Real"]\n\n{ Note\n\n[Event "Fake"]\n* 0-1 }\n1. e4 *';
-      final output = await RecentGamesPgn.export(['a'], (_) async => pgn);
+      final output = await exportRecentPgn(['a'], (_) async => pgn);
       expect(dc.PgnGame.parsePgn(output).headers['Event'], 'Real');
       expect(output, contains('Fake'));
     },
@@ -188,39 +186,48 @@ void main() {
     final unicode = '{${'😀' * (RecentGamesPgn.maxBytes ~/ 4)}} *';
     expect(unicode.length, lessThan(RecentGamesPgn.maxBytes));
     expect(
-      RecentGamesPgn.export(['a'], (_) async => unicode),
+      exportRecentPgn(['a'], (_) async => unicode),
       throwsA(isA<PgnExportGameTooLarge>()),
     );
     final reads = <String>[];
     // Each game remains below the unchanged 5 MiB individual parser limit.
     final large =
         '[Event "Large"]\n\n{${'x' * (RecentGamesPgn.maxBytes ~/ 3 + 100)}} *';
-    await expectLater(
-      RecentGamesPgn.export(['a', 'b', 'c', 'd'], (id) async {
-        reads.add(id);
-        return large;
-      }),
-      throwsA(isA<PgnExportTooLarge>()),
-    );
-    expect(reads, ['a', 'b', 'c']);
+    // Three of these pass 5 MiB, so they split two to a file.
+    final files = await exportRecentFiles(['a', 'b', 'c', 'd'], (id) async {
+      reads.add(id);
+      return large;
+    });
+    expect(reads, ['a', 'b', 'c', 'd']);
+    expect(files, hasLength(2));
+    for (final file in files) {
+      expect(
+        utf8.encode(file).length,
+        lessThanOrEqualTo(RecentGamesPgn.maxBytes),
+      );
+      expect(PgnCollection.parse(file), completion(isA<PgnCollection>()));
+    }
   });
 
   test(
-    'combined export accepts exactly 5 MiB and rejects one byte over',
+    'a file holds exactly 5 MiB and one byte over starts the next',
     () async {
       const oneMiB = 1024 * 1024;
       final game = await gameWithExportSize(oneMiB);
       final ids = List.generate(5, (i) => '$i');
       for (final delta in [-1, 0, 1]) {
         final last = await gameWithExportSize(oneMiB + delta);
-        final result = RecentGamesPgn.export(
+        final files = await exportRecentFiles(
           ids,
           (id) async => id == '4' ? last : game,
         );
         if (delta > 0) {
-          await expectLater(result, throwsA(isA<PgnExportTooLarge>()));
+          expect(files.map((f) => utf8.encode(f).length), [
+            4 * oneMiB,
+            oneMiB + delta,
+          ]);
         } else {
-          expect(utf8.encode(await result).length, 5 * oneMiB + delta);
+          expect(files.map((f) => utf8.encode(f).length), [5 * oneMiB + delta]);
         }
       }
     },
@@ -240,7 +247,7 @@ void main() {
       final pgn =
           '$prefix{${'x' * (AnalysisSession.maxPgnBytes + delta - prefix.length - 4)}} *';
       expect(utf8.encode(pgn).length, AnalysisSession.maxPgnBytes + delta);
-      final result = RecentGamesPgn.export(['one'], (_) async => pgn);
+      final result = exportRecentPgn(['one'], (_) async => pgn);
       if (delta > 0) {
         await expectLater(result, throwsA(isA<PgnExportGameTooLarge>()));
       } else {
@@ -252,11 +259,11 @@ void main() {
     final multibyte = '{${'😀' * (AnalysisSession.maxPgnBytes ~/ 4)}} *';
     expect(multibyte.length, lessThan(AnalysisSession.maxPgnBytes));
     await expectLater(
-      RecentGamesPgn.export(['one'], (_) async => multibyte),
+      exportRecentPgn(['one'], (_) async => multibyte),
       throwsA(isA<PgnExportGameTooLarge>()),
     );
     await expectLater(
-      RecentGamesPgn.export([
+      exportRecentPgn([
         'one',
       ], (_) async => 'x' * (RecentGamesPgn.maxBytes + 1)),
       throwsA(isA<PgnExportGameTooLarge>()),
@@ -268,7 +275,7 @@ void main() {
     () async {
       final ids = List.generate(200, (i) => 'game-$i');
       var active = 0, maximum = 0;
-      final result = await RecentGamesPgn.export(ids, (id) async {
+      final result = await exportRecentPgn(ids, (id) async {
         active++;
         if (active > maximum) maximum = active;
         await Future<void>.delayed(Duration.zero);
@@ -293,7 +300,7 @@ void main() {
         if (f is File) f.path: await f.readAsBytes(),
     };
     final before = await snapshot();
-    final output = await RecentGamesPgn.export(
+    final output = await exportRecentPgn(
       recent.map((g) => g.id).toList(),
       repo.readPgnForExport,
     );
@@ -338,34 +345,26 @@ void main() {
   });
 
   testWidgets(
-    'oversized 10000-game selection saves nothing, retains selection and permits retry',
+    'a selection past 5 MB saves or shares as several files that import back',
     (tester) async {
-      const message =
-          'Selected games exceed the 5 MB export limit. Select fewer games and try again.';
       final large = (await tester.runAsync(
         () => gameWithExportSize(1024 * 1024),
       ))!;
       final records = [
-        for (var i = 0; i < 10000; i++)
+        for (var i = 0; i < 12; i++)
           RecentSession('game-$i', DateTime.utc(2026, 11, 13), {
             'type': 'game',
             'pgn': incomplete,
           }),
       ];
       final calls = <MethodCall>[];
-      final reads = <String>[];
+      var cancelAfter = 99;
       installPlatformActions((call) async {
         calls.add(call);
-        return true;
+        return calls.where((c) => c.method == 'saveFile').length <= cancelAfter;
       });
       await tester.pumpWidget(
-        page(
-          records: records,
-          read: (id) async {
-            reads.add(id);
-            return large;
-          },
-        ),
+        page(records: records, read: (id) async => large),
       );
       await tester.pumpAndSettle();
       await select(tester, ['game-0']);
@@ -374,26 +373,48 @@ void main() {
       final strings = AppLocalizations.of(
         tester.element(find.byType(RecentGamesPage)),
       )!;
-      expect(find.text(strings.recentSelectedCount(10000)), findsOneWidget);
-      for (final share in [false, true]) {
-        reads.clear();
-        await export(tester, share: share);
-        expect(reads, List.generate(6, (i) => 'game-$i'));
-        expect(
-          calls.where((c) => c.method == 'share' || c.method == 'saveFile'),
-          isEmpty,
-        );
-        expect(find.text(message), findsOneWidget);
-        expect(find.text(strings.recentSelectedCount(10000)), findsOneWidget);
-      }
-      await tester.tap(find.byKey(const ValueKey('select-all-games')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('recent-game-game-0')));
-      await tester.pumpAndSettle();
+
+      // Five 1 MiB games fill a file, so 12 games make three files.
       await export(tester);
-      expect(calls.where((c) => c.method == 'saveFile').length, 1);
-      expect(find.text('1 selected'), findsOneWidget);
-      expect(records.every((r) => r.data['pgn'] == incomplete), isTrue);
+      final saves = calls.where((c) => c.method == 'saveFile').toList();
+      expect(saves.map((c) => (c.arguments as Map)['fileName']), [
+        'mobile-maia-1-of-3.pgn',
+        'mobile-maia-2-of-3.pgn',
+        'mobile-maia-3-of-3.pgn',
+      ]);
+      var games = 0;
+      for (final save in saves) {
+        final bytes = (save.arguments as Map)['bytes'] as List<int>;
+        expect(bytes.length, lessThanOrEqualTo(RecentGamesPgn.maxBytes));
+        games += parse(utf8.decode(bytes)).length;
+      }
+      expect(games, 12);
+      expect(find.text(strings.pgnFilesSaved(3)), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+
+      // Canceling the second save dialog stops there.
+      calls.clear();
+      cancelAfter = 1;
+      await export(tester);
+      expect(calls.where((c) => c.method == 'saveFile'), hasLength(2));
+      expect(find.text(strings.pgnFilesSaved(1)), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+
+      calls.clear();
+      await export(tester, share: true);
+      final share = calls.singleWhere((c) => c.method == 'share');
+      expect((share.arguments as Map)['names'], [
+        'mobile-maia-1-of-3.pgn',
+        'mobile-maia-2-of-3.pgn',
+        'mobile-maia-3-of-3.pgn',
+      ]);
+      expect([
+        for (final pgn in (share.arguments as Map)['pgns'] as List)
+          ...parse(pgn as String),
+      ], hasLength(12));
+      expect(find.text(strings.recentSelectedCount(12)), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -523,6 +544,7 @@ void main() {
       menu.onSelected!(false);
       cancel.onPressed!();
       all.onPressed!();
+      await tester.pump(); // The export starts reading in a microtask.
       expect(reads, 1);
       read.complete(null);
       await waitForExport(tester);
@@ -574,7 +596,6 @@ void main() {
           );
           await waitForExport(tester);
           expect(find.text(strings.recentExportGameTooLarge), findsOneWidget);
-          expect(find.text(strings.recentExportTooLarge), findsNothing);
           expect(find.text(strings.recentExportFailed), findsNothing);
           expect(find.text(strings.recentSelectedCount(1)), findsOneWidget);
           expect(
@@ -614,7 +635,7 @@ void main() {
           page(
             locale: locale,
             scale: 2,
-            read: (_) async => throw const PgnExportTooLarge(),
+            read: (_) async => throw const PgnExportGameTooLarge(),
           ),
         );
         await tester.pumpAndSettle();
@@ -630,7 +651,7 @@ void main() {
         expect(find.text(strings.sharePgn).hitTestable(), findsOneWidget);
         await tester.tap(find.text(strings.savePgnFile));
         await waitForExport(tester);
-        expect(find.text(strings.recentExportTooLarge), findsOneWidget);
+        expect(find.text(strings.recentExportGameTooLarge), findsOneWidget);
         expect(find.text(strings.recentSelectedCount(1)), findsOneWidget);
         expect(tester.takeException(), isNull);
       },

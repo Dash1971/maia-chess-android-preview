@@ -844,6 +844,15 @@
     "description": "User-facing diagnostic or PGN operation text. Diagnostic logs remain canonical."
   },
   "pgnSaved": "PGN saved",
+  "pgnFilesSaved": "{count, plural, one{{count} PGN file saved} other{{count} PGN files saved}}",
+  "@pgnFilesSaved": {
+    "description": "Recent Games export was split into several PGN files of at most 5 MB each (so each imports back); count is how many the user saved. Shown after the last save dialog, or after a cancel with the files saved so far.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "@pgnSaved": {
     "description": "User-facing diagnostic or PGN operation text. Diagnostic logs remain canonical."
   },
@@ -1950,13 +1959,9 @@
     "description": "Grand Kingdom assisted Maia promotion. The user, not a BLE write/OK, confirms stopped motors and physical piece replacement. Reuse existing localized piece names; no automatic replacement is implied."
   },
   "@recentExportGames": {
-    "description": "Recent Games selection toolbar: export the selected games into one PGN file using Save or Share. Reuses pinned Lichess exportGames."
+    "description": "Recent Games selection toolbar: export the selected games as PGN using Save or Share (split into files of at most 5 MB when larger). Reuses pinned Lichess exportGames."
   },
   "recentExportGames": "Export games",
-  "@recentExportTooLarge": {
-    "description": "Recent Games export exceeds the 5 MiB UTF-8 limit, shown as 5 MB. Nothing is saved/shared; keep selection and ask the user to select fewer games and retry. Import also allows 5 MiB."
-  },
-  "recentExportTooLarge": "Selected games exceed the 5 MB export limit. Select fewer games and try again.",
   "pgnCollectionImported": "{count, plural, one{{count} game added to Recent games.} other{{count} games added to Recent games.}}",
   "@pgnCollectionImported": {
     "description": "A whole PGN collection was validated and added to Recent games without replacing the current game. Reuse the existing localized Recent games screen name.",

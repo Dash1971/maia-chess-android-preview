@@ -1932,20 +1932,34 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
     });
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     try {
-      // One database query for the whole selection, not one per game.
-      final read = widget.readPgnForExport;
-      final pgn = await RecentGamesPgn.export(
-        ids,
-        read ?? await ActiveSessionStore.exportReader(ids),
-        includeAnalysis: _includePgnAnalysis,
-      );
-      if (!mounted) return;
-      await PgnFiles.export(
-        context,
-        pgn,
-        share: share,
-        failureMessage: l10n(context).recentExportFailed,
-      );
+      final read =
+          widget.readPgnForExport ?? await ActiveSessionStore.exportReader(ids);
+      // A large selection becomes several files under the 5 MB limit, so
+      // each imports back. Each is written out as it fills, to keep memory
+      // bounded, and the folder is removed once saved or shared.
+      Directory? folder;
+      try {
+        final files = <File>[];
+        await for (final part in RecentGamesPgn.exportParts(
+          ids,
+          read,
+          includeAnalysis: _includePgnAnalysis,
+        )) {
+          folder ??= await Directory.systemTemp.createTemp('pgn-export-');
+          final file = File('${folder.path}/${files.length + 1}.pgn');
+          await file.writeAsString(part, flush: true);
+          files.add(file);
+        }
+        if (!mounted) return;
+        await PgnFiles.exportFiles(
+          context,
+          files,
+          share: share,
+          failureMessage: l10n(context).recentExportFailed,
+        );
+      } finally {
+        await folder?.delete(recursive: true).catchError((_) => folder!);
+      }
     } catch (error, stackTrace) {
       unawaited(
         AppDiagnostics.record('recent-games-export', error, stackTrace),
@@ -1953,7 +1967,6 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
       if (mounted) {
         _showOperationError(switch (error) {
           PgnExportGameTooLarge() => l10n(context).recentExportGameTooLarge,
-          PgnExportTooLarge() => l10n(context).recentExportTooLarge,
           _ => l10n(context).recentExportFailed,
         });
       }

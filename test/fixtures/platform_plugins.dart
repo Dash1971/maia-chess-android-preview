@@ -125,14 +125,15 @@ class _TestPicker extends FilePickerPlatform {
 class _TestShare extends SharePlatform {
   @override
   Future<ShareResult> share(ShareParams params) async {
-    final files = params.files;
-    final bytes = files?.isNotEmpty == true
-        ? await files!.single.readAsBytes()
-        : null;
+    final files = params.files ?? const <XFile>[];
+    final contents = [for (final file in files) await file.readAsBytes()];
+    final bytes = contents.isEmpty ? null : contents.first;
     await _actions(
       MethodCall('share', {
         'pgn': bytes == null ? null : utf8.decode(bytes),
         'bytes': bytes,
+        'pgns': [for (final content in contents) utf8.decode(content)],
+        'names': params.fileNameOverrides,
         'fen': params.text,
         'shareTitle': params.title,
         'params': params,

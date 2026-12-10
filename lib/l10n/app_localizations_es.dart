@@ -680,6 +680,17 @@ class AppLocalizationsEs extends AppLocalizations {
   String get pgnSaved => 'PGN guardado';
 
   @override
+  String pgnFilesSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count archivos PGN guardados',
+      one: '$count archivo PGN guardado',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get pgnExportFailed =>
       'No se pudo exportar el PGN. Tu partida sigue guardada en el dispositivo.';
 
@@ -1535,10 +1546,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get recentExportGames => 'Exportar partidas';
-
-  @override
-  String get recentExportTooLarge =>
-      'Las partidas seleccionadas superan el límite de exportación de 5 MB. Selecciona menos partidas e inténtalo de nuevo.';
 
   @override
   String pgnCollectionImported(int count) {

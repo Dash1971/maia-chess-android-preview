@@ -606,6 +606,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pgnSaved => 'PGN 已保存';
 
   @override
+  String pgnFilesSaved(int count) {
+    return '已保存 $count 个 PGN 文件';
+  }
+
+  @override
   String get pgnExportFailed => '无法导出 PGN。你的对局仍保存在本机。';
 
   @override
@@ -1397,9 +1402,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get recentExportGames => '导出对局';
-
-  @override
-  String get recentExportTooLarge => '所选对局超出 5 MB 的导出上限。请选择更少的对局后重试。';
 
   @override
   String pgnCollectionImported(int count) {

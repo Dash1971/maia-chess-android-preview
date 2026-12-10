@@ -611,6 +611,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get pgnSaved => 'PGN 저장됨';
 
   @override
+  String pgnFilesSaved(int count) {
+    return 'PGN 파일 $count개를 저장했습니다';
+  }
+
+  @override
   String get pgnExportFailed => 'PGN을 내보내지 못했습니다. 대국은 기기에 계속 저장되어 있습니다.';
 
   @override
@@ -1421,10 +1426,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get recentExportGames => '대국 내보내기';
-
-  @override
-  String get recentExportTooLarge =>
-      '선택한 대국이 5 MB 내보내기 제한을 초과합니다. 대국을 더 적게 선택한 후 다시 시도하세요.';
 
   @override
   String pgnCollectionImported(int count) {

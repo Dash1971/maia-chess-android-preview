@@ -18,6 +18,8 @@ import 'package:maia_chess/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/services.dart';
 
+import 'fixtures/recent_export.dart';
+
 const game =
     '[Event "Round trip"]\n[White "A"]\n[Black "B"]\n[Result "*"]\n\n'
     '{Opening note} 1. e4 {my note [%clk 0:05:00]} e5 \$14 (1... c5 {Sicilian}) 2. Nf3 Nc6 3. Bc4 Bc5 *';
@@ -351,7 +353,7 @@ void main() {
     test('collection export strips each game before applying the combined size limit', () async {
       final annotated = annotate(game);
       final before = Map<String, String>.from({'a': annotated, 'b': annotated});
-      final out = await RecentGamesPgn.export(
+      final out = await exportRecentPgn(
         ['a', 'b'],
         (id) async => before[id],
         includeAnalysis: false,

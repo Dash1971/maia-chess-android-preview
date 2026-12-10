@@ -13,6 +13,7 @@ import 'recent_games_pgn_export_test.dart' show annotated, incomplete, setup;
 import 'package:flutter/services.dart';
 
 import 'fixtures/immediate_maia_preferences.dart';
+import 'fixtures/recent_export.dart';
 
 void main() {
   group('Core behavior', () {
@@ -41,7 +42,7 @@ void main() {
     };
     Future<String> exportAll() async {
       final games = await store.recent();
-      return RecentGamesPgn.export(
+      return exportRecentPgn(
         games.map((g) => g.id).toList(),
         store.readPgnForExport,
       );
@@ -99,7 +100,7 @@ void main() {
     test(
       'canonical export matches raw copies within the same incoming collection',
       () async {
-        final exported = await RecentGamesPgn.export([
+        final exported = await exportRecentPgn([
           'one',
           'two',
         ], (id) async => id == 'one' ? annotated : setup);
@@ -127,7 +128,7 @@ void main() {
         annotated.replaceFirst('[White "Player"]', '[White "Another player"]'),
         annotated.replaceFirst('[Event', '[Source "Personal"]\n[Event'),
       ];
-      final exported = await RecentGamesPgn.export(
+      final exported = await exportRecentPgn(
         List.generate(changed.length, (i) => '$i'),
         (id) async => changed[int.parse(id)],
       );
@@ -146,9 +147,7 @@ void main() {
       await store.importCollection(
         await PgnCollection.parse('$withComment\n$setup'),
       );
-      final exported = await RecentGamesPgn.export([
-        'one',
-      ], (_) async => withComment);
+      final exported = await exportRecentPgn(['one'], (_) async => withComment);
       final result = await store.importCollection(
         await PgnCollection.parse('$exported\n$otherComment'),
       );
@@ -181,7 +180,7 @@ void main() {
           await store.importCollection(
             await PgnCollection.parse('${entry.value}\n$setup'),
           );
-          final exported = await RecentGamesPgn.export([
+          final exported = await exportRecentPgn([
             'one',
           ], (_) async => entry.value);
           final result = await store.importCollection(
