@@ -17,6 +17,11 @@ current game's moves without playing them again. Back/Home from an unfinished
 game uses the leave confirmation. Leaving saves best effort; a save warning
 means the last committed checkpoint may be older than the board you just saw.
 
+The move strip above the board lets you inspect played positions: tap a move
+or use the arrows to step, and hold an arrow to reach Start or the latest move.
+Tap the latest move to return to the live board. Rotating the phone keeps the
+selected move in view.
+
 ## Time controls
 
 In a control such as **5+3**, each player starts with five minutes and receives
