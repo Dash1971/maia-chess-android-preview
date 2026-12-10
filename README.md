@@ -39,8 +39,9 @@ data, permissions and licensing.
 
 The 2.8 Preview cycle focuses on [saved-game Review and analysis](docs/ANALYSIS_AND_REVIEW.md),
 [Recent games and filters](docs/PGN_AND_RECENT_GAMES.md), and [finished-drill saving](docs/DRILLS.md).
-Test signed upgrades that preserve games/settings, the Settings choice dialogs,
-and board-editor position controls. Check portrait, landscape and larger text,
+Test signed upgrades that preserve games/settings, interrupted startup recovery,
+split PGN exports and restoration of Maia games and finished drills. Check the
+Settings choice dialogs and board-editor position controls in portrait, landscape and larger text,
 and [report reproducible issues](https://github.com/Dash1971/maia-chess-android-preview/issues).
 Preview work does not authorize a Stable release. See the
 [latest release notes](https://github.com/Dash1971/maia-chess-android-preview/releases)

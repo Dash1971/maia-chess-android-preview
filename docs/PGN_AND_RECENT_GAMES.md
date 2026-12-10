@@ -35,6 +35,11 @@ it, skips duplicate games, and shows progress for longer operations. Different
 headers, comments, clocks or variations can make otherwise similar games distinct.
 Import does not replace a running game.
 
+Games and finished drills exported by Mobile Maia return with their Maia rating,
+player side, result, date and drill marker. Other PGNs remain imported games.
+An unfinished game restored from PGN continues untimed because PGN does not
+contain its live clock checkpoint.
+
 For analysis without adding games to Recent, use **Analysis → Open PGN file**
 or paste through **Import PGN**. A multi-game document offers a searchable chooser;
 selecting a game validates and opens it, and Back returns to the same chooser.
@@ -49,9 +54,13 @@ supported. One bad selected analysis game does not prevent trying another.
 ## Export and analysis
 
 Long-press a Recent item or choose **Select games**, then select games or use
-**Select all**. **Export games** offers **Save PGN file** and **Share PGN** as one
-multi-game file in displayed order. Analysis/Review also offers **Copy PGN**.
-Exports have the same 5 MiB limit.
+**Select all**. **Export games** offers **Save PGN file** and **Share PGN** in
+displayed order. A selection larger than 5 MiB splits into numbered files of at
+most 5 MiB each, such as `mobile-maia-1-of-3.pgn`. Save asks where to put each
+file and stops if you cancel; Share sends the files together. Import each file
+to restore the whole selection. Individual games over 450,000 UTF-8 bytes are
+skipped when adding to Recent, so retain their exported PGNs for analysis.
+Analysis/Review also offers **Copy PGN**.
 
 **Include analysis** starts checked in the export menu. Unchecking it strips
 computer evaluations and quality grades from the exported copy while retaining
