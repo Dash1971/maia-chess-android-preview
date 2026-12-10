@@ -5,12 +5,16 @@ commit d675ab834b246d1fffdb8b4e7ee770738929533d, except FocusDetector at
 9fb391283c8ecea3588d1c9d83efebef20a84d5e and YesNoDialog, the filter chips
 (widgets/filter.dart with BottomSheetScrollableContainer) and the settings rows
 (widgets/settings.dart: SettingsListTile, showChoicePicker, ListSection) at
-08d3fda1828bc35ac4c0544214505d30ae16b3bb. Copyright Lichess contributors;
+08d3fda1828bc35ac4c0544214505d30ae16b3bb, and the inline move list
+(widgets/move_list.dart with its Debouncer and textShade helpers) at
+941aa2c142d2232156a86ef9b10008c15af02944. Copyright Lichess contributors;
 GPL-3.0, with the complete [license](LICENSE) bundled in the app.
 
 The copies comprise notation/castling helpers, mutable node/path and move types,
 clock display/kernel, PGN annotation symbols, FocusDetector, YesNoDialog,
-filter chips (Android Material chips only) and settings rows (Android only). Local adaptations
+filter chips (Android Material chips only), settings rows (Android only) and the
+inline move list (letter notation only; numbering continues from a set-up
+position). Local adaptations
 remove online/provider dependencies and unused APIs, preserve Maia UI/clock and
 recorded-game boundaries, keep distinct node IDs/annotations, and add precise
 local clock checkpoints. Generated uci/san_move parts accompany their types.

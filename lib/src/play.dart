@@ -216,8 +216,6 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
   int _feedbackEpoch = 0;
   DialogRoute<bool>? _claimRoute;
   int? _viewedPly;
-  final ScrollController _liveMovesController = ScrollController();
-  final Map<int, GlobalKey> _liveMoveKeys = {};
   VoidCallback? _homeBoardRefresh;
   BuildContext? _boardDialogContext;
   int get _displayPly => _viewedPly ?? max(0, _controller.ply);
@@ -1720,7 +1718,6 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
       resetPremove: resetPremove,
     );
     _updateScreenWakeLock();
-    _scrollLiveMovesToEnd();
   }
 
   void _stepGameHistory(int delta) => _showGamePly(_displayPly + delta);
@@ -1737,43 +1734,6 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
       animate: true,
       resetPremove: true,
     );
-    _scrollDisplayedMoveIntoView(next);
-  }
-
-  void _scrollDisplayedMoveIntoView(int ply) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_liveMovesController.hasClients) return;
-      if (ply == 0) {
-        _liveMovesController.animateTo(
-          _liveMovesController.position.minScrollExtent,
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOut,
-        );
-        return;
-      }
-      final moveContext = _liveMoveKeys[ply - 1]?.currentContext;
-      if (moveContext == null) return;
-      final scrollable = Scrollable.maybeOf(moveContext);
-      final renderObject = moveContext.findRenderObject();
-      if (scrollable == null || renderObject == null) return;
-      scrollable.position.ensureVisible(
-        renderObject,
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOut,
-        alignment: 0.5,
-      );
-    });
-  }
-
-  void _scrollLiveMovesToEnd() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_liveMovesController.hasClients) return;
-      _liveMovesController.animateTo(
-        _liveMovesController.position.maxScrollExtent,
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOut,
-      );
-    });
   }
 
   void _onGameChanged() {
@@ -3523,56 +3483,15 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
 
   Widget _liveMoveStrip() {
     final moves = _controller.sanMoves.toList(growable: false);
-    final children = <Widget>[];
-    for (var index = 0; index < moves.length; index++) {
-      final selected = index == _displayPly - 1;
-      final root = _controller.tree.root.position.fen.split(' ');
-      final absolute =
-          ((int.tryParse(root[5]) ?? 1) - 1) * 2 +
-          (root[1] == 'b' ? 1 : 0) +
-          index;
-      if (index == 0 || absolute.isEven) {
-        children.add(
-          Padding(
-            padding: const EdgeInsets.only(left: 10, right: 4),
-            child: Text(
-              '${absolute ~/ 2 + 1}${absolute.isOdd ? '...' : '.'}',
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-          ),
-        );
-      }
-      children.add(
-        AnimatedContainer(
-          key: _liveMoveKeys.putIfAbsent(
-            index,
-            () => GlobalKey(debugLabel: 'live-move-$index'),
-          ),
-          duration: const Duration(milliseconds: 140),
-          curve: Curves.easeOut,
-          margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-          decoration: BoxDecoration(
-            color: selected
-                ? Theme.of(context).colorScheme.primaryContainer
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Text(
-            moves[index],
-            style: TextStyle(
-              color: selected
-                  ? Theme.of(context).colorScheme.onPrimaryContainer
-                  : null,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-      );
-    }
+    final root = _controller.tree.root.position;
+    final blackFirst = root.turn == dc.Side.black;
+    final entries = moves.asMap().entries.toList(growable: false);
+    final rest = entries.skip(blackFirst ? 1 : 0).toList(growable: false);
+    final slicedMoves = <List<MapEntry<int, String>>>[
+      if (blackFirst && entries.isNotEmpty) [entries.first],
+      for (var i = 0; i < rest.length; i += 2)
+        rest.sublist(i, min(i + 2, rest.length)),
+    ];
     return Container(
       key: const ValueKey('live-move-strip'),
       height: 40,
@@ -3618,12 +3537,13 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
                     ),
                   ),
                 Expanded(
-                  child: SingleChildScrollView(
-                    key: const ValueKey('live-move-scroll'),
-                    controller: _liveMovesController,
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.only(right: 12),
-                    child: Row(children: children),
+                  child: MoveList(
+                    scrollKey: const ValueKey('live-move-scroll'),
+                    slicedMoves: slicedMoves,
+                    currentMoveIndex: _displayPly,
+                    firstMoveNumber: root.fullmoves,
+                    firstMoveIsBlack: blackFirst,
+                    onSelectMove: _showGamePly,
                   ),
                 ),
               ],
@@ -3875,7 +3795,6 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
     _updateScreenWakeLock(AppLifecycleState.detached);
     _controller.removeListener(_onGameChanged);
     _controller.dispose();
-    _liveMovesController.dispose();
     _gameBoardController.premoveNotifier.removeListener(_onPremoveChanged);
     _gameBoardController.dispose();
     super.dispose();
