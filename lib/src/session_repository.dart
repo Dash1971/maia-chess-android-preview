@@ -1585,14 +1585,15 @@ class SessionRepository {
 /// of game at the start of each history row.
 Widget _recentGameIcon(BuildContext context, RecentSession game) {
   final strings = l10n(context);
-  // Lichess perfIconColor.
+  // Lichess perfIconColor, at the list's default 24 dp icon size as in
+  // Lichess's game_list_tile.dart.
   final color = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6);
   if (game.data['importedPgn'] != true && game.isDrill) {
     return Semantics(
       label: strings.endgameDrills,
       child: CustomPaint(
         key: const ValueKey('recent-drill-icon'),
-        size: const Size.square(22),
+        size: const Size.square(24),
         painter: _TargetIconPainter(color),
       ),
     );
@@ -1600,12 +1601,11 @@ Widget _recentGameIcon(BuildContext context, RecentSession game) {
   if (game.data['importedPgn'] == true) {
     return Icon(
       Icons.upload,
-      size: 22,
       color: color,
       semanticLabel: strings.recentImported,
     );
   }
-  return Icon(Icons.schedule, size: 22, color: color);
+  return Icon(Icons.schedule, color: color);
 }
 
 /// An outline bullseye for drills: three rings, as in the approved mockup.
@@ -2375,8 +2375,9 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
                 visualDensity: VisualDensity.compact,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                 minVerticalPadding: 10,
-                minLeadingWidth: 22,
-                horizontalTitleGap: 14,
+                // Lichess's game list keeps the default 16 dp between icon and
+                // text; compact density takes 4 dp off the gap, so add it back.
+                horizontalTitleGap: 20,
                 // Names stand out; the date is small and gray underneath.
                 titleTextStyle: text.bodyLarge?.copyWith(
                   color: onSurface,
@@ -2395,6 +2396,9 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
                 title: Text(game.localizedTitle(context)),
                 subtitle: _recentGameSubtitleLines(context, game),
                 isThreeLine: true,
+                // Three-line tiles pin leading and trailing to the top in
+                // Material 3; keep them centered as in two-line rows.
+                titleAlignment: ListTileTitleAlignment.center,
                 trailing: _recentGameResult(context, game),
                 onTap: () {
                   if (_busy) return;

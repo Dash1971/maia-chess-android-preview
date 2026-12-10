@@ -149,6 +149,31 @@ void main() {
       expect(opening.maxLines, 1);
     });
 
+    testWidgets('the icon and result stay centered on three-line rows', (
+      tester,
+    ) async {
+      await showGames(tester, [
+        row(
+          '[Result "1-0"]\n[Opening "Italian Game"]\n\n1. e4 e5 1-0',
+          history: GameHistory.started(DateTime.utc(2026, 12, 9, 12)),
+        ),
+      ]);
+      final tile = find.byType(ListTile);
+      final center = tester.getCenter(tile).dy;
+      final icon = find.descendant(of: tile, matching: find.byType(Icon));
+      final result = find.descendant(of: tile, matching: find.text('1-0'));
+      expect(tester.getCenter(icon.first).dy, closeTo(center, 1));
+      // Lichess's game list uses the default 24 dp list icon.
+      expect(tester.getSize(icon.first), const Size.square(24));
+      // And the default 16 dp between the icon and the text.
+      final title = find.byWidget(tester.widget<ListTile>(tile).title!);
+      expect(
+        tester.getTopLeft(title).dx - tester.getTopRight(icon.first).dx,
+        16,
+      );
+      expect(tester.getCenter(result).dy, closeTo(center, 1));
+    });
+
     testWidgets('an import shows its own Opening tag and only its date', (
       tester,
     ) async {
