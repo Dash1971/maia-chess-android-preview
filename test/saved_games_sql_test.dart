@@ -118,11 +118,105 @@ void main() {
     expect(ids, hasLength(1200));
 
     final convert = await store.exportReader(ids);
-    expect(ids.map(convert).whereType<String>(), hasLength(1200));
+    expect(await Future.wait(ids.map(convert)), everyElement(isNotNull));
 
     await store.deleteMany(ids.take(1100));
     expect(await store.recent(), hasLength(100));
     await store.deleteMany(ids);
     expect(await store.recent(), isEmpty);
+  });
+
+  test('export reads only the page of games it has reached', () async {
+    await store.importCollection(await games(250));
+    final ids = [for (final game in await store.recent()) game.id];
+    final convert = await store.exportReader(ids);
+    expect(await convert(ids[0]), isNotNull);
+    // Games past the first page of 100 are not read yet, so deleting them
+    // now shows they were never held.
+    await store.deleteMany(ids.skip(100));
+    expect(await convert(ids[99]), isNotNull);
+    expect(await convert(ids[100]), isNull);
+    expect(await convert(ids[249]), isNull);
+  });
+
+  test('export reads large games about 1 MB at a time', () async {
+    final comment = 'x' * 400000;
+    // Imports have the same 5 MiB limit, so add the games ten at a time.
+    for (var batch = 0; batch < 6; batch++) {
+      await store.importCollection(
+        await PgnCollection.parse(
+          [
+            for (var i = batch * 10; i < batch * 10 + 10; i++)
+              '[Event "Big $i"]\n[Result "*"]\n\n1. e4 { $comment } *',
+          ].join('\n\n'),
+        ),
+      );
+    }
+    final ids = [for (final game in await store.recent()) game.id];
+    final convert = await store.exportReader(ids);
+    // About 1 MB is read at a time: deleting the rest after the first read
+    // shows the next games were not held.
+    expect(await convert(ids[0]), isNotNull);
+    await store.deleteMany(ids.skip(3));
+    expect(await convert(ids[2]), isNotNull);
+    expect(await convert(ids[3]), isNull);
+    await store.deleteMany(ids);
+  });
+
+  test('export of large games stops at the size limit', () async {
+    final comment = 'x' * 400000;
+    for (var batch = 0; batch < 6; batch++) {
+      await store.importCollection(
+        await PgnCollection.parse(
+          [
+            for (var i = batch * 10; i < batch * 10 + 10; i++)
+              '[Event "Big $i"]\n[Result "*"]\n\n1. e4 { $comment } *',
+          ].join('\n\n'),
+        ),
+      );
+    }
+    final ids = [for (final game in await store.recent()) game.id];
+    final convert = await store.exportReader(ids);
+    final reads = <String>[];
+    await expectLater(
+      RecentGamesPgn.export(ids, (id) {
+        reads.add(id);
+        return convert(id);
+      }),
+      throwsA(isA<PgnExportTooLarge>()),
+    );
+    expect(reads.length, lessThan(ids.length));
+  });
+
+  group('recovery from an interrupted open', () {
+    test('is on for a new database and off once it is current', () async {
+      await store.importCollection(await games(1));
+      expect(store.recoveredOnOpenForTesting, isTrue);
+      final reopened = SessionRepository(directory);
+      await reopened.importCollection(await games(1));
+      expect(reopened.recoveredOnOpenForTesting, isFalse);
+    });
+
+    test('is on while a version 1 database upgrades', () async {
+      final v1 = await databaseFactory.openDatabase(
+        '${directory.path}/games.db',
+        options: OpenDatabaseOptions(
+          version: 1,
+          singleInstance: false,
+          onCreate: (db, _) => db.execute(
+            'CREATE TABLE game(id TEXT PRIMARY KEY NOT NULL, '
+            'lastModified TEXT NOT NULL, data TEXT NOT NULL)',
+          ),
+        ),
+      );
+      await v1.close();
+      expect(Directory('${directory.path}/games').existsSync(), isFalse);
+      await store.importCollection(await games(1));
+      expect(store.recoveredOnOpenForTesting, isTrue);
+      expect(await (await store.databaseForTesting).getVersion(), 2);
+      final reopened = SessionRepository(directory);
+      await reopened.importCollection(await games(1));
+      expect(reopened.recoveredOnOpenForTesting, isFalse);
+    });
   });
 }

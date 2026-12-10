@@ -120,7 +120,7 @@ class ActiveSessionStore {
   static Future<String?> readPgnForExport(String id) async =>
       (await repository).readPgnForExport(id);
 
-  static Future<String? Function(String id)> exportReader(
+  static Future<Future<String?> Function(String id)> exportReader(
     List<String> ids,
   ) async => (await repository).exportReader(ids);
 

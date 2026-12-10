@@ -257,6 +257,11 @@ class SessionRepository {
   @visibleForTesting
   Future<sql.Database> get databaseForTesting => _db;
 
+  /// Whether the last open rolled back a transaction left by an ended engine.
+  @visibleForTesting
+  bool get recoveredOnOpenForTesting => _recoverOnOpen;
+  bool _recoverOnOpen = false;
+
   /// True while the one-time move of old saved-game files has taken over a
   /// second. Home shows a short "Updating your saved games…" line meanwhile.
   static final updatingSavedGames = ValueNotifier<bool>(false);
@@ -357,19 +362,25 @@ class SessionRepository {
     }
   }
 
+  static const _schemaVersion = 2;
+
+  String get _databasePath => '${directory.path}/games.db';
+
   Future<sql.Database> _openAndMove() async {
     final old = await _findOldFiles();
+    _recoverOnOpen = !_inMemory && (old != null || await _schemaWorkPending());
     final options = sql.OpenDatabaseOptions(
-      version: 2,
+      version: _schemaVersion,
       singleInstance: !_inMemory,
-      // Back during the one-time move can end the app's Flutter side while the
-      // process lives on, leaving the move's transaction open in sqflite. On
-      // reopen, roll that dead transaction back so the move can run again;
-      // otherwise every query waits behind it and Home stays disabled. Only
-      // while old files remain: no other isolate opens this database, and
-      // Lichess keeps sqflite's release default (off). See
+      // Back, or Android closing the screen, during the one-time work at open
+      // (creating or upgrading the table, moving old files) can end the app's
+      // Flutter side while the process lives on, leaving that transaction open
+      // in sqflite. On reopen, roll the dead transaction back so the work can
+      // run again; otherwise every query waits behind it and Home stays
+      // disabled. Only while that work is pending: no other isolate opens this
+      // database, and Lichess keeps sqflite's release default (off). See
       // docs/LICHESS_DIFFERENCES.md.
-      rollbackActiveTransactionOnOpen: !_inMemory && old != null,
+      rollbackActiveTransactionOnOpen: _recoverOnOpen,
       onCreate: (db, _) async {
         await db.execute(
           'CREATE TABLE $_table('
@@ -408,12 +419,30 @@ class SessionRepository {
     } else {
       await directory.create(recursive: true);
       db = await sql.databaseFactory.openDatabase(
-        '${directory.path}/games.db',
+        _databasePath,
         options: options,
       );
     }
     await _moveOldFiles(db, old);
     return db;
+  }
+
+  /// True when opening will create or upgrade the table. SQLite keeps the
+  /// version number at byte 60 of the file. A version still in the journal
+  /// reads as older here, which only turns recovery on once more.
+  Future<bool> _schemaWorkPending() async {
+    try {
+      final file = await File(_databasePath).open();
+      try {
+        final header = await file.read(64);
+        return header.length < 64 ||
+            ByteData.sublistView(header).getUint32(60) < _schemaVersion;
+      } finally {
+        await file.close();
+      }
+    } on FileSystemException {
+      return true; // No database yet: this open creates it.
+    }
   }
 
   // -- Envelopes -------------------------------------------------------------
@@ -1366,42 +1395,90 @@ class SessionRepository {
   Future<String?> readPgnForExport(String id) async =>
       (await exportReader([id]))(id);
 
-  /// Reads the games in [ids] with one `SELECT … WHERE id IN (…)` per 500.
-  /// The result converts one game to PGN per call (null when it is missing or
-  /// unreadable), so a long export keeps the UI responsive and stops at the
-  /// first game that is too large.
-  Future<String? Function(String id)> exportReader(List<String> ids) => _serial(
-    () async {
-      ids.forEach(_checkId);
-      final active = await _readActive();
-      final activeId = switch (active?['id']) {
-        final String id
-            when ids.contains(id) && _recentGameData(active?['data']) != null =>
-          id,
-        _ => null,
-      };
-      final sources = <String, String>{};
-      final db = await _db;
-      for (final chunk in _idChunks(ids.where((id) => id != activeId))) {
-        for (final row in await db.query(
-          _table,
-          columns: ['id', 'data'],
-          where: _idList(chunk.length),
-          whereArgs: chunk,
-        )) {
-          sources[row['id'] as String] = row['data'] as String;
+  static const _exportPageGames = 100;
+  static const _exportPageBytes = 1 << 20;
+
+  /// Reads the games in [ids] as the export reaches them, a page at a time:
+  /// up to [_exportPageGames] games and about [_exportPageBytes] (a larger
+  /// game is read alone), and converts one game to PGN per call (null when it
+  /// is missing or unreadable). Only one page is held, so memory stays bounded
+  /// and reading stops when the export does, for example at its size limit.
+  Future<Future<String?> Function(String id)> exportReader(List<String> ids) =>
+      _serial(() async {
+        ids.forEach(_checkId);
+        final active = await _readActive();
+        final activeId = switch (active?['id']) {
+          final String id
+              when ids.contains(id) &&
+                  _recentGameData(active?['data']) != null =>
+            id,
+          _ => null,
+        };
+        final stored = [
+          for (final id in ids)
+            if (id != activeId) id,
+        ];
+        final position = {for (final (i, id) in stored.indexed) id: i};
+        var page = <String, String>{};
+        var pageStart = 0, pageEnd = 0;
+        Future<String?> read(String id) async {
+          if (id == activeId) return _exportPgn(active!);
+          final at = position[id];
+          if (at == null) return null;
+          if (at < pageStart || at >= pageEnd) {
+            page = {};
+            final rows = await _serial(() async {
+              final db = await _db;
+              final next = stored.sublist(
+                at,
+                min(at + _exportPageGames, stored.length),
+              );
+              // Sizes come from SQLite without loading the games.
+              final sizes = {
+                for (final row in await db.query(
+                  _table,
+                  columns: ['id', 'length(CAST(data AS BLOB)) AS size'],
+                  where: _idList(next.length),
+                  whereArgs: next,
+                ))
+                  row['id'] as String: row['size'] as int,
+              };
+              var taken = 0, bytes = 0;
+              for (final id in next) {
+                final size = sizes[id] ?? 0;
+                if (taken > 0 && bytes + size > _exportPageBytes) break;
+                taken++;
+                bytes += size;
+              }
+              pageStart = at;
+              pageEnd = at + taken;
+              final chunk = next.sublist(0, taken);
+              return db.query(
+                _table,
+                columns: ['id', 'data'],
+                where: _idList(chunk.length),
+                whereArgs: chunk,
+              );
+            });
+            for (final row in rows) {
+              page[row['id'] as String] = row['data'] as String;
+            }
+          }
+          final source = page.remove(id);
+          if (source == null) return null;
+          final envelope = _tryDecode(source).$1;
+          if (envelope == null) _noteUnreadable(['game:$id']);
+          return envelope?['id'] == id ? _exportPgn(envelope!) : null;
         }
-      }
-      return (id) {
-        if (id == activeId) return _exportPgn(active!);
-        final source = sources[id];
-        if (source == null) return null;
-        final envelope = _tryDecode(source).$1;
-        if (envelope == null) _noteUnreadable(['game:$id']);
-        return envelope?['id'] == id ? _exportPgn(envelope!) : null;
-      };
-    },
-  );
+
+        // One call at a time, so overlapping calls never refetch a page.
+        var previous = Future<void>.value();
+        return (id) {
+          final result = previous.then((_) => read(id));
+          previous = result.then<void>((_) {}, onError: (_) {});
+          return result;
+        };
+      });
 
   static String? _exportPgn(Map<String, dynamic> entry) {
     final originalData = _recentGameData(entry['data']);
@@ -1857,12 +1934,9 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
     try {
       // One database query for the whole selection, not one per game.
       final read = widget.readPgnForExport;
-      final convert = read == null
-          ? await ActiveSessionStore.exportReader(ids)
-          : null;
       final pgn = await RecentGamesPgn.export(
         ids,
-        read ?? (id) async => convert!(id),
+        read ?? await ActiveSessionStore.exportReader(ids),
         includeAnalysis: _includePgnAnalysis,
       );
       if (!mounted) return;
