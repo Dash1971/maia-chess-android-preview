@@ -14,6 +14,15 @@ Maia are titled "vs Maia 1500". Drills show a target icon and other games a
 clock. Imported games show an upload icon, the players' names, "Imported"
 before the date and the result without a box.
 
+Games played here show the day and time they began; imported games show the
+date in their PGN. When a game's PGN has an `Opening` tag, its opening appears
+under the date on one line, small and gray, as in Lichess's detailed game list;
+every row keeps the same height, with or without an opening. Games played
+here from the standard start get `ECO` and `Opening` tags as they are saved,
+named from the bundled Lichess openings table, so exports carry them too.
+Imported games show their own `Opening` tag if they have one; games saved before
+2.8, drills and games from a set position show none.
+
 The filter button in the top bar opens Lichess's filter sheet. Pick a side
 (White or Black), any results (Wins, Losses, Draws) and any kinds of game
 (Unfinished, Finished, Endgame drills, Imported), then Submit. Choices in one
