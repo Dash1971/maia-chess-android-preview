@@ -150,8 +150,10 @@ enum RecentGameOutcome {
   Color? colorFor(Brightness brightness) {
     final dark = brightness == Brightness.dark;
     return switch (this) {
-      win => Color(dark ? 0xff81c784 : 0xff286332),
-      loss => Color(dark ? 0xffe99b98 : 0xffa13232),
+      // Lichess styles/lichess_colors.dart: one green and one red in both
+      // themes.
+      win => const Color(0xff629924),
+      loss => const Color(0xffcc3333),
       draw => Color(dark ? 0xffbdbdbd : 0xff616161),
       incomplete => Color(dark ? 0xff8cbbd9 : 0xff326480),
       unknown => null,
