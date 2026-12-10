@@ -20,8 +20,9 @@ under the date on one line, small and gray, as in Lichess's detailed game list;
 every row keeps the same height, with or without an opening. Games played
 here from the standard start get `ECO` and `Opening` tags as they are saved,
 named from the bundled Lichess openings table, so exports carry them too.
-Imported games show their own `Opening` tag if they have one; games saved before
-2.8, drills and games from a set position show none.
+Imported games show their own `Opening` tag if they have one. Older saves without
+an `Opening` tag keep an empty opening line. Drills and games from a set position
+have no generated opening name.
 
 The filter button in the top bar opens Lichess's filter sheet. Pick a side
 (White or Black), any results (Wins, Losses, Draws) and any kinds of game
