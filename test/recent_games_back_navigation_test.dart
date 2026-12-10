@@ -42,11 +42,38 @@ class _Archive extends SessionRepository {
   @override
   Future<Map<String, dynamic>?> load() async => active;
 
-  @override
-  Future<List<RecentSession>> recent() async => [
+  List<RecentSession> get _all => [
     for (final entry in records.entries)
       RecentSession(entry.key, DateTime.utc(2026), entry.value),
   ];
+
+  // Pages in insertion order, as the real store pages in Recent's order, so
+  // returning to row 40 needs the pages after the first.
+  @override
+  Future<RecentPage> recentPage({
+    RecentCursor? after,
+    RecentFilter filter = const RecentFilter(),
+    int max = 20,
+  }) async {
+    final all = _all.where(filter.matches).toList();
+    final start = after == null
+        ? 0
+        : all.indexWhere((game) => game.id == after.id) + 1;
+    final page = all.skip(start).take(max).toList();
+    return RecentPage(
+      page,
+      start + page.length >= all.length ? null : RecentCursor('', page.last.id),
+    );
+  }
+
+  @override
+  Future<List<String>> sortRecentIds(Iterable<String> ids) async {
+    final wanted = ids.toSet();
+    return [
+      for (final game in _all)
+        if (wanted.contains(game.id)) game.id,
+    ];
+  }
 
   @override
   Future<Map<String, dynamic>?> open(String id) async {

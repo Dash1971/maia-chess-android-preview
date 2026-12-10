@@ -33,6 +33,12 @@ side or result of yours, so picking a side or result hides them. The badge
 counts the groups in use, and Reset clears them. The filter lasts until you
 leave Recent games.
 
+Recent shows 20 games at first and loads 20 more as you near the end of the
+list, as Lichess's game history does, so a large library opens quickly and
+never has to fit in memory at once. With a filter, each new batch holds 20
+matching games. Select all and Delete all cover every matching or saved game,
+including those not loaded yet.
+
 Launch opens Home and puts an interrupted ordinary game in Recent as Unfinished.
 Opening it resumes the saved state; it does not deduct closed-app wall time.
 See [Play and clocks](PLAY_AND_CLOCKS.md). Unreadable future-format items can be
@@ -84,5 +90,6 @@ them, transfer the file, then import it in the receiving app.
 
 Maia-specific choices: [saved content](LICHESS_DIFFERENCES.md#d15),
 [Recent navigation](LICHESS_DIFFERENCES.md#d41), [import/export](LICHESS_DIFFERENCES.md#d44),
+[paging](LICHESS_DIFFERENCES.md#d82),
 [unreadable items](LICHESS_DIFFERENCES.md#d65) and [decoding](LICHESS_DIFFERENCES.md#d68).
 Implementation: [Architecture](ARCHITECTURE.md#pgn-entry-and-resource-boundaries).

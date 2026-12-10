@@ -166,6 +166,28 @@ class RecentSession {
       result == '1-0' || result == '0-1' || result == '1/2-1/2';
 }
 
+/// Where a page of Recent ends: the last game read, by its place in
+/// Recent's order (`recentOrder`, then id), newest first.
+class RecentCursor implements Comparable<RecentCursor> {
+  const RecentCursor(this.order, this.id);
+  final String order;
+  final String id;
+
+  @override
+  int compareTo(RecentCursor other) {
+    final byOrder = order.compareTo(other.order);
+    return byOrder != 0 ? byOrder : id.compareTo(other.id);
+  }
+}
+
+/// One page of Recent; [next] is null after the last one.
+class RecentPage {
+  const RecentPage(this.games, this.next);
+  final List<RecentSession> games;
+  final RecentCursor? next;
+  bool get hasMore => next != null;
+}
+
 /// Presentation only: no mutation of saved games or persisted statistics.
 enum RecentGameOutcome {
   win,
@@ -391,7 +413,7 @@ class SessionRepository {
     }
   }
 
-  static const _schemaVersion = 2;
+  static const _schemaVersion = 3;
 
   String get _databasePath => '${directory.path}/games.db';
 
@@ -417,9 +439,11 @@ class SessionRepository {
           'lastModified TEXT NOT NULL, '
           'data TEXT NOT NULL, '
           'fingerprint TEXT, '
-          'importFingerprint TEXT)',
+          'importFingerprint TEXT, '
+          "recentOrder TEXT NOT NULL DEFAULT '')",
         );
         await _createFingerprintIndexes(db);
+        await _createRecentOrderIndex(db);
       },
       onUpgrade: (db, from, _) async {
         if (from < 2) {
@@ -438,6 +462,25 @@ class SessionRepository {
             }
           }
           await _createFingerprintIndexes(db);
+        }
+        if (from < 3) {
+          // Recent reads 20 games at a time in this order, as Lichess's game
+          // history does. An older build reopening this file keeps the
+          // column but writes '' to it, so every row is filled in again.
+          final columns = {
+            for (final column in await db.rawQuery(
+              'PRAGMA table_info($_table)',
+            ))
+              column['name'],
+          };
+          if (!columns.contains('recentOrder')) {
+            await db.execute(
+              "ALTER TABLE $_table ADD COLUMN recentOrder TEXT NOT NULL "
+              "DEFAULT ''",
+            );
+          }
+          await _createRecentOrderIndex(db);
+          await _fillRecentOrder(db);
         }
       },
     );
@@ -629,7 +672,12 @@ class SessionRepository {
     validateSessionSchema(envelope['data'], checkSetup: checkSetup);
     await (await _db).insert(
       _table,
-      _row(id, envelope['updatedAt'] as String?, await _encode(envelope)),
+      _row(
+        id,
+        envelope['updatedAt'] as String?,
+        await _encode(envelope),
+        _recentOrderOfEnvelope(envelope),
+      ),
       conflictAlgorithm: sql.ConflictAlgorithm.replace,
     );
   }
@@ -652,12 +700,129 @@ class SessionRepository {
     String id,
     String? updatedAt,
     String data,
+    String recentOrder,
   ) => {
     'id': id,
     'lastModified':
         updatedAt ?? DateTime.fromMillisecondsSinceEpoch(0).toIso8601String(),
     'data': data,
+    'recentOrder': recentOrder,
   };
+
+  /// Recent's order, newest first: the day played, then the start time, with
+  /// an unknown day or time after a known one; ties go by id. Kept as text in
+  /// the `recentOrder` column so SQLite can sort and page it.
+  static String _recentOrderOf(GameHistory history) {
+    final started = history.startedAt?.microsecondsSinceEpoch;
+    return '${history.playedOn ?? ''} '
+        '${started == null ? '' : started.toString().padLeft(20, '0')}';
+  }
+
+  /// Empty for a row Recent doesn't list; those are skipped when read.
+  static String _recentOrderOfEnvelope(Map<String, Object?> envelope) {
+    try {
+      final game = _recentSession(Map<String, dynamic>.from(envelope));
+      return game == null ? '' : _recentOrderOf(game.history);
+    } on Object {
+      return '';
+    }
+  }
+
+  static Future<void> _createRecentOrderIndex(sql.DatabaseExecutor db) =>
+      db.execute(
+        'CREATE INDEX IF NOT EXISTS game_recent ON $_table(recentOrder, id)',
+      );
+
+  /// Android passes a query's whole result in one buffer, so the games' data
+  /// is read a page at a time, in Export's pages: up to [_exportPageGames] games and about
+  /// [_exportPageBytes] (a larger game is read alone). The sizes come from
+  /// SQLite without loading the games. Rows come back in [ids] order.
+  static Stream<List<(String, String)>> _readPages(
+    sql.DatabaseExecutor db,
+    List<String> ids,
+  ) async* {
+    for (var at = 0; at < ids.length;) {
+      final next = ids.sublist(at, min(at + _exportPageGames, ids.length));
+      final sizes = {
+        for (final row in await db.query(
+          _table,
+          columns: ['id', 'length(CAST(data AS BLOB)) AS size'],
+          where: _idList(next.length),
+          whereArgs: next,
+        ))
+          row['id'] as String: row['size'] as int,
+      };
+      var taken = 0, bytes = 0;
+      for (final id in next) {
+        final size = sizes[id] ?? 0;
+        if (taken > 0 && bytes + size > _exportPageBytes) break;
+        taken++;
+        bytes += size;
+      }
+      final chunk = next.sublist(0, taken);
+      final data = {
+        for (final row in await db.query(
+          _table,
+          columns: ['id', 'data'],
+          where: _idList(chunk.length),
+          whereArgs: chunk,
+        ))
+          row['id'] as String: row['data'] as String,
+      };
+      yield [
+        for (final id in chunk)
+          if (data[id] case final source?) (id, source),
+      ];
+      at += taken;
+    }
+  }
+
+  /// Fills in every row's `recentOrder` when the database upgrades.
+  Future<void> _fillRecentOrder(sql.DatabaseExecutor db) async {
+    final slow = Timer(
+      const Duration(seconds: 1),
+      () => updatingSavedGames.value = true,
+    );
+    try {
+      final ids = [
+        for (final row in await db.query(
+          _table,
+          columns: ['id'],
+          orderBy: 'rowid',
+        ))
+          row['id'] as String,
+      ];
+      await for (final rows in _readPages(db, ids)) {
+        final orders = _inline
+            ? _recentOrders(rows)
+            : await Isolate.run(() => _recentOrders(rows));
+        final writes = db.batch();
+        for (final (id, order) in orders) {
+          writes.update(
+            _table,
+            {'recentOrder': order},
+            where: 'id = ?',
+            whereArgs: [id],
+          );
+        }
+        await writes.commit(noResult: true);
+      }
+    } finally {
+      slow.cancel();
+      updatingSavedGames.value = false;
+    }
+  }
+
+  static List<(String, String)> _recentOrders(List<(String, String)> rows) => [
+    for (final (id, source) in rows)
+      (
+        id,
+        switch (_tryDecode(source).$1) {
+          final envelope? => _recentOrderOfEnvelope(envelope),
+          null => '',
+        },
+      ),
+  ];
 
   /// Android 7's SQLite allows at most 999 values in one statement.
   static const _idsPerStatement = 500;
@@ -772,7 +937,12 @@ class SessionRepository {
           }
           await txn.insert(
             _table,
-            _row(id, envelope['updatedAt'] as String?, data),
+            _row(
+              id,
+              envelope['updatedAt'] as String?,
+              data,
+              _recentOrderOfEnvelope(envelope),
+            ),
             conflictAlgorithm: sql.ConflictAlgorithm.ignore,
           );
           moved[name] = id;
@@ -918,12 +1088,15 @@ class SessionRepository {
     final batch =
         'import-${now.microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 30)}';
     final stale = [
-      for (final row in await db.query(
-        _table,
-        columns: ['id', 'data'],
-        where: 'fingerprint IS NULL OR importFingerprint IS NULL',
-      ))
-        (row['id'] as String, row['data'] as String),
+      await for (final rows in _readPages(db, [
+        for (final row in await db.query(
+          _table,
+          columns: ['id'],
+          where: 'fingerprint IS NULL OR importFingerprint IS NULL',
+        ))
+          row['id'] as String,
+      ]))
+        ...rows,
     ];
     final live = switch (await _readActive()) {
       final active? => jsonEncode(active),
@@ -1107,7 +1280,12 @@ class SessionRepository {
         'data': data,
       });
       rows.add({
-        ..._row(id, job.now.toIso8601String(), jsonEncode(envelope)),
+        ..._row(
+          id,
+          job.now.toIso8601String(),
+          jsonEncode(envelope),
+          _recentOrderOfEnvelope(envelope),
+        ),
         // The stored PGN is the imported one, so both keys are the same.
         'fingerprint': fingerprint,
         'importFingerprint': fingerprint,
@@ -1330,34 +1508,136 @@ class SessionRepository {
     if (!keepArchive) await _deleteRows([id]);
   });
 
-  Future<List<RecentSession>> recent() => _serial(() async {
-    final rows = [
-      for (final row in await (await _db).query(
+  /// Recent lists 20 games at a time, as Lichess's game history pages its
+  /// stored games (`game_storage.dart` `page`): newest first, each page
+  /// starting after the last game of the one before. Lichess filters each
+  /// page of 20 after reading it, so a filtered page can come back short or
+  /// empty; here a page keeps reading until [max] games match [filter] or no
+  /// games are left. The live game, when Recent lists it, takes its place in
+  /// order.
+  Future<RecentPage> recentPage({
+    RecentCursor? after,
+    RecentFilter filter = const RecentFilter(),
+    int max = 20,
+  }) => _serial(() async {
+    final db = await _db;
+    final active = _recentSession(await _readActive());
+    final games = <RecentSession>[];
+    final unreadable = <String>[];
+    var cursor = after;
+    var end = false;
+    while (games.length < max) {
+      final limit = filter.count == 0 ? max - games.length : _exportPageGames;
+      final where = [
+        if (active != null) 'id != ?',
+        // Android 7's SQLite has no row values, so no (a, b) < (?, ?).
+        if (cursor != null) '(recentOrder < ? OR (recentOrder = ? AND id < ?))',
+      ];
+      final keys = await db.query(
         _table,
-        columns: ['id', 'data'],
-      ))
-        (row['id'] as String, row['data'] as String),
-    ];
-    final (games, unreadable) = _inline
-        ? _recentFrom(rows)
-        : await _recentOffMain(rows);
-    _noteUnreadable([for (final id in unreadable) 'game:$id']);
-    final entries = {for (final game in games) game.id: game};
-    if (_recentSession(await _readActive()) case final active?) {
-      entries[active.id] = active;
-    }
-    return entries.values.toList()..sort((a, b) {
-      final day = (b.history.playedOn ?? '').compareTo(
-        a.history.playedOn ?? '',
+        columns: ['id', 'recentOrder'],
+        where: where.isEmpty ? null : where.join(' AND '),
+        whereArgs: [
+          if (active != null) active.id,
+          if (cursor case final cursor?) ...[
+            cursor.order,
+            cursor.order,
+            cursor.id,
+          ],
+        ],
+        orderBy: 'recentOrder DESC, id DESC',
+        limit: limit,
       );
-      if (day != 0) return day;
-      final aStart = a.history.startedAt;
-      final bStart = b.history.startedAt;
-      if (aStart != null && bStart == null) return -1;
-      if (aStart == null && bStart != null) return 1;
-      final time = aStart == null ? 0 : bStart!.compareTo(aStart);
-      return time != 0 ? time : b.id.compareTo(a.id);
-    });
+      final ids = [for (final row in keys) row['id'] as String];
+      final order = {
+        for (final row in keys)
+          row['id'] as String: row['recentOrder'] as String,
+      };
+      await for (final rows in _readPages(db, ids)) {
+        final (decoded, bad) = _inline
+            ? _recentFrom(rows)
+            : await _recentOffMain(rows);
+        unreadable.addAll(bad);
+        final byId = {for (final game in decoded) game.id: game};
+        for (final (id, _) in rows) {
+          cursor = RecentCursor(order[id]!, id);
+          if (byId[id] case final game? when filter.matches(game)) {
+            games.add(game);
+            if (games.length == max) break;
+          }
+        }
+        if (games.length == max) break;
+      }
+      if (games.length < max && keys.length < limit) {
+        end = true;
+      }
+      if (keys.isEmpty) end = true;
+      if (end) break;
+    }
+    _noteUnreadable([for (final id in unreadable) 'game:$id']);
+    if (active != null && filter.matches(active)) {
+      final key = RecentCursor(_recentOrderOf(active.history), active.id);
+      if ((after == null || key.compareTo(after) < 0) &&
+          (end || cursor == null || key.compareTo(cursor) > 0)) {
+        games.add(active);
+      }
+    }
+    games.sort(
+      (a, b) => RecentCursor(
+        _recentOrderOf(b.history),
+        b.id,
+      ).compareTo(RecentCursor(_recentOrderOf(a.history), a.id)),
+    );
+    return RecentPage(games, end ? null : cursor);
+  });
+
+  /// Every game Recent lists, read a page at a time.
+  Future<List<RecentSession>> recent() async => [
+    await for (final page in _recentPages(const RecentFilter())) ...page,
+  ];
+
+  /// The ids of every game matching [filter], in Recent's order, for Select
+  /// all and Delete all. Only the ids are kept.
+  Future<List<String>> recentIds({
+    RecentFilter filter = const RecentFilter(),
+  }) async => [
+    await for (final page in _recentPages(filter))
+      for (final game in page) game.id,
+  ];
+
+  Stream<List<RecentSession>> _recentPages(RecentFilter filter) async* {
+    RecentCursor? after;
+    do {
+      final page = await recentPage(after: after, filter: filter, max: 200);
+      yield page.games;
+      after = page.next;
+    } while (after != null);
+  }
+
+  /// [ids] in Recent's order, leaving out any no longer saved, without
+  /// reading the games.
+  Future<List<String>> sortRecentIds(Iterable<String> ids) => _serial(() async {
+    final db = await _db;
+    final wanted = ids.toSet();
+    final keys = <RecentCursor>[];
+    if (_recentSession(await _readActive()) case final active?
+        when wanted.remove(active.id)) {
+      keys.add(RecentCursor(_recentOrderOf(active.history), active.id));
+    }
+    for (final chunk in _idChunks(wanted)) {
+      for (final row in await db.query(
+        _table,
+        columns: ['id', 'recentOrder'],
+        where: _idList(chunk.length),
+        whereArgs: chunk,
+      )) {
+        keys.add(
+          RecentCursor(row['recentOrder'] as String, row['id'] as String),
+        );
+      }
+    }
+    keys.sort((a, b) => b.compareTo(a));
+    return [for (final key in keys) key.id];
   });
 
   /// A row that can't be read is skipped and left in place, with the notice.
@@ -1921,7 +2201,23 @@ class RecentGamesPage extends StatefulWidget {
 }
 
 class _RecentGamesPageState extends State<RecentGamesPage> {
+  /// The games loaded so far that match the filter, in order.
   List<RecentSession>? _games;
+
+  /// Where the next page starts; null once every page is loaded.
+  RecentCursor? _next;
+  bool _loadingMore = false;
+  bool _moreFailed = false;
+
+  /// Whether any game is saved, whatever the filter.
+  bool _hasGames = false;
+
+  /// How many games match the filter, once known.
+  int? _matching;
+  final _scroll = ScrollController();
+
+  /// Lichess game_history.dart `_nbPerPage`.
+  static const _pageSize = 20;
   Object? _loadError;
   bool _selecting = false;
   bool _busy = false;
@@ -1947,7 +2243,14 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
       useSafeArea: true,
       builder: (_) => _RecentFilterSheet(_filter),
     );
-    if (filter != null && mounted) setState(() => _setFilter(filter));
+    if (filter == null || !mounted) return;
+    setState(() {
+      _setFilter(filter);
+      _games = null;
+      _next = null;
+      _matching = null;
+    });
+    await _reload(keep: false);
   }
 
   @override
@@ -1958,32 +2261,196 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
                 ?.readState(context, identifier: 'recent-filter')
             as RecentFilter? ??
         const RecentFilter();
+    _scroll.addListener(_onScroll);
     unawaited(_reload());
   }
 
-  Future<void> _reload() async {
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// Lichess game_history_screen.dart `_scrollListener`: the next page loads
+  /// 300 pixels before the end of the list.
+  void _onScroll() {
+    if (_scroll.position.pixels >= _scroll.position.maxScrollExtent - 300) {
+      unawaited(_loadMore());
+    }
+  }
+
+  /// A page that doesn't fill a tall screen can't be scrolled to load more.
+  void _fillScreen() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _scroll.hasClients) _onScroll();
+    });
+  }
+
+  /// How many games were loaded, so that coming back from a game shows as
+  /// many and the list keeps its scroll position (D41).
+  void _rememberLoaded() => PageStorage.maybeOf(context)
+      ?.writeState(context, _games?.length ?? 0, identifier: 'recent-loaded');
+
+  /// Loads the list again from the first game, with as many games as are
+  /// shown, or one page when [keep] is false (a new filter).
+  Future<void> _reload({bool keep = true}) async {
+    final shown = !keep
+        ? 0
+        : _games?.length ??
+              PageStorage.maybeOf(context)
+                      ?.readState(context, identifier: 'recent-loaded')
+                  as int? ??
+              0;
     try {
-      final games =
-          await (widget.loadGames?.call() ?? ActiveSessionStore.recent());
-      if (!mounted) return;
-      if (widget.loadGames == null) {
+      final RecentPage page;
+      final bool hasGames;
+      final List<String> stillSaved;
+      if (widget.loadGames case final load?) {
+        final all = await load();
+        page = RecentPage(all.where(_filter.matches).toList(), null);
+        hasGames = all.isNotEmpty;
+        stillSaved = [
+          for (final game in all)
+            if (_selected.contains(game.id)) game.id,
+        ];
+      } else {
+        page = await ActiveSessionStore.recentPage(
+          filter: _filter,
+          max: max(_pageSize, shown),
+        );
+        hasGames =
+            page.games.isNotEmpty ||
+            (_filter.count > 0 &&
+                (await ActiveSessionStore.recentPage(max: 1)).games.isNotEmpty);
+        stillSaved = _selected.isEmpty
+            ? const []
+            : await ActiveSessionStore.sortRecentIds(_selected);
+        if (!mounted) return;
         await ActiveSessionStore.showUnreadableNotice(context);
       }
       if (!mounted) return;
       setState(() {
-        _games = games;
+        _games = page.games;
+        _next = page.next;
+        _moreFailed = false;
+        _matching = page.hasMore ? null : page.games.length;
+        _hasGames = hasGames;
         _loadError = null;
-        _selected.removeWhere((id) => !games.any((game) => game.id == id));
-        if (games.isEmpty) {
+        _selected.retainAll(stillSaved);
+        if (!hasGames) {
           _selecting = false;
           _setFilter(const RecentFilter());
         }
+        _rememberLoaded();
       });
+      if (!keep) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && _scroll.hasClients) _scroll.jumpTo(0);
+        });
+      }
+      _fillScreen();
     } catch (error, stackTrace) {
       unawaited(AppDiagnostics.record('recent-games-load', error, stackTrace));
       if (!mounted) return;
       setState(() => _loadError = error);
     }
+  }
+
+  /// Lichess game_history.dart `getNext`.
+  Future<void> _loadMore() async {
+    final after = _next;
+    if (after == null || _loadingMore || _busy) return;
+    final filter = _filter;
+    setState(() {
+      _loadingMore = true;
+      _moreFailed = false;
+    });
+    try {
+      final page = await ActiveSessionStore.recentPage(
+        after: after,
+        filter: filter,
+      );
+      if (!mounted) return;
+      await ActiveSessionStore.showUnreadableNotice(context);
+      // A reload or a new filter meanwhile replaced the list.
+      if (!mounted || !identical(after, _next) || filter != _filter) return;
+      setState(() {
+        _games = [..._games!, ...page.games];
+        _next = page.next;
+        if (!page.hasMore) _matching = _games!.length;
+        _rememberLoaded();
+      });
+      _fillScreen();
+    } catch (error, stackTrace) {
+      unawaited(AppDiagnostics.record('recent-games-load', error, stackTrace));
+      if (mounted) setState(() => _moreFailed = true);
+    } finally {
+      if (mounted) setState(() => _loadingMore = false);
+    }
+  }
+
+  bool get _allSelected => _matching != null && _selected.length == _matching;
+
+  /// Select all covers every game matching the filter, loaded or not; only
+  /// their ids are read.
+  Future<void> _selectAll() async {
+    if (_busy) return;
+    if (widget.loadGames != null || _next == null) {
+      setState(() => _selected.addAll(_games!.map((game) => game.id)));
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _updatingFiles = true;
+    });
+    try {
+      final ids = await ActiveSessionStore.recentIds(filter: _filter);
+      if (!mounted) return;
+      setState(() {
+        _selected
+          ..clear()
+          ..addAll(ids);
+        _matching = ids.length;
+      });
+    } catch (error, stackTrace) {
+      unawaited(AppDiagnostics.record('recent-games-load', error, stackTrace));
+      if (mounted) _showOperationError(l10n(context).recentLoadFailed);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _updatingFiles = false;
+        });
+      }
+    }
+  }
+
+  /// Delete all covers every saved game, whatever the filter.
+  Future<void> _deleteAll() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _updatingFiles = true;
+    });
+    final List<String> ids;
+    try {
+      final load = widget.loadGames;
+      ids = load != null
+          ? [for (final game in await load()) game.id]
+          : await ActiveSessionStore.recentIds();
+    } catch (error, stackTrace) {
+      unawaited(AppDiagnostics.record('recent-games-load', error, stackTrace));
+      if (mounted) _showOperationError(l10n(context).recentLoadFailed);
+      return;
+    } finally {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _updatingFiles = false;
+        });
+      }
+    }
+    if (mounted) await _deleteGames(ids);
   }
 
   void _toggleSelection(String id) {
@@ -2023,18 +2490,20 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
 
   Future<void> _exportSelected({required bool share}) async {
     if (_busy || _selected.isEmpty) return;
-    // Selection order is irrelevant: use the exact displayed Recent Games order.
-    final ids = [
-      for (final game in _games ?? <RecentSession>[])
-        if (_selected.contains(game.id)) game.id,
-    ];
-    if (ids.isEmpty) return;
     setState(() {
       _busy = true;
       _exporting = true;
     });
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     try {
+      // Selection order is irrelevant: use Recent's order.
+      final ids = widget.loadGames != null
+          ? [
+              for (final game in _games ?? <RecentSession>[])
+                if (_selected.contains(game.id)) game.id,
+            ]
+          : await ActiveSessionStore.sortRecentIds(_selected);
+      if (ids.isEmpty) return;
       final read =
           widget.readPgnForExport ?? await ActiveSessionStore.exportReader(ids);
       // A large selection becomes several files under the 5 MB limit, so
@@ -2106,11 +2575,11 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
     return Directory.systemTemp.createTemp('pgn-export-');
   }
 
-  Future<void> _deleteGames(List<RecentSession> games) async {
-    if (_busy || games.isEmpty) return;
+  Future<void> _deleteGames(List<String> ids) async {
+    if (_busy || ids.isEmpty) return;
     setState(() => _busy = true);
     try {
-      await _confirmAndDeleteGames(games);
+      await _confirmAndDeleteGames(ids);
     } catch (error, stackTrace) {
       unawaited(
         AppDiagnostics.record('recent-games-delete', error, stackTrace),
@@ -2172,8 +2641,8 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
     }
   }
 
-  Future<void> _confirmAndDeleteGames(List<RecentSession> games) async {
-    final count = games.length;
+  Future<void> _confirmAndDeleteGames(List<String> ids) async {
+    final count = ids.length;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -2193,7 +2662,6 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
     );
     if (!mounted || confirmed != true) return;
     setState(() => _updatingFiles = true);
-    final ids = games.map((game) => game.id);
     if (widget.deleteGames case final deleteGames?) {
       await deleteGames(ids);
     } else {
@@ -2210,8 +2678,7 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
 
   @override
   Widget build(BuildContext context) {
-    final allGames = _games;
-    final games = allGames?.where(_filter.matches).toList();
+    final games = _games;
     final page = Scaffold(
       appBar: AppBar(
         bottom: _updatingFiles || _exporting
@@ -2262,18 +2729,16 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
             ),
             IconButton(
               key: const ValueKey('select-all-games'),
-              tooltip: _selected.length == games.length
+              tooltip: _allSelected
                   ? l10n(context).recentClearSelection
                   : l10n(context).recentSelectAll,
               onPressed: () {
                 if (_busy) return;
-                setState(() {
-                  if (_selected.length == games.length) {
-                    _selected.clear();
-                  } else {
-                    _selected.addAll(games.map((game) => game.id));
-                  }
-                });
+                if (_allSelected) {
+                  setState(_selected.clear);
+                } else {
+                  unawaited(_selectAll());
+                }
               },
               icon: const Icon(Icons.select_all),
             ),
@@ -2282,15 +2747,11 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
               tooltip: l10n(context).deleteAction,
               onPressed: _selected.isEmpty
                   ? null
-                  : () => _deleteGames(
-                      games
-                          .where((game) => _selected.contains(game.id))
-                          .toList(),
-                    ),
+                  : () => _deleteGames(_selected.toList()),
               icon: const Icon(Icons.delete_outline),
             ),
           ] else ...[
-            if (allGames != null && allGames.isNotEmpty)
+            if (_hasGames)
               // Lichess game_history_screen.dart: a badge counts the groups in use.
               IconButton(
                 key: const ValueKey('recent-games-filter'),
@@ -2317,16 +2778,14 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
                 if (_busy) return;
                 if (action == 'import') unawaited(_importGames());
                 if (action == 'select') setState(() => _selecting = true);
-                if (action == 'delete-all' && allGames != null) {
-                  unawaited(_deleteGames(allGames));
-                }
+                if (action == 'delete-all') unawaited(_deleteAll());
               },
               itemBuilder: (_) => [
                 PopupMenuItem(
                   value: 'import',
                   child: Text(l10n(context).importPgn),
                 ),
-                if (allGames != null && allGames.isNotEmpty) ...[
+                if (_hasGames) ...[
                   PopupMenuItem(
                     value: 'select',
                     child: Text(l10n(context).recentSelectGames),
@@ -2352,9 +2811,9 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
           if (games.isEmpty) {
             return Center(
               child: Text(
-                allGames!.isEmpty
-                    ? l10n(context).recentEmpty
-                    : l10n(context).noGameFound,
+                _hasGames
+                    ? l10n(context).noGameFound
+                    : l10n(context).recentEmpty,
                 textAlign: TextAlign.center,
               ),
             );
@@ -2362,9 +2821,24 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
           // Lichess game_list_tile.dart: icon, title, date and a colored result.
           return ListView.separated(
             key: const PageStorageKey('recent-games-list'),
-            itemCount: games.length,
+            controller: _scroll,
+            // Lichess game_history_screen.dart: a last row while more load.
+            itemCount: games.length + (_next == null ? 0 : 1),
             separatorBuilder: (_, _) => const Divider(height: 1),
             itemBuilder: (context, index) {
+              if (index == games.length) {
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 32.0),
+                  child: Center(
+                    child: _moreFailed && !_loadingMore
+                        ? Text(
+                            l10n(context).recentLoadFailed,
+                            textAlign: TextAlign.center,
+                          )
+                        : const CircularProgressIndicator(),
+                  ),
+                );
+              }
               final game = games[index];
               final selected = _selected.contains(game.id);
               final text = Theme.of(context).textTheme;
