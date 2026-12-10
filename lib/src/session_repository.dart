@@ -35,30 +35,57 @@ class RecentSession {
   String? get _pgnResult {
     final source = _sessionPgn(data);
     if (source == null) return '*';
+    final tags = _headerTags;
+    if (tags == null) return null;
+    String? result;
+    for (final (name, value) in tags) {
+      if (name == 'Result') {
+        if (result != null) {
+          return null; // Duplicate tags are not authoritative.
+        }
+        result = value;
+      }
+    }
+    return result == null || result == '*' || _isFinalResult(result)
+        ? result ?? '*'
+        : null;
+  }
+
+  /// The PGN's header tags in order; null when there is no PGN text or its
+  /// header block is malformed or truncated.
+  late final List<(String, String)>? _headerTags = () {
+    final source = _sessionPgn(data);
     if (source is! String) return null;
     final headers = source.substring(0, min(source.length, 8192));
     final tag = RegExp(r'\s*\[([A-Za-z0-9_]+)\s+"((?:[^"\\]|\\.)*)"\s*\]');
     var offset = headers.startsWith('\uFEFF') ? 1 : 0;
-    String? result;
+    final tags = <(String, String)>[];
     while (true) {
       final match = tag.matchAsPrefix(headers, offset);
       if (match == null) break;
       offset = match.end;
-      if (match[1] == 'Result') {
-        if (result != null) {
-          return null; // Duplicate tags are not authoritative.
-        }
-        result = match[2];
-      }
+      tags.add((match[1]!, match[2]!));
     }
     final remainder = headers.substring(offset).trimLeft();
     if (remainder.startsWith('[') ||
         (remainder.isEmpty && source.length > headers.length)) {
       return null; // Malformed or truncated header block.
     }
-    return result == null || result == '*' || _isFinalResult(result)
-        ? result ?? '*'
-        : null;
+    return tags;
+  }();
+
+  /// The PGN's Opening tag, shown under the title as Lichess's game list does.
+  /// Drills start from set positions and have none.
+  String? get openingName {
+    if (isDrill) return null;
+    final tags = _headerTags;
+    if (tags == null) return null;
+    for (final (name, value) in tags) {
+      if (name == 'Opening' && value.trim().isNotEmpty) {
+        return value.replaceAll(r'\"', '"').replaceAll(r'\\', '\\').trim();
+      }
+    }
+    return null;
   }
 
   String get title {
@@ -1602,11 +1629,46 @@ class _TargetIconPainter extends CustomPainter {
 }
 
 String _recentGameSubtitle(BuildContext context, RecentSession game) {
-  final date = _recentGameDate(context, game.history.playedDate);
-  return game.data['importedPgn'] == true
-      ? '${l10n(context).recentImported} · $date'
-      : date;
+  if (game.data['importedPgn'] == true) {
+    final date = _recentGameDate(context, game.history.playedDate);
+    return '${l10n(context).recentImported} · $date';
+  }
+  // Lichess game_list_detail_tile.dart: the day and the time the game began.
+  if (game.history.startedAt case final started?) {
+    unawaited(_dateSymbols);
+    final local = started.toLocal();
+    return '${DateFormat.yMMMd(l10n(context).localeName).format(local)} '
+        '${_formatTimeOfDay(context, local)}';
+  }
+  return _recentGameDate(context, game.history.playedDate);
 }
+
+/// Lichess utils/l10n.dart formatTimeOfDay: follows the phone's 24-hour
+/// setting.
+String _formatTimeOfDay(BuildContext context, DateTime date) =>
+    MaterialLocalizations.of(context).formatTimeOfDay(
+      TimeOfDay.fromDateTime(date),
+      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+    );
+
+/// The date, then the opening when the game's PGN names one, as in Lichess's
+/// game_list_detail_tile.dart (small and gray). The opening keeps to one line
+/// and every row keeps its line, so all rows are the same height.
+Widget _recentGameSubtitleLines(BuildContext context, RecentSession game) =>
+    Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(_recentGameSubtitle(context, game)),
+        Text(
+          game.openingName ?? '',
+          key: const ValueKey('recent-opening'),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 12),
+        ),
+      ],
+    );
 
 /// The result on the right, as in Lichess; an unfinished game says so.
 Widget? _recentGameResult(BuildContext context, RecentSession game) {
@@ -2329,7 +2391,8 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
                       )
                     : _recentGameIcon(context, game),
                 title: Text(game.localizedTitle(context)),
-                subtitle: Text(_recentGameSubtitle(context, game)),
+                subtitle: _recentGameSubtitleLines(context, game),
+                isThreeLine: true,
                 trailing: _recentGameResult(context, game),
                 onTap: () {
                   if (_busy) return;

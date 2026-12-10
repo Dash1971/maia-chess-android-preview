@@ -772,8 +772,29 @@ class GameController extends ChangeNotifier {
   }
 
   NativeTree _exportTree() {
-    if (drill != null) _setDrillPgnHeaders();
+    if (drill != null) {
+      _setDrillPgnHeaders();
+    } else if (!importedPgn) {
+      _setOpeningPgnHeaders();
+    }
     return annotatedTree();
+  }
+
+  /// ECO and Opening tags, as in Lichess's PGN export, for games from the
+  /// standard start. Recent shows the Opening tag under the game's title.
+  void _setOpeningPgnHeaders() {
+    final opening = _tree.root.position.fen == dc.kInitialFEN
+        ? OpeningNames.identifyOpening(positionFens.take(OpeningNames.maxPlies + 1))
+        : null;
+    if (opening == null) {
+      _tree.headers
+        ..remove('ECO')
+        ..remove('Opening');
+      return;
+    }
+    _tree.headers
+      ..['ECO'] = opening.eco
+      ..['Opening'] = opening.name;
   }
 
   String exportPgn() => _exportTree().exportPlayed();

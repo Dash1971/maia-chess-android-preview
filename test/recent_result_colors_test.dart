@@ -305,7 +305,7 @@ void main() {
                       Theme.of(context).textTheme.bodySmall?.color,
           );
           expect(
-            (tile.subtitle! as Text).data,
+            ((tile.subtitle! as Column).children.first as Text).data,
             game.data['importedPgn'] == true
                 ? '${strings.recentImported} · $date'
                 : date,
