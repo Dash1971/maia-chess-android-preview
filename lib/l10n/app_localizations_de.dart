@@ -675,6 +675,17 @@ class AppLocalizationsDe extends AppLocalizations {
   String get pgnSaved => 'PGN gespeichert';
 
   @override
+  String pgnFilesSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count PGN-Dateien gespeichert',
+      one: '$count PGN-Datei gespeichert',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get pgnExportFailed =>
       'PGN konnte nicht exportiert werden. Deine Partie ist weiterhin lokal gespeichert.';
 
@@ -1342,7 +1353,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Das Erscheinungsbild wurde geändert, konnte aber nicht gespeichert werden. Bitte erneut versuchen.';
 
   @override
-  String get appearanceTheme => 'Erscheinungsbild';
+  String get appearanceTheme => 'Hintergrund';
 
   @override
   String get appearanceLight => 'Hell';
@@ -1533,10 +1544,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get recentExportGames => 'Partien exportieren';
-
-  @override
-  String get recentExportTooLarge =>
-      'Die ausgewählten Partien überschreiten die Exportgrenze von 5 MB. Wähle weniger Partien und versuche es erneut.';
 
   @override
   String pgnCollectionImported(int count) {

@@ -20,6 +20,8 @@ import 'fixtures/saved_games_db.dart';
 
 import 'dart:async';
 
+import 'fixtures/recent_export.dart';
+
 const game =
     '[Event "Transfer"]\n[White "Alice"]\n[Black "Bob"]\n\n1. e4 {note} e5 *';
 
@@ -322,7 +324,7 @@ void main() {
         const prefix = '[Event "Large"]\n\n';
         // Each game is just under the 450 KB per-game import limit.
         final game = '$prefix{${'x' * 400000}} 1. e4 *';
-        final exported = await RecentGamesPgn.export([
+        final exported = await exportRecentPgn([
           'a',
           'b',
           'c',
@@ -485,7 +487,7 @@ void main() {
           // Headerless export adds Result metadata; test original-file identity above.
           if (result != null) {
             final exported = (await tester.runAsync(
-              () => RecentGamesPgn.export(
+              () => exportRecentPgn(
                 after.map((game) => game.id).toList(),
                 store.readPgnForExport,
               ),

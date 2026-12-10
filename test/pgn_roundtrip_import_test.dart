@@ -13,6 +13,7 @@ import 'recent_games_pgn_export_test.dart' show annotated, incomplete, setup;
 import 'package:flutter/services.dart';
 
 import 'fixtures/immediate_maia_preferences.dart';
+import 'fixtures/recent_export.dart';
 
 void main() {
   group('Core behavior', () {
@@ -28,9 +29,20 @@ void main() {
       await for (final entry in dir.list(recursive: true))
         if (entry is File) entry.path: base64Encode(await entry.readAsBytes()),
     };
+    // The saved games themselves: the first import after a save fills in that
+    // row's duplicate-check columns, which is not a change to the game.
+    Future<Object> savedGames() async => {
+      for (final MapEntry(:key, :value) in (await files()).entries)
+        if (!key.contains('games.db')) key: value,
+      'rows': await (await store.databaseForTesting).query(
+        'game',
+        columns: ['id', 'lastModified', 'data'],
+        orderBy: 'id',
+      ),
+    };
     Future<String> exportAll() async {
       final games = await store.recent();
-      return RecentGamesPgn.export(
+      return exportRecentPgn(
         games.map((g) => g.id).toList(),
         store.readPgnForExport,
       );
@@ -76,19 +88,19 @@ void main() {
           });
           if (move == 'e4') await store.startNew();
         }
-        final before = await files();
+        final before = await savedGames();
         final result = await store.importCollection(
           await PgnCollection.parse(await exportAll()),
         );
         expect(result.imported, 0);
         expect(result.duplicates, 2);
-        expect(await files(), before);
+        expect(await savedGames(), before);
       },
     );
     test(
       'canonical export matches raw copies within the same incoming collection',
       () async {
-        final exported = await RecentGamesPgn.export([
+        final exported = await exportRecentPgn([
           'one',
           'two',
         ], (id) async => id == 'one' ? annotated : setup);
@@ -116,7 +128,7 @@ void main() {
         annotated.replaceFirst('[White "Player"]', '[White "Another player"]'),
         annotated.replaceFirst('[Event', '[Source "Personal"]\n[Event'),
       ];
-      final exported = await RecentGamesPgn.export(
+      final exported = await exportRecentPgn(
         List.generate(changed.length, (i) => '$i'),
         (id) async => changed[int.parse(id)],
       );
@@ -135,9 +147,7 @@ void main() {
       await store.importCollection(
         await PgnCollection.parse('$withComment\n$setup'),
       );
-      final exported = await RecentGamesPgn.export([
-        'one',
-      ], (_) async => withComment);
+      final exported = await exportRecentPgn(['one'], (_) async => withComment);
       final result = await store.importCollection(
         await PgnCollection.parse('$exported\n$otherComment'),
       );
@@ -170,7 +180,7 @@ void main() {
           await store.importCollection(
             await PgnCollection.parse('${entry.value}\n$setup'),
           );
-          final exported = await RecentGamesPgn.export([
+          final exported = await exportRecentPgn([
             'one',
           ], (_) async => entry.value);
           final result = await store.importCollection(

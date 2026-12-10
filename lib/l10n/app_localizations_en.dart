@@ -669,6 +669,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pgnSaved => 'PGN saved';
 
   @override
+  String pgnFilesSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count PGN files saved',
+      one: '$count PGN file saved',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get pgnExportFailed =>
       'Could not export PGN. Your game is still saved locally.';
 
@@ -1301,7 +1312,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Maia may play stronger with lower Temperature or Top-P.';
 
   @override
-  String get appearance => 'Appearance';
+  String get appearance => 'Theme';
 
   @override
   String get appearanceSystemColors => 'Use system colors';
@@ -1324,7 +1335,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Appearance changed, but could not be saved. Please try again.';
 
   @override
-  String get appearanceTheme => 'Theme';
+  String get appearanceTheme => 'Background';
 
   @override
   String get appearanceLight => 'Light';
@@ -1512,10 +1523,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recentExportGames => 'Export games';
-
-  @override
-  String get recentExportTooLarge =>
-      'Selected games exceed the 5 MB export limit. Select fewer games and try again.';
 
   @override
   String pgnCollectionImported(int count) {

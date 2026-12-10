@@ -216,14 +216,15 @@ void main() {
       final secondId = (await store.recent()).first.id;
       expect(secondId, isNot(firstId));
       await store.open(firstId);
-      // A read-only live-game file: readable, but the switch can't write it.
-      final active = '${directory.path}/active.json';
-      await Process.run('chmod', ['a-w', active]);
+      // The live game is replaced through a temporary file; a directory in its
+      // place makes the switch's write fail, as a full disk would.
+      final blocker = Directory('${directory.path}/active.json.tmp');
+      await blocker.create();
       await expectLater(
         store.open(secondId),
         throwsA(isA<FileSystemException>()),
       );
-      await Process.run('chmod', ['u+w', active]);
+      await blocker.delete();
       expect((await SessionRepository(directory).load())!['pgn'], '1. e4 *');
       // Loading in a different repository must not be needed to repair the live
       // repository's identity after a failed open. Resume the original game.

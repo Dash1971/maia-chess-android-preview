@@ -168,8 +168,61 @@ String _recentGameDate(BuildContext context, DateTime? date) {
   return DateFormat.yMMMd(l10n(context).localeName).format(date);
 }
 
+/// One PGN import, sent to the worker isolate.
+class _ImportJob {
+  const _ImportJob(
+    this.collection,
+    this.stale,
+    this.live,
+    this.batch,
+    this.now,
+    this.progress,
+    this.total,
+  );
+
+  final PgnCollection collection;
+
+  /// Saved rows (id, data) whose fingerprints are not filled in yet.
+  final List<(String, String)> stale;
+  final String? live;
+  final String batch;
+  final DateTime now;
+  final SendPort progress;
+  final int total;
+}
+
+class _ImportProgress {
+  _ImportProgress(this.job, {this.completed = 0}) {
+    _report(force: true);
+  }
+
+  final _ImportJob job;
+  int completed;
+  final _timer = Stopwatch()..start();
+
+  void step() {
+    completed++;
+    _report();
+  }
+
+  void done() => job.progress.send(<int>[job.total, job.total]);
+
+  void _report({bool force = false}) {
+    if (force || _timer.elapsedMilliseconds >= 40) {
+      job.progress.send(<int>[completed, job.total]);
+      _timer.reset();
+    }
+  }
+}
+
+typedef _OldFiles = ({
+  bool hasOldGames,
+  List<File> activeCopies,
+  List<Directory> staging,
+});
+
 /// Saved games are rows in one SQLite `game` table, in the shape of Lichess's
-/// `game_storage.dart`. The live game is one plain JSON file, like Lichess's
+/// `game_storage.dart` plus two duplicate-check columns (D78). The live game is one plain JSON file, like Lichess's
 /// `offline_computer_game_storage.dart`.
 class SessionRepository {
   SessionRepository(this.directory) : _inline = false, _inMemory = false;
@@ -204,9 +257,19 @@ class SessionRepository {
   @visibleForTesting
   Future<sql.Database> get databaseForTesting => _db;
 
+  /// Whether the last open rolled back a transaction left by an ended engine.
+  @visibleForTesting
+  bool get recoveredOnOpenForTesting => _recoverOnOpen;
+  bool _recoverOnOpen = false;
+
   /// True while the one-time move of old saved-game files has taken over a
   /// second. Home shows a short "Updating your saved games…" line meanwhile.
   static final updatingSavedGames = ValueNotifier<bool>(false);
+
+  /// True while the database opens, which includes any schema upgrade and the
+  /// one-time move. Home ignores Back meanwhile: Back would end the app's
+  /// Flutter side mid-transaction and leave that transaction open (D77).
+  static final movingSavedGames = ValueNotifier<bool>(false);
 
   /// The notice shows once per item per app run.
   void _noteUnreadable(Iterable<String> keys) {
@@ -291,15 +354,63 @@ class SessionRepository {
   }
 
   Future<sql.Database> _openDatabase() async {
+    movingSavedGames.value = true;
+    try {
+      return await _openAndMove();
+    } finally {
+      movingSavedGames.value = false;
+    }
+  }
+
+  static const _schemaVersion = 2;
+
+  String get _databasePath => '${directory.path}/games.db';
+
+  Future<sql.Database> _openAndMove() async {
+    final old = await _findOldFiles();
+    _recoverOnOpen = !_inMemory && (old != null || await _schemaWorkPending());
     final options = sql.OpenDatabaseOptions(
-      version: 1,
+      version: _schemaVersion,
       singleInstance: !_inMemory,
-      onCreate: (db, _) => db.execute(
-        'CREATE TABLE $_table('
-        'id TEXT PRIMARY KEY NOT NULL, '
-        'lastModified TEXT NOT NULL, '
-        'data TEXT NOT NULL)',
-      ),
+      // Back, or Android closing the screen, during the one-time work at open
+      // (creating or upgrading the table, moving old files) can end the app's
+      // Flutter side while the process lives on, leaving that transaction open
+      // in sqflite. On reopen, roll the dead transaction back so the work can
+      // run again; otherwise every query waits behind it and Home stays
+      // disabled. Only while that work is pending: no other isolate opens this
+      // database, and Lichess keeps sqflite's release default (off). See
+      // docs/LICHESS_DIFFERENCES.md.
+      rollbackActiveTransactionOnOpen: _recoverOnOpen,
+      onCreate: (db, _) async {
+        await db.execute(
+          'CREATE TABLE $_table('
+          'id TEXT PRIMARY KEY NOT NULL, '
+          'lastModified TEXT NOT NULL, '
+          'data TEXT NOT NULL, '
+          'fingerprint TEXT, '
+          'importFingerprint TEXT)',
+        );
+        await _createFingerprintIndexes(db);
+      },
+      onUpgrade: (db, from, _) async {
+        if (from < 2) {
+          // Instant: existing rows get NULL, filled in by the next import. An
+          // older build reopening this file resets only the version number,
+          // so the columns may already be there.
+          final columns = {
+            for (final column in await db.rawQuery(
+              'PRAGMA table_info($_table)',
+            ))
+              column['name'],
+          };
+          for (final column in ['fingerprint', 'importFingerprint']) {
+            if (!columns.contains(column)) {
+              await db.execute('ALTER TABLE $_table ADD COLUMN $column TEXT');
+            }
+          }
+          await _createFingerprintIndexes(db);
+        }
+      },
     );
     final sql.Database db;
     if (_inMemory) {
@@ -308,12 +419,30 @@ class SessionRepository {
     } else {
       await directory.create(recursive: true);
       db = await sql.databaseFactory.openDatabase(
-        '${directory.path}/games.db',
+        _databasePath,
         options: options,
       );
     }
-    await _moveOldFiles(db);
+    await _moveOldFiles(db, old);
     return db;
+  }
+
+  /// True when opening will create or upgrade the table. SQLite keeps the
+  /// version number at byte 60 of the file. A version still in the journal
+  /// reads as older here, which only turns recovery on once more.
+  Future<bool> _schemaWorkPending() async {
+    try {
+      final file = await File(_databasePath).open();
+      try {
+        final header = await file.read(64);
+        return header.length < 64 ||
+            ByteData.sublistView(header).getUint32(60) < _schemaVersion;
+      } finally {
+        await file.close();
+      }
+    } on FileSystemException {
+      return true; // No database yet: this open creates it.
+    }
   }
 
   // -- Envelopes -------------------------------------------------------------
@@ -371,15 +500,15 @@ class SessionRepository {
     List<(String, String)> rows,
   ) => Isolate.run(() => _recentFrom(rows));
 
-  static Future<(List<Map<String, Object?>>, int, int)> _prepareImportOffMain(
-    List<String> existing,
-    PgnCollection collection,
-    String batch,
-    DateTime now,
-    SendPort progress,
-  ) => Isolate.run(
-    () => _prepareImport(existing, collection, batch, now, progress),
-  );
+  static Future<(List<(String, String, String)>, List<String>, List<String?>)>
+  _fingerprintImportOffMain(_ImportJob job) =>
+      Isolate.run(() => _fingerprintImport(job));
+
+  static Future<List<Map<String, Object?>>> _importRowsOffMain(
+    _ImportJob job,
+    List<int> selected,
+    List<String?> incoming,
+  ) => Isolate.run(() => _importRows(job, selected, incoming));
 
   // -- Live game (one plain file) ---------------------------------------------
 
@@ -411,8 +540,27 @@ class SessionRepository {
     validateSessionSchema(envelope['data'], checkSetup: checkSetup);
     final encoded = await _encode(envelope);
     await directory.create(recursive: true);
-    await _active.writeAsString(encoded, flush: true);
+    await _replaceActive(encoded);
     _rememberActive(Map<String, dynamic>.from(envelope));
+  }
+
+  /// Unlike Lichess, which overwrites its offline game file in place, write a
+  /// temporary file and rename it over the live game. A full disk or a kill
+  /// mid-write then leaves the previous save whole: the live game here is the
+  /// player's only copy of an unfinished game. See docs/LICHESS_DIFFERENCES.md.
+  Future<void> _replaceActive(String encoded) async {
+    final temporary = File('${_active.path}.tmp');
+    try {
+      await temporary.writeAsString(encoded, flush: true);
+      await temporary.rename(_active.path);
+    } catch (_) {
+      try {
+        if (await temporary.exists()) await temporary.delete();
+      } on FileSystemException {
+        // Best effort; the next write replaces it.
+      }
+      rethrow;
+    }
   }
 
   // -- Saved games (database rows) --------------------------------------------
@@ -482,13 +630,28 @@ class SessionRepository {
     'data': data,
   };
 
+  /// Android 7's SQLite allows at most 999 values in one statement.
+  static const _idsPerStatement = 500;
+
+  static Iterable<List<String>> _idChunks(Iterable<String> ids) sync* {
+    final all = ids.toList();
+    for (var i = 0; i < all.length; i += _idsPerStatement) {
+      yield all.sublist(i, min(i + _idsPerStatement, all.length));
+    }
+  }
+
+  static String _idList(int count) =>
+      'id IN (${List.filled(count, '?').join(', ')})';
+
+  /// A few `DELETE … WHERE id IN (…)` statements sent as one batch, so even
+  /// Delete all on a large library is a single short transaction.
   Future<void> _deleteRows(Iterable<String> ids) async {
     final db = await _db;
-    await db.transaction((txn) async {
-      for (final id in ids) {
-        await txn.delete(_table, where: 'id = ?', whereArgs: [id]);
-      }
-    });
+    final writes = db.batch();
+    for (final chunk in _idChunks(ids)) {
+      writes.delete(_table, where: _idList(chunk.length), whereArgs: chunk);
+    }
+    await writes.commit(noResult: true);
   }
 
   // -- One-time move from the old files ---------------------------------------
@@ -499,7 +662,8 @@ class SessionRepository {
   /// are deleted once its row reads back; files that can't be moved stay, and
   /// the next launch tries again. Ids already in the database are skipped, so
   /// an interrupted move is safe to rerun.
-  Future<void> _moveOldFiles(sql.Database db) async {
+  /// The old files still waiting to move, or null when there are none.
+  Future<_OldFiles?> _findOldFiles() async {
     final activeCopies = [
       File('${_active.path}.previous'),
       File('${_active.path}.pending'),
@@ -517,7 +681,17 @@ class SessionRepository {
                   .hasMatch(entry.path.split('/').last))
             entry,
     ];
-    if (!hasOldGames && !hasActiveCopies && staging.isEmpty) return;
+    if (!hasOldGames && !hasActiveCopies && staging.isEmpty) return null;
+    return (
+      hasOldGames: hasOldGames,
+      activeCopies: activeCopies,
+      staging: staging,
+    );
+  }
+
+  Future<void> _moveOldFiles(sql.Database db, _OldFiles? old) async {
+    if (old == null) return;
+    final (:hasOldGames, :activeCopies, :staging) = old;
 
     final slow = Timer(
       const Duration(seconds: 1),
@@ -529,7 +703,7 @@ class SessionRepository {
       if (await _readActive() == null) {
         final previous = await _readFile(activeCopies.first);
         if (previous != null) {
-          await _active.writeAsString(jsonEncode(previous), flush: true);
+          await _replaceActive(jsonEncode(previous));
         }
       }
 
@@ -647,8 +821,37 @@ class SessionRepository {
     return crypto.sha256.convert(utf8.encode(identity)).toString();
   }
 
-  /// All new games from one file are written in a single transaction, so an
-  /// interrupted import leaves all or none of them.
+  static Future<void> _createFingerprintIndexes(sql.DatabaseExecutor db) async {
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS game_fingerprint ON $_table(fingerprint)',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS game_import_fingerprint '
+      'ON $_table(importFingerprint)',
+    );
+  }
+
+  /// A saved game's two duplicate-check keys: its exported PGN and, for an
+  /// imported game, the PGN it was imported from. Empty when it has none.
+  static (String, String) _rowFingerprints(String source) {
+    final entry = _tryDecode(source).$1;
+    final pgn = _storedPgn(entry);
+    if (pgn == null) return ('', '');
+    final data = _recentGameData(entry!['data'], includeLive: true);
+    return (
+      _pgnFingerprint(pgn),
+      switch (data?['importFingerprint']) {
+        final String fingerprint => fingerprint,
+        _ => '',
+      },
+    );
+  }
+
+  /// Duplicates are found with the indexed fingerprint columns. Saving a game
+  /// clears its fingerprints (the row is replaced), so each import first fills
+  /// in only the rows changed since the last one. All new games from one file
+  /// are written in a single transaction, so an interrupted import leaves all
+  /// or none of them.
   Future<PgnImportResult> importCollection(
     PgnCollection collection, {
     void Function(PgnImportProgress)? onProgress,
@@ -657,11 +860,18 @@ class SessionRepository {
     final now = DateTime.now().toUtc();
     final batch =
         'import-${now.microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 30)}';
-    final existing = [
-      for (final row in await db.query(_table, columns: ['data']))
-        row['data'] as String,
-      if (await _readActive() case final active?) jsonEncode(active),
+    final stale = [
+      for (final row in await db.query(
+        _table,
+        columns: ['id', 'data'],
+        where: 'fingerprint IS NULL OR importFingerprint IS NULL',
+      ))
+        (row['id'] as String, row['data'] as String),
     ];
+    final live = switch (await _readActive()) {
+      final active? => jsonEncode(active),
+      null => null,
+    };
     final port = ReceivePort();
     final updates = port.listen((message) {
       if (message is List<int>) {
@@ -670,15 +880,65 @@ class SessionRepository {
     });
     final sender = port.sendPort;
     try {
-      final (rows, added, duplicates) = _inline
-          ? _prepareImport(existing, collection, batch, now, sender)
-          : await _prepareImportOffMain(
-              existing,
-              collection,
-              batch,
-              now,
-              sender,
-            );
+      final job = _ImportJob(
+        collection,
+        stale,
+        live,
+        batch,
+        now,
+        sender,
+        stale.length + (live == null ? 0 : 1) + 2 * collection.games.length,
+      );
+      final (filled, liveKeys, incoming) = _inline
+          ? _fingerprintImport(job)
+          : await _fingerprintImportOffMain(job);
+      if (filled.isNotEmpty) {
+        final writes = db.batch();
+        for (final (id, fingerprint, importFingerprint) in filled) {
+          writes.update(
+            _table,
+            {
+              'fingerprint': fingerprint,
+              'importFingerprint': importFingerprint,
+            },
+            where: 'id = ?',
+            whereArgs: [id],
+          );
+        }
+        await writes.commit(noResult: true);
+      }
+
+      // Look up only this file's fingerprints, with the indexes.
+      final seen = {...liveKeys}..remove('');
+      final wanted = incoming.whereType<String>().toSet().toList();
+      for (var i = 0; i < wanted.length; i += _idsPerStatement ~/ 2) {
+        final chunk = wanted.sublist(
+          i,
+          min(i + _idsPerStatement ~/ 2, wanted.length),
+        );
+        final marks = List.filled(chunk.length, '?').join(', ');
+        for (final row in await db.query(
+          _table,
+          columns: ['fingerprint', 'importFingerprint'],
+          where: 'fingerprint IN ($marks) OR importFingerprint IN ($marks)',
+          whereArgs: [...chunk, ...chunk],
+        )) {
+          seen
+            ..add(row['fingerprint'] as String? ?? '')
+            ..add(row['importFingerprint'] as String? ?? '');
+        }
+      }
+      final selected = <int>[];
+      for (var i = 0; i < incoming.length; i++) {
+        if (incoming[i] case final fingerprint? when seen.add(fingerprint)) {
+          selected.add(i);
+        }
+      }
+      final tooLarge = incoming.where((key) => key == null).length;
+      final duplicates = collection.games.length - selected.length - tooLarge;
+      final rows = _inline
+          ? _importRows(job, selected, incoming)
+          : await _importRowsOffMain(job, selected, incoming);
       if (rows.isNotEmpty) {
         await db.transaction((txn) async {
           final writes = txn.batch();
@@ -693,66 +953,57 @@ class SessionRepository {
         });
       }
       onProgress?.call(const PgnImportProgress(1, 1));
-      return PgnImportResult(added, duplicates);
+      return PgnImportResult(selected.length, duplicates);
     } finally {
       port.close();
       await updates.cancel();
     }
   });
 
-  static (List<Map<String, Object?>>, int, int) _prepareImport(
-    List<String> existing,
-    PgnCollection collection,
-    String batch,
-    DateTime now,
-    SendPort progress,
-  ) {
-    final total = existing.length + 2 * collection.games.length;
-    var completed = 0;
-    final timer = Stopwatch()..start();
-    void report({bool force = false}) {
-      if (force || timer.elapsedMilliseconds >= 40) {
-        progress.send(<int>[completed, total]);
-        timer.reset();
-      }
+  /// Off the main isolate: the keys of saved rows changed since the last
+  /// import, of the live game, and of each new game (null when too large).
+  static (List<(String, String, String)>, List<String>, List<String?>)
+  _fingerprintImport(_ImportJob job) {
+    final progress = _ImportProgress(job);
+    final filled = <(String, String, String)>[];
+    for (final (id, source) in job.stale) {
+      final (fingerprint, importFingerprint) = _rowFingerprints(source);
+      filled.add((id, fingerprint, importFingerprint));
+      progress.step();
     }
-
-    report(force: true);
-    final seen = <String>{};
-    for (final source in existing) {
-      final entry = _tryDecode(source).$1;
-      final pgn = _storedPgn(entry);
-      final data = entry == null
-          ? null
-          : _recentGameData(entry['data'], includeLive: true);
-      if (pgn != null) {
-        seen.add(_pgnFingerprint(pgn));
-        if (data?['importFingerprint'] case final String fingerprint) {
-          seen.add(fingerprint);
-        }
-      }
-      completed++;
-      report();
+    final liveKeys = <String>[];
+    if (job.live case final live?) {
+      final (fingerprint, importFingerprint) = _rowFingerprints(live);
+      liveKeys.addAll([fingerprint, importFingerprint]);
+      progress.step();
     }
-    final selected = <int>[];
-    var tooLarge = 0;
-    for (var i = 0; i < collection.games.length; i++) {
+    final incoming = <String?>[];
+    for (final pgn in job.collection.games) {
       // Android reads at most about 2 MB per saved row. Escaped quotes can double
       // the PGN, and a re-save stores it twice, so skip games over 450 KB.
-      if (utf8.encode(collection.games[i]).length > _maxGameBytes) {
-        tooLarge++;
-      } else if (seen.add(_pgnFingerprint(collection.games[i]))) {
-        selected.add(i);
-      }
-      completed++;
-      report();
+      incoming.add(
+        utf8.encode(pgn).length > _maxGameBytes ? null : _pgnFingerprint(pgn),
+      );
+      progress.step();
     }
-    final duplicates = collection.games.length - selected.length - tooLarge;
-    completed += duplicates + tooLarge;
+    return (filled, liveKeys, incoming);
+  }
+
+  static List<Map<String, Object?>> _importRows(
+    _ImportJob job,
+    List<int> selected,
+    List<String?> incoming,
+  ) {
+    final collection = job.collection;
+    final progress = _ImportProgress(
+      job,
+      completed: job.total - selected.length,
+    );
     final rows = <Map<String, Object?>>[];
     final maiaName = RegExp(r'^Maia-3 79M \(([0-9]{3,4})\)$');
     for (final i in selected) {
       final pgn = collection.games[i];
+      final fingerprint = incoming[i]!;
       final headers = collection.headers[i];
       final result = headers['Result'] ?? '*';
       final whiteMaia = maiaName.firstMatch(headers['White'] ?? '');
@@ -770,7 +1021,7 @@ class SessionRepository {
         'importedPgn': true,
         // Reuse the import parser's result; keep the original PGN untouched.
         'importedResult': result,
-        'importFingerprint': _pgnFingerprint(pgn),
+        'importFingerprint': fingerprint,
         'importedWhite': ?headers['White'],
         'importedBlack': ?headers['Black'],
         if (maiaRating != null && (whiteMaia == null || blackMaia == null)) ...{
@@ -780,19 +1031,23 @@ class SessionRepository {
       };
       validateSessionSchema(data);
       final id =
-          '$batch-${(collection.games.length - i).toString().padLeft(8, '0')}';
+          '${job.batch}-${(collection.games.length - i).toString().padLeft(8, '0')}';
       final envelope = _withHistory({
         'version': 1,
         'id': id,
-        'updatedAt': now.toIso8601String(),
+        'updatedAt': job.now.toIso8601String(),
         'data': data,
       });
-      rows.add(_row(id, now.toIso8601String(), jsonEncode(envelope)));
-      completed++;
-      report();
+      rows.add({
+        ..._row(id, job.now.toIso8601String(), jsonEncode(envelope)),
+        // The stored PGN is the imported one, so both keys are the same.
+        'fingerprint': fingerprint,
+        'importFingerprint': fingerprint,
+      });
+      progress.step();
     }
-    progress.send(<int>[total, total]);
-    return (rows, selected.length, duplicates);
+    progress.done();
+    return rows;
   }
 
   // -- Live game operations ---------------------------------------------------
@@ -1137,14 +1392,95 @@ class SessionRepository {
   }
 
   /// Export must never call open(), which archives/replaces the active session.
-  Future<String?> readPgnForExport(String id) => _serial(() async {
-    _checkId(id);
-    final active = await _readActive();
-    final entry =
-        active?['id'] == id && _recentGameData(active?['data']) != null
-        ? active
-        : await _readRow(id);
-    if (entry == null || entry['id'] != id) return null;
+  Future<String?> readPgnForExport(String id) async =>
+      (await exportReader([id]))(id);
+
+  static const _exportPageGames = 100;
+  static const _exportPageBytes = 1 << 20;
+
+  /// Reads the games in [ids] as the export reaches them, a page at a time:
+  /// up to [_exportPageGames] games and about [_exportPageBytes] (a larger
+  /// game is read alone), and converts one game to PGN per call (null when it
+  /// is missing or unreadable). Only one page is held, so memory stays bounded
+  /// and reading stops when the export does, for example at its size limit.
+  Future<Future<String?> Function(String id)> exportReader(List<String> ids) =>
+      _serial(() async {
+        ids.forEach(_checkId);
+        final active = await _readActive();
+        final activeId = switch (active?['id']) {
+          final String id
+              when ids.contains(id) &&
+                  _recentGameData(active?['data']) != null =>
+            id,
+          _ => null,
+        };
+        final stored = [
+          for (final id in ids)
+            if (id != activeId) id,
+        ];
+        final position = {for (final (i, id) in stored.indexed) id: i};
+        var page = <String, String>{};
+        var pageStart = 0, pageEnd = 0;
+        Future<String?> read(String id) async {
+          if (id == activeId) return _exportPgn(active!);
+          final at = position[id];
+          if (at == null) return null;
+          if (at < pageStart || at >= pageEnd) {
+            page = {};
+            final rows = await _serial(() async {
+              final db = await _db;
+              final next = stored.sublist(
+                at,
+                min(at + _exportPageGames, stored.length),
+              );
+              // Sizes come from SQLite without loading the games.
+              final sizes = {
+                for (final row in await db.query(
+                  _table,
+                  columns: ['id', 'length(CAST(data AS BLOB)) AS size'],
+                  where: _idList(next.length),
+                  whereArgs: next,
+                ))
+                  row['id'] as String: row['size'] as int,
+              };
+              var taken = 0, bytes = 0;
+              for (final id in next) {
+                final size = sizes[id] ?? 0;
+                if (taken > 0 && bytes + size > _exportPageBytes) break;
+                taken++;
+                bytes += size;
+              }
+              pageStart = at;
+              pageEnd = at + taken;
+              final chunk = next.sublist(0, taken);
+              return db.query(
+                _table,
+                columns: ['id', 'data'],
+                where: _idList(chunk.length),
+                whereArgs: chunk,
+              );
+            });
+            for (final row in rows) {
+              page[row['id'] as String] = row['data'] as String;
+            }
+          }
+          final source = page.remove(id);
+          if (source == null) return null;
+          final envelope = _tryDecode(source).$1;
+          if (envelope == null) _noteUnreadable(['game:$id']);
+          return envelope?['id'] == id ? _exportPgn(envelope!) : null;
+        }
+
+        // One call at a time, so overlapping calls never refetch a page.
+        var previous = Future<void>.value();
+        return (id) {
+          final result = previous.then((_) => read(id));
+          previous = result.then<void>((_) {}, onError: (_) {});
+          return result;
+        };
+      });
+
+  static String? _exportPgn(Map<String, dynamic> entry) {
     final originalData = _recentGameData(entry['data']);
     var data = originalData;
     var failedConversion = false;
@@ -1157,7 +1493,7 @@ class SessionRepository {
     final pgn = _sessionPgn(data);
     if (pgn is String) AnalysisSession.fromPgn(pgn);
     return pgn is String ? pgn : null;
-  });
+  }
 
   Future<void> delete(String id) async => deleteMany([id]);
 
@@ -1596,18 +1932,40 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
     });
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     try {
-      final pgn = await RecentGamesPgn.export(
-        ids,
-        widget.readPgnForExport ?? ActiveSessionStore.readPgnForExport,
-        includeAnalysis: _includePgnAnalysis,
-      );
-      if (!mounted) return;
-      await PgnFiles.export(
-        context,
-        pgn,
-        share: share,
-        failureMessage: l10n(context).recentExportFailed,
-      );
+      final read =
+          widget.readPgnForExport ?? await ActiveSessionStore.exportReader(ids);
+      // A large selection becomes several files under the 5 MB limit, so
+      // each imports back. Each is written out as it fills, to keep memory
+      // bounded, and the folder is removed once saved or shared.
+      Directory? folder;
+      try {
+        final files = <File>[];
+        await for (final part in RecentGamesPgn.exportParts(
+          ids,
+          read,
+          includeAnalysis: _includePgnAnalysis,
+        )) {
+          folder ??= await _newExportFolder();
+          final file = File('${folder.path}/part-${files.length + 1}.pgn');
+          await file.writeAsString(part, flush: true);
+          files.add(file);
+        }
+        // Final names, which Share passes on: mobile-maia-1-of-3.pgn, …
+        for (var i = 0; i < files.length; i++) {
+          files[i] = await files[i].rename(
+            '${folder!.path}/${PgnFiles.exportName(i, files.length)}',
+          );
+        }
+        if (!mounted) return;
+        await PgnFiles.exportFiles(
+          context,
+          files,
+          share: share,
+          failureMessage: l10n(context).recentExportFailed,
+        );
+      } finally {
+        await folder?.delete(recursive: true).catchError((_) => folder!);
+      }
     } catch (error, stackTrace) {
       unawaited(
         AppDiagnostics.record('recent-games-export', error, stackTrace),
@@ -1615,7 +1973,6 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
       if (mounted) {
         _showOperationError(switch (error) {
           PgnExportGameTooLarge() => l10n(context).recentExportGameTooLarge,
-          PgnExportTooLarge() => l10n(context).recentExportTooLarge,
           _ => l10n(context).recentExportFailed,
         });
       }
@@ -1627,6 +1984,23 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
         });
       }
     }
+  }
+
+  /// A new folder for export files. Folders over an hour old are left from
+  /// an export the app did not finish (Share returns only once the app is
+  /// back in front), so they are removed first.
+  static Future<Directory> _newExportFolder() async {
+    final stale = DateTime.now().subtract(const Duration(hours: 1));
+    await for (final old in Directory.systemTemp.list()) {
+      if (old is Directory &&
+          old.uri.pathSegments.reversed
+              .firstWhere((s) => s.isNotEmpty)
+              .startsWith('pgn-export-') &&
+          (await old.stat()).modified.isBefore(stale)) {
+        await old.delete(recursive: true).catchError((_) => old);
+      }
+    }
+    return Directory.systemTemp.createTemp('pgn-export-');
   }
 
   Future<void> _deleteGames(List<RecentSession> games) async {

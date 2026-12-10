@@ -606,6 +606,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pgnSaved => 'PGN 已保存';
 
   @override
+  String pgnFilesSaved(int count) {
+    return '已保存 $count 个 PGN 文件';
+  }
+
+  @override
   String get pgnExportFailed => '无法导出 PGN。你的对局仍保存在本机。';
 
   @override
@@ -1194,7 +1199,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get samplingLowerNotice => '降低温度或Top-P后，Maia可能会下得更强。';
 
   @override
-  String get appearance => '外观';
+  String get appearance => '主题';
 
   @override
   String get appearanceSystemColors => '使用系统颜色';
@@ -1215,7 +1220,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appearancePreferenceError => '外观已更改，但无法保存。请重试。';
 
   @override
-  String get appearanceTheme => '主题';
+  String get appearanceTheme => '背景';
 
   @override
   String get appearanceLight => '浅色';
@@ -1397,9 +1402,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get recentExportGames => '导出对局';
-
-  @override
-  String get recentExportTooLarge => '所选对局超出 5 MB 的导出上限。请选择更少的对局后重试。';
 
   @override
   String pgnCollectionImported(int count) {

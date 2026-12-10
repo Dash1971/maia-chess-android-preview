@@ -700,6 +700,19 @@ class AppLocalizationsRu extends AppLocalizations {
   String get pgnSaved => 'PGN сохранён';
 
   @override
+  String pgnFilesSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count файла PGN сохранено',
+      many: '$count файлов PGN сохранено',
+      few: '$count файла PGN сохранено',
+      one: '$count файл PGN сохранён',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get pgnExportFailed =>
       'Не удалось экспортировать PGN. Ваша партия по-прежнему сохранена на устройстве.';
 
@@ -1358,7 +1371,7 @@ class AppLocalizationsRu extends AppLocalizations {
       'Оформление изменено, но сохранить его не удалось. Попробуйте ещё раз.';
 
   @override
-  String get appearanceTheme => 'Оформление';
+  String get appearanceTheme => 'Тема';
 
   @override
   String get appearanceLight => 'Светлая';
@@ -1550,10 +1563,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get recentExportGames => 'Скачать игры';
-
-  @override
-  String get recentExportTooLarge =>
-      'Выбранные партии превышают ограничение экспорта в 5 МБ. Выберите меньше партий и повторите попытку.';
 
   @override
   String pgnCollectionImported(int count) {

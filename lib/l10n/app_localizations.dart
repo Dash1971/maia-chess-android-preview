@@ -1194,6 +1194,12 @@ abstract class AppLocalizations {
   /// **'PGN saved'**
   String get pgnSaved;
 
+  /// Recent Games export was split into several PGN files of at most 5 MB each (so each imports back); count is how many the user saved. Shown after the last save dialog, or after a cancel with the files saved so far.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} PGN file saved} other{{count} PGN files saved}}'**
+  String pgnFilesSaved(int count);
+
   /// User-facing diagnostic or PGN operation text. Diagnostic logs remain canonical.
   ///
   /// In en, this message translates to:
@@ -2232,10 +2238,10 @@ abstract class AppLocalizations {
   /// **'Maia may play stronger with lower Temperature or Top-P.'**
   String get samplingLowerNotice;
 
-  /// Appearance setting: Appearance
+  /// Settings section for theme, board and pieces. Lichess mobileTheme.
   ///
   /// In en, this message translates to:
-  /// **'Appearance'**
+  /// **'Theme'**
   String get appearance;
 
   /// Appearance setting: Use system colors
@@ -2274,10 +2280,10 @@ abstract class AppLocalizations {
   /// **'Appearance changed, but could not be saved. Please try again.'**
   String get appearancePreferenceError;
 
-  /// Appearance mode label, following Lichess.
+  /// Light, dark or system row. Lichess background.
   ///
   /// In en, this message translates to:
-  /// **'Theme'**
+  /// **'Background'**
   String get appearanceTheme;
 
   /// Light appearance mode, not brightness intensity or piece color. Follow the Lichess theme action in its platform context.
@@ -2622,17 +2628,11 @@ abstract class AppLocalizations {
   /// **'The motors are stopped, I replaced the pawn, and every piece matches.'**
   String get boardPromotionReplaced;
 
-  /// Recent Games selection toolbar: export the selected games into one PGN file using Save or Share. Reuses pinned Lichess exportGames.
+  /// Recent Games selection toolbar: export the selected games as PGN using Save or Share (split into files of at most 5 MB when larger). Reuses pinned Lichess exportGames.
   ///
   /// In en, this message translates to:
   /// **'Export games'**
   String get recentExportGames;
-
-  /// Recent Games export exceeds the 5 MiB UTF-8 limit, shown as 5 MB. Nothing is saved/shared; keep selection and ask the user to select fewer games and retry. Import also allows 5 MiB.
-  ///
-  /// In en, this message translates to:
-  /// **'Selected games exceed the 5 MB export limit. Select fewer games and try again.'**
-  String get recentExportTooLarge;
 
   /// A whole PGN collection was validated and added to Recent games without replacing the current game. Reuse the existing localized Recent games screen name.
   ///

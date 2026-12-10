@@ -611,6 +611,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get pgnSaved => 'PGN 저장됨';
 
   @override
+  String pgnFilesSaved(int count) {
+    return 'PGN 파일 $count개를 저장했습니다';
+  }
+
+  @override
   String get pgnExportFailed => 'PGN을 내보내지 못했습니다. 대국은 기기에 계속 저장되어 있습니다.';
 
   @override
@@ -1213,7 +1218,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get samplingLowerNotice => '온도나 Top-P를 낮추면 Maia가 더 강하게 둘 수 있습니다.';
 
   @override
-  String get appearance => '화면 모양';
+  String get appearance => '테마';
 
   @override
   String get appearanceSystemColors => '시스템 색상 사용';
@@ -1236,7 +1241,7 @@ class AppLocalizationsKo extends AppLocalizations {
       '화면 모양을 변경했지만 저장하지 못했습니다. 다시 시도해 주세요.';
 
   @override
-  String get appearanceTheme => '테마';
+  String get appearanceTheme => '배경';
 
   @override
   String get appearanceLight => '밝게';
@@ -1421,10 +1426,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get recentExportGames => '대국 내보내기';
-
-  @override
-  String get recentExportTooLarge =>
-      '선택한 대국이 5 MB 내보내기 제한을 초과합니다. 대국을 더 적게 선택한 후 다시 시도하세요.';
 
   @override
   String pgnCollectionImported(int count) {
