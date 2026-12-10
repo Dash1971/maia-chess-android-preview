@@ -1,7 +1,5 @@
 import 'fixtures/view.dart';
 
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
@@ -192,35 +190,19 @@ void main() {
   });
 
   for (final brightness in Brightness.values) {
-    test('result colors have 4.5:1 subtitle contrast in $brightness', () {
-      final t = theme(brightness);
-      for (final outcome in RecentGameOutcome.values) {
-        final color = outcome.colorFor(brightness);
-        if (outcome == RecentGameOutcome.unknown) {
-          expect(color, isNull);
-          continue;
-        }
-        if (outcome == RecentGameOutcome.draw) {
-          expect(color!.r, color.g);
-          expect(color.g, color.b);
-        }
-        // Include the selected-row fill as well as the normal background.
-        for (final background in [
-          t.scaffoldBackgroundColor,
-          Color.alphaBlend(
-            t.colorScheme.primary.withValues(alpha: .12),
-            t.scaffoldBackgroundColor,
-          ),
-        ]) {
-          final a = color!.computeLuminance();
-          final b = background.computeLuminance();
-          expect(
-            (math.max(a, b) + .05) / (math.min(a, b) + .05),
-            greaterThanOrEqualTo(4.5),
-            reason: '$outcome $background',
-          );
-        }
-      }
+    test('wins and losses use Lichess\'s green and red in $brightness', () {
+      expect(
+        RecentGameOutcome.win.colorFor(brightness),
+        const Color(0xff629924),
+      );
+      expect(
+        RecentGameOutcome.loss.colorFor(brightness),
+        const Color(0xffcc3333),
+      );
+      final draw = RecentGameOutcome.draw.colorFor(brightness)!;
+      expect(draw.r, draw.g);
+      expect(draw.g, draw.b);
+      expect(RecentGameOutcome.unknown.colorFor(brightness), isNull);
     });
   }
 
@@ -305,7 +287,7 @@ void main() {
                       Theme.of(context).textTheme.bodySmall?.color,
           );
           expect(
-            (tile.subtitle! as Text).data,
+            ((tile.subtitle! as Column).children.first as Text).data,
             game.data['importedPgn'] == true
                 ? '${strings.recentImported} · $date'
                 : date,

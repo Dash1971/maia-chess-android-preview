@@ -187,7 +187,10 @@ void main() {
         findsOneWidget,
       );
     }
-    expect((tile('row-0').subtitle! as Text).data, 'Oct 26, 2026');
+    expect(
+      ((tile('row-0').subtitle! as Column).children.first as Text).data,
+      'Oct 26, 2026',
+    );
     expect(trailing('row-0').data, '0-1');
     expect(
       trailing('row-0').style?.color,
@@ -213,7 +216,10 @@ void main() {
       300,
     );
     expect((tile('imported').leading! as Icon).icon, Icons.upload);
-    expect((tile('imported').subtitle! as Text).data, 'Imported · Dec 3, 2021');
+    expect(
+      ((tile('imported').subtitle! as Column).children.first as Text).data,
+      'Imported · Dec 3, 2021',
+    );
     expect(trailing('imported').data, '1-0');
     expect(
       find.descendant(
