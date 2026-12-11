@@ -998,6 +998,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudieron actualizar algunas partidas guardadas. Están a salvo y se volverá a intentar la próxima vez.';
 
   @override
+  String get savedGamesSetAside =>
+      'No se pudieron actualizar algunas partidas guardadas. Sus archivos se conservan.';
+
+  @override
   String recentWinResult(String result) {
     return 'Victoria ($result)';
   }

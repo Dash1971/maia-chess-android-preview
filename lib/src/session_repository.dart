@@ -307,6 +307,7 @@ class SessionRepository {
   bool _activeLoaded = false;
   bool _unreadableNotice = false;
   bool _updateFailedNotice = false;
+  bool _setAsideNotice = false;
   final _noticedUnreadable = <String>{};
 
   static const _table = 'game';
@@ -350,6 +351,14 @@ class SessionRepository {
   bool takeUpdateFailedNotice() {
     final pending = _updateFailedNotice;
     _updateFailedNotice = false;
+    return pending;
+  }
+
+  /// Old 2.7 game files that couldn't be moved and were set aside (kept, not
+  /// retried); shown once.
+  bool takeSetAsideNotice() {
+    final pending = _setAsideNotice;
+    _setAsideNotice = false;
     return pending;
   }
 
@@ -1011,19 +1020,19 @@ class SessionRepository {
       // committed on its own, so a move that is stopped keeps what it did.
       var complete = true;
       final pending = names.toList()..sort();
-      for (var i = 0; i < pending.length; i += _oldGamesPerBatch) {
-        final batch = pending.sublist(
-          i,
-          min(i + _oldGamesPerBatch, pending.length),
-        );
-        final sources = [
-          for (final name in batch)
-            (
-              name,
-              await _readText(File(name)),
-              await _readText(File('$name.previous')),
-            ),
-        ];
+      for (var i = 0; i < pending.length;) {
+        // Up to 100 games or about 1 MiB, as export and import read.
+        final sources = <(String, String?, String?)>[];
+        var bytes = 0;
+        while (i < pending.length &&
+            sources.length < _oldGamesPerBatch &&
+            (sources.isEmpty || bytes < _exportPageBytes)) {
+          final name = pending[i++];
+          final main = await _readText(File(name));
+          final previous = await _readText(File('$name.previous'));
+          bytes += (main?.length ?? 0) + (previous?.length ?? 0);
+          sources.add((name, main, previous));
+        }
         final decoded = _inline
             ? _decodeOldGames(sources)
             : await _decodeOldGamesOffMain(sources);
@@ -1075,7 +1084,7 @@ class SessionRepository {
               game.name,
               game.tooLarge ? 'too-large' : 'unreadable',
             );
-            if (!game.tooLarge) _noteUnreadable([game.name]);
+            _setAsideNotice = true;
           }
         }
       }

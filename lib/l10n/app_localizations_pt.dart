@@ -1000,6 +1000,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Não foi possível atualizar algumas partidas salvas. Elas estão seguras e uma nova tentativa será feita na próxima vez.';
 
   @override
+  String get savedGamesSetAside =>
+      'Não foi possível atualizar algumas partidas salvas. Os arquivos delas foram mantidos.';
+
+  @override
   String recentWinResult(String result) {
     return 'Vitória ($result)';
   }

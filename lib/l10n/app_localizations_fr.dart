@@ -986,6 +986,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Certaines parties sauvegardées n’ont pas pu être mises à jour. Elles sont en sécurité et une nouvelle tentative aura lieu la prochaine fois.';
 
   @override
+  String get savedGamesSetAside =>
+      'Certaines parties sauvegardées n’ont pas pu être mises à jour. Leurs fichiers sont conservés.';
+
+  @override
   String recentWinResult(String result) {
     return 'Victoire ($result)';
   }

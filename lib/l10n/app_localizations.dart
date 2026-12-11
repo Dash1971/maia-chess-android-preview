@@ -1692,6 +1692,12 @@ abstract class AppLocalizations {
   /// **'Some saved games couldn\'t be updated. They\'re safe and will be tried again next time.'**
   String get savedGamesUpdateFailed;
 
+  /// Shown once after the update from 2.7: some old saved-game files could not be read (or were too large to store) and were moved aside instead of into Recent. The files are kept on the device; they are not retried.
+  ///
+  /// In en, this message translates to:
+  /// **'Some saved games couldn\'t be updated. Their files are kept.'**
+  String get savedGamesSetAside;
+
   /// Screen-reader description of a saved game result, from the human player's perspective. Only spoken; visible text remains standard chess result notation.
   ///
   /// In en, this message translates to:

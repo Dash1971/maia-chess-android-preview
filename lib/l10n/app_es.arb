@@ -263,6 +263,7 @@
   "gameStorageFailed": "No se pudo acceder al almacenamiento de partidas. Vuelve a intentarlo.",
   "savedGamesUpdating": "Actualizando tus partidas guardadas…",
   "savedGamesUpdateFailed": "No se pudieron actualizar algunas partidas guardadas. Están a salvo y se volverá a intentar la próxima vez.",
+  "savedGamesSetAside": "No se pudieron actualizar algunas partidas guardadas. Sus archivos se conservan.",
   "recentWinResult": "Victoria ({result})",
   "recentLossResult": "Derrota ({result})",
   "recentDrawResult": "Tablas ({result})",

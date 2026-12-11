@@ -1253,6 +1253,10 @@
   "@savedGamesUpdateFailed": {
     "description": "Shown once when some saved games could not be moved into the new storage. The old copies are kept and the move is retried at the next launch."
   },
+  "savedGamesSetAside": "Some saved games couldn't be updated. Their files are kept.",
+  "@savedGamesSetAside": {
+    "description": "Shown once after the update from 2.7: some old saved-game files could not be read (or were too large to store) and were moved aside instead of into Recent. The files are kept on the device; they are not retried."
+  },
   "@savedGameVersionUnsupported": {
     "description": "Notice once per item per process when unsupported saved data is skipped without changing its path or bytes. Other games and new saves remain usable. Do not imply the unreadable item was converted or deleted."
   },

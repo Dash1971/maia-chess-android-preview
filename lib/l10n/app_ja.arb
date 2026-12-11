@@ -263,6 +263,7 @@
   "gameStorageFailed": "対局の保存先にアクセスできませんでした。もう一度お試しください。",
   "savedGamesUpdating": "保存した対局を更新しています…",
   "savedGamesUpdateFailed": "一部の保存した対局を更新できませんでした。対局は安全です。次回もう一度試します。",
+  "savedGamesSetAside": "一部の保存した対局を更新できませんでした。ファイルは保持されています。",
   "recentWinResult": "勝ち（{result}）",
   "recentLossResult": "負け（{result}）",
   "recentDrawResult": "引き分け（{result}）",

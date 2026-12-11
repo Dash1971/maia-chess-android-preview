@@ -10,12 +10,17 @@ class ActiveSessionStore {
 
   static Future<void> showUnreadableNotice(BuildContext context) async {
     final updateFailed = (await repository).takeUpdateFailedNotice();
+    final setAside = (await repository).takeSetAsideNotice();
     final unreadable = await takeUnreadableNotice();
     if (!context.mounted) return;
-    if (updateFailed) {
+    if (updateFailed || setAside) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(l10n(context).savedGamesUpdateFailed),
+          content: Text(
+            updateFailed
+                ? l10n(context).savedGamesUpdateFailed
+                : l10n(context).savedGamesSetAside,
+          ),
           showCloseIcon: true,
         ),
       );

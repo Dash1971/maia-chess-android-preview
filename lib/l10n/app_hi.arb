@@ -263,6 +263,7 @@
   "gameStorageFailed": "सहेजे गए खेलों के संग्रहण तक पहुँचा नहीं जा सका। कृपया दोबारा कोशिश करें।",
   "savedGamesUpdating": "आपके सहेजे गए खेल अपडेट हो रहे हैं…",
   "savedGamesUpdateFailed": "कुछ सहेजे गए खेल अपडेट नहीं हो सके। वे सुरक्षित हैं और अगली बार फिर से कोशिश की जाएगी।",
+  "savedGamesSetAside": "कुछ सहेजे गए खेल अपडेट नहीं हो सके। उनकी फ़ाइलें रखी गई हैं।",
   "recentWinResult": "जीत ({result})",
   "recentLossResult": "हार ({result})",
   "recentDrawResult": "ड्रॉ ({result})",

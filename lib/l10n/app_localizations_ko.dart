@@ -901,6 +901,9 @@ class AppLocalizationsKo extends AppLocalizations {
       '일부 저장된 대국을 업데이트하지 못했습니다. 대국은 안전하며 다음에 다시 시도합니다.';
 
   @override
+  String get savedGamesSetAside => '일부 저장된 대국을 업데이트하지 못했습니다. 파일은 보관되어 있습니다.';
+
+  @override
   String recentWinResult(String result) {
     return '승리 ($result)';
   }

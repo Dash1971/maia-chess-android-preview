@@ -989,6 +989,10 @@ class AppLocalizationsHi extends AppLocalizations {
       'कुछ सहेजे गए खेल अपडेट नहीं हो सके। वे सुरक्षित हैं और अगली बार फिर से कोशिश की जाएगी।';
 
   @override
+  String get savedGamesSetAside =>
+      'कुछ सहेजे गए खेल अपडेट नहीं हो सके। उनकी फ़ाइलें रखी गई हैं।';
+
+  @override
   String recentWinResult(String result) {
     return 'जीत ($result)';
   }

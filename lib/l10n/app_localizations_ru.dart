@@ -1013,6 +1013,10 @@ class AppLocalizationsRu extends AppLocalizations {
       'Некоторые сохранённые партии не удалось обновить. Они в безопасности, попытка повторится в следующий раз.';
 
   @override
+  String get savedGamesSetAside =>
+      'Некоторые сохранённые партии не удалось обновить. Их файлы сохранены.';
+
+  @override
   String recentWinResult(String result) {
     return 'Победа ($result)';
   }
@@ -2003,7 +2007,15 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String confirmPgnImport(int count) {
-    return 'Импортировать $count партий в недавние партии?';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Импортировать $count партии в недавние партии?',
+      many: 'Импортировать $count партий в недавние партии?',
+      few: 'Импортировать $count партии в недавние партии?',
+      one: 'Импортировать $count партию в недавние партии?',
+    );
+    return '$_temp0';
   }
 
   @override

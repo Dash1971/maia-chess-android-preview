@@ -995,6 +995,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Einige gespeicherte Partien konnten nicht aktualisiert werden. Sie sind sicher, und beim nächsten Start wird es erneut versucht.';
 
   @override
+  String get savedGamesSetAside =>
+      'Einige gespeicherte Partien konnten nicht aktualisiert werden. Ihre Dateien bleiben erhalten.';
+
+  @override
   String recentWinResult(String result) {
     return 'Sieg ($result)';
   }

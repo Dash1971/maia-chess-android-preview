@@ -889,6 +889,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get savedGamesUpdateFailed => '部分已保存的对局无法更新。它们是安全的，下次会再次尝试。';
 
   @override
+  String get savedGamesSetAside => '部分已保存的对局无法更新。它们的文件已保留。';
+
+  @override
   String recentWinResult(String result) {
     return '获胜（$result）';
   }

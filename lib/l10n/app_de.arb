@@ -263,6 +263,7 @@
   "gameStorageFailed": "Auf den Speicher für gespeicherte Partien konnte nicht zugegriffen werden. Bitte versuche es erneut.",
   "savedGamesUpdating": "Deine gespeicherten Partien werden aktualisiert…",
   "savedGamesUpdateFailed": "Einige gespeicherte Partien konnten nicht aktualisiert werden. Sie sind sicher, und beim nächsten Start wird es erneut versucht.",
+  "savedGamesSetAside": "Einige gespeicherte Partien konnten nicht aktualisiert werden. Ihre Dateien bleiben erhalten.",
   "recentWinResult": "Sieg ({result})",
   "recentLossResult": "Niederlage ({result})",
   "recentDrawResult": "Remis ({result})",

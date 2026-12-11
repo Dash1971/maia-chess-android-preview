@@ -981,6 +981,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Some saved games couldn\'t be updated. They\'re safe and will be tried again next time.';
 
   @override
+  String get savedGamesSetAside =>
+      'Some saved games couldn\'t be updated. Their files are kept.';
+
+  @override
   String recentWinResult(String result) {
     return 'Win ($result)';
   }

@@ -83,7 +83,9 @@ void main() {
     expect((await store.recent()).single.data['pgn'], '1. e4 *');
     // Nothing is left to retry, so no "will be tried again" notice.
     expect(store.takeUpdateFailedNotice(), isFalse);
-    expect(store.takeUnreadableNotice(), isTrue);
+    // Noted once as "couldn't be updated", not as a newer-format item.
+    expect(store.takeSetAsideNotice(), isTrue);
+    expect(store.takeUnreadableNotice(), isFalse);
     expect(await Directory('${directory.path}/games').exists(), isFalse);
     expect(
       await File('${directory.path}/set-aside/2-2.json.unreadable')
@@ -99,6 +101,7 @@ void main() {
     expect(await relaunched.recent(), isEmpty);
     expect(relaunched.takeUpdateFailedNotice(), isFalse);
     expect(relaunched.takeUnreadableNotice(), isFalse);
+    expect(relaunched.takeSetAsideNotice(), isFalse);
     expect(relaunched.recoveredOnOpenForTesting, isFalse);
   });
 
@@ -140,6 +143,7 @@ void main() {
     final store = SessionRepository(directory);
     expect((await store.recent()).single.id, '2-2');
     expect(store.takeUpdateFailedNotice(), isFalse);
+    expect(store.takeSetAsideNotice(), isTrue);
     expect(
       await File('${directory.path}/set-aside/1-1.json.too-large').exists(),
       isTrue,

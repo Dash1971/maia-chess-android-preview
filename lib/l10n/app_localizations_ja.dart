@@ -899,6 +899,9 @@ class AppLocalizationsJa extends AppLocalizations {
       '一部の保存した対局を更新できませんでした。対局は安全です。次回もう一度試します。';
 
   @override
+  String get savedGamesSetAside => '一部の保存した対局を更新できませんでした。ファイルは保持されています。';
+
+  @override
   String recentWinResult(String result) {
     return '勝ち（$result）';
   }
