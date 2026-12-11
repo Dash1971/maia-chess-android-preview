@@ -335,12 +335,22 @@ void main() {
         );
         controller.resume();
         final move = controller.commitHumanMove('a3a4');
-        for (var i = 0; i < 200 && maia.requests.isEmpty; i++) {
-          await tester.pump(const Duration(milliseconds: 10));
+        for (var i = 0; i < 500 && maia.requests.isEmpty; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 10)),
+          );
         }
         maia.reply('a6a5');
         await move;
-        for (var i = 0; i < 200 && !controller.isPlayerTurn; i++) {
+        // Maia's reply needs both real async work and fake timer time.
+        for (
+          var i = 0;
+          i < 500 && controller.clock.activeClock != dc.Side.white;
+          i++
+        ) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 10)),
+          );
           await tester.pump(const Duration(milliseconds: 10));
         }
         expect(controller.clock.activeClock, dc.Side.white);
