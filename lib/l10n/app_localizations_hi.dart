@@ -989,6 +989,10 @@ class AppLocalizationsHi extends AppLocalizations {
       'कुछ सहेजे गए खेल अपडेट नहीं हो सके। वे सुरक्षित हैं और अगली बार फिर से कोशिश की जाएगी।';
 
   @override
+  String get savedGamesSetAside =>
+      'कुछ सहेजे गए खेल अपडेट नहीं हो सके। उनकी फ़ाइलें रखी गई हैं।';
+
+  @override
   String recentWinResult(String result) {
     return 'जीत ($result)';
   }
@@ -1555,6 +1559,11 @@ class AppLocalizationsHi extends AppLocalizations {
       'चुना गया खेल, प्रति खेल 5 MB की सीमा से बड़ा है।';
 
   @override
+  String recentExportGameFailed(String game, String date) {
+    return '“$game” ($date) निर्यात नहीं किया जा सका। सहेजे गए खेलों में कोई बदलाव नहीं हुआ।';
+  }
+
+  @override
   String get recentExportFailed =>
       'चुने गए खेल निर्यात नहीं किए जा सके। सहेजे गए खेलों में कोई बदलाव नहीं हुआ।';
 
@@ -1581,6 +1590,18 @@ class AppLocalizationsHi extends AppLocalizations {
       zero: '$duplicates डुप्लिकेट छोड़े गए',
     );
     return '$_temp0 · $_temp1';
+  }
+
+  @override
+  String pgnCollectionSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count खेल आयात नहीं हो सके',
+      one: '$count खेल आयात नहीं हो सका',
+      zero: '$count खेल आयात नहीं हो सके',
+    );
+    return '$_temp0';
   }
 
   @override

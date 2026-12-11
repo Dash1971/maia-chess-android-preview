@@ -157,4 +157,19 @@ void main() {
       expect(find.text(strings.copyDiagnostics), findsOneWidget);
     });
   }
+  test(
+    'Russian import confirmation and game counts use plural forms',
+    () async {
+      final ru = await AppLocalizations.delegate.load(const Locale('ru'));
+      for (final (count, noun) in [
+        (2, 'партии'),
+        (5, 'партий'),
+        (21, 'партию'),
+        (22, 'партии'),
+        (25, 'партий'),
+      ]) {
+        expect(ru.confirmPgnImport(count), contains('$count $noun '));
+      }
+    },
+  );
 }

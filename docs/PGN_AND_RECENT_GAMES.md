@@ -33,6 +33,12 @@ side or result of yours, so picking a side or result hides them. The badge
 counts the groups in use, and Reset clears them. The filter lasts until you
 leave Recent games.
 
+Recent shows 20 games at first and loads 20 more as you near the end of the
+list, as Lichess's game history does, so a large library opens quickly and
+never has to fit in memory at once. With a filter, each new batch holds 20
+matching games. Select all and Delete all cover every matching or saved game,
+including those not loaded yet.
+
 Launch opens Home and puts an interrupted ordinary game in Recent as Unfinished.
 Opening it resumes the saved state; it does not deduct closed-app wall time.
 See [Play and clocks](PLAY_AND_CLOCKS.md). Unreadable future-format items can be
@@ -41,8 +47,11 @@ skipped and preserved while other games remain usable; follow the displayed noti
 ## Import games
 
 Use **Recent games → ⋮ → Import PGN** to add every game in a file. The action is
-available for an empty list too. Import validates the collection before adding
-it, skips duplicate games, and shows progress for longer operations. Different
+available for an empty list too. Import checks every game before adding any,
+skips duplicate games, and shows progress for longer operations. A game that
+can't be read (another variant, an illegal move, too long) or is too large to
+save is left out and counted in the summary, as Lichess's importer lists the
+rest; a file with no usable game is rejected. Different
 headers, comments, clocks or variations can make otherwise similar games distinct.
 Import does not replace a running game.
 
@@ -60,7 +69,7 @@ remain in memory only.
 Choose files through the app's own actions; incoming Android Open with/share
 intents do not open PGNs in Mobile Maia. The shared document limit is **5 MiB**.
 Binary or malformed input is rejected; common Unicode and Windows-1252 PGNs are
-supported. One bad selected analysis game does not prevent trying another.
+supported, and a trailing DOS end-of-file byte or a form feed is read as text. One bad selected analysis game does not prevent trying another.
 
 ## Export and analysis
 
@@ -69,7 +78,9 @@ Long-press a Recent item or choose **Select games**, then select games or use
 displayed order. A selection larger than 5 MiB splits into numbered files of at
 most 5 MiB each, such as `mobile-maia-1-of-3.pgn`. Save asks where to put each
 file and stops if you cancel; Share sends the files together. Import each file
-to restore the whole selection. Individual games over 450,000 UTF-8 bytes are
+to restore the whole selection. A large export shows its progress with
+**Cancel**. If one game can't be exported, nothing is saved or shared and the
+message names that game (players and date). Individual games over 450,000 UTF-8 bytes are
 skipped when adding to Recent, so retain their exported PGNs for analysis.
 Analysis/Review also offers **Copy PGN**.
 
@@ -84,5 +95,6 @@ them, transfer the file, then import it in the receiving app.
 
 Maia-specific choices: [saved content](LICHESS_DIFFERENCES.md#d15),
 [Recent navigation](LICHESS_DIFFERENCES.md#d41), [import/export](LICHESS_DIFFERENCES.md#d44),
+[paging](LICHESS_DIFFERENCES.md#d82),
 [unreadable items](LICHESS_DIFFERENCES.md#d65) and [decoding](LICHESS_DIFFERENCES.md#d68).
 Implementation: [Architecture](ARCHITECTURE.md#pgn-entry-and-resource-boundaries).

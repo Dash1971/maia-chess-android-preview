@@ -899,6 +899,9 @@ class AppLocalizationsJa extends AppLocalizations {
       '一部の保存した対局を更新できませんでした。対局は安全です。次回もう一度試します。';
 
   @override
+  String get savedGamesSetAside => '一部の保存した対局を更新できませんでした。ファイルは保持されています。';
+
+  @override
   String recentWinResult(String result) {
     return '勝ち（$result）';
   }
@@ -1430,6 +1433,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get recentExportGameTooLarge => '選択した対局が1局あたりの上限5 MBを超えています。';
 
   @override
+  String recentExportGameFailed(String game, String date) {
+    return '「$game」（$date）をエクスポートできませんでした。保存済みの対局は変更されていません。';
+  }
+
+  @override
   String get recentExportFailed => '選択した対局をエクスポートできませんでした。保存済みの対局は変更されていません。';
 
   @override
@@ -1441,6 +1449,11 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String pgnCollectionImportSummary(int imported, int duplicates) {
     return '$imported件の棋譜をインポート · 重複$duplicates件をスキップ';
+  }
+
+  @override
+  String pgnCollectionSkipped(int count) {
+    return '$count局をインポートできませんでした';
   }
 
   @override

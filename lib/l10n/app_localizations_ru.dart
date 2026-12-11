@@ -1013,6 +1013,10 @@ class AppLocalizationsRu extends AppLocalizations {
       'Некоторые сохранённые партии не удалось обновить. Они в безопасности, попытка повторится в следующий раз.';
 
   @override
+  String get savedGamesSetAside =>
+      'Некоторые сохранённые партии не удалось обновить. Их файлы сохранены.';
+
+  @override
   String recentWinResult(String result) {
     return 'Победа ($result)';
   }
@@ -1582,6 +1586,11 @@ class AppLocalizationsRu extends AppLocalizations {
       'Выбранная партия превышает лимит 5 МБ на партию.';
 
   @override
+  String recentExportGameFailed(String game, String date) {
+    return 'Не удалось экспортировать «$game» ($date). Сохранённые партии не изменены.';
+  }
+
+  @override
   String get recentExportFailed =>
       'Не удалось экспортировать выбранные партии. Сохранённые партии не изменены.';
 
@@ -1610,6 +1619,19 @@ class AppLocalizationsRu extends AppLocalizations {
       one: 'пропущен $duplicates дубликат',
     );
     return '$_temp0 · $_temp1';
+  }
+
+  @override
+  String pgnCollectionSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count партии не удалось импортировать',
+      many: '$count партий не удалось импортировать',
+      few: '$count партии не удалось импортировать',
+      one: '$count партию не удалось импортировать',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1985,7 +2007,15 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String confirmPgnImport(int count) {
-    return 'Импортировать $count партий в недавние партии?';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Импортировать $count партии в недавние партии?',
+      many: 'Импортировать $count партий в недавние партии?',
+      few: 'Импортировать $count партии в недавние партии?',
+      one: 'Импортировать $count партию в недавние партии?',
+    );
+    return '$_temp0';
   }
 
   @override

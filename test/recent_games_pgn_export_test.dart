@@ -147,18 +147,24 @@ void main() {
       exportRecentPgn(['a', 'a'], (_) async => '*'),
       throwsFormatException,
     );
-    expect(exportRecentPgn(['a'], (_) async => null), throwsFormatException);
-    expect(
-      exportRecentPgn(['a'], (_) async => '1. e5 *'),
-      throwsFormatException,
+    // A game that can't be read or converted is named.
+    final failed = throwsA(
+      isA<PgnExportGameFailed>().having((e) => e.id, 'id', 'b'),
     );
+    for (final bad in [
+      null,
+      '1. e5 *',
+      '$incomplete\n\n$annotated',
+      '1. e4 * 1. d4 *',
+    ]) {
+      expect(
+        exportRecentPgn(['a', 'b'], (id) async => id == 'a' ? '1. e4 *' : bad),
+        failed,
+      );
+    }
     expect(
-      exportRecentPgn(['a'], (_) async => '$incomplete\n\n$annotated'),
-      throwsFormatException,
-    );
-    expect(
-      exportRecentPgn(['a'], (_) async => '1. e4 * 1. d4 *'),
-      throwsFormatException,
+      exportRecentPgn(['a'], (_) async => throw StateError('conversion')),
+      throwsA(isA<PgnExportGameFailed>()),
     );
   });
 
@@ -492,15 +498,61 @@ void main() {
         isEmpty,
       );
       expect(find.text('2 selected'), findsOneWidget);
+      // The message names the game that failed.
+      final two = find.descendant(
+        of: find.byKey(const ValueKey('recent-game-two')),
+        matching: find.byType(Text),
+      );
+      final title = tester.widget<Text>(two.first).data!;
       expect(
-        find.text(
-          'Could not export the selected games. Saved games were not changed.',
+        find.textContaining(
+          RegExp('^Could not export “${RegExp.escape(title)}” \\('),
         ),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('export shows progress, and Cancel stops it without saving', (
+    tester,
+  ) async {
+    final calls = <MethodCall>[];
+    installPlatformActions((call) async {
+      calls.add(call);
+      return true;
+    });
+    final second = Completer<String?>();
+    var reads = 0;
+    await tester.pumpWidget(
+      page(
+        read: (id) {
+          reads++;
+          return id == 'one' ? Future.value(sources[id]) : second.future;
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    await select(tester, ['one', 'two']);
+    await tester.tap(find.byKey(const ValueKey('export-selected-games')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save PGN file'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Export games'), findsWidgets);
+    await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+    second.complete(sources['two']);
+    await waitForExport(tester);
+    expect(reads, 2);
+    expect(
+      calls.where((c) => c.method == 'share' || c.method == 'saveFile'),
+      isEmpty,
+    );
+    expect(find.byType(SnackBar), findsNothing);
+    expect(find.text('2 selected'), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'empty selection disables export and concurrent callbacks are ignored',
