@@ -115,6 +115,23 @@ void main() {
     expect(store.records, 10);
   });
 
+  test('launch does not wait for the stored records to be counted', () async {
+    await store.setEnabled(true);
+    for (var i = 0; i < 2; i++) {
+      begin(SamplingCapture.newId()).finish('timeout');
+    }
+    await store.flush();
+    store.dispose();
+    store = SamplingCapture(directory: dir, metadata: const {});
+    await store.initialize();
+    // Capture works at once; the count is still queued.
+    expect(store.hasStorage, isTrue);
+    expect(store.records, 0);
+    begin(SamplingCapture.newId()).finish('timeout');
+    await store.loadStoredData();
+    expect(store.records, 3);
+  });
+
   test(
     'byte cap deletes oldest game files first and holds after reopen',
     () async {

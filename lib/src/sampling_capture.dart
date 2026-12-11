@@ -81,10 +81,16 @@ class SamplingCapture extends ChangeNotifier {
       );
       _path = path;
       records = 0;
-      for (final file in await _games()) {
-        records += await _count(file);
-      }
-      await _prune();
+      // Counting reads every capture file (up to 64 MiB), so Play shouldn't
+      // wait for it at launch. Queued first, it still runs before any write.
+      _enqueue(() async {
+        var total = 0;
+        for (final file in await _games()) {
+          total += await _count(file);
+        }
+        records = total;
+        await _prune();
+      });
     } catch (_) {
       failed = true;
     }
@@ -93,6 +99,7 @@ class SamplingCapture extends ChangeNotifier {
   Future<void> loadStoredData() async {
     await initialize();
     await _prepare();
+    await _writes; // the queued record count
     notifyListeners();
   }
 
