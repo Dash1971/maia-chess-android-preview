@@ -62,25 +62,22 @@ class FakeStockfish implements StockfishEngineHandle {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
-  test(
-    'switching between full analysis and browsing keeps 2 threads',
-    () async {
-      final engine = FakeStockfish();
-      final analyzer = StockfishAnalyzer.withFactory(engine.create);
-      final session = Object();
-      await analyzer.evaluate(dc.kInitialFEN, analysisSession: session);
-      await analyzer.evaluate(dc.kInitialFEN);
-      await analyzer.evaluate(dc.kInitialFEN, analysisSession: session);
-      expect(engine.sent.where((command) => command.contains('Threads')), [
-        'setoption name Threads value 2',
-      ]);
-      // The table is still cleared when the search changes hands.
-      expect(
-        engine.sent.where((command) => command == 'ucinewgame').length,
-        greaterThanOrEqualTo(2),
-      );
-    },
-  );
+  test('switching between full analysis and browsing keeps 1 thread', () async {
+    final engine = FakeStockfish();
+    final analyzer = StockfishAnalyzer.withFactory(engine.create);
+    final session = Object();
+    await analyzer.evaluate(dc.kInitialFEN, analysisSession: session);
+    await analyzer.evaluate(dc.kInitialFEN);
+    await analyzer.evaluate(dc.kInitialFEN, analysisSession: session);
+    expect(engine.sent.where((command) => command.contains('Threads')), [
+      'setoption name Threads value 1',
+    ]);
+    // The table is still cleared when the search changes hands.
+    expect(
+      engine.sent.where((command) => command == 'ucinewgame').length,
+      greaterThanOrEqualTo(2),
+    );
+  });
 
   test(
     'Stockfish quits 2 s after its last user leaves, as on Lichess',
