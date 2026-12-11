@@ -1390,6 +1390,19 @@ class AnalysisGraph extends StatelessWidget {
 }
 
 class AnalysisGraphPainter extends CustomPainter {
+  /// The graph repaints on every Review update; the phases only change with
+  /// the moves, so the last line's are kept.
+  static (List<String>, GamePhases)? _lastPhases;
+  static GamePhases _phasesOf(List<String> positions) {
+    if (_lastPhases case (final cached, final phases)
+        when listEquals(cached, positions)) {
+      return phases;
+    }
+    final phases = GamePhaseDetector.detect(positions);
+    _lastPhases = (List.of(positions), phases);
+    return phases;
+  }
+
   AnalysisGraphPainter({
     required this.scores,
     this.positions = const [],
@@ -1464,7 +1477,7 @@ class AnalysisGraphPainter extends CustomPainter {
         ..strokeWidth = 2
         ..style = PaintingStyle.stroke,
     );
-    final phases = GamePhaseDetector.detect(positions);
+    final phases = _phasesOf(positions);
     void phaseLabel(double x, String label) {
       // Match Lichess AcplChart: rotate a whole single-line word clockwise.
       // Keep terminal labels inside Maia's clipped, rounded plot.
@@ -1577,6 +1590,23 @@ String signedPawns(BuildContext context, int centipawns) {
 }
 
 class EvaluationBar extends StatelessWidget {
+  /// Seeding a scheme is costly and the bar rebuilds with every Review
+  /// update; the board color and brightness rarely change.
+  static (Color, Brightness, ColorScheme)? _lastColors;
+  static ColorScheme _colorsFor(Color seed, Brightness brightness) {
+    if (_lastColors case (final s, final b, final colors)
+        when s == seed && b == brightness) {
+      return colors;
+    }
+    final colors = ColorScheme.fromSeed(
+      seedColor: seed,
+      brightness: brightness,
+      dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
+    );
+    _lastColors = (seed, brightness, colors);
+    return colors;
+  }
+
   const EvaluationBar({
     required this.evaluation,
     this.mate,
@@ -1605,10 +1635,9 @@ class EvaluationBar extends StatelessWidget {
         ? 0.5
         : (1 + StockfishReview(score, '').whiteWinningChances) / 2;
     // Lichess EngineGauge: board-seeded colors and an 800 ms ease to each new value.
-    final colors = ColorScheme.fromSeed(
-      seedColor: boardPreferencesOf(context).board.scheme.darkSquare,
-      brightness: Theme.of(context).brightness,
-      dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
+    final colors = _colorsFor(
+      boardPreferencesOf(context).board.scheme.darkSquare,
+      Theme.of(context).brightness,
     );
     final whiteFavored = (mate ?? score ?? 0) >= 0;
     final favoredAtBottom = whiteFavored == (orientation == dc.Side.white);
