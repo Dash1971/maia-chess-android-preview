@@ -873,6 +873,9 @@ class GameController extends ChangeNotifier {
 
   void _setEnding(String result, {bool natural = false, String? termination}) {
     cancelDrawClaim();
+    // Every ending closes a pending draw offer, so the game menu never stays
+    // disabled (for example a flag in the instant Maia accepts a draw).
+    drawOfferEvaluating = false;
     clearPremoves();
     _chessnutTakebackRestoreActive = false;
     _naturalEnding = natural;
