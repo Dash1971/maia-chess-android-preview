@@ -17,6 +17,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/l10n/app_localizations.dart';
 import 'package:maia_chess/main.dart';
+import 'package:maia_chess/src/lichess/widgets/settings.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -851,8 +852,11 @@ void main() {
 
     final toggle = find.byKey(const ValueKey('second-maia-engine-setting'));
     await tester.ensureVisible(toggle);
-    expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
-    await reviewTap(tester, toggle);
+    expect(tester.widget<SwitchSettingTile>(toggle).value, isFalse);
+    await reviewTap(
+      tester,
+      find.descendant(of: toggle, matching: find.byType(Switch)),
+    );
     expect(find.text('Second Maia analysis rating: 2600'), findsOneWidget);
 
     final ratingTile = find.byKey(const ValueKey('second-maia-rating-setting'));
@@ -874,7 +878,7 @@ void main() {
     );
     await reviewTap(tester, find.byKey(const ValueKey('home-settings-button')));
     await tester.ensureVisible(toggle);
-    expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+    expect(tester.widget<SwitchSettingTile>(toggle).value, isTrue);
     expect(find.text('Second Maia analysis rating: 2200'), findsOneWidget);
   });
 

@@ -3070,14 +3070,14 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
         title: l10n(context).gameSettings,
         icon: Icons.sports_esports_outlined,
         children: [
-          SwitchListTile(
+          SwitchSettingTile(
             key: const ValueKey('game-sounds-setting'),
             title: Text(l10n(context).gameSounds),
             subtitle: Text(l10n(context).movesCapturesErrorsAndGameEnd),
             value: _gameSoundsEnabled,
             onChanged: (value) => unawaited(_setGameSoundsEnabled(value)),
           ),
-          SwitchListTile(
+          SwitchSettingTile(
             key: const ValueKey('game-haptics-setting'),
             title: Text(l10n(context).hapticFeedback),
             subtitle: Text(
@@ -3102,7 +3102,7 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
               },
             ),
           ),
-          SwitchListTile(
+          SwitchSettingTile(
             key: const ValueKey('premoves-setting'),
             title: Text(l10n(context).premoves),
             subtitle: Text(l10n(context).queueAMoveWhileMaiaIsThinking),
@@ -3112,47 +3112,45 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
               unawaited(_saveEnginePreferences());
             },
           ),
-          SwitchListTile(
-            key: const ValueKey('premove-penalty-setting'),
-            contentPadding: const EdgeInsetsDirectional.only(
-              start: 32,
-              end: 24,
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 16),
+            child: SwitchSettingTile(
+              key: const ValueKey('premove-penalty-setting'),
+              title: Text(
+                l10n(context).oneHundredMsPremovePenalty,
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              subtitle: Text(l10n(context).use01SecondsPerPremoveInTimedGames),
+              value: _controller._premovePenalty,
+              onChanged: _controller._premovesEnabled
+                  ? (value) {
+                      setState(() => _controller._premovePenalty = value);
+                      unawaited(_saveEnginePreferences());
+                    }
+                  : null,
             ),
-            title: Text(
-              l10n(context).oneHundredMsPremovePenalty,
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-            subtitle: Text(l10n(context).use01SecondsPerPremoveInTimedGames),
-            value: _controller._premovePenalty,
-            onChanged: _controller._premovesEnabled
-                ? (value) {
-                    setState(() => _controller._premovePenalty = value);
-                    unawaited(_saveEnginePreferences());
-                  }
-                : null,
           ),
-          SwitchListTile(
-            key: const ValueKey('multiple-premoves-setting'),
-            contentPadding: const EdgeInsetsDirectional.only(
-              start: 32,
-              end: 24,
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 16),
+            child: SwitchSettingTile(
+              key: const ValueKey('multiple-premoves-setting'),
+              title: Text(
+                l10n(context).allowMultiplePremoves,
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              subtitle: Text(
+                l10n(context).queueASequenceAnIllegalMoveCancelsTheRest,
+              ),
+              value: _controller._multiplePremoves,
+              onChanged: _controller._premovesEnabled
+                  ? (value) {
+                      setState(() => _controller._multiplePremoves = value);
+                      unawaited(_saveEnginePreferences());
+                    }
+                  : null,
             ),
-            title: Text(
-              l10n(context).allowMultiplePremoves,
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-            subtitle: Text(
-              l10n(context).queueASequenceAnIllegalMoveCancelsTheRest,
-            ),
-            value: _controller._multiplePremoves,
-            onChanged: _controller._premovesEnabled
-                ? (value) {
-                    setState(() => _controller._multiplePremoves = value);
-                    unawaited(_saveEnginePreferences());
-                  }
-                : null,
           ),
-          SwitchListTile(
+          SwitchSettingTile(
             key: const ValueKey('human-timing-setting'),
             value: _controller.humanTiming,
             title: Text(l10n(context).humanMoveTiming),
@@ -3327,7 +3325,7 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
               onChangeEnd: (_) => unawaited(_saveEnginePreferences()),
             ),
           ),
-          SwitchListTile(
+          SwitchSettingTile(
             key: const ValueKey('second-maia-engine-setting'),
             title: Text(l10n(context).addSecondMaiaEngine),
             subtitle: Text(
@@ -3389,7 +3387,7 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
         title: 'Chessnut',
         icon: Icons.bluetooth_outlined,
         children: [
-          SwitchListTile(
+          SwitchSettingTile(
             key: const ValueKey('chessnut-sounds-toggle'),
             value: _controller._chessnutSoundsEnabled,
             title: Text(l10n(context).boardSounds),

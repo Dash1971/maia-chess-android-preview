@@ -226,7 +226,7 @@ class BoardSettingsSection extends StatelessWidget {
       String label,
       bool enabled,
       BoardPreferences Function(bool) next,
-    ) => SwitchListTile(
+    ) => SwitchSettingTile(
       key: ValueKey('board-$key'),
       title: Text(label),
       value: enabled,

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/l10n/app_localizations.dart';
 import 'package:maia_chess/main.dart';
+import 'package:maia_chess/src/lichess/widgets/settings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'settings_organization_test.dart' show settingsApp, openSettings, key;
@@ -70,9 +71,11 @@ void main() {
       isTrue,
     );
     final second = key('second-maia-engine-setting');
-    expect(tester.widget<SwitchListTile>(second).value, isFalse);
+    expect(tester.widget<SwitchSettingTile>(second).value, isFalse);
     await tester.ensureVisible(second);
-    await tester.tapAndSettle(second);
+    await tester.tapAndSettle(
+      find.descendant(of: second, matching: find.byType(Switch)),
+    );
     expect(find.text('Second Maia analysis rating: 2600'), findsOneWidget);
     expect(key('sampling-recommendation-warning'), findsNothing);
     expect(tester.takeException(), isNull);

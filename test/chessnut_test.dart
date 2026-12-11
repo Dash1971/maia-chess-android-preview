@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
+import 'package:maia_chess/src/lichess/widgets/settings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fixtures/saved_game.dart';
@@ -571,7 +572,7 @@ void main() {
     await tester.ensureVisible(
       find.byKey(const ValueKey('chessnut-sounds-toggle')),
     );
-    final sounds = tester.widget<SwitchListTile>(
+    final sounds = tester.widget<SwitchSettingTile>(
       find.byKey(const ValueKey('chessnut-sounds-toggle')),
     );
     expect(sounds.value, isFalse);

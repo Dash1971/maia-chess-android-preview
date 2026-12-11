@@ -320,7 +320,7 @@ void main() {
                 .dy,
           ),
         );
-        final systemSwitch = tester.widget<SwitchListTile>(
+        final systemSwitch = tester.widget<SwitchSettingTile>(
           find.byKey(const ValueKey('appearance-system-colors')),
         );
         expect(systemSwitch.onChanged, isNull); // unsupported platform

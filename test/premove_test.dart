@@ -8,6 +8,7 @@ import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
+import 'package:maia_chess/src/lichess/widgets/settings.dart';
 
 import 'fixtures/immediate_maia_preferences.dart';
 import 'fixtures/widget_actions.dart';
@@ -483,8 +484,8 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('home-settings-button')));
         await tester.pumpAndSettle();
-        SwitchListTile setting(String name) =>
-            tester.widget<SwitchListTile>(find.byKey(ValueKey(name)));
+        SwitchSettingTile setting(String name) =>
+            tester.widget<SwitchSettingTile>(find.byKey(ValueKey(name)));
         expect(setting('premoves-setting').value, true);
         expect(setting('premove-penalty-setting').value, false);
         expect(setting('multiple-premoves-setting').value, false);

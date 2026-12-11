@@ -230,7 +230,7 @@ class AppearanceSettingsSection extends StatelessWidget {
                 unawaited(controller.select(value.copyWith(mode: mode))),
           ),
         ),
-        SwitchListTile(
+        SwitchSettingTile(
           key: const ValueKey('appearance-system-colors'),
           title: Text(strings.appearanceSystemColors),
           subtitle: Text(
@@ -245,7 +245,7 @@ class AppearanceSettingsSection extends StatelessWidget {
                   controller.select(value.copyWith(systemColors: enabled)),
                 ),
         ),
-        SwitchListTile(
+        SwitchSettingTile(
           key: const ValueKey('appearance-pure-black'),
           title: Text(strings.appearancePureBlack),
           subtitle: Text(strings.appearancePureBlackHelp),
