@@ -136,6 +136,31 @@ void main() {
     },
   );
 
+  test(
+    'an old file is kept while its stored row cannot be read (Codex review)',
+    () async {
+      await writeOldGame(directory, 'games/1-1.json', '1-1', '1. e4 *');
+      final store = SessionRepository.forTesting(directory);
+      expect((await store.recent()).single.id, '1-1');
+      final database = await databaseFactory.openDatabase(
+        '${directory.path}/games.db',
+      );
+      await database.update(
+        'game',
+        {'data': '{broken'},
+        where: 'id = ?',
+        whereArgs: ['1-1'],
+      );
+      // A retry finds the readable old file again.
+      await writeOldGame(directory, 'games/1-1.json', '1-1', '1. e4 *');
+
+      final relaunched = SessionRepository.forTesting(directory);
+      await relaunched.recent();
+      expect(await File('${directory.path}/games/1-1.json').exists(), isTrue);
+      expect(relaunched.takeUpdateFailedNotice(), isTrue);
+    },
+  );
+
   test('a giant old game is set aside and the rest move', () async {
     final note = List.filled(100000, 'Long note ').join();
     await writeOldGame(directory, 'games/1-1.json', '1-1', '1. e4 {$note} *');

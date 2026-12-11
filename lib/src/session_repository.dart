@@ -585,6 +585,13 @@ class SessionRepository {
   static Future<String> _encodeOffMain(Map<String, Object?> envelope) =>
       Isolate.run(() => jsonEncode(envelope));
 
+  static Set<String> _readableIds(List<(String, String)> rows) => {
+    for (final (id, data) in rows)
+      if (_tryDecode(data).$1 != null) id,
+  };
+  static Future<Set<String>> _readableIdsOffMain(List<(String, String)> rows) =>
+      Isolate.run(() => _readableIds(rows));
+
   static Future<(Map<String, dynamic>?, bool)> _decodeOffMain(String source) =>
       Isolate.run(() => _tryDecode(source));
 
@@ -1050,21 +1057,25 @@ class SessionRepository {
             await writes.commit(noResult: true);
           });
         }
-        // The check: a game's old files go once its id is in the table, so a
-        // game deleted later can't come back on a retry.
-        final stored = <String>{};
+        // The check: a game's old files go once its row reads back, so a
+        // game deleted later can't come back on a retry, and a row that
+        // can't be read never costs the readable old copy.
+        final readBack = <(String, String)>[];
         for (final chunk in _idChunks([
           for (final row in rows) row['id'] as String,
         ])) {
           for (final row in await db.query(
             _table,
-            columns: ['id'],
+            columns: ['id', 'data'],
             where: _idList(chunk.length),
             whereArgs: chunk,
           )) {
-            stored.add(row['id'] as String);
+            readBack.add((row['id'] as String, row['data'] as String));
           }
         }
+        final stored = _inline
+            ? _readableIds(readBack)
+            : await _readableIdsOffMain(readBack);
         for (final game in decoded) {
           if (game.row case final row?) {
             if (!stored.contains(row['id'])) {
