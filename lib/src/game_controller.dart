@@ -103,6 +103,7 @@ class GameController extends ChangeNotifier {
   bool _boardFlipped = false;
   bool _premovesEnabled = true;
   bool _premovePenalty = false;
+  bool _autoClaimThreefold = false;
   bool _multiplePremoves = false;
   final PremoveSequence _premoves = PremoveSequence();
 

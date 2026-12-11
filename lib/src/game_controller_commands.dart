@@ -306,6 +306,8 @@ extension GameControllerCommands on GameController {
 
   void resume() {
     if (_disposed ||
+        // An open draw-claim popup holds the game until it is answered.
+        _claimRequest != null ||
         !_started ||
         _startingGame ||
         _chessnutResetPending ||
@@ -717,8 +719,22 @@ extension GameControllerCommands on GameController {
         _reviewOpen) {
       return null;
     }
+    // The auto-claim setting ends the game at once, without the popup
+    // (D86). A 50-move claim still asks.
+    if (_autoClaimThreefold && repetitionCount(position, positions) >= 3) {
+      await claimDraw(repetition: true);
+      return true;
+    }
     _claimPromptSuppressed = true;
     final request = _claimRequest = Object();
+    // The game waits for the answer (D86): the clock stops and Maia does not
+    // move, so a reply can't take the repetition away while the player
+    // decides. FIDE 9.2 claims go with the repeating move, and 6.12b lets the
+    // claimant stop the clocks. Physical-board games run no clock (D59).
+    if (!_chessnutGameActive && !clock.paused) {
+      clock.pause();
+      if (_thinking && !isPlayerTurn) _invalidate();
+    }
     _changed();
     presentation?.updateBoard();
     unawaited(saveGame());
@@ -730,12 +746,16 @@ extension GameControllerCommands on GameController {
     _changed();
     presentation?.updateBoard();
     if (_disposed || !drawClaimAvailable) {
+      if (!_disposed && !finished) resume();
       return true;
     }
     if (claim == true) {
       await claimDraw();
       return true;
     }
+    // Declined or dismissed: the clock runs again and Maia moves if it is
+    // her turn.
+    resume();
     if (_chessnutGameActive && _chessnutPosition != null) {
       _queueChessnutPosition(_chessnutPosition!);
     }

@@ -2046,4 +2046,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get recentFinished => 'Terminadas';
+
+  @override
+  String get claimDrawOnThreefoldRepetitionAutomatically =>
+      'Reivindicar empate automaticamente após uma repetição tripla';
 }
