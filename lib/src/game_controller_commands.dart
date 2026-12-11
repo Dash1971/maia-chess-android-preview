@@ -439,7 +439,7 @@ extension GameControllerCommands on GameController {
               )
             : const [];
         if (!resetChessnutBoard) _boardFlipped = false;
-        presentation?.resetGameView();
+        presentation?.resetGameView(newGame: true);
         drawOfferEvaluating = false;
         lastDrawOfferFen = null;
         savedAsIncomplete = false;
