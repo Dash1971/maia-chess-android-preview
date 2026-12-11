@@ -1,3 +1,4 @@
+import 'package:chessground/chessground.dart' as cg;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
@@ -64,4 +65,48 @@ void main() {
       await tester.pumpWidgetAndSettle(const SizedBox.shrink());
     },
   );
+
+  for (final (pasted, loaded) in [
+    // Tester B's EPD (2.8.0-beta.6): no move counters.
+    ('8/5k2/8/3r4/8/8/3R1K2/8 w - -', '8/5k2/8/3r4/8/8/3R1K2/8 w - - 0 1'),
+    (
+      'r3k2r/8/8/8/8/8/8/R3K2R b kqKQ - 3 9',
+      'r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 3 9',
+    ),
+  ]) {
+    testWidgets('Load FEN reads what the Board Editor reads: $pasted', (
+      tester,
+    ) async {
+      expect(BoardEditorDraft(pasted).validatedFen(), loaded);
+      await tester.pumpWidgetAndSettle(
+        MaterialApp(
+          home: AnalysisBoardPage(
+            initialSession: AnalysisSession.start(),
+            maiaElo: 1600,
+            evaluator: (_) async => const StockfishReview(0, ''),
+            maiaEvaluator: (_, _) async => null,
+          ),
+        ),
+      );
+      await tester.tapAndSettle(
+        find.byKey(const ValueKey('analysis-actions-menu')),
+      );
+      await tester.tapAndSettle(find.text('Load a position from FEN'));
+      await tester.enterText(find.byType(TextField), pasted);
+      await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Load'));
+      expect(
+        find.text('Invalid position. Check the board and FEN.'),
+        findsNothing,
+      );
+      expect(
+        tester
+            .widget<cg.Chessboard>(find.byType(cg.Chessboard).first)
+            .controller
+            .fen,
+        loaded,
+      );
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidgetAndSettle(const SizedBox.shrink());
+    });
+  }
 }

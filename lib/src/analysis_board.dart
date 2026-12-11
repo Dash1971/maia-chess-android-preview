@@ -820,7 +820,12 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
     );
     if (value == null || value.trim().isEmpty) return;
     try {
-      final session = AnalysisSession.fromFen(value);
+      // Read it as the Board Editor's Load FEN does (Lichess
+      // board_editor_controller.dart loadFen, #505), so a 4-field EPD,
+      // castling in any order or a placement alone loads here too.
+      final session = AnalysisSession.fromFen(
+        BoardEditorDraft(value).validatedFen(),
+      );
       if (await _confirmReplace(loadFen: true)) _replace(session);
     } catch (error) {
       _showError(error, fen: true);
