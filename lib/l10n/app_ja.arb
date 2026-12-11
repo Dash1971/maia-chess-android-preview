@@ -348,6 +348,7 @@
   "samplingHelpResearchIntro": "設定を選んだ理由を図で紹介しています。詳しい研究結果へのリンクもあります。",
   "samplingFullVarietyNotice": "温度とTop-Pが1.0 / 1.0の場合、Maiaが意外な大悪手を指すことが増える可能性があります。",
   "samplingArgmaxNotice": "温度またはTop-Pが0の場合、Maiaがより強くなる可能性があります。幸運を！",
+  "topPNotUsedTitle": "Top-Pを使用しない理由",
   "topPNotUsedHelp": "温度が0の場合、Maiaは最も確率の高い手を必ず選ぶため、Top-Pは影響しません。Top-Pの値は保存され、温度を上げると再び使えます。序盤の多様性がオンなら、双方の最初の5手には引き続き1.0 / 1.0を使います。",
   "samplingLowerNotice": "温度またはTop-Pを低くすると、Maiaがより強くなる可能性があります。",
   "appearance": "テーマ",

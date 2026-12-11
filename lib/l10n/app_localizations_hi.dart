@@ -1294,6 +1294,9 @@ class AppLocalizationsHi extends AppLocalizations {
       'तापमान या Top-P 0 पर Maia अधिक मज़बूती से खेल सकता है। शुभकामनाएँ!';
 
   @override
+  String get topPNotUsedTitle => 'Top-P का उपयोग क्यों नहीं होता';
+
+  @override
   String get topPNotUsedHelp =>
       'तापमान 0 पर Maia हमेशा सबसे अधिक संभावना वाली चाल चुनता है, इसलिए Top-P का कोई प्रभाव नहीं होता। आपका Top-P मान सुरक्षित रहता है और तापमान बढ़ाने पर फिर उपलब्ध होता है। ओपनिंग विविधता चालू हो तो दोनों पक्षों की पहली पाँच चालें अभी भी 1.0 / 1.0 का उपयोग करती हैं।';
 

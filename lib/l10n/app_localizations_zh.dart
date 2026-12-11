@@ -1172,6 +1172,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get samplingArgmaxNotice => '温度或Top-P为0时，Maia可能更强。祝你好运！';
 
   @override
+  String get topPNotUsedTitle => '为什么不使用Top-P';
+
+  @override
   String get topPNotUsedHelp =>
       '温度为0时，Maia总是选择一个概率最高的走法，因此Top-P不起作用。你的Top-P值会保留，提高温度后可再次使用。如果开启开局多样性，双方的前五步仍使用1.0 / 1.0。';
 

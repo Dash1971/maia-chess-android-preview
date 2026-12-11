@@ -21,7 +21,6 @@ import 'package:flutter/foundation.dart'
         ValueListenable,
         visibleForTesting;
 import 'package:flutter/services.dart';
-import 'package:flutter/semantics.dart' show OrdinalSortKey;
 import 'package:intl/date_symbol_data_local.dart' show initializeDateFormatting;
 import 'package:intl/intl.dart' show DateFormat, NumberFormat;
 import 'package:multistockfish/multistockfish.dart';

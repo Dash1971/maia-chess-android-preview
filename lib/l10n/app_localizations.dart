@@ -2205,6 +2205,12 @@ abstract class AppLocalizations {
   /// Maia-specific sampling guidance for the 2.5 default proposal. Preserve probability mass versus individual move probability, the five-full-move boundary and conditional direct-match strength claims. Not a Lichess equivalent. Explanation selector changes prose only.
   ///
   /// In en, this message translates to:
+  /// **'Why Top-P is not used'**
+  String get topPNotUsedTitle;
+
+  /// Maia-specific sampling guidance for the 2.5 default proposal. Preserve probability mass versus individual move probability, the five-full-move boundary and conditional direct-match strength claims. Not a Lichess equivalent. Explanation selector changes prose only.
+  ///
+  /// In en, this message translates to:
   /// **'At Temperature 0, Maia always chooses a most likely move, so Top-P has no effect. Your Top-P value is kept and becomes available again when you raise Temperature. If Max variety in opening is on, the first five moves by each side still use 1.0 / 1.0.'**
   String get topPNotUsedHelp;
 

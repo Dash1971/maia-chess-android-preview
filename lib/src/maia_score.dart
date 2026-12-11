@@ -116,26 +116,29 @@ class MaiaScoreSetting extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SettingsInfoSwitch(
+        SwitchSettingTile(
           key: const ValueKey('show-maia-score'),
-          title: l10n(context).showMaiaScore,
-          value: controller.enabled,
-          helpKey: const ValueKey('maia-score-help'),
-          onChanged: (value) => unawaited(controller.select(value)),
-          onHelp: () => showDialog<void>(
-            context: context,
-            builder: (context) => AlertDialog(
-              scrollable: true,
-              title: Text(l10n(context).showMaiaScore),
-              content: const MaiaScoreHelpContent(),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: Text(l10n(context).close),
-                ),
-              ],
+          title: settingsTitleWithHelp(
+            context,
+            l10n(context).showMaiaScore,
+            onHelp: () => showDialog<void>(
+              context: context,
+              builder: (context) => AlertDialog(
+                scrollable: true,
+                title: Text(l10n(context).showMaiaScore),
+                content: const MaiaScoreHelpContent(),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: Text(l10n(context).close),
+                  ),
+                ],
+              ),
             ),
+            helpKey: const ValueKey('maia-score-help'),
           ),
+          value: controller.enabled,
+          onChanged: (value) => unawaited(controller.select(value)),
         ),
         if (controller.persistenceFailed)
           Padding(

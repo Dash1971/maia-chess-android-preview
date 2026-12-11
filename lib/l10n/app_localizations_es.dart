@@ -1303,6 +1303,9 @@ class AppLocalizationsEs extends AppLocalizations {
       'Maia puede jugar más fuerte con temperatura o Top-P en 0. ¡Buena suerte!';
 
   @override
+  String get topPNotUsedTitle => 'Por qué no se usa Top-P';
+
+  @override
   String get topPNotUsedHelp =>
       'Con temperatura 0, Maia siempre elige una de las jugadas más probables, así que Top-P no tiene efecto. Su valor se conserva y vuelve a estar disponible al subir la temperatura. Si la máxima variedad en la apertura está activada, las primeras cinco jugadas de cada bando siguen usando 1,0 / 1,0.';
 

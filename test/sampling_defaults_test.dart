@@ -88,7 +88,7 @@ void main() {
       1500,
     );
     expect(
-      tester.widget<SettingsInfoSwitch>(key('opening-variety-setting')).value,
+      tester.widget<SwitchSettingTile>(key('opening-variety-setting')).value,
       isTrue,
     );
     final second = key('second-maia-engine-setting');
@@ -180,14 +180,16 @@ void main() {
         );
         expect(track('top-p-setting').onChanged, isNull);
         expect(slider('top-p-setting').value, 0.85);
-        await tester.ensureVisible(find.text(s.topPNotUsedHelp));
-        expect(find.text(s.topPNotUsedHelp).hitTestable(), findsOneWidget);
+        await tester.ensureVisible(key('top-p-unused-help'));
+        await tester.tapAndSettle(key('top-p-unused-help'));
+        expect(find.text(s.topPNotUsedHelp), findsOneWidget);
         expect(tester.takeException(), isNull);
+        await tester.tapAndSettle(find.text(s.close));
         slider('temperature-setting').onChangeEnd!(0.5);
         await tester.pumpAndSettle();
         expect(track('top-p-setting').onChanged, isNotNull);
         expect(slider('top-p-setting').value, 0.85);
-        expect(find.text(s.topPNotUsedHelp), findsNothing);
+        expect(key('top-p-unused-help'), findsNothing);
         final prefs = await SharedPreferences.getInstance();
         expect(prefs.getDouble('topPV2'), 0.85);
         expect(prefs.getInt('analysisElo'), 1700);

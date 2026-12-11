@@ -1301,6 +1301,9 @@ class AppLocalizationsDe extends AppLocalizations {
       'Mit Temperatur oder Top-P 0 kann Maia stärker spielen. Viel Glück!';
 
   @override
+  String get topPNotUsedTitle => 'Warum Top-P nicht verwendet wird';
+
+  @override
   String get topPNotUsedHelp =>
       'Bei Temperatur 0 wählt Maia immer einen wahrscheinlichsten Zug. Top-P hat dann keinen Einfluss. Dein Top-P-Wert bleibt gespeichert und wird wieder nutzbar, wenn du die Temperatur erhöhst. Mit Eröffnungsvielfalt gilt für die ersten fünf Züge beider Seiten weiterhin 1,0 / 1,0.';
 

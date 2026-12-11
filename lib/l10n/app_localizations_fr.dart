@@ -1294,6 +1294,9 @@ class AppLocalizationsFr extends AppLocalizations {
       'Maia peut jouer plus fort avec température ou Top-P à 0. Bonne chance !';
 
   @override
+  String get topPNotUsedTitle => 'Pourquoi Top-P est inutilisé';
+
+  @override
   String get topPNotUsedHelp =>
       'À température 0, Maia choisit toujours un coup de probabilité maximale : Top-P est donc sans effet. Sa valeur est conservée et redevient disponible quand vous augmentez la température. Si la variété en ouverture est activée, les cinq premiers coups de chaque camp utilisent toujours 1,0 / 1,0.';
 

@@ -3192,11 +3192,29 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
           ),
           SliderSettingsTile(
             key: const ValueKey('top-p-setting'),
-            title: Text(l10n(context).topP),
-            // At Temperature 0 Top-P has no effect: say why and lock it.
-            explanation: _controller.temperature == 0
-                ? l10n(context).topPNotUsedHelp
-                : null,
+            // At Temperature 0 Top-P has no effect: lock it and offer why.
+            title: _controller.temperature == 0
+                ? settingsTitleWithHelp(
+                    context,
+                    l10n(context).topP,
+                    helpKey: const ValueKey('top-p-unused-help'),
+                    tooltip: l10n(context).topPNotUsedTitle,
+                    onHelp: () => showDialog<void>(
+                      context: context,
+                      builder: (context) => AlertDialog(
+                        scrollable: true,
+                        title: Text(l10n(context).topPNotUsedTitle),
+                        content: Text(l10n(context).topPNotUsedHelp),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.of(context).pop(),
+                            child: Text(l10n(context).close),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : Text(l10n(context).topP),
             value: _controller.topP,
             values: _samplingSteps,
             labelBuilder: (value) =>
@@ -3235,12 +3253,15 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
                 ),
               ),
             ),
-          SettingsInfoSwitch(
+          SwitchSettingTile(
             key: const ValueKey('opening-variety-setting'),
+            title: settingsTitleWithHelp(
+              context,
+              l10n(context).maxOpeningVariety,
+              onHelp: _showOpeningVarietyHelp,
+              helpKey: const ValueKey('opening-variety-help'),
+            ),
             value: _controller.maxOpeningVariety,
-            title: l10n(context).maxOpeningVariety,
-            helpKey: const ValueKey('opening-variety-help'),
-            onHelp: _showOpeningVarietyHelp,
             onChanged: _controller.temperature == 1.0 && _controller.topP == 1.0
                 ? null
                 : (value) {
@@ -3248,12 +3269,15 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
                     unawaited(_saveEnginePreferences());
                   },
           ),
-          SettingsInfoSwitch(
+          SwitchSettingTile(
             key: const ValueKey('maia-history-setting'),
+            title: settingsTitleWithHelp(
+              context,
+              l10n(context).maiaHistorySetting,
+              onHelp: _showMoveHistoryHelp,
+              helpKey: const ValueKey('maia-history-help'),
+            ),
             value: _controller.useMoveHistoryPreference,
-            title: l10n(context).maiaHistorySetting,
-            helpKey: const ValueKey('maia-history-help'),
-            onHelp: _showMoveHistoryHelp,
             onChanged: (value) {
               setState(() => _controller.useMoveHistoryPreference = value);
               unawaited(_saveEnginePreferences());

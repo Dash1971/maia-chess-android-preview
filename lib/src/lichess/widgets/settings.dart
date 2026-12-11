@@ -6,7 +6,8 @@
 // (widgets/adaptive_choice_picker.dart) and the Material ListSection with its
 // header (widgets/list.dart), Android only: no Cupertino branches, no loading
 // skeleton, the subtitle shade from Styles.subtitleOpacity inlined, and the
-// row's tap kept in its semantics. SliderSettingsTile adds a key, follows a
+// row's tap kept in its semantics. SwitchSettingTile names its switch for
+// screen readers with the title's text. SliderSettingsTile adds a key, follows a
 // value changed from outside (Reset settings), shows a value between steps at
 // the nearest one, and is locked when onChangeEnd is null; the Material Switch
 // and Slider stand in for the adaptive ones.
@@ -130,10 +131,13 @@ class SwitchSettingTile extends StatelessWidget {
               child: subtitle!,
             )
           : null,
-      trailing: Switch(
-        value: value,
-        onChanged: onChanged,
-        padding: const EdgeInsets.only(left: 8.0),
+      trailing: Semantics(
+        label: (title.data ?? title.textSpan?.toPlainText(includePlaceholders: false))?.trim(),
+        child: Switch(
+          value: value,
+          onChanged: onChanged,
+          padding: const EdgeInsets.only(left: 8.0),
+        ),
       ),
     );
   }
