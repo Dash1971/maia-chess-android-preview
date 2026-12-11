@@ -89,8 +89,10 @@ class GameHistory {
   };
 }
 
-/// A newer format is not corruption: neither overwrite it nor roll back to an
-/// older backup. The caller's existing storage-error UI can report the failure.
+/// Data in a newer format than this build reads. A saved game in a newer format
+/// is skipped and left in place, with a notice; the live game file follows
+/// Lichess (no live game, and the next game replaces it). See D65 in
+/// docs/LICHESS_DIFFERENCES.md.
 class UnsupportedSessionFormatException implements Exception {
   const UnsupportedSessionFormatException(this.area, this.version);
   final String area;
