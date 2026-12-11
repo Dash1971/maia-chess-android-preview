@@ -1430,6 +1430,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get recentExportGameTooLarge => '選択した対局が1局あたりの上限5 MBを超えています。';
 
   @override
+  String recentExportGameFailed(String game, String date) {
+    return '「$game」（$date）をエクスポートできませんでした。保存済みの対局は変更されていません。';
+  }
+
+  @override
   String get recentExportFailed => '選択した対局をエクスポートできませんでした。保存済みの対局は変更されていません。';
 
   @override

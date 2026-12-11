@@ -423,6 +423,7 @@
   "pgnCollectionImported": "{count, plural, =0{हाल के खेलों में {count} खेल जोड़े गए।} one{हाल के खेलों में {count} खेल जोड़ा गया।} other{हाल के खेलों में {count} खेल जोड़े गए।}}",
   "recentExportGameTooLarge": "चुना गया खेल, प्रति खेल 5 MB की सीमा से बड़ा है।",
   "recentExportFailed": "चुने गए खेल निर्यात नहीं किए जा सके। सहेजे गए खेलों में कोई बदलाव नहीं हुआ।",
+  "recentExportGameFailed": "“{game}” ({date}) निर्यात नहीं किया जा सका। सहेजे गए खेलों में कोई बदलाव नहीं हुआ।",
   "settingsDiagnostics": "निदान",
   "pgnImportProgress": "खेल आयात हो रहे हैं…",
   "pgnCollectionImportSummary": "{imported, plural, =0{{imported} खेल आयात हुए} one{{imported} खेल आयात हुआ} other{{imported} खेल आयात हुए}} · {duplicates, plural, =0{{duplicates} डुप्लिकेट छोड़े गए} one{{duplicates} डुप्लिकेट छोड़ा गया} other{{duplicates} डुप्लिकेट छोड़े गए}}",

@@ -423,6 +423,7 @@
   "pgnCollectionImported": "{count, plural, one{{count} партия добавлена в раздел «Недавние игры».} few{{count} партии добавлены в раздел «Недавние игры».} many{{count} партий добавлено в раздел «Недавние игры».} other{{count} партии добавлено в раздел «Недавние игры».}}",
   "recentExportGameTooLarge": "Выбранная партия превышает лимит 5 МБ на партию.",
   "recentExportFailed": "Не удалось экспортировать выбранные партии. Сохранённые партии не изменены.",
+  "recentExportGameFailed": "Не удалось экспортировать «{game}» ({date}). Сохранённые партии не изменены.",
   "settingsDiagnostics": "Диагностика",
   "pgnImportProgress": "Импорт партий…",
   "pgnCollectionImportSummary": "{imported, plural, one{Импортирована {imported} партия} few{Импортированы {imported} партии} many{Импортировано {imported} партий} other{Импортировано {imported} партии}} · {duplicates, plural, one{пропущен {duplicates} дубликат} few{пропущено {duplicates} дубликата} many{пропущено {duplicates} дубликатов} other{пропущено {duplicates} дубликата}}",

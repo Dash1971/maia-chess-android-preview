@@ -423,6 +423,7 @@
   "pgnCollectionImported": "{count, plural, one{{count} Partie zu „Neueste Partien“ hinzugefügt.} other{{count} Partien zu „Neueste Partien“ hinzugefügt.}}",
   "recentExportGameTooLarge": "Eine ausgewählte Partie überschreitet das Limit von 5 MB pro Partie.",
   "recentExportFailed": "Die ausgewählten Partien konnten nicht exportiert werden. Gespeicherte Partien wurden nicht verändert.",
+  "recentExportGameFailed": "„{game}“ ({date}) konnte nicht exportiert werden. Gespeicherte Partien wurden nicht verändert.",
   "settingsDiagnostics": "Diagnose",
   "pgnImportProgress": "Partien werden importiert…",
   "pgnCollectionImportSummary": "{imported, plural, one{{imported} Partie importiert} other{{imported} Partien importiert}} · {duplicates, plural, one{{duplicates} Duplikat übersprungen} other{{duplicates} Duplikate übersprungen}}",

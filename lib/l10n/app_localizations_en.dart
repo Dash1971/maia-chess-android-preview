@@ -1540,6 +1540,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'A selected game exceeds the 5 MB limit per game.';
 
   @override
+  String recentExportGameFailed(String game, String date) {
+    return 'Could not export “$game” ($date). Saved games were not changed.';
+  }
+
+  @override
   String get recentExportFailed =>
       'Could not export the selected games. Saved games were not changed.';
 

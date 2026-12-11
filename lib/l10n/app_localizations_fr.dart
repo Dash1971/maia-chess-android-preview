@@ -1555,6 +1555,11 @@ class AppLocalizationsFr extends AppLocalizations {
       'Une partie sélectionnée dépasse la limite de 5 Mo par partie.';
 
   @override
+  String recentExportGameFailed(String game, String date) {
+    return 'Impossible d’exporter « $game » ($date). Les parties enregistrées n’ont pas été modifiées.';
+  }
+
+  @override
   String get recentExportFailed =>
       'Impossible d’exporter les parties sélectionnées. Les parties enregistrées n’ont pas été modifiées.';
 

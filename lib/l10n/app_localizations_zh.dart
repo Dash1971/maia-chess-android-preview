@@ -1412,6 +1412,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get recentExportGameTooLarge => '所选对局超过了单局5 MB的限制。';
 
   @override
+  String recentExportGameFailed(String game, String date) {
+    return '无法导出“$game”（$date）。已保存的对局未被更改。';
+  }
+
+  @override
   String get recentExportFailed => '无法导出所选对局。已保存的对局未被更改。';
 
   @override

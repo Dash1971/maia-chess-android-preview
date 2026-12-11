@@ -1555,6 +1555,11 @@ class AppLocalizationsHi extends AppLocalizations {
       'चुना गया खेल, प्रति खेल 5 MB की सीमा से बड़ा है।';
 
   @override
+  String recentExportGameFailed(String game, String date) {
+    return '“$game” ($date) निर्यात नहीं किया जा सका। सहेजे गए खेलों में कोई बदलाव नहीं हुआ।';
+  }
+
+  @override
   String get recentExportFailed =>
       'चुने गए खेल निर्यात नहीं किए जा सके। सहेजे गए खेलों में कोई बदलाव नहीं हुआ।';
 

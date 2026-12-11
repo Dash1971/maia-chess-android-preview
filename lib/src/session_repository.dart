@@ -1920,6 +1920,26 @@ class SessionRepository {
     });
   }
 
+  /// One game's Recent entry, to name it in a message; null when it is
+  /// missing or can't be read.
+  Future<RecentSession?> recentGame(String id) => _serial(() async {
+    _checkId(id);
+    try {
+      final active = _recentSession(await _readActive());
+      if (active?.id == id) return active;
+      final rows = await (await _db).query(
+        _table,
+        columns: ['data'],
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+      final source = rows.firstOrNull?['data'] as String?;
+      return source == null ? null : _recentSession(_tryDecode(source).$1);
+    } on Object {
+      return null;
+    }
+  });
+
   /// Export must never call open(), which archives/replaces the active session.
   Future<String?> readPgnForExport(String id) async =>
       (await exportReader([id]))(id);
@@ -2700,21 +2720,34 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
       if (ids.isEmpty) return;
       final read =
           widget.readPgnForExport ?? await ActiveSessionStore.exportReader(ids);
+      if (!mounted) return;
       // A large selection becomes several files under the 5 MB limit, so
       // each imports back. Each is written out as it fills, to keep memory
       // bounded, and the folder is removed once saved or shared.
       Directory? folder;
       try {
         final files = <File>[];
-        await for (final part in RecentGamesPgn.exportParts(
-          ids,
-          read,
-          includeAnalysis: _includePgnAnalysis,
-        )) {
-          folder ??= await _newExportFolder();
-          final file = File('${folder.path}/part-${files.length + 1}.pgn');
-          await file.writeAsString(part, flush: true);
-          files.add(file);
+        var canceled = false;
+        final dialog = PgnFiles.showProgress(
+          context,
+          title: l10n(context).recentExportGames,
+          onCancel: () => canceled = true,
+        );
+        try {
+          await for (final part in RecentGamesPgn.exportParts(
+            ids,
+            read,
+            includeAnalysis: _includePgnAnalysis,
+            onProgress: (done, total) => dialog.progress.value = done / total,
+            isCanceled: () => canceled || !mounted,
+          )) {
+            folder ??= await _newExportFolder();
+            final file = File('${folder.path}/part-${files.length + 1}.pgn');
+            await file.writeAsString(part, flush: true);
+            files.add(file);
+          }
+        } finally {
+          dialog.close();
         }
         // Final names, which Share passes on: mobile-maia-1-of-3.pgn, …
         for (var i = 0; i < files.length; i++) {
@@ -2732,13 +2765,28 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
       } finally {
         await folder?.delete(recursive: true).catchError((_) => folder!);
       }
+    } on PgnExportCanceled {
+      // Canceled: nothing was saved or shared, and the folder is removed.
     } catch (error, stackTrace) {
       unawaited(
         AppDiagnostics.record('recent-games-export', error, stackTrace),
       );
+      // Name the game that failed, so a large export can be retried without
+      // it (or the game opened to see what is wrong).
+      final failed = switch (error) {
+        PgnExportGameFailed(:final id) =>
+          widget.loadGames != null
+              ? _games?.where((game) => game.id == id).firstOrNull
+              : await ActiveSessionStore.recentGame(id),
+        _ => null,
+      };
       if (mounted) {
         _showOperationError(switch (error) {
           PgnExportGameTooLarge() => l10n(context).recentExportGameTooLarge,
+          _ when failed != null => l10n(context).recentExportGameFailed(
+            failed.localizedTitle(context),
+            _recentGameDate(context, failed.history.playedDate),
+          ),
           _ => l10n(context).recentExportFailed,
         });
       }

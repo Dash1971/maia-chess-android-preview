@@ -423,6 +423,7 @@
   "pgnCollectionImported": "最近の対局に{count}局追加しました。",
   "recentExportGameTooLarge": "選択した対局が1局あたりの上限5 MBを超えています。",
   "recentExportFailed": "選択した対局をエクスポートできませんでした。保存済みの対局は変更されていません。",
+  "recentExportGameFailed": "「{game}」（{date}）をエクスポートできませんでした。保存済みの対局は変更されていません。",
   "settingsDiagnostics": "診断",
   "pgnImportProgress": "棋譜をインポート中…",
   "pgnCollectionImportSummary": "{imported}件の棋譜をインポート · 重複{duplicates}件をスキップ",

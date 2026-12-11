@@ -2646,6 +2646,12 @@ abstract class AppLocalizations {
   /// **'A selected game exceeds the 5 MB limit per game.'**
   String get recentExportGameTooLarge;
 
+  /// Recent Games export error naming the one selected game that could not be read or converted: game is its title as shown in the list (players), date the day it was played. Nothing is saved or shared and stored games are not modified.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not export “{game}” ({date}). Saved games were not changed.'**
+  String recentExportGameFailed(String game, String date);
+
   /// Recent Games multi-game export error: one selected record could not be read/validated, or Android save/share failed. No selected game is silently omitted and stored games are not modified.
   ///
   /// In en, this message translates to:

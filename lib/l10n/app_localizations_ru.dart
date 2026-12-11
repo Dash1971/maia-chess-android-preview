@@ -1582,6 +1582,11 @@ class AppLocalizationsRu extends AppLocalizations {
       'Выбранная партия превышает лимит 5 МБ на партию.';
 
   @override
+  String recentExportGameFailed(String game, String date) {
+    return 'Не удалось экспортировать «$game» ($date). Сохранённые партии не изменены.';
+  }
+
+  @override
   String get recentExportFailed =>
       'Не удалось экспортировать выбранные партии. Сохранённые партии не изменены.';
 

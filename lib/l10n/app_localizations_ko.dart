@@ -1436,6 +1436,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get recentExportGameTooLarge => '선택한 대국이 대국당 5 MB 제한을 초과합니다.';
 
   @override
+  String recentExportGameFailed(String game, String date) {
+    return '“$game”($date)을(를) 내보낼 수 없습니다. 저장된 대국은 변경되지 않았습니다.';
+  }
+
+  @override
   String get recentExportFailed => '선택한 대국을 내보낼 수 없습니다. 저장된 대국은 변경되지 않았습니다.';
 
   @override

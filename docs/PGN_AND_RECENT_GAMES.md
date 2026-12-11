@@ -78,7 +78,9 @@ Long-press a Recent item or choose **Select games**, then select games or use
 displayed order. A selection larger than 5 MiB splits into numbered files of at
 most 5 MiB each, such as `mobile-maia-1-of-3.pgn`. Save asks where to put each
 file and stops if you cancel; Share sends the files together. Import each file
-to restore the whole selection. Individual games over 450,000 UTF-8 bytes are
+to restore the whole selection. A large export shows its progress with
+**Cancel**. If one game can't be exported, nothing is saved or shared and the
+message names that game (players and date). Individual games over 450,000 UTF-8 bytes are
 skipped when adding to Recent, so retain their exported PGNs for analysis.
 Analysis/Review also offers **Copy PGN**.
 

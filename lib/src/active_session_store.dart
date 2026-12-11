@@ -110,6 +110,9 @@ class ActiveSessionStore {
     RecentFilter filter = const RecentFilter(),
   }) async => (await repository).recentIds(filter: filter);
 
+  static Future<RecentSession?> recentGame(String id) async =>
+      (await repository).recentGame(id);
+
   static Future<List<String>> sortRecentIds(Iterable<String> ids) async =>
       (await repository).sortRecentIds(ids);
 
