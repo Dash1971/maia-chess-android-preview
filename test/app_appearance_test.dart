@@ -31,10 +31,13 @@ void main() {
           appLanguagePreferenceKey: 'de',
           boardPreferenceKey: const BoardPreferences(board: BoardDesign.blue)
               .encode(),
+          maiaPlayEloPreferenceKey: 2100,
         });
         await tester.pumpWidget(
           MaiaChessApp(preferences: await SharedPreferences.getInstance()),
         );
+        // Home's Play card, too, on the first frame.
+        expect(find.textContaining('2100'), findsWidgets);
         final context = tester.element(find.byType(GamePage));
         expect(Theme.of(context).brightness, Brightness.light);
         expect(Localizations.localeOf(context).languageCode, 'de');

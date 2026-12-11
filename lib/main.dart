@@ -397,7 +397,10 @@ class _MaiaChessAppState extends State<MaiaChessApp>
               selectedCode: _language.selectedCode,
               persistenceFailed: _language.persistenceFailed,
               onChanged: _setLanguage,
-              child: const GamePage(recoverScannerOnStartup: true),
+              child: GamePage(
+                recoverScannerOnStartup: true,
+                preferences: widget.preferences,
+              ),
             ),
           ),
         ),

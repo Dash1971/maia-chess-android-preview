@@ -118,6 +118,7 @@ class GamePage extends StatefulWidget {
   const GamePage({
     this.returnToPrevious = false,
     this.recoverScannerOnStartup = false,
+    this.preferences,
     this.scanner = const BoardScanner(),
     this.onHome,
     this.startingFen,
@@ -146,6 +147,10 @@ class GamePage extends StatefulWidget {
   final GameFeedbackService? gameFeedbackService;
   final bool returnToPrevious;
   final bool recoverScannerOnStartup;
+
+  /// The app's preferences, read before the first frame; null in screens
+  /// opened later, which read them as they start.
+  final SharedPreferences? preferences;
   final BoardScanner scanner;
   final FutureOr<bool> Function()? onHome;
   final Stopwatch Function()? clockFactory;
@@ -310,6 +315,9 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
     if (widget.startingElo != null) {
       _controller.elo = normalizeMaiaRating(widget.startingElo!);
     }
+    if (widget.preferences case final preferences?) {
+      _readEnginePreferences(preferences);
+    }
     unawaited(_initialize());
   }
 
@@ -425,7 +433,16 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
   Future<void> _loadEnginePreferences() async {
     final preferences = await SharedPreferences.getInstance();
     await SamplingCapture.instance.initialize();
-    if (!mounted) return;
+    if (!mounted || _enginePreferencesRead) return;
+    setState(() => _readEnginePreferences(preferences));
+  }
+
+  /// Lichess bootstrap.dart reads settings before the first frame; with the
+  /// app's preloaded preferences this runs in initState, so Home's rating,
+  /// side and time never start at the defaults.
+  bool _enginePreferencesRead = false;
+  void _readEnginePreferences(SharedPreferences preferences) {
+    _enginePreferencesRead = true;
     final savedPlayElo = _readMaiaRatingPreference(
       preferences,
       maiaPlayEloPreferenceKey,
@@ -463,123 +480,120 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
       decode: (value) =>
           value is int && value >= 0 && value <= 30 ? value : null,
     );
-    setState(() {
-      if (widget.startingElo == null && !_playEloChangedSinceLoad) {
-        _controller.elo = savedPlayElo;
-      }
-      if (widget.startingSide == null) {
-        _controller.sideChoice = savedSide;
-      }
-      _controller.preferredTimePreset = savedTimePreset;
-      _controller.preferredCustomMinutes = savedCustomMinutes;
-      _controller.preferredCustomIncrement = savedCustomIncrement;
-      _controller.timePreset = _controller._useChessnutGo
-          ? TimePreset.unlimited
-          : (widget.startingTimePreset ?? _controller.preferredTimePreset);
-      _controller.customMinutes =
-          widget.startingCustomMinutes ?? _controller.preferredCustomMinutes;
-      _controller.customIncrement =
-          widget.startingCustomIncrement ??
-          _controller.preferredCustomIncrement;
-      _controller.humanTiming = _readValidatedPreference<bool>(
-        preferences,
-        'humanTiming',
-        fallback: defaultHumanMoveTiming,
-      );
-      _clockTenths = _readValidatedPreference<ClockTenths>(
-        preferences,
-        'clockTenths',
-        fallback: ClockTenths.lessThan10s,
-        decode: (value) => value is String
-            ? ClockTenths.values.where((mode) => mode.name == value).firstOrNull
-            : null,
-      );
-      _controller.useMoveHistoryPreference = _readValidatedPreference<bool>(
-        preferences,
-        'maiaUseMoveHistoryV1',
-        fallback: false,
-      );
-      _controller._premovesEnabled = _readValidatedPreference<bool>(
-        preferences,
-        'premovesEnabled',
-        fallback: true,
-      );
-      _controller._premovePenalty = _readValidatedPreference<bool>(
-        preferences,
-        'premovePenalty',
-        fallback: false,
-      );
-      _controller._multiplePremoves = _readValidatedPreference<bool>(
-        preferences,
-        'multiplePremoves',
-        fallback: false,
-      );
-      _controller.temperature = _readValidatedPreference<double>(
-        preferences,
-        'temperatureV2',
-        fallback: defaultMaiaTemperature,
-        decode: (value) =>
-            value is double && value.isFinite && value >= 0.0 && value <= 1.0
-            ? value
-            : null,
-      );
-      _controller.topP = _readValidatedPreference<double>(
-        preferences,
-        'topPV2',
-        fallback: defaultMaiaTopP,
-        decode: (value) =>
-            value is double && value.isFinite && value >= 0.0 && value <= 1.0
-            ? value
-            : null,
-      );
-      _controller.maxOpeningVariety =
-          _readValidatedPreference<bool>(
-            preferences,
-            'maxOpeningVarietyV1',
-            fallback: defaultMaxOpeningVariety,
-          ) &&
-          (_controller.temperature != 1.0 || _controller.topP != 1.0);
-      _analysisElo = _readMaiaRatingPreference(
-        preferences,
-        'analysisElo',
-        fallback: defaultMaiaAnalysisElo,
-      );
-      _secondMaiaEnabled = _readValidatedPreference<bool>(
-        preferences,
-        secondMaiaEnabledPreferenceKey,
-        fallback: false,
-      );
-      _secondMaiaElo = _readMaiaRatingPreference(
-        preferences,
-        secondMaiaEloPreferenceKey,
-        fallback: defaultSecondMaiaElo,
-      );
-      _gameAnalysisQuality = _readValidatedPreference<GameAnalysisQuality>(
-        preferences,
-        gameAnalysisQualityPreferenceKey,
-        fallback: GameAnalysisQuality.fast,
-        decode: (value) => value is String
-            ? GameAnalysisQuality.values
-                  .where((quality) => quality.name == value)
-                  .firstOrNull
-            : null,
-      );
-      _gameSoundsEnabled = _readValidatedPreference<bool>(
-        preferences,
-        gameSoundsPreferenceKey,
-        fallback: false,
-      );
-      _gameHapticsEnabled = _readValidatedPreference<bool>(
-        preferences,
-        gameHapticsPreferenceKey,
-        fallback: true,
-      );
-      _controller._chessnutSoundsEnabled = _readValidatedPreference<bool>(
-        preferences,
-        'chessnutBoardSounds',
-        fallback: true,
-      );
-    });
+    if (widget.startingElo == null && !_playEloChangedSinceLoad) {
+      _controller.elo = savedPlayElo;
+    }
+    if (widget.startingSide == null) {
+      _controller.sideChoice = savedSide;
+    }
+    _controller.preferredTimePreset = savedTimePreset;
+    _controller.preferredCustomMinutes = savedCustomMinutes;
+    _controller.preferredCustomIncrement = savedCustomIncrement;
+    _controller.timePreset = _controller._useChessnutGo
+        ? TimePreset.unlimited
+        : (widget.startingTimePreset ?? _controller.preferredTimePreset);
+    _controller.customMinutes =
+        widget.startingCustomMinutes ?? _controller.preferredCustomMinutes;
+    _controller.customIncrement =
+        widget.startingCustomIncrement ?? _controller.preferredCustomIncrement;
+    _controller.humanTiming = _readValidatedPreference<bool>(
+      preferences,
+      'humanTiming',
+      fallback: defaultHumanMoveTiming,
+    );
+    _clockTenths = _readValidatedPreference<ClockTenths>(
+      preferences,
+      'clockTenths',
+      fallback: ClockTenths.lessThan10s,
+      decode: (value) => value is String
+          ? ClockTenths.values.where((mode) => mode.name == value).firstOrNull
+          : null,
+    );
+    _controller.useMoveHistoryPreference = _readValidatedPreference<bool>(
+      preferences,
+      'maiaUseMoveHistoryV1',
+      fallback: false,
+    );
+    _controller._premovesEnabled = _readValidatedPreference<bool>(
+      preferences,
+      'premovesEnabled',
+      fallback: true,
+    );
+    _controller._premovePenalty = _readValidatedPreference<bool>(
+      preferences,
+      'premovePenalty',
+      fallback: false,
+    );
+    _controller._multiplePremoves = _readValidatedPreference<bool>(
+      preferences,
+      'multiplePremoves',
+      fallback: false,
+    );
+    _controller.temperature = _readValidatedPreference<double>(
+      preferences,
+      'temperatureV2',
+      fallback: defaultMaiaTemperature,
+      decode: (value) =>
+          value is double && value.isFinite && value >= 0.0 && value <= 1.0
+          ? value
+          : null,
+    );
+    _controller.topP = _readValidatedPreference<double>(
+      preferences,
+      'topPV2',
+      fallback: defaultMaiaTopP,
+      decode: (value) =>
+          value is double && value.isFinite && value >= 0.0 && value <= 1.0
+          ? value
+          : null,
+    );
+    _controller.maxOpeningVariety =
+        _readValidatedPreference<bool>(
+          preferences,
+          'maxOpeningVarietyV1',
+          fallback: defaultMaxOpeningVariety,
+        ) &&
+        (_controller.temperature != 1.0 || _controller.topP != 1.0);
+    _analysisElo = _readMaiaRatingPreference(
+      preferences,
+      'analysisElo',
+      fallback: defaultMaiaAnalysisElo,
+    );
+    _secondMaiaEnabled = _readValidatedPreference<bool>(
+      preferences,
+      secondMaiaEnabledPreferenceKey,
+      fallback: false,
+    );
+    _secondMaiaElo = _readMaiaRatingPreference(
+      preferences,
+      secondMaiaEloPreferenceKey,
+      fallback: defaultSecondMaiaElo,
+    );
+    _gameAnalysisQuality = _readValidatedPreference<GameAnalysisQuality>(
+      preferences,
+      gameAnalysisQualityPreferenceKey,
+      fallback: GameAnalysisQuality.fast,
+      decode: (value) => value is String
+          ? GameAnalysisQuality.values
+                .where((quality) => quality.name == value)
+                .firstOrNull
+          : null,
+    );
+    _gameSoundsEnabled = _readValidatedPreference<bool>(
+      preferences,
+      gameSoundsPreferenceKey,
+      fallback: false,
+    );
+    _gameHapticsEnabled = _readValidatedPreference<bool>(
+      preferences,
+      gameHapticsPreferenceKey,
+      fallback: true,
+    );
+    _controller._chessnutSoundsEnabled = _readValidatedPreference<bool>(
+      preferences,
+      'chessnutBoardSounds',
+      fallback: true,
+    );
   }
 
   void _changePlayElo(int elo, {required bool persist}) {
