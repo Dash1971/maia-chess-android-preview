@@ -22,19 +22,53 @@ String? _savedGamePgn(Map? data) {
 
 class RecentSession {
   RecentSession(this.id, this.updatedAt, this.data, {GameHistory? history})
-    : history = history ?? GameHistory.fromLegacy(data);
+    : history = history ?? GameHistory.fromLegacy(data),
+      _hasPgn = _sessionPgn(data) != null,
+      _headerTags = _readHeaderTags(data);
+
+  RecentSession._light(RecentSession game)
+    : id = game.id,
+      updatedAt = game.updatedAt,
+      history = game.history,
+      data = {
+        for (final key in _rowKeys)
+          if (game.data.containsKey(key)) key: game.data[key],
+      },
+      _hasPgn = game._hasPgn,
+      _headerTags = game._headerTags
+          ?.where((tag) => tag.$1 == 'Result' || tag.$1 == 'Opening')
+          .toList();
+
+  /// What Recent's list keeps: only what its rows and filters read, not the
+  /// whole game, as Lichess's game list keeps `ExportedGame.data` (a
+  /// `LightExportedGame`, game_history.dart). A row stays a few hundred
+  /// bytes however long the game or its analysis.
+  RecentSession get light => RecentSession._light(this);
+
+  static const _rowKeys = [
+    'importedPgn',
+    'importedWhite',
+    'importedBlack',
+    'importedResult',
+    'elo',
+    'playerIsWhite',
+    'recentState',
+    'forcedResult',
+    'drillAttemptId',
+  ];
+
   final GameHistory history;
   final String id;
   final DateTime updatedAt;
   final Map<String, dynamic> data;
+  final bool _hasPgn;
   bool get isIncomplete => resultLabel == 'Incomplete';
   bool get isDrill => data['drillAttemptId'] is String;
 
   /// Read only the header block, never Result-like text in comments/variations.
   /// Null means ambiguous/malformed; '*' means no completed result is known.
   String? get _pgnResult {
-    final source = _sessionPgn(data);
-    if (source == null) return '*';
+    if (!_hasPgn) return '*';
     final tags = _headerTags;
     if (tags == null) return null;
     String? result;
@@ -53,7 +87,8 @@ class RecentSession {
 
   /// The PGN's header tags in order; null when there is no PGN text or its
   /// header block is malformed or truncated.
-  late final List<(String, String)>? _headerTags = () {
+  final List<(String, String)>? _headerTags;
+  static List<(String, String)>? _readHeaderTags(Map data) {
     final source = _sessionPgn(data);
     if (source is! String) return null;
     final headers = source.substring(0, min(source.length, 8192));
@@ -72,7 +107,7 @@ class RecentSession {
       return null; // Malformed or truncated header block.
     }
     return tags;
-  }();
+  }
 
   /// The PGN's Opening tag, shown under the title as Lichess's game list does.
   /// Drills start from set positions and have none.
@@ -2206,7 +2241,11 @@ Widget _recentGameSubtitleLines(BuildContext context, RecentSession game) =>
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(_recentGameSubtitle(context, game)),
+        Text(
+          _recentGameSubtitle(context, game),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         Text(
           game.openingName ?? '',
           key: const ValueKey('recent-opening'),
@@ -2465,6 +2504,14 @@ class RecentGamesPage extends StatefulWidget {
   State<RecentGamesPage> createState() => _RecentGamesPageState();
 }
 
+/// Recent's list while a game opened from it is shown (D41).
+typedef _KeptRecent = ({
+  List<RecentSession> games,
+  RecentCursor? next,
+  int? matching,
+  String opened,
+});
+
 class _RecentGamesPageState extends State<RecentGamesPage> {
   /// The games loaded so far that match the filter, in order.
   List<RecentSession>? _games;
@@ -2515,7 +2562,7 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
       _next = null;
       _matching = null;
     });
-    await _reload(keep: false);
+    await _reload();
   }
 
   @override
@@ -2527,7 +2574,21 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
             as RecentFilter? ??
         const RecentFilter();
     _scroll.addListener(_onScroll);
-    unawaited(_reload());
+    final storage = PageStorage.maybeOf(context);
+    final kept =
+        storage?.readState(context, identifier: 'recent-kept') as _KeptRecent?;
+    if (kept == null) {
+      unawaited(_reload());
+      return;
+    }
+    // Back from a game shows the list as it was, at the same place, and
+    // reads only the game that was opened (D41).
+    storage!.writeState(context, null, identifier: 'recent-kept');
+    _games = kept.games;
+    _next = kept.next;
+    _matching = kept.matching;
+    _hasGames = true;
+    unawaited(_refreshOpened(kept.opened));
   }
 
   @override
@@ -2551,21 +2612,28 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
     });
   }
 
-  /// How many games were loaded, so that coming back from a game shows as
-  /// many and the list keeps its scroll position (D41).
-  void _rememberLoaded() => PageStorage.maybeOf(context)
-      ?.writeState(context, _games?.length ?? 0, identifier: 'recent-loaded');
+  /// The opened game may have changed (played on, analyzed, annotated), so
+  /// its row is read again; it leaves the list if it no longer matches.
+  Future<void> _refreshOpened(String id) async {
+    if (widget.loadGames != null) return _reload();
+    final game = (await ActiveSessionStore.recentGame(id))?.light;
+    if (!mounted || _games == null) return;
+    final games = [..._games!];
+    final index = games.indexWhere((entry) => entry.id == id);
+    if (index < 0) return;
+    setState(() {
+      if (game != null && _filter.matches(game)) {
+        games[index] = game;
+      } else {
+        games.removeAt(index);
+        if (_matching case final matching?) _matching = matching - 1;
+      }
+      _games = games;
+    });
+  }
 
-  /// Loads the list again from the first game, with as many games as are
-  /// shown, or one page when [keep] is false (a new filter).
-  Future<void> _reload({bool keep = true}) async {
-    final shown = !keep
-        ? 0
-        : _games?.length ??
-              PageStorage.maybeOf(context)
-                      ?.readState(context, identifier: 'recent-loaded')
-                  as int? ??
-              0;
+  /// Loads the list again from the first page.
+  Future<void> _reload() async {
     try {
       final RecentPage page;
       final bool hasGames;
@@ -2579,23 +2647,10 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
             if (_selected.contains(game.id)) game.id,
         ];
       } else {
-        // A filtered read stops early when few games match; read on until
-        // as many games as were shown are back, so the position holds (D41).
-        final want = max(_pageSize, shown);
-        var read = await ActiveSessionStore.recentPage(
+        page = await ActiveSessionStore.recentPage(
           filter: _filter,
-          max: want,
+          max: _pageSize,
         );
-        final games = [...read.games];
-        while (games.length < want && read.next != null && mounted) {
-          read = await ActiveSessionStore.recentPage(
-            after: read.next,
-            filter: _filter,
-            max: want - games.length,
-          );
-          games.addAll(read.games);
-        }
-        page = RecentPage(games, read.next);
         hasGames =
             page.games.isNotEmpty ||
             (_filter.count > 0 &&
@@ -2608,7 +2663,8 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
       }
       if (!mounted) return;
       setState(() {
-        _games = page.games;
+        // Keep each page light, as Lichess's history keeps `game.data`.
+        _games = [for (final game in page.games) game.light];
         _next = page.next;
         _moreFailed = false;
         _matching = page.hasMore ? null : page.games.length;
@@ -2619,13 +2675,10 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
           _selecting = false;
           _setFilter(const RecentFilter());
         }
-        _rememberLoaded();
       });
-      if (!keep) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted && _scroll.hasClients) _scroll.jumpTo(0);
-        });
-      }
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _scroll.hasClients) _scroll.jumpTo(0);
+      });
       _fillScreen();
     } catch (error, stackTrace) {
       unawaited(AppDiagnostics.record('recent-games-load', error, stackTrace));
@@ -2653,10 +2706,9 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
       // A reload or a new filter meanwhile replaced the list.
       if (!mounted || !identical(after, _next) || filter != _filter) return;
       setState(() {
-        _games = [..._games!, ...page.games];
+        _games = [..._games!, for (final game in page.games) game.light];
         _next = page.next;
         if (!page.hasMore) _matching = _games!.length;
-        _rememberLoaded();
       });
       _fillScreen();
     } catch (error, stackTrace) {
@@ -2928,6 +2980,12 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
       if (data == null) {
         _showOperationError(l10n(context).recentOpenFailed);
       } else {
+        PageStorage.maybeOf(context)?.writeState(context, (
+          games: _games!,
+          next: _next,
+          matching: _matching,
+          opened: game.id,
+        ), identifier: 'recent-kept');
         Navigator.pop(context, data);
         opened = true;
       }
@@ -3127,20 +3185,83 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
             );
           }
           // Lichess game_list_tile.dart: icon, title, date and a colored result.
-          return ListView.separated(
+          // A row and the line under it, as ListView.separated drew them.
+          Widget row(RecentSession game, {bool sample = false}) {
+            final selected = _selected.contains(game.id);
+            final text = Theme.of(context).textTheme;
+            final onSurface = Theme.of(context).colorScheme.onSurface;
+            final tile = ListTile(
+              key: sample ? null : ValueKey('recent-game-${game.id}'),
+              selected: selected,
+              visualDensity: VisualDensity.compact,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+              minVerticalPadding: 10,
+              // Lichess's game list keeps the default 16 dp between icon and
+              // text; compact density takes 4 dp off the gap, so add it back.
+              horizontalTitleGap: 20,
+              // Names stand out; the date is small and gray underneath.
+              titleTextStyle: text.bodyLarge?.copyWith(
+                color: onSurface,
+                fontWeight: FontWeight.w600,
+              ),
+              subtitleTextStyle: text.bodySmall?.copyWith(
+                fontSize: 13,
+                color: onSurface.withValues(alpha: 0.6),
+              ),
+              leading: _selecting
+                  ? Checkbox(
+                      value: selected,
+                      onChanged: (_) => _toggleSelection(game.id),
+                    )
+                  : _recentGameIcon(context, game),
+              // One line each, as Lichess's title, so every row has one
+              // height (see prototypeItem).
+              title: Text(
+                game.localizedTitle(context),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              subtitle: _recentGameSubtitleLines(context, game),
+              isThreeLine: true,
+              // Three-line tiles pin leading and trailing to the top in
+              // Material 3; keep them centered as in two-line rows.
+              titleAlignment: ListTileTitleAlignment.center,
+              trailing: _recentGameResult(context, game),
+              onTap: () {
+                if (_busy) return;
+                if (_selecting) {
+                  _toggleSelection(game.id);
+                  return;
+                }
+                unawaited(_openGame(game));
+              },
+              onLongPress: () => _toggleSelection(game.id),
+            );
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [tile, const Divider(height: 1)],
+            );
+          }
+
+          return ListView.builder(
             key: const PageStorageKey('recent-games-list'),
             controller: _scroll,
+            // Every row has one height (one line each, the opening line kept
+            // even when empty), so the list jumps straight back to a row
+            // thousands down on Back instead of laying out every row above it.
+            // That layout ran a 1.5 GB phone out of memory at 9,000 games.
+            prototypeItem: games.isEmpty
+                ? null
+                : row(games.first, sample: true),
             // Lichess game_history_screen.dart: a last row while more load.
             itemCount: games.length + (_next == null ? 0 : 1),
-            separatorBuilder: (_, _) => const Divider(height: 1),
             itemBuilder: (context, index) {
               if (index == games.length) {
                 if (_moreFailed && !_loadingMore) {
                   // Tap to try again, as well as scrolling.
                   return InkWell(
                     onTap: () => unawaited(_loadMore()),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 32.0),
+                    child: Center(
                       child: Text(
                         l10n(context).recentLoadFailed,
                         textAlign: TextAlign.center,
@@ -3148,56 +3269,9 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
                     ),
                   );
                 }
-                return const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 32.0),
-                  child: Center(child: CircularProgressIndicator()),
-                );
+                return const Center(child: CircularProgressIndicator());
               }
-              final game = games[index];
-              final selected = _selected.contains(game.id);
-              final text = Theme.of(context).textTheme;
-              final onSurface = Theme.of(context).colorScheme.onSurface;
-              return ListTile(
-                key: ValueKey('recent-game-${game.id}'),
-                selected: selected,
-                visualDensity: VisualDensity.compact,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-                minVerticalPadding: 10,
-                // Lichess's game list keeps the default 16 dp between icon and
-                // text; compact density takes 4 dp off the gap, so add it back.
-                horizontalTitleGap: 20,
-                // Names stand out; the date is small and gray underneath.
-                titleTextStyle: text.bodyLarge?.copyWith(
-                  color: onSurface,
-                  fontWeight: FontWeight.w600,
-                ),
-                subtitleTextStyle: text.bodySmall?.copyWith(
-                  fontSize: 13,
-                  color: onSurface.withValues(alpha: 0.6),
-                ),
-                leading: _selecting
-                    ? Checkbox(
-                        value: selected,
-                        onChanged: (_) => _toggleSelection(game.id),
-                      )
-                    : _recentGameIcon(context, game),
-                title: Text(game.localizedTitle(context)),
-                subtitle: _recentGameSubtitleLines(context, game),
-                isThreeLine: true,
-                // Three-line tiles pin leading and trailing to the top in
-                // Material 3; keep them centered as in two-line rows.
-                titleAlignment: ListTileTitleAlignment.center,
-                trailing: _recentGameResult(context, game),
-                onTap: () {
-                  if (_busy) return;
-                  if (_selecting) {
-                    _toggleSelection(game.id);
-                    return;
-                  }
-                  unawaited(_openGame(game));
-                },
-                onLongPress: () => _toggleSelection(game.id),
-              );
+              return row(games[index]);
             },
           );
         },

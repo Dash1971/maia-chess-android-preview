@@ -289,8 +289,13 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
         }
       },
       cancelClaim: _cancelDrawClaimRoute,
-      resetGameView: ({bool home = false}) {
-        if (home) _recentGamesPosition = null;
+      resetGameView: ({bool home = false, bool newGame = false}) {
+        if (home) {
+          _recentGamesPosition = null;
+        } else if (newGame && _recentGamesPosition != null) {
+          // After another game, Back opens Recent fresh at the top (D41).
+          _recentGamesPosition = PageStorageBucket();
+        }
         _resultDialogShown = false;
         _viewedPly = null;
       },
