@@ -55,6 +55,10 @@ class RecentSession {
     'recentState',
     'forcedResult',
     'drillAttemptId',
+    // The time control, for the row's speed icon.
+    'timePreset',
+    'customMinutes',
+    'customIncrement',
   ];
 
   final GameHistory history;
