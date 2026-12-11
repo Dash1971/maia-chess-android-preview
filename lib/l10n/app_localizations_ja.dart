@@ -1444,6 +1444,11 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String pgnCollectionSkipped(int count) {
+    return '$count局をインポートできませんでした';
+  }
+
+  @override
   String get includeAnalysisAnnotations => '解析を含める';
 
   @override

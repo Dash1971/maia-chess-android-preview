@@ -426,6 +426,7 @@
   "settingsDiagnostics": "निदान",
   "pgnImportProgress": "खेल आयात हो रहे हैं…",
   "pgnCollectionImportSummary": "{imported, plural, =0{{imported} खेल आयात हुए} one{{imported} खेल आयात हुआ} other{{imported} खेल आयात हुए}} · {duplicates, plural, =0{{duplicates} डुप्लिकेट छोड़े गए} one{{duplicates} डुप्लिकेट छोड़ा गया} other{{duplicates} डुप्लिकेट छोड़े गए}}",
+  "pgnCollectionSkipped": "{count, plural, =0{{count} खेल आयात नहीं हो सके} one{{count} खेल आयात नहीं हो सका} other{{count} खेल आयात नहीं हो सके}}",
   "includeAnalysisAnnotations": "विश्लेषण शामिल करें",
   "analysisSaveFailed": "विश्लेषण सहेजा नहीं जा सका। बाज़ी में कोई बदलाव नहीं हुआ।",
   "scanBoard": "बिसात स्कैन करें",

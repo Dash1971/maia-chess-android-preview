@@ -1999,6 +1999,15 @@
       }
     }
   },
+  "pgnCollectionSkipped": "{count, plural, one{{count} game couldn’t be imported} other{{count} games couldn’t be imported}}",
+  "@pgnCollectionSkipped": {
+    "description": "Second line of the import summary: games left out because they couldn't be read (another variant, an illegal move, too long) or were too large to save. The rest of the file is imported.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "includeAnalysisAnnotations": "Include analysis",
   "analysisSaveFailed": "Could not save analysis. The game is unchanged.",
   "@includeAnalysisAnnotations": {

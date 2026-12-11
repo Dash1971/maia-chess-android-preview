@@ -426,6 +426,7 @@
   "settingsDiagnostics": "诊断",
   "pgnImportProgress": "正在导入棋谱…",
   "pgnCollectionImportSummary": "已导入 {imported} 局 · 跳过 {duplicates} 个重复项",
+  "pgnCollectionSkipped": "{count} 局无法导入",
   "includeAnalysisAnnotations": "包含分析",
   "analysisSaveFailed": "无法保存分析。对局未更改。",
   "scanBoard": "扫描棋盘",

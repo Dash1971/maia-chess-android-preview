@@ -218,7 +218,10 @@ void main() {
         throwsFormatException,
       );
       expect(AnalysisSession.fromPgn(list.games[2]).sanMoves, ['c4']);
-      await expectLater(PgnCollection.parse(source), throwsFormatException);
+      // Import keeps the two good games and counts the illegal one.
+      final imported = await PgnCollection.parse(source);
+      expect(imported.games, [list.games.first, list.games[2]]);
+      expect(imported.skipped, 1);
       await expectLater(
         PgnCollection.listForAnalysis(
           'é' * (AnalysisSession.maxPgnBytes ~/ 2 + 1),

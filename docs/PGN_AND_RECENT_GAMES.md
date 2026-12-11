@@ -47,8 +47,11 @@ skipped and preserved while other games remain usable; follow the displayed noti
 ## Import games
 
 Use **Recent games → ⋮ → Import PGN** to add every game in a file. The action is
-available for an empty list too. Import validates the collection before adding
-it, skips duplicate games, and shows progress for longer operations. Different
+available for an empty list too. Import checks every game before adding any,
+skips duplicate games, and shows progress for longer operations. A game that
+can't be read (another variant, an illegal move, too long) or is too large to
+save is left out and counted in the summary, as Lichess's importer lists the
+rest; a file with no usable game is rejected. Different
 headers, comments, clocks or variations can make otherwise similar games distinct.
 Import does not replace a running game.
 
@@ -66,7 +69,7 @@ remain in memory only.
 Choose files through the app's own actions; incoming Android Open with/share
 intents do not open PGNs in Mobile Maia. The shared document limit is **5 MiB**.
 Binary or malformed input is rejected; common Unicode and Windows-1252 PGNs are
-supported. One bad selected analysis game does not prevent trying another.
+supported, and a trailing DOS end-of-file byte or a form feed is read as text. One bad selected analysis game does not prevent trying another.
 
 ## Export and analysis
 

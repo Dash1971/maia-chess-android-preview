@@ -1222,7 +1222,11 @@ class SessionRepository {
         });
       }
       onProgress?.call(const PgnImportProgress(1, 1));
-      return PgnImportResult(selected.length, duplicates);
+      return PgnImportResult(
+        selected.length,
+        duplicates,
+        collection.skipped + tooLarge,
+      );
     } finally {
       port.close();
       await updates.cancel();

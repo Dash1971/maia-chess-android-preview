@@ -122,17 +122,36 @@ void main() {
       },
     );
     test(
-      'illegal later moves or unsafe setup reject the whole collection',
+      'a game that can\'t be read is skipped and counted, not the whole file',
       () async {
-        for (final source in [
-          '$incomplete\n\n[Event "Invalid"]\n\n1. e5 *',
-          '$incomplete\n\n[SetUp "1"]\n[FEN "8/8/8/8/8/8/8/8 w - - 0 1"]\n\n*',
+        for (final bad in [
+          '[Event "Invalid"]\n\n1. e5 *',
+          '[SetUp "1"]\n[FEN "8/8/8/8/8/8/8/8 w - - 0 1"]\n\n*',
+          '[Variant "Atomic"]\n\n1. e4 *',
+          '[Event "Deep"]\n\n1. e4 ${'(1. d4 ' * 70}${')' * 70} *',
         ]) {
-          await expectLater(PgnCollection.parse(source), throwsFormatException);
+          final collection = await PgnCollection.parse(
+            '$incomplete\n\n$bad\n\n$setup',
+          );
+          expect(collection.games, [incomplete, setup], reason: bad);
+          expect(collection.skipped, 1, reason: bad);
+          // A file with no usable game still fails, with the reason.
+          await expectLater(PgnCollection.parse(bad), throwsFormatException);
         }
-        expect(await files(), isEmpty);
+        final result = await store.importCollection(
+          await PgnCollection.parse(
+            '$incomplete\n\n[Variant "Atomic"]\n\n1. e4 *',
+          ),
+        );
+        expect((result.imported, result.duplicates, result.skipped), (1, 0, 1));
       },
     );
+    test('a trailing DOS end-of-file byte and form feeds are text', () async {
+      final bytes = Uint8List.fromList(utf8.encode('1. e4 *\n\f\n1. d4 *\x1a'));
+      final text = PgnFiles.decodeText(bytes);
+      expect((await PgnCollection.parse(text)).games, hasLength(2));
+      expect((await PgnCollection.parse('1. e4 *\x1a\x1a')).games, ['1. e4 *']);
+    });
     test(
       'collection grammar follows native leniency while retaining raw input',
       () async {

@@ -96,7 +96,11 @@ class _MoveListState extends State<MoveList> {
     final duration = animate ? _scrollAnimationDuration : Duration.zero;
     if (widget.currentMoveIndex == 0) {
       if (animate) {
-        position.animateTo(position.minScrollExtent, duration: duration, curve: Curves.easeIn);
+        position.animateTo(
+          position.minScrollExtent,
+          duration: duration,
+          curve: Curves.easeIn,
+        );
       } else {
         position.jumpTo(position.minScrollExtent);
       }
@@ -104,7 +108,12 @@ class _MoveListState extends State<MoveList> {
     }
     final move = currentMoveKey.currentContext?.findRenderObject();
     if (move == null) return;
-    position.ensureVisible(move, alignment: 0.5, duration: duration, curve: Curves.easeIn);
+    position.ensureVisible(
+      move,
+      alignment: 0.5,
+      duration: duration,
+      curve: Curves.easeIn,
+    );
   }
 
   @override
@@ -124,14 +133,17 @@ class _MoveListState extends State<MoveList> {
           children: widget.slicedMoves
               .map((moves) {
                 final number = widget.firstMoveNumber + index;
-                final label = index == 0 && widget.firstMoveIsBlack ? '$number...' : '$number.';
+                final label = index == 0 && widget.firstMoveIsBlack
+                    ? '$number...'
+                    : '$number.';
                 index++;
                 return Row(
                   children: [
                     InlineMoveCount(label: label, color: widget.inlineColor),
                     ...moves.map((move) {
                       // cursor index starts at 0, move index starts at 1
-                      final isCurrentMove = widget.currentMoveIndex == move.key + 1;
+                      final isCurrentMove =
+                          widget.currentMoveIndex == move.key + 1;
                       return InlineMoveItem(
                         key: isCurrentMove ? currentMoveKey : null,
                         move: move,
@@ -165,7 +177,8 @@ class InlineMoveCount extends StatelessWidget {
         style: TextStyle(
           fontWeight: FontWeight.w500,
           color:
-              color?.withValues(alpha: _moveListOpacity) ?? _textShade(context, _moveListOpacity),
+              color?.withValues(alpha: _moveListOpacity) ??
+              _textShade(context, _moveListOpacity),
         ),
       ),
     );

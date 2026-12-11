@@ -38,8 +38,10 @@ class LocalGameClock extends ValueNotifier<ClockSnapshot> {
   bool get paused => _paused;
   int get incrementMillis => _increment.inMilliseconds;
   Side? get flagSide => _flagSide;
-  Side? get activeClock => _enabled && _activated && !_paused && _flagSide == null ? _turn : null;
-  Duration _timeLeft(Side side) => side == Side.white ? _whiteTimeLeft : _blackTimeLeft;
+  Side? get activeClock =>
+      _enabled && _activated && !_paused && _flagSide == null ? _turn : null;
+  Duration _timeLeft(Side side) =>
+      side == Side.white ? _whiteTimeLeft : _blackTimeLeft;
   void _setTimeLeft(Side side, Duration time) {
     if (side == Side.white) {
       _whiteTimeLeft = time;
@@ -48,8 +50,10 @@ class LocalGameClock extends ValueNotifier<ClockSnapshot> {
     }
   }
 
-  ClockSnapshot get committedSnapshot =>
-      ClockSnapshot(max(0, _whiteTimeLeft.inMilliseconds), max(0, _blackTimeLeft.inMilliseconds));
+  ClockSnapshot get committedSnapshot => ClockSnapshot(
+    max(0, _whiteTimeLeft.inMilliseconds),
+    max(0, _blackTimeLeft.inMilliseconds),
+  );
 
   void setupClock({
     required int whiteMillis,
@@ -72,14 +76,19 @@ class LocalGameClock extends ValueNotifier<ClockSnapshot> {
     _flagSide = null;
     _chargedThisTurn = Duration.zero;
     if (activeClock != null) _stopwatch.start();
-    _updateTimer ??= Timer.periodic(const Duration(milliseconds: 100), (_) => _flushElapsed());
+    _updateTimer ??= Timer.periodic(
+      const Duration(milliseconds: 100),
+      (_) => _flushElapsed(),
+    );
     _publish();
   }
 
   int liveMillis(Side side) => max(
     0,
     (_timeLeft(side) -
-            (activeClock == side && _stopwatch.isRunning ? _stopwatch.elapsed : Duration.zero))
+            (activeClock == side && _stopwatch.isRunning
+                ? _stopwatch.elapsed
+                : Duration.zero))
         .inMilliseconds,
   );
 
@@ -104,14 +113,20 @@ class LocalGameClock extends ValueNotifier<ClockSnapshot> {
   }
 
   /// The first move starts the clock without adding increment.
-  bool switchSide({required Side newSideToMove, bool? addIncrement, int? premoveChargeMillis}) {
+  bool switchSide({
+    required Side newSideToMove,
+    bool? addIncrement,
+    int? premoveChargeMillis,
+  }) {
     if (_flagSide != null) return false;
     final increment = (addIncrement ?? _activated) ? _increment : Duration.zero;
     if (premoveChargeMillis != null && activeClock != null) {
       // Replace this turn's charged elapsed time with the approved fixed cost.
       _setTimeLeft(
         _turn,
-        _timeLeft(_turn) + _chargedThisTurn - Duration(milliseconds: premoveChargeMillis),
+        _timeLeft(_turn) +
+            _chargedThisTurn -
+            Duration(milliseconds: premoveChargeMillis),
       );
       _stopwatch.reset();
     }
@@ -163,7 +178,9 @@ class LocalGameClock extends ValueNotifier<ClockSnapshot> {
   void _publish() {
     final white = liveMillis(Side.white), black = liveMillis(Side.black);
     final active = activeClock;
-    if (value.whiteMillis != white || value.blackMillis != black || value.activeClock != active) {
+    if (value.whiteMillis != white ||
+        value.blackMillis != black ||
+        value.activeClock != active) {
       value = ClockSnapshot(white, black, activeClock: active);
     }
   }

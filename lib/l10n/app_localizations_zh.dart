@@ -1426,6 +1426,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String pgnCollectionSkipped(int count) {
+    return '$count 局无法导入';
+  }
+
+  @override
   String get includeAnalysisAnnotations => '包含分析';
 
   @override

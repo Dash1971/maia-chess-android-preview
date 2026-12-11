@@ -1450,6 +1450,11 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String pgnCollectionSkipped(int count) {
+    return '대국 $count개를 가져오지 못했습니다';
+  }
+
+  @override
   String get includeAnalysisAnnotations => '분석 포함';
 
   @override

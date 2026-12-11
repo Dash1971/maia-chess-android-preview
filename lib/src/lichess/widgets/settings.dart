@@ -60,8 +60,9 @@ class SettingsListTile extends StatelessWidget {
             ? Text(
                 explanation!,
                 maxLines: 5,
-                style: ListTileTheme.of(context).subtitleTextStyle
-                    ?.copyWith(fontSize: TextTheme.of(context).bodySmall?.fontSize),
+                style: ListTileTheme.of(context).subtitleTextStyle?.copyWith(
+                  fontSize: TextTheme.of(context).bodySmall?.fontSize,
+                ),
               )
             : null,
         enabled: enabled,
@@ -69,14 +70,17 @@ class SettingsListTile extends StatelessWidget {
         trailing:
             trailing ??
             ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: MediaQuery.widthOf(context) * 0.25),
+              constraints: BoxConstraints(
+                maxWidth: MediaQuery.widthOf(context) * 0.25,
+              ),
               child: Text(
                 settingsValue,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.end,
                 maxLines: kSettingsTileTitleMaxLines,
                 style: TextStyle(
-                  color: ColorScheme.of(context).onSurface.withValues(alpha: _subtitleOpacity),
+                  color: ColorScheme.of(context).onSurface
+                      .withValues(alpha: _subtitleOpacity),
                 ),
               ),
             ),
@@ -94,7 +98,9 @@ class _SettingsTitle extends StatelessWidget {
     return DefaultTextStyle.merge(
       maxLines: kSettingsTileTitleMaxLines,
       overflow: TextOverflow.ellipsis,
-      child: Text.rich(TextSpan(children: [title.textSpan ?? TextSpan(text: title.data)])),
+      child: Text.rich(
+        TextSpan(children: [title.textSpan ?? TextSpan(text: title.data)]),
+      ),
     );
   }
 }
@@ -112,7 +118,9 @@ Future<void> showChoicePicker<T>(
   return showDialog<void>(
     context: context,
     builder: (context) {
-      final l10n = AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'));
+      final l10n =
+          AppLocalizations.of(context) ??
+          lookupAppLocalizations(const Locale('en'));
       return AlertDialog(
         title: title,
         clipBehavior: Clip.hardEdge,
@@ -122,7 +130,10 @@ Future<void> showChoicePicker<T>(
           builder: (context) {
             final List<Widget> choiceWidgets = choices
                 .map((value) {
-                  return RadioListTile<T>(title: labelBuilder(value), value: value);
+                  return RadioListTile<T>(
+                    title: labelBuilder(value),
+                    value: value,
+                  );
                 })
                 .toList(growable: false);
             return RadioGroup(
@@ -137,14 +148,20 @@ Future<void> showChoicePicker<T>(
                   ? SizedBox(
                       width: double.maxFinite,
                       height: deviceHeight * 0.6,
-                      child: ListView(shrinkWrap: true, children: choiceWidgets),
+                      child: ListView(
+                        shrinkWrap: true,
+                        children: choiceWidgets,
+                      ),
                     )
                   : ListBody(children: choiceWidgets),
             );
           },
         ),
         actions: [
-          TextButton(child: Text(l10n.cancel), onPressed: () => Navigator.of(context).pop()),
+          TextButton(
+            child: Text(l10n.cancel),
+            onPressed: () => Navigator.of(context).pop(),
+          ),
         ],
       );
     },
@@ -180,12 +197,16 @@ class ListSection extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (header != null) ListSectionHeader(title: header!, trailing: headerTrailing),
+          if (header != null)
+            ListSectionHeader(title: header!, trailing: headerTrailing),
           Card(
             key: cardKey,
             clipBehavior: Clip.hardEdge,
             margin: EdgeInsets.zero,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: children,
+            ),
           ),
         ],
       ),

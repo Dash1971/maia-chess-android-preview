@@ -426,6 +426,7 @@
   "settingsDiagnostics": "진단",
   "pgnImportProgress": "기보를 가져오는 중…",
   "pgnCollectionImportSummary": "기보 {imported}개 가져옴 · 중복 {duplicates}개 건너뜀",
+  "pgnCollectionSkipped": "대국 {count}개를 가져오지 못했습니다",
   "includeAnalysisAnnotations": "분석 포함",
   "analysisSaveFailed": "분석을 저장하지 못했습니다. 대국은 변경되지 않았습니다.",
   "scanBoard": "체스판 스캔",

@@ -356,12 +356,16 @@ class PgnFiles {
         ..showSnackBar(
           SnackBar(
             content: Text(
-              result.duplicates == 0
-                  ? l10n(context).pgnCollectionImported(result.imported)
-                  : l10n(context).pgnCollectionImportSummary(
-                      result.imported,
-                      result.duplicates,
-                    ),
+              [
+                result.duplicates == 0
+                    ? l10n(context).pgnCollectionImported(result.imported)
+                    : l10n(context).pgnCollectionImportSummary(
+                        result.imported,
+                        result.duplicates,
+                      ),
+                if (result.skipped > 0)
+                  l10n(context).pgnCollectionSkipped(result.skipped),
+              ].join('\n'),
             ),
           ),
         );
@@ -449,6 +453,7 @@ class PgnFiles {
         );
       }
     }
+    text = _pgnText(text);
     if (text.codeUnits.any(
       (c) => (c < 32 && c != 9 && c != 10 && c != 13) || (c >= 127 && c <= 159),
     )) {
@@ -694,9 +699,22 @@ class _PgnProgressRoute extends RawDialogRoute<void> {
 }
 
 class PgnImportResult {
-  const PgnImportResult(this.imported, this.duplicates);
+  const PgnImportResult(this.imported, this.duplicates, [this.skipped = 0]);
   final int imported;
   final int duplicates;
+
+  /// Games that couldn't be read or were too large to save.
+  final int skipped;
+}
+
+/// A trailing DOS end-of-file byte (Ctrl-Z) and form feeds are text-file
+/// leftovers, not binary data.
+String _pgnText(String text) {
+  var end = text.length;
+  while (end > 0 && text.codeUnitAt(end - 1) == 0x1a) {
+    end--;
+  }
+  return text.substring(0, end).replaceAll('\f', ' ');
 }
 
 class PgnImportProgress {
@@ -713,9 +731,14 @@ class PgnExportGameTooLarge implements Exception {
 /// Bounded PGN framing shared by archive validation and lazy analysis listing.
 /// Comments and variations cannot create game boundaries.
 class PgnCollection {
-  PgnCollection._(this.games, this.headers);
+  PgnCollection._(this.games, this.headers, [this.skipped = 0]);
   final List<String> games;
   final List<Map<String, String>> headers;
+
+  /// Games left out because they can't be read (another variant, an illegal
+  /// move, too deep or too long). Lichess's import screen also lists the
+  /// rest and fails only the bad game.
+  final int skipped;
 
   static Future<PgnCollection> parse(
     String source, {
@@ -746,6 +769,7 @@ class PgnCollection {
     SendPort? progress,
     bool validateMoves,
   ) {
+    source = _pgnText(source);
     if (source.codeUnits.any(
       (c) => (c < 32 && c != 9 && c != 10 && c != 13) || (c >= 127 && c <= 159),
     )) {
@@ -753,6 +777,13 @@ class PgnCollection {
     }
     final games = <String>[];
     final headers = <Map<String, String>>[];
+    var skipped = 0;
+    Object? firstError;
+    void skip(Object error) {
+      skipped++;
+      firstError ??= error;
+    }
+
     final reports = Stopwatch()..start();
     void report(int end, {bool force = false}) {
       if (progress != null && (force || reports.elapsedMilliseconds >= 40)) {
@@ -769,19 +800,33 @@ class PgnCollection {
         // Ignore non-game footers, but retain real headered empty/FEN games.
         if (!parsed.hasContent) return;
         if (validateMoves) {
-          NativeTree._fromParsedPgn(parsed.game);
+          try {
+            NativeTree._fromParsedPgn(parsed.game);
+          } on Exception catch (error) {
+            skip(error);
+            return;
+          } on ArgumentError catch (error) {
+            skip(error);
+            return;
+          }
         }
         games.add(parsed.raw);
         headers.add(Map.unmodifiable(parsed.game.headers));
         report(parsed.endOffset, force: games.length == 1);
       },
       onProgress: report,
+      onSkip: skip,
     );
-    if (games.isEmpty) throw const FormatException('The PGN contains no game.');
+    if (games.isEmpty) {
+      // Nothing usable: report why, as before.
+      if (firstError case final error?) throw error;
+      throw const FormatException('The PGN contains no game.');
+    }
     report(source.length, force: true);
     return PgnCollection._(
       List.unmodifiable(games),
       List.unmodifiable(headers),
+      skipped,
     );
   }
 }

@@ -1590,6 +1590,17 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String pgnCollectionSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'No se pudieron importar $count partidas',
+      one: 'No se pudo importar $count partida',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get includeAnalysisAnnotations => 'Incluir análisis';
 
   @override

@@ -4,7 +4,8 @@
 import 'package:collection/collection.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
-import 'package:maia_chess/src/lichess/model/common/chess.dart' show kingTakesRookCastles;
+import 'package:maia_chess/src/lichess/model/common/chess.dart'
+    show kingTakesRookCastles;
 import 'package:maia_chess/src/lichess/model/common/san_move.dart';
 import 'package:maia_chess/src/lichess/model/common/uci.dart';
 import 'package:logging/logging.dart';
@@ -13,7 +14,9 @@ final _logger = Logger('Node');
 
 /// A local historical reading, independent of imported PGN mover-clock comments.
 /// Null on a node means absent; `(reading: null)` means explicitly unknown.
-typedef LocalClockCheckpoint = ({({int whiteMillis, int blackMillis})? reading});
+typedef LocalClockCheckpoint = ({
+  ({int whiteMillis, int blackMillis})? reading,
+});
 
 /// A node in a game tree.
 ///
@@ -180,7 +183,9 @@ abstract class Node({required final Position position}) {
     final node = nodeAtOrNull(path);
     if (node != null) {
       final existingChild = !prepend && !replace
-          ? node.children.firstWhereOrNull((c) => c.id.basePair == newNode.id.basePair)
+          ? node.children.firstWhereOrNull(
+              (c) => c.id.basePair == newNode.id.basePair,
+            )
           : null;
       if (existingChild != null) {
         return (path + existingChild.id, false);
@@ -200,11 +205,17 @@ abstract class Node({required final Position position}) {
   }
 
   /// Adds a list of nodes at the given path and returns the new path.
-  UciPath? addNodesAt(UciPath path, Iterable<Branch> newNodes, {bool prepend = false}) {
+  UciPath? addNodesAt(
+    UciPath path,
+    Iterable<Branch> newNodes, {
+    bool prepend = false,
+  }) {
     final node = newNodes.elementAtOrNull(0);
     if (node == null) return path;
     final (newPath, _) = addNodeAt(path, node, prepend: prepend);
-    return newPath != null ? addNodesAt(newPath, newNodes.skip(1), prepend: prepend) : null;
+    return newPath != null
+        ? addNodesAt(newPath, newNodes.skip(1), prepend: prepend)
+        : null;
   }
 
   /// Adds a new node with that [Move] at the given path.
@@ -231,7 +242,8 @@ abstract class Node({required final Position position}) {
 
     final (newPos, newSan) = parentNode.position.makeSan(normalizedMove);
     final willBeMainline =
-        (prepend || replace || parentNode.children.isEmpty) && isOnMainline(path);
+        (prepend || replace || parentNode.children.isEmpty) &&
+        isOnMainline(path);
     final newNode = Branch(
       sanMove: SanMove(newSan, normalizedMove),
       position: newPos,
@@ -242,11 +254,17 @@ abstract class Node({required final Position position}) {
   }
 
   /// Adds a list of moves at the given path and returns the new path or null if the node at the path does not exist.
-  UciPath? addMovesAt(UciPath path, Iterable<Move> moves, {bool prepend = false}) {
+  UciPath? addMovesAt(
+    UciPath path,
+    Iterable<Move> moves, {
+    bool prepend = false,
+  }) {
     final move = moves.elementAtOrNull(0);
     if (move == null) return path;
     final (newPath, _) = addMoveAt(path, move, prepend: prepend);
-    return newPath != null ? addMovesAt(newPath, moves.skip(1), prepend: prepend) : null;
+    return newPath != null
+        ? addMovesAt(newPath, moves.skip(1), prepend: prepend)
+        : null;
   }
 
   /// Normalizes the move to the king takes rook castling notation if it is an alternate castling move.
@@ -320,18 +338,29 @@ abstract class Node({required final Position position}) {
   /// Export the tree to a PGN string.
   ///
   /// Optionally, headers and initial game comments can be provided.
-  String makePgn([IMap<String, String>? headers, IList<PgnComment>? rootComments]) {
+  String makePgn([
+    IMap<String, String>? headers,
+    IList<PgnComment>? rootComments,
+  ]) {
     final pgnNode = PgnNode<PgnNodeData>();
-    final List<({Node from, PgnNode<PgnNodeData> to})> stack = [(from: this, to: pgnNode)];
+    final List<({Node from, PgnNode<PgnNodeData> to})> stack = [
+      (from: this, to: pgnNode),
+    ];
 
     while (stack.isNotEmpty) {
       final frame = stack.removeLast();
-      for (int childIdx = 0; childIdx < frame.from.children.length; childIdx++) {
+      for (
+        int childIdx = 0;
+        childIdx < frame.from.children.length;
+        childIdx++
+      ) {
         final childFrom = frame.from.children[childIdx];
         final childTo = PgnChildNode(
           PgnNodeData(
             san: childFrom.sanMove.san,
-            startingComments: childFrom.startingComments?.map((c) => c.makeComment()).toList(),
+            startingComments: childFrom.startingComments
+                ?.map((c) => c.makeComment())
+                .toList(),
             comments: (childFrom.lichessAnalysisComments ?? childFrom.comments)
                 ?.map((c) => c.makeComment())
                 .toList(),
@@ -446,9 +475,8 @@ class Branch({
 
   /// Gets the first available clock from the comments.
   Duration? get clock {
-    final clockComment = (lichessAnalysisComments ?? comments)?.firstWhereOrNull(
-      (c) => c.clock != null,
-    );
+    final clockComment = (lichessAnalysisComments ?? comments)
+        ?.firstWhereOrNull((c) => c.clock != null);
     return clockComment?.clock;
   }
 
@@ -498,35 +526,51 @@ class Root({required super.position}) extends Node {
 
     while (stack.isNotEmpty) {
       final frame = stack.removeLast();
-      for (int childIdx = 0; childIdx < frame.from.children.length; childIdx++) {
+      for (
+        int childIdx = 0;
+        childIdx < frame.from.children.length;
+        childIdx++
+      ) {
         final childFrom = frame.from.children[childIdx];
         final move = frame.to.position.parseSan(childFrom.data.san);
         if (move != null) {
           final newPos = frame.to.position.playUnchecked(move);
           final isMainline = stack.isEmpty;
-          final comments = childFrom.data.comments?.map(PgnComment.fromPgn).map((c) {
-            if (c.eval == null && isLichessAnalysis && isMainline && newPos.isCheckmate) {
-              return PgnComment(
-                text: c.text,
-                clock: c.clock,
-                emt: c.emt,
-                // lichess analysis does not provide eval for checkmate, and we want it to be displayed
-                // in the eval bar
-                eval: PgnEvaluation.mate(mate: newPos.turn == Side.white ? -1 : 1, depth: 1),
-              );
-            }
-            return c;
-          });
+          final comments = childFrom.data.comments?.map(PgnComment.fromPgn).map(
+            (c) {
+              if (c.eval == null &&
+                  isLichessAnalysis &&
+                  isMainline &&
+                  newPos.isCheckmate) {
+                return PgnComment(
+                  text: c.text,
+                  clock: c.clock,
+                  emt: c.emt,
+                  // lichess analysis does not provide eval for checkmate, and we want it to be displayed
+                  // in the eval bar
+                  eval: PgnEvaluation.mate(
+                    mate: newPos.turn == Side.white ? -1 : 1,
+                    depth: 1,
+                  ),
+                );
+              }
+              return c;
+            },
+          );
 
           final branch = Branch(
             sanMove: SanMove(childFrom.data.san, move),
             position: newPos,
             isCollapsed: frame.nesting > 2 || hideVariations && childIdx > 0,
             isComputerVariation: isLichessAnalysis && childIdx > 0,
-            lichessAnalysisComments: isLichessAnalysis ? comments?.toList() : null,
+            lichessAnalysisComments: isLichessAnalysis
+                ? comments?.toList()
+                : null,
             startingComments: isLichessAnalysis
                 ? null
-                : childFrom.data.startingComments?.map(PgnComment.fromPgn).toList(),
+                : childFrom.data.startingComments
+                      ?.map(PgnComment.fromPgn)
+                      .toList(),
             comments: isLichessAnalysis ? null : comments?.toList(),
             nags: childFrom.data.nags,
           );
@@ -545,7 +589,9 @@ class Root({required super.position}) extends Node {
 
           onVisitNode?.call(root, branch, isMainline);
         } else {
-          _logger.warning('Invalid PGN move ignored.'); // Maia: no game content in diagnostics.
+          _logger.warning(
+            'Invalid PGN move ignored.',
+          ); // Maia: no game content in diagnostics.
         }
       }
     }

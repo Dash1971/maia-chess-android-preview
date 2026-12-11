@@ -1613,6 +1613,19 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String pgnCollectionSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count партии не удалось импортировать',
+      many: '$count партий не удалось импортировать',
+      few: '$count партии не удалось импортировать',
+      one: '$count партию не удалось импортировать',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get includeAnalysisAnnotations => 'Включить анализ';
 
   @override

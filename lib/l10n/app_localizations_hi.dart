@@ -1584,6 +1584,18 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
+  String pgnCollectionSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count खेल आयात नहीं हो सके',
+      one: '$count खेल आयात नहीं हो सका',
+      zero: '$count खेल आयात नहीं हो सके',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get includeAnalysisAnnotations => 'विश्लेषण शामिल करें';
 
   @override

@@ -426,6 +426,7 @@
   "settingsDiagnostics": "Diagnóstico",
   "pgnImportProgress": "Importando partidas…",
   "pgnCollectionImportSummary": "{imported, plural, one{{imported} partida importada} other{{imported} partidas importadas}} · {duplicates, plural, one{{duplicates} duplicado omitido} other{{duplicates} duplicados omitidos}}",
+  "pgnCollectionSkipped": "{count, plural, one{No se pudo importar {count} partida} other{No se pudieron importar {count} partidas}}",
   "includeAnalysisAnnotations": "Incluir análisis",
   "analysisSaveFailed": "No se pudo guardar el análisis. La partida no ha cambiado.",
   "scanBoard": "Escanear tablero",

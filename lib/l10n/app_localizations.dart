@@ -2670,6 +2670,12 @@ abstract class AppLocalizations {
   /// **'{imported, plural, one{{imported} game imported} other{{imported} games imported}} · {duplicates, plural, one{{duplicates} duplicate skipped} other{{duplicates} duplicates skipped}}'**
   String pgnCollectionImportSummary(int imported, int duplicates);
 
+  /// Second line of the import summary: games left out because they couldn't be read (another variant, an illegal move, too long) or were too large to save. The rest of the file is imported.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} game couldn’t be imported} other{{count} games couldn’t be imported}}'**
+  String pgnCollectionSkipped(int count);
+
   /// Checkbox inside existing PGN Save/Share/Copy menus. Include saved evaluation comments and the six !/? move-quality symbols. Ordinary comments, clocks and variations remain in either export.
   ///
   /// In en, this message translates to:

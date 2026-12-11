@@ -41,7 +41,9 @@ sealed class const UciCharPair._() with _$UciCharPair {
   factory fromMove(Move move) => switch (move) {
     NormalMove(from: final f, to: final t, promotion: final p) => UciCharPair(
       String.fromCharCode(35 + f),
-      String.fromCharCode(p != null ? 35 + 64 + 8 * _promotionRoles.indexOf(p) + t.file : 35 + t),
+      String.fromCharCode(
+        p != null ? 35 + 64 + 8 * _promotionRoles.indexOf(p) + t.file : 35 + t,
+      ),
     ),
     DropMove(to: final t, role: final r) => UciCharPair(
       String.fromCharCode(35 + t),
@@ -57,7 +59,12 @@ sealed class const UciCharPair._() with _$UciCharPair {
   factory disambiguated(UciCharPair base, int duplicateIndex) {
     final cleanBase = base.basePair;
     if (duplicateIndex <= 0) return cleanBase;
-    RangeError.checkValueInInterval(duplicateIndex, 1, _maxDuplicateIndex, 'duplicateIndex');
+    RangeError.checkValueInInterval(
+      duplicateIndex,
+      1,
+      _maxDuplicateIndex,
+      'duplicateIndex',
+    );
     if (cleanBase.a.length != 1 || cleanBase.b.length != 1) {
       throw ArgumentError.value(base, 'base', 'Invalid native move ID');
     }
@@ -80,7 +87,10 @@ sealed class const UciCharPair._() with _$UciCharPair {
     if (a.length == 1 && b.length == 1) {
       final high = a.codeUnitAt(0) - _duplicateOffset;
       final low = b.codeUnitAt(0) - _duplicateOffset;
-      if (high >= 0 && high < _duplicateRadix && low >= 0 && low < _duplicateRadix) {
+      if (high >= 0 &&
+          high < _duplicateRadix &&
+          low >= 0 &&
+          low < _duplicateRadix) {
         final payload = high * _duplicateRadix + low;
         return UciCharPair(
           String.fromCharCode(35 + (payload ~/ 256) % 64),
@@ -99,9 +109,16 @@ sealed class const UciCharPair._() with _$UciCharPair {
 const _duplicateOffset = 0x100;
 const _duplicateRadix = 0xD700;
 const _basePayloadSize = 64 * 256;
-const _maxDuplicateIndex = _duplicateRadix * _duplicateRadix ~/ _basePayloadSize;
+const _maxDuplicateIndex =
+    _duplicateRadix * _duplicateRadix ~/ _basePayloadSize;
 
-const _promotionRoles = [Role.queen, Role.rook, Role.bishop, Role.knight, Role.king];
+const _promotionRoles = [
+  Role.queen,
+  Role.rook,
+  Role.bishop,
+  Role.knight,
+  Role.king,
+];
 
 const _dropRoles = [Role.queen, Role.rook, Role.bishop, Role.knight, Role.pawn];
 
@@ -118,7 +135,8 @@ sealed class const UciPath._() with _$UciPath {
   const factory(String value) = _UciPath;
 
   factory fromId(UciCharPair id) => UciPath(id.toString());
-  factory fromIds(Iterable<UciCharPair> ids) => UciPath(ids.map((id) => id.toString()).join(''));
+  factory fromIds(Iterable<UciCharPair> ids) =>
+      UciPath(ids.map((id) => id.toString()).join(''));
 
   factory fromNodeList(Iterable<Branch> nodeList) {
     final path = StringBuffer();
@@ -160,15 +178,19 @@ sealed class const UciPath._() with _$UciPath {
 
   int get size => value.length ~/ 2;
 
-  UciCharPair? get head => value.isEmpty ? null : UciCharPair(value[0], value[1]);
+  UciCharPair? get head =>
+      value.isEmpty ? null : UciCharPair(value[0], value[1]);
 
-  UciCharPair? get last =>
-      value.isEmpty ? null : UciCharPair(value[value.length - 2], value[value.length - 1]);
+  UciCharPair? get last => value.isEmpty
+      ? null
+      : UciCharPair(value[value.length - 2], value[value.length - 1]);
 
-  UciPath get tail => value.isEmpty ? UciPath.empty : UciPath(value.substring(2));
+  UciPath get tail =>
+      value.isEmpty ? UciPath.empty : UciPath(value.substring(2));
 
-  UciPath get penultimate =>
-      value.isEmpty ? UciPath.empty : UciPath(value.substring(0, value.length - 2));
+  UciPath get penultimate => value.isEmpty
+      ? UciPath.empty
+      : UciPath(value.substring(0, value.length - 2));
 
   bool get isEmpty => value.isEmpty;
 }

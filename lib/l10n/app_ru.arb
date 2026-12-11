@@ -426,6 +426,7 @@
   "settingsDiagnostics": "Диагностика",
   "pgnImportProgress": "Импорт партий…",
   "pgnCollectionImportSummary": "{imported, plural, one{Импортирована {imported} партия} few{Импортированы {imported} партии} many{Импортировано {imported} партий} other{Импортировано {imported} партии}} · {duplicates, plural, one{пропущен {duplicates} дубликат} few{пропущено {duplicates} дубликата} many{пропущено {duplicates} дубликатов} other{пропущено {duplicates} дубликата}}",
+  "pgnCollectionSkipped": "{count, plural, one{{count} партию не удалось импортировать} few{{count} партии не удалось импортировать} many{{count} партий не удалось импортировать} other{{count} партии не удалось импортировать}}",
   "includeAnalysisAnnotations": "Включить анализ",
   "analysisSaveFailed": "Не удалось сохранить анализ. Партия не изменена.",
   "scanBoard": "Сканировать доску",
