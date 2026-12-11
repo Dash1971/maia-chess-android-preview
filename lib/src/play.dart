@@ -118,6 +118,7 @@ class GamePage extends StatefulWidget {
   const GamePage({
     this.returnToPrevious = false,
     this.recoverScannerOnStartup = false,
+    this.preferences,
     this.scanner = const BoardScanner(),
     this.onHome,
     this.startingFen,
@@ -146,6 +147,10 @@ class GamePage extends StatefulWidget {
   final GameFeedbackService? gameFeedbackService;
   final bool returnToPrevious;
   final bool recoverScannerOnStartup;
+
+  /// The app's preferences, read before the first frame; null in screens
+  /// opened later, which read them as they start.
+  final SharedPreferences? preferences;
   final BoardScanner scanner;
   final FutureOr<bool> Function()? onHome;
   final Stopwatch Function()? clockFactory;
@@ -310,6 +315,9 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
     if (widget.startingElo != null) {
       _controller.elo = normalizeMaiaRating(widget.startingElo!);
     }
+    if (widget.preferences case final preferences?) {
+      _readEnginePreferences(preferences);
+    }
     unawaited(_initialize());
   }
 
@@ -425,7 +433,16 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
   Future<void> _loadEnginePreferences() async {
     final preferences = await SharedPreferences.getInstance();
     await SamplingCapture.instance.initialize();
-    if (!mounted) return;
+    if (!mounted || _enginePreferencesRead) return;
+    setState(() => _readEnginePreferences(preferences));
+  }
+
+  /// Lichess bootstrap.dart reads settings before the first frame; with the
+  /// app's preloaded preferences this runs in initState, so Home's rating,
+  /// side and time never start at the defaults.
+  bool _enginePreferencesRead = false;
+  void _readEnginePreferences(SharedPreferences preferences) {
+    _enginePreferencesRead = true;
     final savedPlayElo = _readMaiaRatingPreference(
       preferences,
       maiaPlayEloPreferenceKey,
@@ -463,123 +480,120 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
       decode: (value) =>
           value is int && value >= 0 && value <= 30 ? value : null,
     );
-    setState(() {
-      if (widget.startingElo == null && !_playEloChangedSinceLoad) {
-        _controller.elo = savedPlayElo;
-      }
-      if (widget.startingSide == null) {
-        _controller.sideChoice = savedSide;
-      }
-      _controller.preferredTimePreset = savedTimePreset;
-      _controller.preferredCustomMinutes = savedCustomMinutes;
-      _controller.preferredCustomIncrement = savedCustomIncrement;
-      _controller.timePreset = _controller._useChessnutGo
-          ? TimePreset.unlimited
-          : (widget.startingTimePreset ?? _controller.preferredTimePreset);
-      _controller.customMinutes =
-          widget.startingCustomMinutes ?? _controller.preferredCustomMinutes;
-      _controller.customIncrement =
-          widget.startingCustomIncrement ??
-          _controller.preferredCustomIncrement;
-      _controller.humanTiming = _readValidatedPreference<bool>(
-        preferences,
-        'humanTiming',
-        fallback: defaultHumanMoveTiming,
-      );
-      _clockTenths = _readValidatedPreference<ClockTenths>(
-        preferences,
-        'clockTenths',
-        fallback: ClockTenths.lessThan10s,
-        decode: (value) => value is String
-            ? ClockTenths.values.where((mode) => mode.name == value).firstOrNull
-            : null,
-      );
-      _controller.useMoveHistoryPreference = _readValidatedPreference<bool>(
-        preferences,
-        'maiaUseMoveHistoryV1',
-        fallback: false,
-      );
-      _controller._premovesEnabled = _readValidatedPreference<bool>(
-        preferences,
-        'premovesEnabled',
-        fallback: true,
-      );
-      _controller._premovePenalty = _readValidatedPreference<bool>(
-        preferences,
-        'premovePenalty',
-        fallback: false,
-      );
-      _controller._multiplePremoves = _readValidatedPreference<bool>(
-        preferences,
-        'multiplePremoves',
-        fallback: false,
-      );
-      _controller.temperature = _readValidatedPreference<double>(
-        preferences,
-        'temperatureV2',
-        fallback: defaultMaiaTemperature,
-        decode: (value) =>
-            value is double && value.isFinite && value >= 0.0 && value <= 1.0
-            ? value
-            : null,
-      );
-      _controller.topP = _readValidatedPreference<double>(
-        preferences,
-        'topPV2',
-        fallback: defaultMaiaTopP,
-        decode: (value) =>
-            value is double && value.isFinite && value >= 0.0 && value <= 1.0
-            ? value
-            : null,
-      );
-      _controller.maxOpeningVariety =
-          _readValidatedPreference<bool>(
-            preferences,
-            'maxOpeningVarietyV1',
-            fallback: defaultMaxOpeningVariety,
-          ) &&
-          (_controller.temperature != 1.0 || _controller.topP != 1.0);
-      _analysisElo = _readMaiaRatingPreference(
-        preferences,
-        'analysisElo',
-        fallback: defaultMaiaAnalysisElo,
-      );
-      _secondMaiaEnabled = _readValidatedPreference<bool>(
-        preferences,
-        secondMaiaEnabledPreferenceKey,
-        fallback: false,
-      );
-      _secondMaiaElo = _readMaiaRatingPreference(
-        preferences,
-        secondMaiaEloPreferenceKey,
-        fallback: defaultSecondMaiaElo,
-      );
-      _gameAnalysisQuality = _readValidatedPreference<GameAnalysisQuality>(
-        preferences,
-        gameAnalysisQualityPreferenceKey,
-        fallback: GameAnalysisQuality.fast,
-        decode: (value) => value is String
-            ? GameAnalysisQuality.values
-                  .where((quality) => quality.name == value)
-                  .firstOrNull
-            : null,
-      );
-      _gameSoundsEnabled = _readValidatedPreference<bool>(
-        preferences,
-        gameSoundsPreferenceKey,
-        fallback: false,
-      );
-      _gameHapticsEnabled = _readValidatedPreference<bool>(
-        preferences,
-        gameHapticsPreferenceKey,
-        fallback: true,
-      );
-      _controller._chessnutSoundsEnabled = _readValidatedPreference<bool>(
-        preferences,
-        'chessnutBoardSounds',
-        fallback: true,
-      );
-    });
+    if (widget.startingElo == null && !_playEloChangedSinceLoad) {
+      _controller.elo = savedPlayElo;
+    }
+    if (widget.startingSide == null) {
+      _controller.sideChoice = savedSide;
+    }
+    _controller.preferredTimePreset = savedTimePreset;
+    _controller.preferredCustomMinutes = savedCustomMinutes;
+    _controller.preferredCustomIncrement = savedCustomIncrement;
+    _controller.timePreset = _controller._useChessnutGo
+        ? TimePreset.unlimited
+        : (widget.startingTimePreset ?? _controller.preferredTimePreset);
+    _controller.customMinutes =
+        widget.startingCustomMinutes ?? _controller.preferredCustomMinutes;
+    _controller.customIncrement =
+        widget.startingCustomIncrement ?? _controller.preferredCustomIncrement;
+    _controller.humanTiming = _readValidatedPreference<bool>(
+      preferences,
+      'humanTiming',
+      fallback: defaultHumanMoveTiming,
+    );
+    _clockTenths = _readValidatedPreference<ClockTenths>(
+      preferences,
+      'clockTenths',
+      fallback: ClockTenths.lessThan10s,
+      decode: (value) => value is String
+          ? ClockTenths.values.where((mode) => mode.name == value).firstOrNull
+          : null,
+    );
+    _controller.useMoveHistoryPreference = _readValidatedPreference<bool>(
+      preferences,
+      'maiaUseMoveHistoryV1',
+      fallback: false,
+    );
+    _controller._premovesEnabled = _readValidatedPreference<bool>(
+      preferences,
+      'premovesEnabled',
+      fallback: true,
+    );
+    _controller._premovePenalty = _readValidatedPreference<bool>(
+      preferences,
+      'premovePenalty',
+      fallback: false,
+    );
+    _controller._multiplePremoves = _readValidatedPreference<bool>(
+      preferences,
+      'multiplePremoves',
+      fallback: false,
+    );
+    _controller.temperature = _readValidatedPreference<double>(
+      preferences,
+      'temperatureV2',
+      fallback: defaultMaiaTemperature,
+      decode: (value) =>
+          value is double && value.isFinite && value >= 0.0 && value <= 1.0
+          ? value
+          : null,
+    );
+    _controller.topP = _readValidatedPreference<double>(
+      preferences,
+      'topPV2',
+      fallback: defaultMaiaTopP,
+      decode: (value) =>
+          value is double && value.isFinite && value >= 0.0 && value <= 1.0
+          ? value
+          : null,
+    );
+    _controller.maxOpeningVariety =
+        _readValidatedPreference<bool>(
+          preferences,
+          'maxOpeningVarietyV1',
+          fallback: defaultMaxOpeningVariety,
+        ) &&
+        (_controller.temperature != 1.0 || _controller.topP != 1.0);
+    _analysisElo = _readMaiaRatingPreference(
+      preferences,
+      'analysisElo',
+      fallback: defaultMaiaAnalysisElo,
+    );
+    _secondMaiaEnabled = _readValidatedPreference<bool>(
+      preferences,
+      secondMaiaEnabledPreferenceKey,
+      fallback: false,
+    );
+    _secondMaiaElo = _readMaiaRatingPreference(
+      preferences,
+      secondMaiaEloPreferenceKey,
+      fallback: defaultSecondMaiaElo,
+    );
+    _gameAnalysisQuality = _readValidatedPreference<GameAnalysisQuality>(
+      preferences,
+      gameAnalysisQualityPreferenceKey,
+      fallback: GameAnalysisQuality.fast,
+      decode: (value) => value is String
+          ? GameAnalysisQuality.values
+                .where((quality) => quality.name == value)
+                .firstOrNull
+          : null,
+    );
+    _gameSoundsEnabled = _readValidatedPreference<bool>(
+      preferences,
+      gameSoundsPreferenceKey,
+      fallback: false,
+    );
+    _gameHapticsEnabled = _readValidatedPreference<bool>(
+      preferences,
+      gameHapticsPreferenceKey,
+      fallback: true,
+    );
+    _controller._chessnutSoundsEnabled = _readValidatedPreference<bool>(
+      preferences,
+      'chessnutBoardSounds',
+      fallback: true,
+    );
   }
 
   void _changePlayElo(int elo, {required bool persist}) {
@@ -3061,14 +3075,14 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
         title: l10n(context).gameSettings,
         icon: Icons.sports_esports_outlined,
         children: [
-          SwitchListTile(
+          SwitchSettingTile(
             key: const ValueKey('game-sounds-setting'),
             title: Text(l10n(context).gameSounds),
             subtitle: Text(l10n(context).movesCapturesErrorsAndGameEnd),
             value: _gameSoundsEnabled,
             onChanged: (value) => unawaited(_setGameSoundsEnabled(value)),
           ),
-          SwitchListTile(
+          SwitchSettingTile(
             key: const ValueKey('game-haptics-setting'),
             title: Text(l10n(context).hapticFeedback),
             subtitle: Text(
@@ -3093,7 +3107,7 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
               },
             ),
           ),
-          SwitchListTile(
+          SwitchSettingTile(
             key: const ValueKey('premoves-setting'),
             title: Text(l10n(context).premoves),
             subtitle: Text(l10n(context).queueAMoveWhileMaiaIsThinking),
@@ -3103,47 +3117,45 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
               unawaited(_saveEnginePreferences());
             },
           ),
-          SwitchListTile(
-            key: const ValueKey('premove-penalty-setting'),
-            contentPadding: const EdgeInsetsDirectional.only(
-              start: 32,
-              end: 24,
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 16),
+            child: SwitchSettingTile(
+              key: const ValueKey('premove-penalty-setting'),
+              title: Text(
+                l10n(context).oneHundredMsPremovePenalty,
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              subtitle: Text(l10n(context).use01SecondsPerPremoveInTimedGames),
+              value: _controller._premovePenalty,
+              onChanged: _controller._premovesEnabled
+                  ? (value) {
+                      setState(() => _controller._premovePenalty = value);
+                      unawaited(_saveEnginePreferences());
+                    }
+                  : null,
             ),
-            title: Text(
-              l10n(context).oneHundredMsPremovePenalty,
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-            subtitle: Text(l10n(context).use01SecondsPerPremoveInTimedGames),
-            value: _controller._premovePenalty,
-            onChanged: _controller._premovesEnabled
-                ? (value) {
-                    setState(() => _controller._premovePenalty = value);
-                    unawaited(_saveEnginePreferences());
-                  }
-                : null,
           ),
-          SwitchListTile(
-            key: const ValueKey('multiple-premoves-setting'),
-            contentPadding: const EdgeInsetsDirectional.only(
-              start: 32,
-              end: 24,
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 16),
+            child: SwitchSettingTile(
+              key: const ValueKey('multiple-premoves-setting'),
+              title: Text(
+                l10n(context).allowMultiplePremoves,
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              subtitle: Text(
+                l10n(context).queueASequenceAnIllegalMoveCancelsTheRest,
+              ),
+              value: _controller._multiplePremoves,
+              onChanged: _controller._premovesEnabled
+                  ? (value) {
+                      setState(() => _controller._multiplePremoves = value);
+                      unawaited(_saveEnginePreferences());
+                    }
+                  : null,
             ),
-            title: Text(
-              l10n(context).allowMultiplePremoves,
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-            subtitle: Text(
-              l10n(context).queueASequenceAnIllegalMoveCancelsTheRest,
-            ),
-            value: _controller._multiplePremoves,
-            onChanged: _controller._premovesEnabled
-                ? (value) {
-                    setState(() => _controller._multiplePremoves = value);
-                    unawaited(_saveEnginePreferences());
-                  }
-                : null,
           ),
-          SwitchListTile(
+          SwitchSettingTile(
             key: const ValueKey('human-timing-setting'),
             value: _controller.humanTiming,
             title: Text(l10n(context).humanMoveTiming),
@@ -3166,55 +3178,33 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
           icon: const Icon(Icons.info_outline),
         ),
         children: [
-          ListTile(
+          SliderSettingsTile(
             key: const ValueKey('temperature-setting'),
-            title: Text(
-              l10n(context).temperatureValue(
-                displayNumber(
-                  context,
-                  _controller.temperature,
-                  decimalDigits: 2,
-                ),
-              ),
-            ),
-            subtitle: Slider(
-              min: 0.00,
-              max: 1.00,
-              divisions: 20,
-              value: _controller.temperature,
-              label: displayNumber(
-                context,
-                _controller.temperature,
-                decimalDigits: 2,
-              ),
-              onChanged: (value) => setState(() {
+            title: Text(l10n(context).temperature),
+            value: _controller.temperature,
+            values: _samplingSteps,
+            labelBuilder: (value) =>
+                displayNumber(context, value, decimalDigits: 2),
+            onChangeEnd: (value) {
+              setState(() {
                 _controller.temperature = value;
                 if (_controller.temperature == 1.0 && _controller.topP == 1.0) {
                   _controller.maxOpeningVariety = false;
                 }
-              }),
-              onChangeEnd: (_) => unawaited(_saveEnginePreferences()),
-            ),
+              });
+              unawaited(_saveEnginePreferences());
+            },
           ),
-          ListTile(
+          SliderSettingsTile(
             key: const ValueKey('top-p-setting'),
-            title: Text(
-              _controller.temperature == 0
-                  ? l10n(context).topPNotUsed
-                  : l10n(context).topPValue(
-                      displayNumber(
-                        context,
-                        _controller.topP,
-                        decimalDigits: 2,
-                      ),
-                    ),
-            ),
-            trailing: _controller.temperature == 0
-                ? IconButton(
-                    key: const ValueKey('top-p-unused-help'),
+            // At Temperature 0 Top-P has no effect: lock it and offer why.
+            title: _controller.temperature == 0
+                ? settingsTitleWithHelp(
+                    context,
+                    l10n(context).topP,
+                    helpKey: const ValueKey('top-p-unused-help'),
                     tooltip: l10n(context).topPNotUsedTitle,
-                    icon: const Icon(Icons.info_outline),
-                    onPressed: () => showDialog<void>(
+                    onHelp: () => showDialog<void>(
                       context: context,
                       builder: (context) => AlertDialog(
                         scrollable: true,
@@ -3229,24 +3219,23 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
                       ),
                     ),
                   )
-                : null,
-            subtitle: Slider(
-              min: 0.00,
-              max: 1.00,
-              divisions: 20,
-              value: _controller.topP,
-              label: displayNumber(context, _controller.topP, decimalDigits: 2),
-              onChanged: _controller.temperature == 0
-                  ? null
-                  : (value) => setState(() {
+                : Text(l10n(context).topP),
+            value: _controller.topP,
+            values: _samplingSteps,
+            labelBuilder: (value) =>
+                displayNumber(context, value, decimalDigits: 2),
+            onChangeEnd: _controller.temperature == 0
+                ? null
+                : (value) {
+                    setState(() {
                       _controller.topP = value;
                       if (_controller.temperature == 1.0 &&
                           _controller.topP == 1.0) {
                         _controller.maxOpeningVariety = false;
                       }
-                    }),
-              onChangeEnd: (_) => unawaited(_saveEnginePreferences()),
-            ),
+                    });
+                    unawaited(_saveEnginePreferences());
+                  },
           ),
           if (samplingSettingsNotices(
             l10n(context),
@@ -3269,12 +3258,15 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
                 ),
               ),
             ),
-          SettingsInfoSwitch(
+          SwitchSettingTile(
             key: const ValueKey('opening-variety-setting'),
+            title: settingsTitleWithHelp(
+              context,
+              l10n(context).maxOpeningVariety,
+              onHelp: _showOpeningVarietyHelp,
+              helpKey: const ValueKey('opening-variety-help'),
+            ),
             value: _controller.maxOpeningVariety,
-            title: l10n(context).maxOpeningVariety,
-            helpKey: const ValueKey('opening-variety-help'),
-            onHelp: _showOpeningVarietyHelp,
             onChanged: _controller.temperature == 1.0 && _controller.topP == 1.0
                 ? null
                 : (value) {
@@ -3282,12 +3274,15 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
                     unawaited(_saveEnginePreferences());
                   },
           ),
-          SettingsInfoSwitch(
+          SwitchSettingTile(
             key: const ValueKey('maia-history-setting'),
+            title: settingsTitleWithHelp(
+              context,
+              l10n(context).maiaHistorySetting,
+              onHelp: _showMoveHistoryHelp,
+              helpKey: const ValueKey('maia-history-help'),
+            ),
             value: _controller.useMoveHistoryPreference,
-            title: l10n(context).maiaHistorySetting,
-            helpKey: const ValueKey('maia-history-help'),
-            onHelp: _showMoveHistoryHelp,
             onChanged: (value) {
               setState(() => _controller.useMoveHistoryPreference = value);
               unawaited(_saveEnginePreferences());
@@ -3301,24 +3296,18 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
         title: l10n(context).analysisSettings,
         icon: Icons.analytics_outlined,
         children: [
-          ListTile(
+          SliderSettingsTile(
             key: const ValueKey('analysis-rating-setting'),
-            title: Text(
-              l10n(context)
-                  .analysisRatingValue(displayNumber(context, _analysisElo)),
-            ),
-            subtitle: Slider(
-              min: maiaMinimumRating.toDouble(),
-              max: maiaMaximumRating.toDouble(),
-              divisions: maiaRatingDivisions,
-              value: _analysisElo.toDouble(),
-              label: displayNumber(context, _analysisElo),
-              onChanged: (value) =>
-                  setState(() => _analysisElo = value.round()),
-              onChangeEnd: (_) => unawaited(_saveEnginePreferences()),
-            ),
+            title: Text(l10n(context).analysisRating),
+            value: _analysisElo.toDouble(),
+            values: _maiaRatingSteps,
+            labelBuilder: (value) => displayNumber(context, value.round()),
+            onChangeEnd: (value) {
+              setState(() => _analysisElo = value.round());
+              unawaited(_saveEnginePreferences());
+            },
           ),
-          SwitchListTile(
+          SwitchSettingTile(
             key: const ValueKey('second-maia-engine-setting'),
             title: Text(l10n(context).addSecondMaiaEngine),
             subtitle: Text(
@@ -3331,23 +3320,16 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
             },
           ),
           if (_secondMaiaEnabled)
-            ListTile(
+            SliderSettingsTile(
               key: const ValueKey('second-maia-rating-setting'),
-              title: Text(
-                l10n(context).secondAnalysisRatingValue(
-                  displayNumber(context, _secondMaiaElo),
-                ),
-              ),
-              subtitle: Slider(
-                min: maiaMinimumRating.toDouble(),
-                max: maiaMaximumRating.toDouble(),
-                divisions: maiaRatingDivisions,
-                value: _secondMaiaElo.toDouble(),
-                label: displayNumber(context, _secondMaiaElo),
-                onChanged: (value) =>
-                    setState(() => _secondMaiaElo = value.round()),
-                onChangeEnd: (_) => unawaited(_saveEnginePreferences()),
-              ),
+              title: Text(l10n(context).secondAnalysisRating),
+              value: _secondMaiaElo.toDouble(),
+              values: _maiaRatingSteps,
+              labelBuilder: (value) => displayNumber(context, value.round()),
+              onChangeEnd: (value) {
+                setState(() => _secondMaiaElo = value.round());
+                unawaited(_saveEnginePreferences());
+              },
             ),
           const MaiaScoreSetting(),
           SettingsListTile(
@@ -3380,7 +3362,7 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
         title: 'Chessnut',
         icon: Icons.bluetooth_outlined,
         children: [
-          SwitchListTile(
+          SwitchSettingTile(
             key: const ValueKey('chessnut-sounds-toggle'),
             value: _controller._chessnutSoundsEnabled,
             title: Text(l10n(context).boardSounds),

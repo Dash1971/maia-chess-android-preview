@@ -23,9 +23,34 @@ void main() {
     TestWidgetsFlutterBinding.ensureInitialized();
     setUp(() => SharedPreferences.setMockInitialValues({}));
     testWidgets(
+      'the first frame already uses the saved settings, as on Lichess',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({
+          appAppearancePreferenceKey: const AppAppearance(mode: ThemeMode.light)
+              .encode(),
+          appLanguagePreferenceKey: 'de',
+          boardPreferenceKey: const BoardPreferences(board: BoardDesign.blue)
+              .encode(),
+          maiaPlayEloPreferenceKey: 2100,
+        });
+        await tester.pumpWidget(
+          MaiaChessApp(preferences: await SharedPreferences.getInstance()),
+        );
+        // Home's Play card, too, on the first frame.
+        expect(find.textContaining('2100'), findsWidgets);
+        final context = tester.element(find.byType(GamePage));
+        expect(Theme.of(context).brightness, Brightness.light);
+        expect(Localizations.localeOf(context).languageCode, 'de');
+        expect(boardPreferencesOf(context).board, BoardDesign.blue);
+        await tester.pumpAndSettle();
+      },
+    );
+    testWidgets(
       'system buttons contrast with the app rather than the OS theme',
       (tester) async {
-        await tester.pumpWidgetAndSettle(const MaiaChessApp());
+        await tester.pumpWidgetAndSettle(
+          MaiaChessApp(preferences: await SharedPreferences.getInstance()),
+        );
         final context = tester.element(find.byType(GamePage));
         final controller = AppAppearanceSettings.maybeOf(context)!;
         for (final appearance in [
@@ -138,9 +163,11 @@ void main() {
               await controller.select(value);
               controller.dispose();
               final restored = AppAppearanceController(
+                stored: (await SharedPreferences.getInstance()).get(
+                  appAppearancePreferenceKey,
+                ),
                 readColors: () async => null,
               );
-              await restored.initialize();
               expect(restored.value.encode(), value.encode());
               final colors = palette(Colors.purple);
               final light = appTheme(
@@ -187,36 +214,29 @@ void main() {
         }
       },
     );
-    test(
-      'slow initial read cannot undo a selection; writes stay ordered',
-      () async {
-        final read = Completer<Object?>();
-        final first = Completer<void>();
-        final writes = <String>[];
-        final controller = AppAppearanceController(
-          read: () => read.future,
-          readColors: () async => null,
-          write: (v) async {
-            writes.add(v);
-            if (writes.length == 1) await first.future;
-          },
-        );
-        final init = controller.initialize();
-        final a = controller.select(const AppAppearance(mode: ThemeMode.light));
-        final b = controller.select(
-          const AppAppearance(systemColors: true, pureBlack: true),
-        );
-        read.complete(const AppAppearance().encode());
-        await init;
-        expect(controller.value.pureBlack, isTrue);
-        expect(writes, hasLength(1));
-        first.complete();
-        await Future.wait([a, b]);
-        expect(writes, hasLength(2));
-        expect(AppAppearance.decode(writes.last).pureBlack, isTrue);
-        controller.dispose();
-      },
-    );
+    test('writes stay ordered and the latest selection wins', () async {
+      final first = Completer<void>();
+      final writes = <String>[];
+      final controller = AppAppearanceController(
+        readColors: () async => null,
+        write: (v) async {
+          writes.add(v);
+          if (writes.length == 1) await first.future;
+        },
+      );
+      final a = controller.select(const AppAppearance(mode: ThemeMode.light));
+      final b = controller.select(
+        const AppAppearance(systemColors: true, pureBlack: true),
+      );
+      expect(controller.value.pureBlack, isTrue);
+      await Future<void>.delayed(Duration.zero);
+      expect(writes, hasLength(1));
+      first.complete();
+      await Future.wait([a, b]);
+      expect(writes, hasLength(2));
+      expect(AppAppearance.decode(writes.last).pureBlack, isTrue);
+      controller.dispose();
+    });
     test(
       'failed write is reported and later successful write recovers',
       () async {
@@ -269,7 +289,9 @@ void main() {
       'Appearance is below Language; live changes keep routes and page state',
       (tester) async {
         setTestView(tester, const Size(412, 1000));
-        await tester.pumpWidgetAndSettle(const MaiaChessApp());
+        await tester.pumpWidgetAndSettle(
+          MaiaChessApp(preferences: await SharedPreferences.getInstance()),
+        );
         final state = tester.state(find.byType(GamePage));
         final context = tester.element(find.byType(GamePage));
         final controller = AppAppearanceSettings.maybeOf(context)!;
@@ -301,7 +323,7 @@ void main() {
                 .dy,
           ),
         );
-        final systemSwitch = tester.widget<SwitchListTile>(
+        final systemSwitch = tester.widget<SwitchSettingTile>(
           find.byKey(const ValueKey('appearance-system-colors')),
         );
         expect(systemSwitch.onChanged, isNull); // unsupported platform
@@ -334,7 +356,9 @@ void main() {
           findsOneWidget,
         );
         await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pumpWidgetAndSettle(const MaiaChessApp());
+        await tester.pumpWidgetAndSettle(
+          MaiaChessApp(preferences: await SharedPreferences.getInstance()),
+        );
         expect(
           Theme.of(tester.element(find.byType(GamePage))).brightness,
           Brightness.light,
@@ -345,7 +369,9 @@ void main() {
     testWidgets(
       'system brightness changes and fixed Dark override work without losing state',
       (tester) async {
-        await tester.pumpWidgetAndSettle(const MaiaChessApp());
+        await tester.pumpWidgetAndSettle(
+          MaiaChessApp(preferences: await SharedPreferences.getInstance()),
+        );
         final context = tester.element(find.byType(GamePage));
         final state = tester.state(find.byType(GamePage));
         final controller = AppAppearanceSettings.maybeOf(context)!;
@@ -385,7 +411,9 @@ void main() {
               .defaultBinaryMessenger
               .setMockMethodCallHandler(channel, null),
         );
-        await tester.pumpWidgetAndSettle(const MaiaChessApp());
+        await tester.pumpWidgetAndSettle(
+          MaiaChessApp(preferences: await SharedPreferences.getInstance()),
+        );
         final context = tester.element(find.byType(GamePage));
         final state = tester.state(find.byType(GamePage));
         final controller = AppAppearanceSettings.maybeOf(context)!;
@@ -453,7 +481,7 @@ void main() {
           final controller = AppAppearanceController(
             readColors: () async => palette(Colors.purple),
           );
-          await controller.initialize();
+          await controller.refreshColors();
           for (final brightness in Brightness.values) {
             await tester.pumpWidgetAndSettle(
               AppAppearanceSettings(
@@ -534,7 +562,9 @@ void main() {
           addTearDown(tester.view.resetPhysicalSize);
           addTearDown(tester.view.resetDevicePixelRatio);
           addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-          await tester.pumpWidgetAndSettle(const MaiaChessApp());
+          await tester.pumpWidgetAndSettle(
+            MaiaChessApp(preferences: await SharedPreferences.getInstance()),
+          );
           expect(tester.takeException(), isNull);
           final sideControl = find.byType(SegmentedButton<PlayerSide>);
           expect(

@@ -5,7 +5,8 @@ commit d675ab834b246d1fffdb8b4e7ee770738929533d, except FocusDetector at
 9fb391283c8ecea3588d1c9d83efebef20a84d5e and YesNoDialog, the filter chips
 (widgets/filter.dart with BottomSheetScrollableContainer) and the settings rows
 (widgets/settings.dart: SettingsListTile, showChoicePicker, ListSection) at
-08d3fda1828bc35ac4c0544214505d30ae16b3bb, and the inline move list
+08d3fda1828bc35ac4c0544214505d30ae16b3bb, SwitchSettingTile and SliderSettingsTile
+(same file) at 6970e8f4b27f82092332677a5444f7b54a60407f, and the inline move list
 (widgets/move_list.dart with its Debouncer and textShade helpers) at
 941aa2c142d2232156a86ef9b10008c15af02944. Copyright Lichess contributors;
 GPL-3.0, with the complete [license](LICENSE) bundled in the app.

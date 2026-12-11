@@ -1584,29 +1584,17 @@ abstract class AppLocalizations {
   /// **'Could not open PGN.'**
   String get couldNotOpenPgn;
 
-  /// Localized play label with numeric display values or canonical chess moves.
+  /// Settings slider label; the rating is shown at the right of the row, as in Lichess's SliderSettingsTile.
   ///
   /// In en, this message translates to:
-  /// **'Temperature: {value}'**
-  String temperatureValue(String value);
+  /// **'Maia analysis rating'**
+  String get analysisRating;
 
-  /// Localized play label with numeric display values or canonical chess moves.
+  /// Settings slider label; the rating is shown at the right of the row, as in Lichess's SliderSettingsTile.
   ///
   /// In en, this message translates to:
-  /// **'Top-P: {value}'**
-  String topPValue(String value);
-
-  /// Localized play label with numeric display values or canonical chess moves.
-  ///
-  /// In en, this message translates to:
-  /// **'Maia analysis rating: {rating}'**
-  String analysisRatingValue(String rating);
-
-  /// Localized play label with numeric display values or canonical chess moves.
-  ///
-  /// In en, this message translates to:
-  /// **'Second Maia analysis rating: {rating}'**
-  String secondAnalysisRatingValue(String rating);
+  /// **'Second Maia analysis rating'**
+  String get secondAnalysisRating;
 
   /// Localized play label with numeric display values or canonical chess moves.
   ///
@@ -2219,12 +2207,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Maia may play stronger with Temperature or Top-P at 0. Good luck!'**
   String get samplingArgmaxNotice;
-
-  /// Maia-specific sampling guidance for the 2.5 default proposal. Preserve probability mass versus individual move probability, the five-full-move boundary and conditional direct-match strength claims. Not a Lichess equivalent. Explanation selector changes prose only.
-  ///
-  /// In en, this message translates to:
-  /// **'Top-P: Not used'**
-  String get topPNotUsed;
 
   /// Maia-specific sampling guidance for the 2.5 default proposal. Preserve probability mass versus individual move probability, the five-full-move boundary and conditional direct-match strength claims. Not a Lichess equivalent. Explanation selector changes prose only.
   ///

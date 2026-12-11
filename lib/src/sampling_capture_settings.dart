@@ -120,21 +120,24 @@ class _SamplingCaptureSettingsState extends State<SamplingCaptureSettings> {
       final blocked = _working || _choosing || capture.busy;
       return Column(
         children: [
-          SettingsInfoSwitch(
+          SwitchSettingTile(
             key: const ValueKey('sampling-data-toggle'),
-            title: strings.saveMaiaSamplingData,
-            onHelp: () => showDialog<void>(
-              context: context,
-              builder: (context) => AlertDialog(
-                title: Text(strings.saveMaiaSamplingData),
-                scrollable: true,
-                content: Text(strings.samplingDataHelp),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: Text(strings.close),
-                  ),
-                ],
+            title: settingsTitleWithHelp(
+              context,
+              strings.saveMaiaSamplingData,
+              onHelp: () => showDialog<void>(
+                context: context,
+                builder: (context) => AlertDialog(
+                  title: Text(strings.saveMaiaSamplingData),
+                  scrollable: true,
+                  content: Text(strings.samplingDataHelp),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: Text(strings.close),
+                    ),
+                  ],
+                ),
               ),
             ),
             value: capture.enabled,

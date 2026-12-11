@@ -1,11 +1,16 @@
 // Adapted from Lichess Mobile 08d3fda1828bc35ac4c0544214505d30ae16b3bb.
 // GPL-3.0; source and adaptations: ../UPSTREAM.md.
 //
-// SettingsListTile (widgets/settings.dart), showChoicePicker
+// SettingsListTile, SwitchSettingTile and SliderSettingsTile
+// (widgets/settings.dart), showChoicePicker
 // (widgets/adaptive_choice_picker.dart) and the Material ListSection with its
 // header (widgets/list.dart), Android only: no Cupertino branches, no loading
 // skeleton, the subtitle shade from Styles.subtitleOpacity inlined, and the
-// row's tap kept in its semantics.
+// row's tap kept in its semantics. SwitchSettingTile names its switch for
+// screen readers with the title's text. SliderSettingsTile adds a key, follows a
+// value changed from outside (Reset settings), shows a value between steps at
+// the nearest one, and is locked when onChangeEnd is null; the Material Switch
+// and Slider stand in for the adaptive ones.
 import 'package:flutter/material.dart';
 
 import '../../../l10n/app_localizations.dart';
@@ -95,6 +100,142 @@ class _SettingsTitle extends StatelessWidget {
       maxLines: kSettingsTileTitleMaxLines,
       overflow: TextOverflow.ellipsis,
       child: Text.rich(TextSpan(children: [title.textSpan ?? TextSpan(text: title.data)])),
+    );
+  }
+}
+
+class SwitchSettingTile extends StatelessWidget {
+  const SwitchSettingTile({
+    required this.title,
+    this.subtitle,
+    required this.value,
+    this.onChanged,
+    this.leading,
+    super.key,
+  });
+  final Text title;
+  final Widget? subtitle;
+  final bool value;
+  final void Function(bool value)? onChanged;
+  final Widget? leading;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: leading,
+      title: _SettingsTitle(title: title),
+      subtitle: subtitle != null
+          ? DefaultTextStyle.merge(
+              style: ListTileTheme.of(context).subtitleTextStyle
+                  ?.copyWith(fontSize: TextTheme.of(context).bodySmall?.fontSize),
+              child: subtitle!,
+            )
+          : null,
+      trailing: Semantics(
+        label: (title.data ?? title.textSpan?.toPlainText(includePlaceholders: false))?.trim(),
+        child: Switch(
+          value: value,
+          onChanged: onChanged,
+          padding: const EdgeInsets.only(left: 8.0),
+        ),
+      ),
+    );
+  }
+}
+
+class SliderSettingsTile extends StatefulWidget {
+  const SliderSettingsTile({
+    this.icon,
+    this.title,
+    required this.value,
+    required this.values,
+    this.explanation,
+    required this.onChangeEnd,
+    this.labelBuilder,
+    super.key,
+  });
+  final Widget? icon;
+  final Widget? title;
+  final double value;
+  final List<double> values;
+
+  /// The optional explanation of the settings.
+  final String? explanation;
+  final void Function(double value)? onChangeEnd;
+  final String Function(double)? labelBuilder;
+
+  @override
+  State<SliderSettingsTile> createState() => _SliderSettingsTileState();
+}
+
+class _SliderSettingsTileState extends State<SliderSettingsTile> {
+  late int _index = _nearest(widget.value);
+
+  int _nearest(double value) {
+    var best = 0;
+    for (var i = 1; i < widget.values.length; i++) {
+      if ((widget.values[i] - value).abs() < (widget.values[best] - value).abs()) {
+        best = i;
+      }
+    }
+    return best;
+  }
+
+  @override
+  void didUpdateWidget(SliderSettingsTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.value != oldWidget.value) {
+      _index = _nearest(widget.value);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final slider = Slider(
+      value: _index.toDouble(),
+      min: 0,
+      max: widget.values.length.toDouble() - 1,
+      divisions: widget.values.length - 1,
+      label: widget.labelBuilder?.call(widget.values[_index]) ?? widget.values[_index].toString(),
+      onChanged: widget.onChangeEnd == null
+          ? null
+          : (value) {
+              final newIndex = value.toInt();
+              setState(() {
+                _index = newIndex;
+              });
+            },
+      onChangeEnd: (value) {
+        widget.onChangeEnd?.call(widget.values[_index]);
+      },
+    );
+
+    final subtitle = widget.explanation != null
+        ? Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 4),
+              Text(
+                widget.explanation!,
+                maxLines: 5,
+                style: ListTileTheme.of(context).subtitleTextStyle
+                    ?.copyWith(fontSize: TextTheme.of(context).bodySmall?.fontSize),
+              ),
+              if (widget.title != null) slider,
+            ],
+          )
+        : widget.title != null
+        ? slider
+        : null;
+
+    return ListTile(
+      leading: widget.icon,
+      title: widget.title ?? slider,
+      subtitle: subtitle,
+      trailing: widget.labelBuilder != null
+          ? Text(widget.labelBuilder!.call(widget.values[_index]))
+          : null,
     );
   }
 }

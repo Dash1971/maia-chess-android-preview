@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/l10n/app_localizations.dart';
 import 'package:maia_chess/main.dart';
+import 'package:maia_chess/src/lichess/widgets/settings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fixtures/widget_actions.dart';
@@ -65,7 +66,7 @@ void main() {
       await tester.tapAndSettle(settings);
       final toggle = find.byKey(const ValueKey('maia-history-setting'));
       await tester.ensureVisible(toggle);
-      expect(tester.widget<SettingsInfoSwitch>(toggle).value, isFalse);
+      expect(tester.widget<SwitchSettingTile>(toggle).value, isFalse);
       expect(tester.takeException(), isNull);
       final help = find.byKey(const ValueKey('sampling-help'));
       await tester.ensureVisible(help);
@@ -112,7 +113,7 @@ void main() {
           await tester.tapAndSettle(historyHelp);
           expect(find.text(strings.maiaHistoryHelp), findsOneWidget);
           expect(find.text(strings.samplingHelpDefaults), findsNothing);
-          expect(tester.widget<SettingsInfoSwitch>(toggle).value, isFalse);
+          expect(tester.widget<SwitchSettingTile>(toggle).value, isFalse);
         }
         final link = find.byKey(ValueKey(key));
         await Scrollable.ensureVisible(tester.element(link), alignment: 0.5);

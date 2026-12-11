@@ -932,24 +932,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get couldNotOpenPgn => 'Не удалось открыть PGN.';
 
   @override
-  String temperatureValue(String value) {
-    return 'Температура: $value';
-  }
+  String get analysisRating => 'Рейтинг Maia для анализа';
 
   @override
-  String topPValue(String value) {
-    return 'Top-P: $value';
-  }
-
-  @override
-  String analysisRatingValue(String rating) {
-    return 'Рейтинг Maia для анализа: $rating';
-  }
-
-  @override
-  String secondAnalysisRatingValue(String rating) {
-    return 'Второй рейтинг Maia для анализа: $rating';
-  }
+  String get secondAnalysisRating => 'Второй рейтинг Maia для анализа';
 
   @override
   String premovesList(String moves) {
@@ -1334,9 +1320,6 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get samplingArgmaxNotice =>
       'При температуре или Top-P 0 Maia может играть сильнее. Удачи!';
-
-  @override
-  String get topPNotUsed => 'Top-P: не используется';
 
   @override
   String get topPNotUsedTitle => 'Почему Top-P не используется';

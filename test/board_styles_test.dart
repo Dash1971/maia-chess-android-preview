@@ -14,7 +14,7 @@ import 'fixtures/widget_actions.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   BoardPreferencesController controller() =>
-      BoardPreferencesController(read: () async => null, write: (_) async {});
+      BoardPreferencesController(write: (_) async {});
   Widget app(
     BoardPreferencesController preferences,
     Widget home, {
@@ -63,6 +63,25 @@ void main() {
       );
     },
   );
+
+  for (final pieceSets in [false, true]) {
+    testWidgets(
+      'the ${pieceSets ? 'piece' : 'board'} picker decodes artwork at the size shown',
+      (tester) async {
+        await tester.pumpWidgetAndSettle(
+          app(controller(), BoardStylePicker(pieceSets: pieceSets)),
+        );
+        final images = tester.widgetList<Image>(find.byType(Image)).toList();
+        expect(images, isNotEmpty);
+        for (final image in images) {
+          expect(image.image, isA<ResizeImage>());
+          final resize = image.image as ResizeImage;
+          // Every board file is 800 px or larger.
+          expect(resize.width ?? resize.height, lessThan(800));
+        }
+      },
+    );
+  }
 
   testWidgets('every approved piece and board asset is available offline', (
     tester,

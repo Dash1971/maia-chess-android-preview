@@ -21,7 +21,6 @@ import 'package:flutter/foundation.dart'
         ValueListenable,
         visibleForTesting;
 import 'package:flutter/services.dart';
-import 'package:flutter/semantics.dart' show OrdinalSortKey;
 import 'package:intl/date_symbol_data_local.dart' show initializeDateFormatting;
 import 'package:intl/intl.dart' show DateFormat, NumberFormat;
 import 'package:multistockfish/multistockfish.dart';
@@ -176,7 +175,15 @@ Future<void> main() async {
     return true;
   };
   ErrorWidget.builder = (_) => const DiagnosticsErrorScreen();
-  runApp(const MaiaChessApp());
+  // Lichess bootstrap.dart: read settings before the first frame, so theme,
+  // language and board never start at the defaults and then change.
+  SharedPreferences? preferences;
+  try {
+    preferences = await SharedPreferences.getInstance();
+  } catch (error, stackTrace) {
+    unawaited(AppDiagnostics.record('preferences-load', error, stackTrace));
+  }
+  runApp(MaiaChessApp(preferences: preferences));
   WidgetsBinding.instance.addPostFrameCallback((_) {
     // Opening labels are useful but several taps away. Load them after the
     // first frame instead of making every cold start parse the full TSV asset.
@@ -237,7 +244,11 @@ bool shouldRequestMaiaReply({
 }) => premovePlayed && !gameOver;
 
 class MaiaChessApp extends StatefulWidget {
-  const MaiaChessApp({super.key});
+  const MaiaChessApp({super.key, required this.preferences});
+
+  /// Loaded before the first frame; null only if the platform store failed,
+  /// in which case every setting starts at its default.
+  final SharedPreferences? preferences;
 
   @override
   State<MaiaChessApp> createState() => _MaiaChessAppState();
@@ -246,21 +257,26 @@ class MaiaChessApp extends StatefulWidget {
 class _MaiaChessAppState extends State<MaiaChessApp>
     with WidgetsBindingObserver {
   Timer? _maiaReleaseTimer;
-  final AppLanguageController _language = AppLanguageController();
-  final AppAppearanceController _appearance = AppAppearanceController();
-  final MaiaScoreController _maiaScore = MaiaScoreController();
-  final BoardPreferencesController _boardPreferences =
-      BoardPreferencesController();
+  late final AppLanguageController _language = AppLanguageController(
+    stored: widget.preferences?.get(appLanguagePreferenceKey),
+  );
+  late final AppAppearanceController _appearance = AppAppearanceController(
+    stored: widget.preferences?.get(appAppearancePreferenceKey),
+  );
+  late final MaiaScoreController _maiaScore = MaiaScoreController(
+    stored: widget.preferences?.get(maiaScorePreferenceKey),
+  );
+  late final BoardPreferencesController _boardPreferences =
+      BoardPreferencesController(
+        stored: widget.preferences?.get(boardPreferenceKey),
+      );
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _language.addListener(_languageChanged);
-    unawaited(_language.initialize());
     _appearance.addListener(_languageChanged);
-    unawaited(_appearance.initialize());
-    unawaited(_boardPreferences.initialize());
-    unawaited(_maiaScore.initialize());
+    unawaited(_appearance.refreshColors());
   }
 
   void _languageChanged() {
@@ -381,7 +397,10 @@ class _MaiaChessAppState extends State<MaiaChessApp>
               selectedCode: _language.selectedCode,
               persistenceFailed: _language.persistenceFailed,
               onChanged: _setLanguage,
-              child: const GamePage(recoverScannerOnStartup: true),
+              child: GamePage(
+                recoverScannerOnStartup: true,
+                preferences: widget.preferences,
+              ),
             ),
           ),
         ),

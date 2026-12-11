@@ -113,22 +113,19 @@ class BoardPreferences {
 
 /// Serializes writes without coupling a board rebuild to session/engine state.
 class BoardPreferencesController extends ChangeNotifier {
+  /// [stored] is read before the first frame (Lichess bootstrap.dart).
   BoardPreferencesController({
-    Future<Object?> Function()? read,
+    Object? stored,
     Future<void> Function(String)? write,
-  }) : _read = read ?? _readPreference,
+  }) : value = BoardPreferences.decode(stored),
        _write = write ?? writePreference;
 
-  final Future<Object?> Function() _read;
   final Future<void> Function(String) _write;
-  BoardPreferences value = const BoardPreferences();
+  BoardPreferences value;
   bool persistenceFailed = false;
   bool _disposed = false;
   int _revision = 0;
   Future<void> _pendingWrite = Future<void>.value();
-
-  static Future<Object?> _readPreference() async =>
-      (await SharedPreferences.getInstance()).get(boardPreferenceKey);
 
   static Future<void> writePreference(String value) async {
     if (!await (await SharedPreferences.getInstance()).setString(
@@ -136,20 +133,6 @@ class BoardPreferencesController extends ChangeNotifier {
       value,
     )) {
       throw StateError('Board preference write failed');
-    }
-  }
-
-  Future<void> initialize() async {
-    final revision = _revision;
-    try {
-      final stored = await _read();
-      if (!_disposed && revision == _revision) {
-        value = BoardPreferences.decode(stored);
-        notifyListeners();
-        _releaseUnusedPieceImages();
-      }
-    } catch (error, stack) {
-      _failure(revision, error, stack);
     }
   }
 
@@ -243,7 +226,7 @@ class BoardSettingsSection extends StatelessWidget {
       String label,
       bool enabled,
       BoardPreferences Function(bool) next,
-    ) => SwitchListTile(
+    ) => SwitchSettingTile(
       key: ValueKey('board-$key'),
       title: Text(label),
       value: enabled,
@@ -255,10 +238,7 @@ class BoardSettingsSection extends StatelessWidget {
       children: [
         ListTile(
           key: const ValueKey('board-design-selector'),
-          leading: SizedBox.square(
-            dimension: 44,
-            child: value.board.scheme.background,
-          ),
+          leading: BoardThumbnail(board: value.board, size: 44),
           title: Text(strings.boardDesign),
           subtitle: Text(value.board.label),
           trailing: const Icon(Icons.chevron_right),
@@ -270,12 +250,9 @@ class BoardSettingsSection extends StatelessWidget {
         ),
         ListTile(
           key: const ValueKey('board-piece-selector'),
-          leading: SizedBox.square(
-            dimension: 44,
-            child: Image(
-              image: value.pieces.assets[dc.PieceKind.whiteKnight]!,
-              excludeFromSemantics: true,
-            ),
+          leading: PieceThumbnail(
+            image: value.pieces.assets[dc.PieceKind.whiteKnight]!,
+            size: 44,
           ),
           title: Text(strings.boardPieceSet),
           subtitle: Text(value.pieces.label),

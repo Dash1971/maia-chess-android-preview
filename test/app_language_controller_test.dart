@@ -14,30 +14,12 @@ void main() {
   group('Core behavior', () {
     TestWidgetsFlutterBinding.ensureInitialized();
     setUp(() => SharedPreferences.setMockInitialValues({}));
-    test('a slow initial read cannot override a new user selection', () async {
-      final read = Completer<Object?>();
-      final writes = <String?>[];
-      final controller = AppLanguageController(
-        read: () => read.future,
-        write: (code) async {
-          writes.add(code);
-        },
-      );
-      addTearDown(controller.dispose);
-      final initialize = controller.initialize();
-      await controller.select('es');
-      read.complete('ja');
-      await initialize;
-      expect(controller.selectedCode, 'es');
-      expect(writes, ['es']);
-    });
     test(
       'rapid selections serialize writes; the latest selection wins',
       () async {
         final firstWrite = Completer<void>();
         final writes = <String?>[];
         final controller = AppLanguageController(
-          read: () async => null,
           write: (code) async {
             writes.add(code);
             if (writes.length == 1) await firstWrite.future;
@@ -56,23 +38,12 @@ void main() {
         expect(controller.persistenceFailed, isFalse);
       },
     );
-    test(
-      'read failure falls back without throwing or changing other preferences',
-      () async {
-        SharedPreferences.setMockInitialValues({'otherPreference': 'retained'});
-        final controller = AppLanguageController(
-          read: () async => throw StateError('read failed'),
-        );
-        addTearDown(controller.dispose);
-        await controller.initialize();
-        expect(controller.selectedCode, isNull);
-        expect(controller.persistenceFailed, isTrue);
-        expect(
-          (await SharedPreferences.getInstance()).getString('otherPreference'),
-          'retained',
-        );
-      },
-    );
+    test('the saved language is in place from the start', () {
+      final controller = AppLanguageController(stored: 'ja');
+      addTearDown(controller.dispose);
+      expect(controller.selectedCode, 'ja');
+      expect(controller.persistenceFailed, isFalse);
+    });
     test(
       'failed write is reported; retry succeeds and clears the warning',
       () async {
@@ -117,29 +88,18 @@ void main() {
       () async {
         final writes = <String?>[];
         final controller = AppLanguageController(
-          read: () async => 42,
+          stored: 42,
           write: (code) async {
             writes.add(code);
           },
         );
         addTearDown(controller.dispose);
-        await controller.initialize();
+        expect(controller.selectedCode, isNull);
         await controller.select('ko');
         expect(writes, [null, 'ko']);
         expect(controller.selectedCode, 'ko');
       },
     );
-    test('late completion after disposal does not notify', () async {
-      final pending = Completer<Object?>();
-      final controller = AppLanguageController(read: () => pending.future);
-      var notifications = 0;
-      controller.addListener(() => notifications++);
-      final initialize = controller.initialize();
-      controller.dispose();
-      pending.complete('ja');
-      await initialize;
-      expect(notifications, 0);
-    });
     test('regional and script-aware locale resolution is deliberate', () {
       final supported = AppLocalizations.supportedLocales;
       for (final locale in [
@@ -210,7 +170,9 @@ void main() {
         tester,
       ) async {
         SharedPreferences.setMockInitialValues({'appLanguageV1': invalid});
-        await tester.pumpWidgetAndSettle(const MaiaChessApp());
+        await tester.pumpWidgetAndSettle(
+          MaiaChessApp(preferences: await SharedPreferences.getInstance()),
+        );
         expect(tester.takeException(), isNull);
         expect(find.text('Play'), findsOneWidget);
         expect(
@@ -225,7 +187,9 @@ void main() {
         SharedPreferences.setMockInitialValues({});
         addTearDown(tester.platformDispatcher.clearLocalesTestValue);
         tester.platformDispatcher.localesTestValue = const [Locale('ja', 'JP')];
-        await tester.pumpWidgetAndSettle(const MaiaChessApp());
+        await tester.pumpWidgetAndSettle(
+          MaiaChessApp(preferences: await SharedPreferences.getInstance()),
+        );
         expect(find.text('対局'), findsOneWidget);
         tester.platformDispatcher.localesTestValue = const [Locale('es', 'MX')];
         await tester.pumpAndSettle();
@@ -282,7 +246,9 @@ void main() {
       await ActiveSessionStore.save(
         gameRecord(pgn: '1. e4 e5 *', white: 123000, black: 117000),
       );
-      await tester.pumpWidgetAndSettle(const MaiaChessApp());
+      await tester.pumpWidgetAndSettle(
+        MaiaChessApp(preferences: await SharedPreferences.getInstance()),
+      );
       await tester.openRecentGame();
       await waitForGameBoard(tester);
       final fen = boardOf(tester).controller.fen;

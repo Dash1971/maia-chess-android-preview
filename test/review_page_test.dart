@@ -17,6 +17,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/l10n/app_localizations.dart';
 import 'package:maia_chess/main.dart';
+import 'package:maia_chess/src/lichess/widgets/settings.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -546,7 +547,10 @@ void main() {
       buildNumber: '19',
       buildSignature: '',
     );
-    await reviewPump(tester, const MaiaChessApp());
+    await reviewPump(
+      tester,
+      MaiaChessApp(preferences: await SharedPreferences.getInstance()),
+    );
     await reviewTap(tester, find.byTooltip('About'));
 
     expect(find.text('1.6.6'), findsOneWidget);
@@ -574,7 +578,10 @@ void main() {
     addTearDown(
       () => messenger.setMockMethodCallHandler(maiaEngineChannel, null),
     );
-    await reviewPump(tester, const MaiaChessApp());
+    await reviewPump(
+      tester,
+      MaiaChessApp(preferences: await SharedPreferences.getInstance()),
+    );
     expect(find.byKey(const ValueKey('sampling-help')), findsNothing);
     await reviewTap(tester, find.byKey(const ValueKey('home-settings-button')));
     await tester.ensureVisible(find.byKey(const ValueKey('sampling-help')));
@@ -619,7 +626,10 @@ void main() {
         'maxOpeningVarietyV1': false,
         setting.$1: 0.6,
       });
-      await reviewPump(tester, const MaiaChessApp());
+      await reviewPump(
+        tester,
+        MaiaChessApp(preferences: await SharedPreferences.getInstance()),
+      );
       await reviewTap(
         tester,
         find.byKey(const ValueKey('home-settings-button')),
@@ -635,14 +645,9 @@ void main() {
       expect(warningText.style?.color, theme.colorScheme.onSurfaceVariant);
       expect(warningText.style?.fontSize, theme.textTheme.bodySmall?.fontSize);
 
-      final slider = tester.widget<Slider>(
-        find.descendant(
-          of: find.byKey(ValueKey(setting.$2)),
-          matching: find.byType(Slider),
-        ),
-      );
-      slider.onChanged!(1.0);
-      slider.onChangeEnd!(1.0);
+      SliderSettingsTile slider() =>
+          tester.widget<SliderSettingsTile>(find.byKey(ValueKey(setting.$2)));
+      slider().onChangeEnd!(1.0);
       await tester.pumpAndSettle();
       expect(
         tester.widget<Text>(warning).data,
@@ -652,8 +657,7 @@ void main() {
       expect(preferences.getDouble('temperatureV2'), 1.0);
       expect(preferences.getDouble('topPV2'), 1.0);
 
-      slider.onChanged!(0.6);
-      slider.onChangeEnd!(0.6);
+      slider().onChangeEnd!(0.6);
       await tester.pumpAndSettle();
       expect(warning, findsOneWidget);
       expect(preferences.getDouble(setting.$1), 0.6);
@@ -669,11 +673,28 @@ void main() {
       'topPV2': 0.9,
       'maxOpeningVarietyV1': false,
     });
-    await reviewPump(tester, const MaiaChessApp());
+    await reviewPump(
+      tester,
+      MaiaChessApp(preferences: await SharedPreferences.getInstance()),
+    );
     await reviewTap(tester, find.byKey(const ValueKey('home-settings-button')));
 
-    expect(find.text('Temperature: 0.50'), findsOneWidget);
-    expect(find.text('Top-P: 0.90'), findsOneWidget);
+    expect(
+      tester
+          .widget<SliderSettingsTile>(
+            find.byKey(const ValueKey('temperature-setting')),
+          )
+          .value,
+      0.5,
+    );
+    expect(
+      tester
+          .widget<SliderSettingsTile>(
+            find.byKey(const ValueKey('top-p-setting')),
+          )
+          .value,
+      0.9,
+    );
     expect(
       find.byKey(const ValueKey('sampling-recommendation-warning')),
       findsOneWidget,
@@ -683,10 +704,27 @@ void main() {
     expect(preferences.getDouble('topPV2'), 0.9);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
-    await reviewPump(tester, const MaiaChessApp());
+    await reviewPump(
+      tester,
+      MaiaChessApp(preferences: await SharedPreferences.getInstance()),
+    );
     await reviewTap(tester, find.byKey(const ValueKey('home-settings-button')));
-    expect(find.text('Temperature: 0.50'), findsOneWidget);
-    expect(find.text('Top-P: 0.90'), findsOneWidget);
+    expect(
+      tester
+          .widget<SliderSettingsTile>(
+            find.byKey(const ValueKey('temperature-setting')),
+          )
+          .value,
+      0.5,
+    );
+    expect(
+      tester
+          .widget<SliderSettingsTile>(
+            find.byKey(const ValueKey('top-p-setting')),
+          )
+          .value,
+      0.9,
+    );
     final reset = find.text('Reset settings to default');
     await tester.ensureVisible(reset);
     await reviewTap(tester, reset);
@@ -695,8 +733,22 @@ void main() {
       find.byKey(const ValueKey('confirm-reset-settings')),
     );
 
-    expect(find.text('Temperature: 1.00'), findsOneWidget);
-    expect(find.text('Top-P: 0.95'), findsOneWidget);
+    expect(
+      tester
+          .widget<SliderSettingsTile>(
+            find.byKey(const ValueKey('temperature-setting')),
+          )
+          .value,
+      1.0,
+    );
+    expect(
+      tester
+          .widget<SliderSettingsTile>(
+            find.byKey(const ValueKey('top-p-setting')),
+          )
+          .value,
+      0.95,
+    );
     expect(
       find.byKey(const ValueKey('sampling-recommendation-warning')),
       findsNothing,
@@ -828,21 +880,30 @@ void main() {
     tester,
   ) async {
     setImmediateMaiaPreferences({});
-    await reviewPump(tester, const MaiaChessApp());
+    await reviewPump(
+      tester,
+      MaiaChessApp(preferences: await SharedPreferences.getInstance()),
+    );
     await reviewTap(tester, find.byKey(const ValueKey('home-settings-button')));
 
     final toggle = find.byKey(const ValueKey('second-maia-engine-setting'));
     await tester.ensureVisible(toggle);
-    expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
-    await reviewTap(tester, toggle);
-    expect(find.text('Second Maia analysis rating: 2600'), findsOneWidget);
+    expect(tester.widget<SwitchSettingTile>(toggle).value, isFalse);
+    await reviewTap(
+      tester,
+      find.descendant(of: toggle, matching: find.byType(Switch)),
+    );
+    expect(
+      tester
+          .widget<SliderSettingsTile>(
+            find.byKey(const ValueKey('second-maia-rating-setting')),
+          )
+          .value,
+      2600,
+    );
 
     final ratingTile = find.byKey(const ValueKey('second-maia-rating-setting'));
-    final rating = tester.widget<Slider>(
-      find.descendant(of: ratingTile, matching: find.byType(Slider)),
-    );
-    rating.onChanged!(2200);
-    rating.onChangeEnd!(2200);
+    tester.widget<SliderSettingsTile>(ratingTile).onChangeEnd!(2200);
     await tester.pumpAndSettle();
     final preferences = await SharedPreferences.getInstance();
     expect(preferences.getBool(secondMaiaEnabledPreferenceKey), isTrue);
@@ -850,11 +911,21 @@ void main() {
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
-    await reviewPump(tester, const MaiaChessApp());
+    await reviewPump(
+      tester,
+      MaiaChessApp(preferences: await SharedPreferences.getInstance()),
+    );
     await reviewTap(tester, find.byKey(const ValueKey('home-settings-button')));
     await tester.ensureVisible(toggle);
-    expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
-    expect(find.text('Second Maia analysis rating: 2200'), findsOneWidget);
+    expect(tester.widget<SwitchSettingTile>(toggle).value, isTrue);
+    expect(
+      tester
+          .widget<SliderSettingsTile>(
+            find.byKey(const ValueKey('second-maia-rating-setting')),
+          )
+          .value,
+      2200,
+    );
   });
 
   final invalidEnginePreferences = <String, Object>{
@@ -908,7 +979,10 @@ void main() {
     (tester) async {
       setTestView(tester, const Size(800, 1000));
       setImmediateMaiaPreferences({});
-      await reviewPump(tester, const MaiaChessApp());
+      await reviewPump(
+        tester,
+        MaiaChessApp(preferences: await SharedPreferences.getInstance()),
+      );
       expect(find.byKey(const ValueKey('game-home-button')), findsNothing);
 
       await reviewTap(tester, find.text('Play'));
@@ -948,7 +1022,10 @@ void main() {
   ) async {
     setTestView(tester, const Size(800, 1000));
     setImmediateMaiaPreferences({});
-    await reviewPump(tester, const MaiaChessApp());
+    await reviewPump(
+      tester,
+      MaiaChessApp(preferences: await SharedPreferences.getInstance()),
+    );
     expect(find.byTooltip('About'), findsOneWidget);
 
     await reviewTap(tester, find.text('Play'));
@@ -1080,7 +1157,10 @@ void main() {
   ) async {
     setTestView(tester, const Size(800, 1000));
     setImmediateMaiaPreferences({});
-    await reviewPump(tester, const MaiaChessApp());
+    await reviewPump(
+      tester,
+      MaiaChessApp(preferences: await SharedPreferences.getInstance()),
+    );
     await reviewTap(tester, find.text('Play'));
     await reviewTap(tester, find.byKey(const ValueKey('quick-resign-button')));
     await reviewTap(tester, find.widgetWithText(TextButton, 'Yes'));

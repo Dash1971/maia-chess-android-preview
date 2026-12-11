@@ -908,24 +908,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get couldNotOpenPgn => 'PGN खुल नहीं सका।';
 
   @override
-  String temperatureValue(String value) {
-    return 'तापमान: $value';
-  }
+  String get analysisRating => 'Maia की विश्लेषण रेटिंग';
 
   @override
-  String topPValue(String value) {
-    return 'Top-P: $value';
-  }
-
-  @override
-  String analysisRatingValue(String rating) {
-    return 'Maia की विश्लेषण रेटिंग: $rating';
-  }
-
-  @override
-  String secondAnalysisRatingValue(String rating) {
-    return 'दूसरे Maia इंजन की विश्लेषण रेटिंग: $rating';
-  }
+  String get secondAnalysisRating => 'दूसरे Maia इंजन की विश्लेषण रेटिंग';
 
   @override
   String premovesList(String moves) {
@@ -1310,9 +1296,6 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get samplingArgmaxNotice =>
       'तापमान या Top-P 0 पर Maia अधिक मज़बूती से खेल सकता है। शुभकामनाएँ!';
-
-  @override
-  String get topPNotUsed => 'Top-P: उपयोग नहीं होता';
 
   @override
   String get topPNotUsedTitle => 'Top-P का उपयोग क्यों नहीं होता';

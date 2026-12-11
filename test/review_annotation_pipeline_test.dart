@@ -151,7 +151,9 @@ void main() {
       'audit: full analysis stops scheduling work while backgrounded',
       (tester) async {
         SharedPreferences.setMockInitialValues({});
-        await tester.pumpWidgetAndSettle(const MaiaChessApp());
+        await tester.pumpWidgetAndSettle(
+          MaiaChessApp(preferences: await SharedPreferences.getInstance()),
+        );
         final session = AnalysisSession.fromPgn('[Result "*"]\n\n1. e4 e5 *');
         final gate = Completer<StockfishReview>();
         final evaluated = <String>[];

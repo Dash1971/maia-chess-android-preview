@@ -50,29 +50,26 @@ class AppAppearance {
 }
 
 /// One small preference, serialized writes, and no session/engine dependencies.
-/// Stale disk or platform replies cannot replace a newer user choice/palette.
+/// The saved value is read before the first frame (Lichess bootstrap.dart);
+/// a stale platform palette reply cannot replace a newer one.
 class AppAppearanceController extends ChangeNotifier {
   AppAppearanceController({
-    Future<Object?> Function()? read,
+    Object? stored,
     Future<void> Function(String)? write,
     Future<AppDynamicColors?> Function()? readColors,
-  }) : _read = read ?? _readPreference,
+  }) : value = AppAppearance.decode(stored),
        _write = write ?? _writePreference,
        _readColors = readColors ?? _readSystemColors;
 
-  final Future<Object?> Function() _read;
   final Future<void> Function(String) _write;
   final Future<AppDynamicColors?> Function() _readColors;
-  AppAppearance value = const AppAppearance();
+  AppAppearance value;
   AppDynamicColors? dynamicColors;
   bool persistenceFailed = false;
   bool _disposed = false;
   int _revision = 0;
   int _paletteRevision = 0;
   Future<void> _pendingWrite = Future<void>.value();
-
-  static Future<Object?> _readPreference() async =>
-      (await SharedPreferences.getInstance()).get(appAppearancePreferenceKey);
 
   static Future<void> _writePreference(String value) async {
     if (!await (await SharedPreferences.getInstance()).setString(
@@ -91,21 +88,6 @@ class AppAppearanceController extends ChangeNotifier {
             light: palette.toColorScheme(),
             dark: palette.toColorScheme(brightness: Brightness.dark),
           );
-  }
-
-  Future<void> initialize() async {
-    final revision = _revision;
-    final colors = refreshColors();
-    try {
-      final stored = await _read();
-      if (!_disposed && revision == _revision) {
-        value = AppAppearance.decode(stored);
-        _notify();
-      }
-    } catch (error, stack) {
-      _failure(revision, error, stack);
-    }
-    await colors;
   }
 
   Future<void> refreshColors() async {
@@ -248,7 +230,7 @@ class AppearanceSettingsSection extends StatelessWidget {
                 unawaited(controller.select(value.copyWith(mode: mode))),
           ),
         ),
-        SwitchListTile(
+        SwitchSettingTile(
           key: const ValueKey('appearance-system-colors'),
           title: Text(strings.appearanceSystemColors),
           subtitle: Text(
@@ -263,7 +245,7 @@ class AppearanceSettingsSection extends StatelessWidget {
                   controller.select(value.copyWith(systemColors: enabled)),
                 ),
         ),
-        SwitchListTile(
+        SwitchSettingTile(
           key: const ValueKey('appearance-pure-black'),
           title: Text(strings.appearancePureBlack),
           subtitle: Text(strings.appearancePureBlackHelp),

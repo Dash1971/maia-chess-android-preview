@@ -10,6 +10,7 @@ import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
+import 'package:maia_chess/src/lichess/widgets/settings.dart';
 import 'package:maia_chess/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -37,8 +38,13 @@ void main() {
   });
 
   test('preferences round-trip through storage and reset', () async {
-    final first = BoardPreferencesController();
-    await first.initialize();
+    Future<BoardPreferencesController> load() async =>
+        BoardPreferencesController(
+          stored: (await SharedPreferences.getInstance()).get(
+            boardPreferenceKey,
+          ),
+        );
+    final first = await load();
     final choice = const BoardPreferences(
       coordinates: false,
       legalMoves: false,
@@ -49,44 +55,32 @@ void main() {
     );
     await first.select(choice);
     first.dispose();
-    final second = BoardPreferencesController();
-    await second.initialize();
+    final second = await load();
     expect(second.value.encode(), choice.encode());
     await second.select(const BoardPreferences());
-    final third = BoardPreferencesController();
-    await third.initialize();
+    final third = await load();
     expect(third.value.encode(), const BoardPreferences().encode());
     second.dispose();
     third.dispose();
   });
 
-  test(
-    'late initialization and queued writes cannot override newer choices',
-    () async {
-      final read = Completer<Object?>();
-      final gate = Completer<void>();
-      final written = <String>[];
-      final controller = BoardPreferencesController(
-        read: () => read.future,
-        write: (value) async {
-          if (written.isEmpty) await gate.future;
-          written.add(value);
-        },
-      );
-      final initializing = controller.initialize();
-      final first = controller.select(
-        const BoardPreferences(coordinates: false),
-      );
-      final second = controller.select(const BoardPreferences(lastMove: false));
-      read.complete(const BoardPreferences().encode());
-      await initializing;
-      expect(controller.value.lastMove, isFalse);
-      gate.complete();
-      await Future.wait([first, second]);
-      expect(BoardPreferences.decode(written.last).lastMove, isFalse);
-      controller.dispose();
-    },
-  );
+  test('queued writes cannot override newer choices', () async {
+    final gate = Completer<void>();
+    final written = <String>[];
+    final controller = BoardPreferencesController(
+      write: (value) async {
+        if (written.isEmpty) await gate.future;
+        written.add(value);
+      },
+    );
+    final first = controller.select(const BoardPreferences(coordinates: false));
+    final second = controller.select(const BoardPreferences(lastMove: false));
+    expect(controller.value.lastMove, isFalse);
+    gate.complete();
+    await Future.wait([first, second]);
+    expect(BoardPreferences.decode(written.last).lastMove, isFalse);
+    controller.dispose();
+  });
 
   test('failed writes report a retryable error', () async {
     var fail = true;
@@ -235,7 +229,7 @@ void main() {
           await tester.ensureVisible(last);
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
-          expect(find.byType(SwitchListTile), findsNWidgets(5));
+          expect(find.byType(SwitchSettingTile), findsNWidgets(5));
         }
         tester.view.resetPhysicalSize();
         tester.view.resetDevicePixelRatio();
