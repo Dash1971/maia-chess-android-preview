@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dartchess/dartchess.dart' as dc;
 
 import 'fixtures/review_contract.dart';
+import 'stockfish_failure_test.dart' show FakeStockfish;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -485,5 +486,45 @@ void main() {
     );
     expect(find.text("C20 · King's Pawn Game"), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a new game at the same path shows its own opening name', (
+    tester,
+  ) async {
+    // Both games are shown at their start (the same, empty path); only the
+    // start positions differ.
+    await _mount(tester, NativeTree.fromPgn('*'), initialFen: null);
+    await tester.pumpAndSettle();
+    String? name() =>
+        tester.widget<ReviewOpeningName>(find.byType(ReviewOpeningName)).name;
+    expect(name(), isNull);
+    const sicilian =
+        'rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';
+    await _mount(
+      tester,
+      NativeTree.fromPgn('[SetUp "1"]\n[FEN "$sicilian"]\n\n*'),
+    );
+    await tester.pumpAndSettle();
+    expect(name(), 'B20 · Sicilian Defense');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Review holds Stockfish while open and lets it go when closed', (
+    tester,
+  ) async {
+    final first = StockfishAnalyzer.withFactory(FakeStockfish().create);
+    final second = StockfishAnalyzer.withFactory(FakeStockfish().create);
+    final source = NativeTree.fromPgn('1. e4 e5 *');
+    await _mount(tester, source, analyzer: first);
+    expect(first.usersForTesting, 1);
+    // A different analyzer moves the hold.
+    await _mount(tester, source, analyzer: second);
+    expect((first.usersForTesting, second.usersForTesting), (0, 1));
+    await tester.pumpWidget(const SizedBox.shrink());
+    expect(second.usersForTesting, 0);
+    await tester.runAsync(() async {
+      await first.close();
+      await second.close();
+    });
   });
 }

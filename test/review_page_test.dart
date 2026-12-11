@@ -1603,6 +1603,48 @@ void main() {
     expect(accuracy.black, closeTo(82.4057, 0.001));
   });
 
+  test('accuracy window follows lila at a multiple of 10 positions', () {
+    // 30 positions (29 moves): lila's window is 29 / 10 = 2, not 3. Expected
+    // values from the same lila port.
+    final accuracy = GameAccuracy.fromScores([
+      for (final cp in [
+        30,
+        20,
+        40,
+        30,
+        50,
+        40,
+        60,
+        50,
+        80,
+        70,
+        120,
+        100,
+        200,
+        180,
+        300,
+        280,
+        500,
+        480,
+        800,
+        780,
+        900,
+        -900,
+        -850,
+        -900,
+        -880,
+        -950,
+        -900,
+        -1000,
+        -980,
+        -1000,
+      ])
+        StockfishReview(cp, ''),
+    ]);
+    expect(accuracy.white, closeTo(25.7419, 0.001));
+    expect(accuracy.black, closeTo(77.9161, 0.001));
+  });
+
   test('multi-move computer analysis produces both accuracy values', () {
     final accuracy = GameAccuracy.fromScores(const [
       StockfishReview(20, ''),

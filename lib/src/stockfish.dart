@@ -138,6 +138,8 @@ class StockfishAnalyzer {
   static const disposeDelay = Duration(seconds: 2);
   int _users = 0;
   Timer? _disposeTimer;
+  @visibleForTesting
+  int get usersForTesting => _users;
 
   /// A screen or task that uses the engine; pair with [release].
   void retain() {
