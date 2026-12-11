@@ -171,10 +171,12 @@ void main() {
       where: 'id = ?',
       whereArgs: [listed[3]],
     );
+    // The notice is ready after the first page, not only the last.
+    await store.recentPage();
+    expect(store.takeUnreadableNotice(), isTrue);
     final after = [for (final game in await pages(store)) game.id];
     expect(after, [...listed]..removeAt(3));
     expect(await store.recentIds(), after);
-    expect(store.takeUnreadableNotice(), isTrue);
   });
 
   test('a game opened from Recent is listed once, in its place', () async {

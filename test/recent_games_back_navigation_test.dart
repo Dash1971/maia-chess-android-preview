@@ -59,7 +59,8 @@ class _Archive extends SessionRepository {
     final start = after == null
         ? 0
         : all.indexWhere((game) => game.id == after.id) + 1;
-    final page = all.skip(start).take(max).toList();
+    // At most 25 per call, as a filtered read stops early when few match.
+    final page = all.skip(start).take(max < 25 ? max : 25).toList();
     return RecentPage(
       page,
       start + page.length >= all.length ? null : RecentCursor('', page.last.id),

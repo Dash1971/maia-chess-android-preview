@@ -711,7 +711,11 @@ class SessionRepository {
   /// an unknown day or time after a known one; ties go by id. Kept as text in
   /// the `recentOrder` column so SQLite can sort and page it.
   static String _recentOrderOf(GameHistory history) {
-    final started = history.startedAt?.microsecondsSinceEpoch;
+    // Before 1970 only in damaged data; keep the key sortable.
+    final started = switch (history.startedAt?.microsecondsSinceEpoch) {
+      final micros? => micros < 0 ? 0 : micros,
+      null => null,
+    };
     return '${history.playedOn ?? ''} '
         '${started == null ? '' : started.toString().padLeft(20, '0')}';
   }
@@ -777,8 +781,10 @@ class SessionRepository {
 
   /// Fills in `recentOrder` where it is NULL: every game after the upgrade
   /// to schema 3, and any game an older build saved since. A page that
-  /// can't be read is retried a game at a time; a game that still can't be
-  /// read gets '' and is left out of Recent, with the notice, as before.
+  /// can't be read is retried a game at a time. A game that still can't be
+  /// read stays NULL, so it is tried again next launch, and a game that
+  /// can't be decoded gets ''; either way Recent leaves it out and shows the
+  /// unreadable notice.
   Future<void> _fillRecentOrder() async {
     final db = await _db;
     while (true) {
@@ -787,9 +793,9 @@ class SessionRepository {
           _table,
           columns: ['id'],
           where: 'recentOrder IS NULL',
-          limit: _exportPageGames,
+          limit: _exportPageGames + _fillSkipped.length,
         ))
-          row['id'] as String,
+          if (!_fillSkipped.contains(row['id'])) row['id'] as String,
       ];
       if (ids.isEmpty) return;
       try {
@@ -808,23 +814,22 @@ class SessionRepository {
           }
         }
       }
-      // Rows that are gone or still unfilled get '' so the loop ends.
-      await db.update(
-        _table,
-        {'recentOrder': ''},
-        where: '${_idList(ids.length)} AND recentOrder IS NULL',
-        whereArgs: ids,
-      );
+      // Rows still NULL here couldn't be read, or are gone.
+      _fillSkipped.addAll(ids);
     }
   }
+
+  /// Games whose order couldn't be filled in this launch.
+  final _fillSkipped = <String>{};
 
   Future<void> _writeRecentOrders(
     sql.DatabaseExecutor db,
     List<(String, String)> rows,
   ) async {
-    final orders = _inline
+    final (orders, bad) = _inline
         ? _recentOrders(rows)
         : await _recentOrdersOffMain(rows);
+    _noteUnreadable([for (final id in bad) 'game:$id']);
     final writes = db.batch();
     for (final (id, order) in orders) {
       writes.update(
@@ -837,20 +842,26 @@ class SessionRepository {
     await writes.commit(noResult: true);
   }
 
-  static Future<List<(String, String)>> _recentOrdersOffMain(
+  static Future<(List<(String, String)>, List<String>)> _recentOrdersOffMain(
     List<(String, String)> rows,
   ) => Isolate.run(() => _recentOrders(rows));
 
-  static List<(String, String)> _recentOrders(List<(String, String)> rows) => [
-    for (final (id, source) in rows)
-      (
+  /// Each row's order, and the ids of rows that can't be decoded.
+  static (List<(String, String)>, List<String>) _recentOrders(
+    List<(String, String)> rows,
+  ) {
+    final orders = <(String, String)>[];
+    final bad = <String>[];
+    for (final (id, source) in rows) {
+      final envelope = _tryDecode(source).$1;
+      if (envelope == null) bad.add(id);
+      orders.add((
         id,
-        switch (_tryDecode(source).$1) {
-          final envelope? => _recentOrderOfEnvelope(envelope),
-          null => '',
-        },
-      ),
-  ];
+        envelope == null ? '' : _recentOrderOfEnvelope(envelope),
+      ));
+    }
+    return (orders, bad);
+  }
 
   /// Android 7's SQLite allows at most 999 values in one statement.
   static const _idsPerStatement = 500;
@@ -1561,6 +1572,8 @@ class SessionRepository {
     while (games.length < max && scanned < max + _scanGames) {
       final limit = filter.count == 0 ? max - games.length : _exportPageGames;
       final where = [
+        // '' marks a saved row Recent doesn't list; NULL one not read yet.
+        "recentOrder != ''",
         if (active != null) 'id != ?',
         // Android 7's SQLite has no row values, so no (a, b) < (?, ?).
         if (cursor != null) '(recentOrder < ? OR (recentOrder = ? AND id < ?))',
@@ -1568,7 +1581,7 @@ class SessionRepository {
       final keys = await db.query(
         _table,
         columns: ['id', 'recentOrder'],
-        where: where.isEmpty ? null : where.join(' AND '),
+        where: where.join(' AND '),
         whereArgs: [
           if (active != null) active.id,
           if (cursor case final cursor?) ...[
@@ -2374,10 +2387,23 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
             if (_selected.contains(game.id)) game.id,
         ];
       } else {
-        page = await ActiveSessionStore.recentPage(
+        // A filtered read stops early when few games match; read on until
+        // as many games as were shown are back, so the position holds (D41).
+        final want = max(_pageSize, shown);
+        var read = await ActiveSessionStore.recentPage(
           filter: _filter,
-          max: max(_pageSize, shown),
+          max: want,
         );
+        final games = [...read.games];
+        while (games.length < want && read.next != null && mounted) {
+          read = await ActiveSessionStore.recentPage(
+            after: read.next,
+            filter: _filter,
+            max: want - games.length,
+          );
+          games.addAll(read.games);
+        }
+        page = RecentPage(games, read.next);
         hasGames =
             page.games.isNotEmpty ||
             (_filter.count > 0 &&
@@ -2732,6 +2758,7 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
       _selected.clear();
       _selecting = false;
       _games = null;
+      _next = null;
     });
     await _reload();
   }
