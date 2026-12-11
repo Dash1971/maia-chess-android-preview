@@ -238,10 +238,7 @@ class BoardSettingsSection extends StatelessWidget {
       children: [
         ListTile(
           key: const ValueKey('board-design-selector'),
-          leading: SizedBox.square(
-            dimension: 44,
-            child: value.board.scheme.background,
-          ),
+          leading: BoardThumbnail(board: value.board, size: 44),
           title: Text(strings.boardDesign),
           subtitle: Text(value.board.label),
           trailing: const Icon(Icons.chevron_right),
@@ -253,12 +250,9 @@ class BoardSettingsSection extends StatelessWidget {
         ),
         ListTile(
           key: const ValueKey('board-piece-selector'),
-          leading: SizedBox.square(
-            dimension: 44,
-            child: Image(
-              image: value.pieces.assets[dc.PieceKind.whiteKnight]!,
-              excludeFromSemantics: true,
-            ),
+          leading: PieceThumbnail(
+            image: value.pieces.assets[dc.PieceKind.whiteKnight]!,
+            size: 44,
           ),
           title: Text(strings.boardPieceSet),
           subtitle: Text(value.pieces.label),
