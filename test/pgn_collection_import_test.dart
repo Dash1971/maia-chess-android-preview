@@ -30,12 +30,18 @@ class ControlledImportRepository extends SessionRepository {
   final entered = Completer<void>();
   final finished = Completer<PgnImportResult>();
   void Function(PgnImportProgress)? update;
+  bool Function()? canceled;
+  VoidCallback? writing;
   @override
   Future<PgnImportResult> importCollection(
     PgnCollection collection, {
     void Function(PgnImportProgress)? onProgress,
+    bool Function()? isCanceled,
+    VoidCallback? onWriting,
   }) {
     update = onProgress;
+    canceled = isCanceled;
+    writing = onWriting;
     entered.complete();
     return finished.future;
   }
@@ -121,18 +127,64 @@ void main() {
         expect(() => parsed.games.add('*'), throwsUnsupportedError);
       },
     );
+    test('a canceled duplicate check keeps each page it filled in', () async {
+      final games = [for (var i = 0; i < 150; i++) '[Event "G$i"]\n\n1. e4 *'];
+      await store.importCollection(
+        await PgnCollection.parse(games.join('\n\n')),
+      );
+      final db = await store.databaseForTesting;
+      await db.update('game', {'fingerprint': null, 'importFingerprint': null});
+      var pages = 0;
+      await expectLater(
+        store.importCollection(
+          await PgnCollection.parse('1. d4 *'),
+          onProgress: (p) => p.completed > 0 ? pages++ : null,
+          isCanceled: () => pages > 0,
+        ),
+        throwsA(isA<PgnImportCanceled>()),
+      );
+      Future<int> unfilled() async =>
+          (await db.query('game', where: 'fingerprint IS NULL')).length;
+      expect(await unfilled(), 50);
+      expect(await store.recent(), hasLength(150));
+      // The next import fills in only the rest.
+      final result = await store.importCollection(
+        await PgnCollection.parse(games.first),
+      );
+      expect((result.imported, result.duplicates), (0, 1));
+      expect(await unfilled(), 0);
+    });
     test(
-      'illegal later moves or unsafe setup reject the whole collection',
+      'a game that can\'t be read is skipped and counted, not the whole file',
       () async {
-        for (final source in [
-          '$incomplete\n\n[Event "Invalid"]\n\n1. e5 *',
-          '$incomplete\n\n[SetUp "1"]\n[FEN "8/8/8/8/8/8/8/8 w - - 0 1"]\n\n*',
+        for (final bad in [
+          '[Event "Invalid"]\n\n1. e5 *',
+          '[SetUp "1"]\n[FEN "8/8/8/8/8/8/8/8 w - - 0 1"]\n\n*',
+          '[Variant "Atomic"]\n\n1. e4 *',
+          '[Event "Deep"]\n\n1. e4 ${'(1. d4 ' * 70}${')' * 70} *',
         ]) {
-          await expectLater(PgnCollection.parse(source), throwsFormatException);
+          final collection = await PgnCollection.parse(
+            '$incomplete\n\n$bad\n\n$setup',
+          );
+          expect(collection.games, [incomplete, setup], reason: bad);
+          expect(collection.skipped, 1, reason: bad);
+          // A file with no usable game still fails, with the reason.
+          await expectLater(PgnCollection.parse(bad), throwsFormatException);
         }
-        expect(await files(), isEmpty);
+        final result = await store.importCollection(
+          await PgnCollection.parse(
+            '$incomplete\n\n[Variant "Atomic"]\n\n1. e4 *',
+          ),
+        );
+        expect((result.imported, result.duplicates, result.skipped), (1, 0, 1));
       },
     );
+    test('a trailing DOS end-of-file byte and form feeds are text', () async {
+      final bytes = Uint8List.fromList(utf8.encode('1. e4 *\n\f\n1. d4 *\x1a'));
+      final text = PgnFiles.decodeText(bytes);
+      expect((await PgnCollection.parse(text)).games, hasLength(2));
+      expect((await PgnCollection.parse('1. e4 *\x1a\x1a')).games, ['1. e4 *']);
+    });
     test(
       'collection grammar follows native leniency while retaining raw input',
       () async {
@@ -1083,8 +1135,14 @@ void main() {
           await tester.pump();
           expect(importProgress(tester), 0.75);
           expect(tester.takeException(), isNull);
+          // Cancel stays until the games start to be written.
+          expect(find.text(strings.cancel), findsOneWidget);
+          controlled.writing!();
+          await tester.pump();
+          expect(find.text(strings.cancel), findsNothing);
           await tester.binding.handlePopRoute();
           await tester.pump();
+          expect(controlled.canceled!(), isFalse);
           expect(
             find.byKey(const ValueKey('pgn-import-progress')),
             findsOneWidget,
