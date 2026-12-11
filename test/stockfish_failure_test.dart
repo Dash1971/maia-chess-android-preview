@@ -60,6 +60,33 @@ class FakeStockfish implements StockfishEngineHandle {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  test(
+    'Stockfish quits 2 s after its last user leaves, as on Lichess',
+    () async {
+      final engine = FakeStockfish();
+      final analyzer = StockfishAnalyzer.withFactory(engine.create)..retain();
+      await analyzer.evaluate(dc.kInitialFEN);
+      expect(engine.running, true);
+      // A second user (another Review) keeps it.
+      analyzer
+        ..retain()
+        ..release();
+      // The last user leaves and a new one comes within 2 s: same engine.
+      analyzer.release();
+      await Future<void>.delayed(const Duration(seconds: 1));
+      analyzer.retain();
+      await Future<void>.delayed(const Duration(milliseconds: 2500));
+      expect(engine.quits, 0);
+      // Gone for 2 s: Stockfish quits.
+      analyzer.release();
+      await Future<void>.delayed(const Duration(milliseconds: 1500));
+      expect(engine.quits, 0);
+      await Future<void>.delayed(const Duration(seconds: 1));
+      expect(engine.quits, 1);
+      expect(engine.running, false);
+    },
+  );
+
   for (final black in [false, true]) {
     test('Stockfish scores and both PVs use White perspective (${black ? 'Black' : 'White'} to move)', () async {
       final engine = FakeStockfish()

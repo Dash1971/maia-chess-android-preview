@@ -406,6 +406,7 @@ class _ReviewPageState extends State<ReviewPage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _stockfish.retain();
     _flipped = widget.initialFlipped;
     final source = widget.source;
     final initialPath = widget.initialPath == null
@@ -470,6 +471,8 @@ class _ReviewPageState extends State<ReviewPage>
             oldWidget.stockfishAnalyzer ?? StockfishAnalyzer.instance;
         previous.cancel(_stockfishScope);
         previous.cancel(_batchScope);
+        previous.release();
+        _stockfish.retain();
       }
       _cancelSelectedWork();
       _variationReviewCache.clear();
@@ -525,6 +528,7 @@ class _ReviewPageState extends State<ReviewPage>
     _refinementTimer?.cancel();
     _stockfish.cancel(_stockfishScope);
     _stockfish.cancel(_batchScope);
+    _stockfish.release();
     _cancelClassificationJob();
     _maiaInferenceScope.invalidate();
     _secondMaiaInferenceScope.invalidate();

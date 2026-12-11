@@ -1,6 +1,21 @@
 part of '../main.dart';
 
 extension GameControllerCommands on GameController {
+  /// Holds Stockfish only for the evaluation, so it quits shortly after
+  /// (Lichess engine_providers.dart).
+  Future<StockfishReview> _evaluateDrawOffer(String fen) async {
+    final stockfish = StockfishAnalyzer.instance..retain();
+    try {
+      return await stockfish.evaluate(
+        fen,
+        scope: inferenceScope,
+        background: true,
+      );
+    } finally {
+      stockfish.release();
+    }
+  }
+
   bool get canTakeBack {
     if (finished || drawOfferEvaluating || ply == 0) {
       return false;
@@ -638,11 +653,7 @@ extension GameControllerCommands on GameController {
     try {
       final review = drawEvaluator != null
           ? await drawEvaluator!(fen)
-          : await StockfishAnalyzer.instance.evaluate(
-              fen,
-              scope: inferenceScope,
-              background: true,
-            );
+          : await _evaluateDrawOffer(fen);
       if (_disposed || !identical(request, drawOfferRequest)) return;
       if (generation != _generation || fen != position.fen || finished) {
         _updateBoardUi(() {

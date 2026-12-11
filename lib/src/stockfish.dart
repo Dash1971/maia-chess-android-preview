@@ -132,6 +132,39 @@ class StockfishAnalyzer {
 
   void cancel(MaiaInferenceScope scope) => _queue.cancel(scope);
 
+  /// Lichess engine_providers.dart `kEngineDisposeDelay`: the engine quits
+  /// this long after its last user leaves, so leaving Review frees its
+  /// threads and table, while a screen that comes straight back keeps it.
+  static const disposeDelay = Duration(seconds: 2);
+  int _users = 0;
+  Timer? _disposeTimer;
+
+  /// A screen or task that uses the engine; pair with [release].
+  void retain() {
+    _users++;
+    _disposeTimer?.cancel();
+    _disposeTimer = null;
+  }
+
+  void release() {
+    if (_users == 0) return;
+    if (--_users > 0) return;
+    _disposeTimer?.cancel();
+    _disposeTimer = null;
+    // Nothing to quit when the engine never started.
+    if (_engine == null && _startup == null) return;
+    _disposeTimer = Timer(disposeDelay, () {
+      _disposeTimer = null;
+      if (_users > 0) return;
+      unawaited(
+        close().catchError(
+          (Object error, StackTrace stackTrace) =>
+              AppDiagnostics.record('stockfish-close', error, stackTrace),
+        ),
+      );
+    });
+  }
+
   Future<void> _ensureStarted() async {
     final startup = _startup ??= _startEngine();
     try {
@@ -367,8 +400,11 @@ class StockfishAnalyzer {
     }
   }
 
-  Future<void> close() =>
-      _closing ??= _closeNow().whenComplete(() => _closing = null);
+  Future<void> close() {
+    _disposeTimer?.cancel();
+    _disposeTimer = null;
+    return _closing ??= _closeNow().whenComplete(() => _closing = null);
+  }
 
   Future<void> _closeNow() async {
     try {
