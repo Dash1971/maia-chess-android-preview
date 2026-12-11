@@ -733,6 +733,9 @@ extension GameControllerCommands on GameController {
     // claimant stop the clocks. Physical-board games run no clock (D59).
     if (!_chessnutGameActive && !clock.paused) {
       clock.pause();
+      // Stopping charges the time since the last tick; a flag it settles
+      // ends the game and cancels this claim, so no popup opens.
+      if (!identical(_claimRequest, request)) return true;
       if (_thinking && !isPlayerTurn) _invalidate();
     }
     _changed();

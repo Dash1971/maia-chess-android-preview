@@ -105,6 +105,33 @@ void main() {
     }
   }
 
+  testWidgets('a flag settled by the claim pause opens no popup', (
+    tester,
+  ) async {
+    // Stopping the clock charges the time since the last tick. When that
+    // runs Maia's clock out, the game ends on time and the popup must not
+    // open over the finished game (Codex review of #510).
+    final maia = ControlledMaia(), clock = TestClock(60);
+    await ActiveSessionStore.save(
+      gameRecord(
+        pgn: AnalysisSession.fromFen('7k/p7/8/8/8/3Q4/P7/4K3 w - - 99 50').pgn,
+        white: 10000,
+        black: 50,
+      ),
+    );
+    await tester.pumpWidgetAndSettle(
+      MaterialApp(
+        home: GamePage(maiaEvaluator: maia.call, clockFactory: () => clock),
+      ),
+    );
+    await tester.openRecentGame();
+    await queueMove(tester, 'd3e3');
+    await tester.pumpAndSettle();
+    expect(dialog, findsNothing);
+    expect((await loadActiveSession())!['forcedResult'], '1-0');
+    await disposeGame(tester);
+  });
+
   for (final multiple in [false, true]) {
     for (final penalty in [false, true]) {
       for (final accept in [false, true]) {
