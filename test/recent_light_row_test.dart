@@ -13,6 +13,9 @@ void main() {
   final games = <String, Map<String, dynamic>>{
     'maia win': {
       'recentState': 'completed',
+      'timePreset': 'custom',
+      'customMinutes': 7,
+      'customIncrement': 2,
       'elo': 1900,
       'playerIsWhite': true,
       'pgn': '[Opening "Italian Game"]\n[Result "1-0"]\n\n1. e4 e5 1-0',
@@ -22,6 +25,7 @@ void main() {
       'recentState': 'completed',
       'elo': 1500,
       'playerIsWhite': false,
+      'timePreset': 'blitz',
       'forcedResult': '1-0',
       'pgn': '1. d4 d5 *',
     },
@@ -78,6 +82,9 @@ void main() {
       expect(light.isDrill, full.isDrill);
       expect(light.isIncomplete, full.isIncomplete);
       expect(light.history.playedOn, full.history.playedOn);
+      for (final key in ['timePreset', 'customMinutes', 'customIncrement']) {
+        expect(light.data[key], full.data[key]);
+      }
       for (final filter in filters) {
         expect(filter.matches(light), filter.matches(full));
       }

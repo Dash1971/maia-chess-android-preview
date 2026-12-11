@@ -49,6 +49,7 @@ export 'src/endgame_positions.dart';
 
 import 'src/lichess/model/common/chess.dart';
 import 'src/lichess/model/common/local_game_clock.dart';
+import 'src/lichess/model/common/speed.dart';
 import 'src/lichess/model/common/node.dart' as nt;
 import 'src/lichess/model/common/uci.dart';
 import 'src/pgn_parser.dart' as pg;
