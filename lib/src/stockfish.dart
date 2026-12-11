@@ -296,8 +296,8 @@ class StockfishAnalyzer {
       // cannot inherit the browsing search's transposition table.
       final reset = !identical(_analysisSession, request?.session);
       if (reset) {
-        engine.stdin =
-            'setoption name Threads value ${request?.session == null ? 2 : 1}';
+        // Threads stays as set at start: changing it rebuilds the thread
+        // pool and zeroes the table every switch (Lichess engine_budget.dart).
         engine.stdin = 'ucinewgame';
         await _ready(engine);
         _analysisSession = request?.session;
