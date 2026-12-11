@@ -276,17 +276,29 @@ typedef _OldFiles = ({
 /// `game_storage.dart` plus two duplicate-check columns (D78). The live game is one plain JSON file, like Lichess's
 /// `offline_computer_game_storage.dart`.
 class SessionRepository {
-  SessionRepository(this.directory) : _inline = false, _inMemory = false;
+  SessionRepository(this.directory)
+    : _inline = false,
+      _inMemory = false,
+      _liveGameOnly = false;
 
   /// Tests decode on the calling isolate. [inMemory] keeps the database in
   /// memory for widget tests whose files live in a memory file system.
   @visibleForTesting
   SessionRepository.forTesting(this.directory, {this._inMemory = false})
-    : _inline = true;
+    : _inline = true,
+      _liveGameOnly = false;
+
+  /// Only the live game, in one file, as Lichess's
+  /// `offline_computer_game_storage.dart`: no saved-games database is opened,
+  /// so the live game never depends on one. Used for the drill checkpoint.
+  SessionRepository.liveGameOnly(this.directory, {this._inline = false})
+    : _inMemory = false,
+      _liveGameOnly = true;
 
   final Directory directory;
   final bool _inline;
   final bool _inMemory;
+  final bool _liveGameOnly;
   Future<void>? _tail;
   sql.Database? _database;
   Future<sql.Database>? _opening;
@@ -380,7 +392,7 @@ class SessionRepository {
     late final Future<void> pending;
     pending = (_tail ?? Future<void>.value()).then((_) async {
       try {
-        await _db;
+        if (!_liveGameOnly) await _db;
         result.complete(await action());
       } catch (error, stack) {
         result.completeError(error, stack);
@@ -395,6 +407,7 @@ class SessionRepository {
   // Keep the opened database, not a pending result, so later calls never wait
   // on an earlier zone. A failed open (for example, a full disk) is retried.
   Future<sql.Database> get _db async {
+    if (_liveGameOnly) throw StateError('A live-game-only store has no games.');
     if (_database case final db?) return db;
     final opening = _opening ??= _openDatabase();
     try {
@@ -893,6 +906,37 @@ class SessionRepository {
       writes.delete(_table, where: _idList(chunk.length), whereArgs: chunk);
     }
     await writes.commit(noResult: true);
+  }
+
+  /// Deletes the saved-games database an earlier 2.8 build opened beside the
+  /// drill checkpoint, when it holds no games; one with games is kept.
+  Future<void> removeUnusedDatabase() async {
+    final path = '${directory.path}/games.db';
+    try {
+      if (!await File(path).exists()) return;
+      final db = await sql.databaseFactory.openDatabase(
+        path,
+        options: sql.OpenDatabaseOptions(readOnly: true, singleInstance: false),
+      );
+      final int games;
+      try {
+        games =
+            sql.Sqflite.firstIntValue(
+              await db.rawQuery('SELECT COUNT(*) FROM $_table'),
+            ) ??
+            0;
+      } finally {
+        await db.close();
+      }
+      if (games > 0) return;
+      for (final suffix in ['', '-journal', '-wal', '-shm']) {
+        final file = File('$path$suffix');
+        if (await file.exists()) await file.delete();
+      }
+    } on Object catch (error, stack) {
+      // Kept; it is tried again at the next launch.
+      unawaited(AppDiagnostics.record('drill-database-cleanup', error, stack));
+    }
   }
 
   // -- One-time move from the old files ---------------------------------------

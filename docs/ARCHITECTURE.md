@@ -49,6 +49,8 @@ uses saved clock readings without charging closed-app time. Saved games are
 rows in one SQLite table and the live game is one JSON file, as in Lichess's
 [`game_storage.dart`](https://github.com/lichess-org/mobile/blob/main/lib/src/model/game/game_storage.dart)
 and [`offline_computer_game_storage.dart`](https://github.com/lichess-org/mobile/blob/main/lib/src/model/offline_computer/offline_computer_game_storage.dart).
+The endgame drill checkpoint is one more file, in `endgame-drills/`, with no
+database, like Lichess's offline game; a finished drill goes to Recent.
 On the first 2.8 launch, games saved as files by older versions move into the
 database, 100 at a time; each batch is committed on its own, so a move that is
 stopped keeps what it finished. Each game's old files are deleted once its id
