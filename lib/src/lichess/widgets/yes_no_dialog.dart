@@ -8,13 +8,7 @@ import 'package:flutter/material.dart';
 import '../../../l10n/app_localizations.dart';
 
 class YesNoDialog extends StatelessWidget {
-  const YesNoDialog({
-    super.key,
-    this.title,
-    this.content,
-    required this.onYes,
-    required this.onNo,
-  });
+  const YesNoDialog({super.key, this.title, this.content, required this.onYes, required this.onNo});
 
   final Widget? title;
   final Widget? content;
@@ -23,9 +17,7 @@ class YesNoDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n =
-        AppLocalizations.of(context) ??
-        lookupAppLocalizations(const Locale('en'));
+    final l10n = AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'));
     return AlertDialog(
       scrollable: true,
       title: title,

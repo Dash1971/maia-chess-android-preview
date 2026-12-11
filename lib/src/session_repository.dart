@@ -891,10 +891,6 @@ class SessionRepository {
 
   Directory get _oldGames => Directory('${directory.path}/games');
 
-  /// Copies every old saved-game file into the database. Each game's old files
-  /// are deleted once its row reads back; files that can't be moved stay, and
-  /// the next launch tries again. Ids already in the database are skipped, so
-  /// an interrupted move is safe to rerun.
   /// The old files still waiting to move, or null when there are none.
   Future<_OldFiles?> _findOldFiles() async {
     final activeCopies = [
@@ -922,6 +918,11 @@ class SessionRepository {
     );
   }
 
+  /// Copies every old saved-game file into the database. Each game's old files
+  /// are deleted once its id is in the table; a failed write leaves them, and
+  /// the next launch tries again. Ids already in the database are skipped, so
+  /// an interrupted move is safe to rerun. A file that can't be read, or is
+  /// too large, is set aside so it isn't rescanned at every launch.
   Future<void> _moveOldFiles(sql.Database db, _OldFiles? old) async {
     if (old == null) return;
     final (:hasOldGames, :activeCopies, :staging) = old;
@@ -954,63 +955,83 @@ class SessionRepository {
           }
         }
       }
+      // In batches: one background decode and one write per batch, each
+      // committed on its own, so a move that is stopped keeps what it did.
       var complete = true;
-      var leftBehind = false;
-      final moved = <String, String>{}; // old file name -> game id
-      await db.transaction((txn) async {
-        for (final name in names) {
-          final envelope =
-              await _readFile(File(name)) ??
-              await _readFile(File('$name.previous'));
-          if (envelope == null) {
-            complete = false;
-            continue;
-          }
-          final id = envelope['id'] as String;
-          final data = jsonEncode(envelope);
-          // A re-save can double a row, and Android reads at most about 2 MB
-          // per row, so a giant old game stays in its file, out of Recent.
-          if (utf8.encode(data).length > _maxOldGameBytes) {
-            leftBehind = true;
-            continue;
-          }
-          await txn.insert(
-            _table,
-            _row(
-              id,
-              envelope['updatedAt'] as String?,
-              data,
-              _recentOrderOfEnvelope(envelope),
-            ),
-            conflictAlgorithm: sql.ConflictAlgorithm.ignore,
-          );
-          moved[name] = id;
-        }
-      });
-
-      // The check: a game's old files go once its row reads back, so a game
-      // deleted later can't come back on a retry. The rest stay for next launch.
-      for (final MapEntry(key: name, value: id) in moved.entries) {
-        final rows = await db.query(
-          _table,
-          columns: ['data'],
-          where: 'id = ?',
-          whereArgs: [id],
+      final pending = names.toList()..sort();
+      for (var i = 0; i < pending.length; i += _oldGamesPerBatch) {
+        final batch = pending.sublist(
+          i,
+          min(i + _oldGamesPerBatch, pending.length),
         );
-        final source = rows.firstOrNull?['data'] as String?;
-        if (source == null || _tryDecode(source).$1 == null) {
-          complete = false;
-          continue;
+        final sources = [
+          for (final name in batch)
+            (
+              name,
+              await _readText(File(name)),
+              await _readText(File('$name.previous')),
+            ),
+        ];
+        final decoded = _inline
+            ? _decodeOldGames(sources)
+            : await Isolate.run(() => _decodeOldGames(sources));
+        final rows = [for (final game in decoded) ?game.row];
+        if (rows.isNotEmpty) {
+          await db.transaction((txn) async {
+            final writes = txn.batch();
+            for (final row in rows) {
+              writes.insert(
+                _table,
+                row,
+                conflictAlgorithm: sql.ConflictAlgorithm.ignore,
+              );
+            }
+            await writes.commit(noResult: true);
+          });
         }
-        for (final file in [File(name), File('$name.previous')]) {
-          if (await file.exists()) await file.delete();
+        // The check: a game's old files go once its id is in the table, so a
+        // game deleted later can't come back on a retry.
+        final stored = <String>{};
+        for (final chunk in _idChunks([
+          for (final row in rows) row['id'] as String,
+        ])) {
+          for (final row in await db.query(
+            _table,
+            columns: ['id'],
+            where: _idList(chunk.length),
+            whereArgs: chunk,
+          )) {
+            stored.add(row['id'] as String);
+          }
+        }
+        for (final game in decoded) {
+          if (game.row case final row?) {
+            if (!stored.contains(row['id'])) {
+              complete = false; // Tried again next launch.
+              continue;
+            }
+            for (final file in [
+              File(game.name),
+              File('${game.name}.previous'),
+            ]) {
+              if (await file.exists()) await file.delete();
+            }
+          } else {
+            // Unreadable, or too large for Android to read back as a row: keep
+            // it out of the scan, so it is noted once rather than every launch.
+            await _setAside(
+              game.name,
+              game.tooLarge ? 'too-large' : 'unreadable',
+            );
+            if (!game.tooLarge) _noteUnreadable([game.name]);
+          }
         }
       }
       if (!complete) {
         _updateFailedNotice = true;
         return;
       }
-      if (hasOldGames && !leftBehind) await _oldGames.delete(recursive: true);
+      if (hasOldGames) await _oldGames.delete(recursive: true);
       for (final file in activeCopies) {
         if (await file.exists()) await file.delete();
       }
@@ -1027,6 +1048,64 @@ class SessionRepository {
       updatingSavedGames.value = false;
     }
   }
+
+  static const _oldGamesPerBatch = 100;
+
+  Directory get _setAsideFolder => Directory('${directory.path}/set-aside');
+
+  /// Moves an old game file (and its backup copy) out of the folder the move
+  /// scans, keeping it on disk.
+  Future<void> _setAside(String name, String reason) async {
+    await _setAsideFolder.create(recursive: true);
+    final relative = name
+        .substring(_oldGames.path.length + 1)
+        .replaceAll('/', '_');
+    for (final (from, suffix) in [
+      (name, ''),
+      ('$name.previous', '.previous'),
+    ]) {
+      final file = File(from);
+      if (await file.exists()) {
+        await file.rename('${_setAsideFolder.path}/$relative$suffix.$reason');
+      }
+    }
+  }
+
+  static Future<String?> _readText(File file) async {
+    try {
+      return await file.readAsString();
+    } on Exception {
+      return null; // Missing or unreadable as text.
+    }
+  }
+
+  /// A row for each old game that can be read, else whether it was too large.
+  static List<({String name, Map<String, Object?>? row, bool tooLarge})>
+  _decodeOldGames(List<(String, String?, String?)> sources) => [
+    for (final (name, main, previous) in sources)
+      () {
+        final envelope =
+            (main == null ? null : _tryDecode(main).$1) ??
+            (previous == null ? null : _tryDecode(previous).$1);
+        if (envelope == null) return (name: name, row: null, tooLarge: false);
+        final data = jsonEncode(envelope);
+        // A re-save can double a row, and Android reads at most about 2 MB
+        // per row, so a giant old game is set aside, out of Recent.
+        if (utf8.encode(data).length > _maxOldGameBytes) {
+          return (name: name, row: null, tooLarge: true);
+        }
+        return (
+          name: name,
+          row: _row(
+            envelope['id'] as String,
+            envelope['updatedAt'] as String?,
+            data,
+            _recentOrderOfEnvelope(envelope),
+          ),
+          tooLarge: false,
+        );
+      }(),
+  ];
 
   // -- Import -----------------------------------------------------------------
 

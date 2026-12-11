@@ -4,20 +4,10 @@
 import 'package:dartchess/dartchess.dart';
 
 /// Get alternate castling notations from king takes rook notation, e.g. e1c1 for O-O-O and e1g1 for O-O.
-const altCastles = {
-  'e1a1': 'e1c1',
-  'e1h1': 'e1g1',
-  'e8a8': 'e8c8',
-  'e8h8': 'e8g8',
-};
+const altCastles = {'e1a1': 'e1c1', 'e1h1': 'e1g1', 'e8a8': 'e8c8', 'e8h8': 'e8g8'};
 
 /// Get king takes rook castling notations from alternate notation, e.g. e1a1 for O-O-O and e1h1 for O-O.
-const kingTakesRookCastles = {
-  'e1c1': 'e1a1',
-  'e1g1': 'e1h1',
-  'e8c8': 'e8a8',
-  'e8g8': 'e8h8',
-};
+const kingTakesRookCastles = {'e1c1': 'e1a1', 'e1g1': 'e1h1', 'e8c8': 'e8a8', 'e8g8': 'e8h8'};
 
 /// Normalizes a UCI move string for comparison by converting alternate castling notations to
 /// "king takes rook" notation (e.g. e1c1 → e1a1).

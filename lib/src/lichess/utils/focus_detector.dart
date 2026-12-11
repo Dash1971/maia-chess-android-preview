@@ -25,18 +25,14 @@ class FocusDetector extends StatefulWidget {
 
   final Widget child;
   final VoidCallback? onFocusGained, onFocusRegained, onFocusLost;
-  final VoidCallback? onVisibilityGained,
-      onVisibilityRegained,
-      onVisibilityLost;
+  final VoidCallback? onVisibilityGained, onVisibilityRegained, onVisibilityLost;
   final VoidCallback? onForegroundGained, onForegroundLost;
 
   @override
   _FocusDetectorState createState() => _FocusDetectorState();
 }
 
-class _FocusDetectorState()
-    extends State<FocusDetector>
-    with WidgetsBindingObserver {
+class _FocusDetectorState() extends State<FocusDetector> with WidgetsBindingObserver {
   final _visibilityDetectorKey = UniqueKey();
 
   /// Counter to keep track of the visibility changes.
