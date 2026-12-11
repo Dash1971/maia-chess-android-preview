@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dartchess/dartchess.dart' as dc;
@@ -308,6 +309,57 @@ void main() {
         },
       );
     }
+    testWidgets(
+      'a draw accepted as the clock runs out ends on time and clears the offer, so the menu works',
+      (tester) async {
+        final clock = TestClock(0);
+        final review = Completer<StockfishReview>();
+        final maia = ControlledMaia();
+        const fen = '4k3/pp6/8/8/8/8/PP6/4K3 w - - 0 1';
+        final controller = GameController(
+          maiaEvaluator: maia.call,
+          clockFactory: () => clock,
+          drawEvaluator: (_) => review.future,
+        );
+        await controller.restoreGameRecord(
+          Map<String, dynamic>.from(
+            gameRecord(
+              pgn: '[SetUp "1"]\n[FEN "$fen"]\n\n1. a3 a6 *',
+              history: [
+                [5000, 5000],
+                [5000, 5000],
+                [5000, 5000],
+              ],
+            ),
+          ),
+        );
+        controller.resume();
+        final move = controller.commitHumanMove('a3a4');
+        for (var i = 0; i < 200 && maia.requests.isEmpty; i++) {
+          await tester.pump(const Duration(milliseconds: 10));
+        }
+        maia.reply('a6a5');
+        await move;
+        for (var i = 0; i < 200 && !controller.isPlayerTurn; i++) {
+          await tester.pump(const Duration(milliseconds: 10));
+        }
+        expect(controller.clock.activeClock, dc.Side.white);
+        expect(controller.canOfferDraw, isTrue);
+        final offer = controller.offerDraw();
+        expect(controller.drawOfferEvaluating, isTrue);
+        // White's time runs out between clock ticks, as Maia accepts.
+        clock.milliseconds = 6000;
+        review.complete(const StockfishReview(0, 'a2a3'));
+        await offer;
+        expect(controller.finished, isTrue);
+        expect(controller.drawOfferEvaluating, isFalse);
+        await controller.saveGame();
+        final saved = (await loadActiveSession())!;
+        expect(saved['forcedResult'], '0-1');
+        expect(saved['statusCode'], 'whiteOutOfTime');
+        controller.dispose();
+      },
+    );
     testWidgets(
       'timed takeback replaces mainline clocks and retains existing branch notes',
       (_) async {
