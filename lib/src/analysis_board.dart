@@ -822,9 +822,15 @@ class _AnalysisBoardPageState extends State<AnalysisBoardPage> {
     try {
       // Read it as the Board Editor's Load FEN does (Lichess
       // board_editor_controller.dart loadFen, #505), so a 4-field EPD,
-      // castling in any order or a placement alone loads here too.
+      // castling in any order or a placement alone loads here too. Like the
+      // editor, start from the position shown: a placement alone keeps its
+      // side to move, castling and counters.
+      final shown =
+          _reviewKey.currentState?._currentFen ??
+          _initialCurrentFen ??
+          _session.positions.first;
       final session = AnalysisSession.fromFen(
-        BoardEditorDraft(value).validatedFen(),
+        (BoardEditorDraft(shown)..load(value)).validatedFen(),
       );
       if (await _confirmReplace(loadFen: true)) _replace(session);
     } catch (error) {

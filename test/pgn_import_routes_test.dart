@@ -1,4 +1,5 @@
 import 'package:chessground/chessground.dart' as cg;
+import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maia_chess/main.dart';
@@ -66,22 +67,33 @@ void main() {
     },
   );
 
-  for (final (pasted, loaded) in [
+  const castles = 'r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 17 42';
+  for (final (shown, pasted, loaded) in [
     // Tester B's EPD (2.8.0-beta.6): no move counters.
-    ('8/5k2/8/3r4/8/8/3R1K2/8 w - -', '8/5k2/8/3r4/8/8/3R1K2/8 w - - 0 1'),
     (
+      dc.kInitialFEN,
+      '8/5k2/8/3r4/8/8/3R1K2/8 w - -',
+      '8/5k2/8/3r4/8/8/3R1K2/8 w - - 0 1',
+    ),
+    (
+      dc.kInitialFEN,
       'r3k2r/8/8/8/8/8/8/R3K2R b kqKQ - 3 9',
       'r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 3 9',
     ),
+    // A placement alone keeps the shown side to move, castling and counters,
+    // as in the Board Editor (Lichess loadFen; Codex review of #511) ...
+    (castles, 'r3k2r/8/8/8/8/8/8/R3K2R', castles),
+    // ... less rights whose rook is gone.
+    (castles, '4k3/8/8/8/8/8/8/R3K2R', '4k3/8/8/8/8/8/8/R3K2R b KQ - 17 42'),
   ]) {
     testWidgets('Load FEN reads what the Board Editor reads: $pasted', (
       tester,
     ) async {
-      expect(BoardEditorDraft(pasted).validatedFen(), loaded);
+      expect((BoardEditorDraft(shown)..load(pasted)).validatedFen(), loaded);
       await tester.pumpWidgetAndSettle(
         MaterialApp(
           home: AnalysisBoardPage(
-            initialSession: AnalysisSession.start(),
+            initialSession: AnalysisSession.fromFen(shown),
             maiaElo: 1600,
             evaluator: (_) async => const StockfishReview(0, ''),
             maiaEvaluator: (_, _) async => null,
