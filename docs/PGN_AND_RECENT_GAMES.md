@@ -4,15 +4,17 @@ Open **Recent games** on Home to browse saved games. Finished games open in
 Review; unfinished games played in Mobile Maia can resume. Imported games open
 in Review, including games with an unfinished result; to play one on, go to
 the last move and use **Continue from here**. Back from Review returns
-to the same list position.
+to the same list position without reloading all the games already shown.
+After starting a new game, Back opens Recent at the top.
 
 Each game is one row, as in Lichess's game list: an icon, the title, the date
 underneath, and the result on the right, green for a win and red for a loss.
 Icons and results stay vertically centered beside the game details.
 The result sits in a white box when you played White and a black box when you
 played Black; an unfinished game shows a pause icon in its box. Games against
-Maia are titled "vs Maia 1500". Drills show a target icon and other games a
-clock. Imported games show an upload icon, the players' names, "Imported"
+Maia are titled "vs Maia 1500". Their icon shows the time control’s speed
+(bullet, blitz, rapid or classical); Unlimited uses the classical icon. Drills
+show a target icon. Imported games show an upload icon, the players' names, "Imported"
 before the date and the result without a box.
 
 Games played here show the day and time they began; imported games show the
