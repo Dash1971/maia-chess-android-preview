@@ -44,6 +44,24 @@ void main() {
         expect(draft.pieces, isEmpty);
       },
     );
+    test(
+      'accepts what Lichess accepts: 4-field EPD and castling in any order',
+      () {
+        expect(
+          BoardEditorDraft('8/8/8/4k3/8/8/4P3/4K3 w - -').fen,
+          '8/8/8/4k3/8/8/4P3/4K3 w - - 0 1',
+        );
+        expect(
+          BoardEditorDraft('r3k2r/8/8/8/8/8/8/R3K2R b kqKQ - 3 9').fen,
+          'r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 3 9',
+        );
+        expect(
+          () => BoardEditorDraft('4k3/8/8/8/8/8/8/4K3 w - e4 0 1'),
+          throwsFormatException,
+        );
+      },
+    );
+
     test('draft FEN retains counters and EP; failed load is atomic', () {
       final draft = BoardEditorDraft('4k3/8/8/3pP3/8/8/8/4K3 w - d6 17 42');
       expect(draft.fen, endsWith('w - d6 17 42'));
