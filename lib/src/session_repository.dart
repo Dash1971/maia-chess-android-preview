@@ -223,23 +223,23 @@ String _recentGameDate(BuildContext context, DateTime? date) {
 class _ImportJob {
   const _ImportJob(
     this.collection,
-    this.stale,
     this.live,
     this.batch,
     this.now,
     this.progress,
     this.total,
+    this.done,
   );
 
   final PgnCollection collection;
-
-  /// Saved rows (id, data) whose fingerprints are not filled in yet.
-  final List<(String, String)> stale;
   final String? live;
   final String batch;
   final DateTime now;
   final SendPort progress;
   final int total;
+
+  /// Steps done before the worker starts: saved rows filled in.
+  final int done;
 }
 
 class _ImportProgress {
@@ -570,9 +570,17 @@ class SessionRepository {
     List<(String, String)> rows,
   ) => Isolate.run(() => _recentFrom(rows));
 
-  static Future<(List<(String, String, String)>, List<String>, List<String?>)>
-  _fingerprintImportOffMain(_ImportJob job) =>
-      Isolate.run(() => _fingerprintImport(job));
+  static Future<(List<String>, List<String?>)> _fingerprintImportOffMain(
+    _ImportJob job,
+  ) => Isolate.run(() => _fingerprintImport(job));
+
+  static Future<List<(String, String, String)>> _fillFingerprintsOffMain(
+    List<(String, String)> rows,
+  ) => Isolate.run(() => _fillFingerprints(rows));
+
+  static Future<List<({String name, Map<String, Object?>? row, bool tooLarge})>>
+  _decodeOldGamesOffMain(List<(String, String?, String?)> sources) =>
+      Isolate.run(() => _decodeOldGames(sources));
 
   static Future<List<Map<String, Object?>>> _importRowsOffMain(
     _ImportJob job,
@@ -974,7 +982,7 @@ class SessionRepository {
         ];
         final decoded = _inline
             ? _decodeOldGames(sources)
-            : await Isolate.run(() => _decodeOldGames(sources));
+            : await _decodeOldGamesOffMain(sources);
         final rows = [for (final game in decoded) ?game.row];
         if (rows.isNotEmpty) {
           await db.transaction((txn) async {
@@ -1194,32 +1202,62 @@ class SessionRepository {
 
   /// Duplicates are found with the indexed fingerprint columns. Saving a game
   /// clears its fingerprints (the row is replaced), so each import first fills
-  /// in only the rows changed since the last one. All new games from one file
-  /// are written in a single transaction, so an interrupted import leaves all
-  /// or none of them.
+  /// in only the rows changed since the last one, a page at a time, each page
+  /// written on its own: a canceled or stopped import keeps what it filled in.
+  /// [isCanceled] is checked until the new games start to be written
+  /// ([onWriting]); then it throws [PgnImportCanceled]. All new games from one
+  /// file are written in a single transaction, so an interrupted import leaves
+  /// all or none of them.
   Future<PgnImportResult> importCollection(
     PgnCollection collection, {
     void Function(PgnImportProgress)? onProgress,
+    bool Function()? isCanceled,
+    VoidCallback? onWriting,
   }) => _serial(() async {
+    void checkCanceled() {
+      if (isCanceled?.call() ?? false) throw const PgnImportCanceled();
+    }
+
     final db = await _db;
     final now = DateTime.now().toUtc();
     final batch =
         'import-${now.microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 30)}';
     final stale = [
-      await for (final rows in _readPages(db, [
-        for (final row in await db.query(
-          _table,
-          columns: ['id'],
-          where: 'fingerprint IS NULL OR importFingerprint IS NULL',
-        ))
-          row['id'] as String,
-      ]))
-        ...rows,
+      for (final row in await db.query(
+        _table,
+        columns: ['id'],
+        where: 'fingerprint IS NULL OR importFingerprint IS NULL',
+      ))
+        row['id'] as String,
     ];
     final live = switch (await _readActive()) {
       final active? => jsonEncode(active),
       null => null,
     };
+    final total =
+        stale.length + (live == null ? 0 : 1) + 2 * collection.games.length;
+    onProgress?.call(PgnImportProgress(0, total));
+    var done = 0;
+    await for (final rows in _readPages(db, stale)) {
+      checkCanceled();
+      final filled = _inline
+          ? _fillFingerprints(rows)
+          : await _fillFingerprintsOffMain(rows);
+      final writes = db.batch();
+      for (final (id, fingerprint, importFingerprint) in filled) {
+        writes.update(
+          _table,
+          {'fingerprint': fingerprint, 'importFingerprint': importFingerprint},
+          where: 'id = ?',
+          whereArgs: [id],
+        );
+      }
+      await writes.commit(noResult: true);
+      done += rows.length;
+      onProgress?.call(PgnImportProgress(done, total));
+    }
+    done = stale.length;
+    checkCanceled();
     final port = ReceivePort();
     final updates = port.listen((message) {
       if (message is List<int>) {
@@ -1228,33 +1266,11 @@ class SessionRepository {
     });
     final sender = port.sendPort;
     try {
-      final job = _ImportJob(
-        collection,
-        stale,
-        live,
-        batch,
-        now,
-        sender,
-        stale.length + (live == null ? 0 : 1) + 2 * collection.games.length,
-      );
-      final (filled, liveKeys, incoming) = _inline
+      final job = _ImportJob(collection, live, batch, now, sender, total, done);
+      final (liveKeys, incoming) = _inline
           ? _fingerprintImport(job)
           : await _fingerprintImportOffMain(job);
-      if (filled.isNotEmpty) {
-        final writes = db.batch();
-        for (final (id, fingerprint, importFingerprint) in filled) {
-          writes.update(
-            _table,
-            {
-              'fingerprint': fingerprint,
-              'importFingerprint': importFingerprint,
-            },
-            where: 'id = ?',
-            whereArgs: [id],
-          );
-        }
-        await writes.commit(noResult: true);
-      }
+      checkCanceled();
 
       // Look up only this file's fingerprints, with the indexes.
       final seen = {...liveKeys}..remove('');
@@ -1282,6 +1298,8 @@ class SessionRepository {
           selected.add(i);
         }
       }
+      checkCanceled();
+      onWriting?.call();
       final tooLarge = incoming.where((key) => key == null).length;
       final duplicates = collection.games.length - selected.length - tooLarge;
       final rows = _inline
@@ -1312,17 +1330,24 @@ class SessionRepository {
     }
   });
 
-  /// Off the main isolate: the keys of saved rows changed since the last
-  /// import, of the live game, and of each new game (null when too large).
-  static (List<(String, String, String)>, List<String>, List<String?>)
-  _fingerprintImport(_ImportJob job) {
-    final progress = _ImportProgress(job);
-    final filled = <(String, String, String)>[];
-    for (final (id, source) in job.stale) {
-      final (fingerprint, importFingerprint) = _rowFingerprints(source);
-      filled.add((id, fingerprint, importFingerprint));
-      progress.step();
-    }
+  /// The keys of saved rows (id, data) changed since the last import.
+  static List<(String, String, String)> _fillFingerprints(
+    List<(String, String)> rows,
+  ) => [
+    for (final (id, source) in rows)
+      switch (_rowFingerprints(source)) {
+        (final fingerprint, final importFingerprint) => (
+          id,
+          fingerprint,
+          importFingerprint,
+        ),
+      },
+  ];
+
+  /// Off the main isolate: the keys of the live game and of each new game
+  /// (null when too large).
+  static (List<String>, List<String?>) _fingerprintImport(_ImportJob job) {
+    final progress = _ImportProgress(job, completed: job.done);
     final liveKeys = <String>[];
     if (job.live case final live?) {
       final (fingerprint, importFingerprint) = _rowFingerprints(live);
@@ -1338,7 +1363,7 @@ class SessionRepository {
       );
       progress.step();
     }
-    return (filled, liveKeys, incoming);
+    return (liveKeys, incoming);
   }
 
   static List<Map<String, Object?>> _importRows(

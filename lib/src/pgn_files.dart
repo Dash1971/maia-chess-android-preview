@@ -334,13 +334,17 @@ class PgnFiles {
         return session;
       }
       if (!context.mounted) return null;
-      parsing.value =
-          false; // The atomic archive transaction cannot be canceled.
+      // Cancel works until the new games start to be written, in one
+      // transaction that can't be canceled.
       result = await ActiveSessionStore.importCollection(
         collection,
         onProgress: (update) => progress.value = 0.5 + update.fraction / 2,
+        isCanceled: () => worker.canceled,
+        onWriting: () => parsing.value = false,
       );
     } on _PgnParseCanceled {
+      return null;
+    } on PgnImportCanceled {
       return null;
     } finally {
       worker.cancel();
@@ -715,6 +719,11 @@ String _pgnText(String text) {
     end--;
   }
   return text.substring(0, end).replaceAll('\f', ' ');
+}
+
+/// Cancel was pressed before an import started writing its games.
+class PgnImportCanceled implements Exception {
+  const PgnImportCanceled();
 }
 
 class PgnImportProgress {

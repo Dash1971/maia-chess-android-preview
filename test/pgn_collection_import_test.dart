@@ -30,12 +30,18 @@ class ControlledImportRepository extends SessionRepository {
   final entered = Completer<void>();
   final finished = Completer<PgnImportResult>();
   void Function(PgnImportProgress)? update;
+  bool Function()? canceled;
+  VoidCallback? writing;
   @override
   Future<PgnImportResult> importCollection(
     PgnCollection collection, {
     void Function(PgnImportProgress)? onProgress,
+    bool Function()? isCanceled,
+    VoidCallback? onWriting,
   }) {
     update = onProgress;
+    canceled = isCanceled;
+    writing = onWriting;
     entered.complete();
     return finished.future;
   }
@@ -121,6 +127,33 @@ void main() {
         expect(() => parsed.games.add('*'), throwsUnsupportedError);
       },
     );
+    test('a canceled duplicate check keeps each page it filled in', () async {
+      final games = [for (var i = 0; i < 150; i++) '[Event "G$i"]\n\n1. e4 *'];
+      await store.importCollection(
+        await PgnCollection.parse(games.join('\n\n')),
+      );
+      final db = await store.databaseForTesting;
+      await db.update('game', {'fingerprint': null, 'importFingerprint': null});
+      var pages = 0;
+      await expectLater(
+        store.importCollection(
+          await PgnCollection.parse('1. d4 *'),
+          onProgress: (p) => p.completed > 0 ? pages++ : null,
+          isCanceled: () => pages > 0,
+        ),
+        throwsA(isA<PgnImportCanceled>()),
+      );
+      Future<int> unfilled() async =>
+          (await db.query('game', where: 'fingerprint IS NULL')).length;
+      expect(await unfilled(), 50);
+      expect(await store.recent(), hasLength(150));
+      // The next import fills in only the rest.
+      final result = await store.importCollection(
+        await PgnCollection.parse(games.first),
+      );
+      expect((result.imported, result.duplicates), (0, 1));
+      expect(await unfilled(), 0);
+    });
     test(
       'a game that can\'t be read is skipped and counted, not the whole file',
       () async {
@@ -1102,8 +1135,14 @@ void main() {
           await tester.pump();
           expect(importProgress(tester), 0.75);
           expect(tester.takeException(), isNull);
+          // Cancel stays until the games start to be written.
+          expect(find.text(strings.cancel), findsOneWidget);
+          controlled.writing!();
+          await tester.pump();
+          expect(find.text(strings.cancel), findsNothing);
           await tester.binding.handlePopRoute();
           await tester.pump();
+          expect(controlled.canceled!(), isFalse);
           expect(
             find.byKey(const ValueKey('pgn-import-progress')),
             findsOneWidget,

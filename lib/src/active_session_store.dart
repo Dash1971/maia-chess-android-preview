@@ -141,8 +141,14 @@ class ActiveSessionStore {
   static Future<PgnImportResult> importCollection(
     PgnCollection collection, {
     void Function(PgnImportProgress)? onProgress,
-  }) async =>
-      (await repository).importCollection(collection, onProgress: onProgress);
+    bool Function()? isCanceled,
+    VoidCallback? onWriting,
+  }) async => (await repository).importCollection(
+    collection,
+    onProgress: onProgress,
+    isCanceled: isCanceled,
+    onWriting: onWriting,
+  );
 
   static Future<void> save(Map<String, Object?> value) async {
     await (await repository).save({'schema': 1, ...value});
