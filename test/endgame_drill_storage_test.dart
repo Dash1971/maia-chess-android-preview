@@ -112,6 +112,49 @@ void main() {
     final saved = (await ordinary.recent()).singleWhere((g) => g.id == id);
     expect(saved.isDrill, isTrue);
   });
+  test(
+    'the drill store opens no database and removes an empty leftover one',
+    () async {
+      final drills = '${directory.path}/endgame-drills';
+      // An earlier 2.8 build left an empty saved-games database here.
+      final leftover = await SessionRepository(Directory(drills))
+          .databaseForTesting;
+      await leftover.close();
+      expect(await File('$drills/games.db').exists(), isTrue);
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            maiaEngineChannel,
+            (call) async =>
+                call.method == 'dataDirectory' ? directory.path : null,
+          );
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(maiaEngineChannel, null),
+      );
+      final store = EndgameDrillStore();
+      final saved = checkpoint(
+        const DrillConfig(kind: EndgameKind.queen),
+        queenRoot,
+      );
+      await store.save(saved);
+      await EndgameDrillStore().clear();
+      expect(await store.load(), isNull);
+      for (var i = 0; i < 50 && await File('$drills/games.db').exists(); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      expect(await File('$drills/games.db').exists(), isFalse);
+      expect(await File('$drills/active.json').exists(), isTrue);
+    },
+  );
+  test('a drill database with games is kept', () async {
+    final drills = Directory('${directory.path}/endgame-drills');
+    final old = SessionRepository(drills);
+    await old.save({'type': 'game', 'pgn': '1. e4 *'});
+    await old.startNew();
+    await (await old.databaseForTesting).close();
+    await SessionRepository.liveGameOnly(drills).removeUnusedDatabase();
+    expect(await File('${drills.path}/games.db').exists(), isTrue);
+  });
   test('failed drill repository initialization retries without poisoning the store', () async {
     final before = await File('${directory.path}/sessions/active.json')
         .readAsString();

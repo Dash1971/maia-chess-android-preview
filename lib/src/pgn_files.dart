@@ -334,13 +334,17 @@ class PgnFiles {
         return session;
       }
       if (!context.mounted) return null;
-      parsing.value =
-          false; // The atomic archive transaction cannot be canceled.
+      // Cancel works until the new games start to be written, in one
+      // transaction that can't be canceled.
       result = await ActiveSessionStore.importCollection(
         collection,
         onProgress: (update) => progress.value = 0.5 + update.fraction / 2,
+        isCanceled: () => worker.canceled,
+        onWriting: () => parsing.value = false,
       );
     } on _PgnParseCanceled {
+      return null;
+    } on PgnImportCanceled {
       return null;
     } finally {
       worker.cancel();
@@ -356,17 +360,62 @@ class PgnFiles {
         ..showSnackBar(
           SnackBar(
             content: Text(
-              result.duplicates == 0
-                  ? l10n(context).pgnCollectionImported(result.imported)
-                  : l10n(context).pgnCollectionImportSummary(
-                      result.imported,
-                      result.duplicates,
-                    ),
+              [
+                result.duplicates == 0
+                    ? l10n(context).pgnCollectionImported(result.imported)
+                    : l10n(context).pgnCollectionImportSummary(
+                        result.imported,
+                        result.duplicates,
+                      ),
+                if (result.skipped > 0)
+                  l10n(context).pgnCollectionSkipped(result.skipped),
+              ].join('\n'),
             ),
           ),
         );
     }
     return null;
+  }
+
+  /// The import progress dialog with Cancel, for another long PGN task. It
+  /// shows after 300 ms; Cancel and Back call [onCancel]. Call `close` when
+  /// the task ends.
+  static ({ValueNotifier<double> progress, VoidCallback close}) showProgress(
+    BuildContext context, {
+    required String title,
+    required VoidCallback onCancel,
+  }) {
+    final progress = ValueNotifier<double>(0);
+    final visible = ValueNotifier<bool>(false);
+    final canCancel = ValueNotifier<bool>(true);
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final route = _PgnProgressRoute(
+      visible: visible,
+      progress: progress,
+      parsing: canCancel,
+      onCancel: onCancel,
+      themes: InheritedTheme.capture(from: context, to: navigator.context),
+      title: title,
+    );
+    unawaited(navigator.push(route));
+    final reveal = Timer(const Duration(milliseconds: 300), route.reveal);
+    var closed = false;
+    return (
+      progress: progress,
+      close: () {
+        if (closed) return;
+        closed = true;
+        reveal.cancel();
+        canCancel.value = false; // Closing is not a cancel.
+        if (navigator.mounted && route.isActive) navigator.removeRoute(route);
+        // The route may still build during its removal.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          progress.dispose();
+          visible.dispose();
+          canCancel.dispose();
+        });
+      },
+    );
   }
 
   static String decodeText(Uint8List bytes) {
@@ -449,6 +498,7 @@ class PgnFiles {
         );
       }
     }
+    text = _pgnText(text);
     if (text.codeUnits.any(
       (c) => (c < 32 && c != 9 && c != 10 && c != 13) || (c >= 127 && c <= 159),
     )) {
@@ -627,6 +677,7 @@ class _PgnProgressRoute extends RawDialogRoute<void> {
     required ValueNotifier<bool> parsing,
     required VoidCallback onCancel,
     required CapturedThemes themes,
+    String? title,
   }) : _visible = visible,
        _cancel = onCancel,
        super(
@@ -644,7 +695,8 @@ class _PgnProgressRoute extends RawDialogRoute<void> {
                  ? themes.wrap(
                      SafeArea(
                        child: AlertDialog(
-                         title: Text(l10n(context).pgnImportProgress),
+                         scrollable: true, // Long titles at large text.
+                         title: Text(title ?? l10n(context).pgnImportProgress),
                          actions: [
                            ValueListenableBuilder<bool>(
                              valueListenable: parsing,
@@ -662,8 +714,8 @@ class _PgnProgressRoute extends RawDialogRoute<void> {
                                LinearProgressIndicator(
                                  key: const ValueKey('pgn-import-progress'),
                                  value: value,
-                                 semanticsLabel: l10n(context)
-                                     .pgnImportProgress,
+                                 semanticsLabel:
+                                     title ?? l10n(context).pgnImportProgress,
                                ),
                          ),
                        ),
@@ -694,9 +746,27 @@ class _PgnProgressRoute extends RawDialogRoute<void> {
 }
 
 class PgnImportResult {
-  const PgnImportResult(this.imported, this.duplicates);
+  const PgnImportResult(this.imported, this.duplicates, [this.skipped = 0]);
   final int imported;
   final int duplicates;
+
+  /// Games that couldn't be read or were too large to save.
+  final int skipped;
+}
+
+/// A trailing DOS end-of-file byte (Ctrl-Z) and form feeds are text-file
+/// leftovers, not binary data.
+String _pgnText(String text) {
+  var end = text.length;
+  while (end > 0 && text.codeUnitAt(end - 1) == 0x1a) {
+    end--;
+  }
+  return text.substring(0, end).replaceAll('\f', ' ');
+}
+
+/// Cancel was pressed before an import started writing its games.
+class PgnImportCanceled implements Exception {
+  const PgnImportCanceled();
 }
 
 class PgnImportProgress {
@@ -706,6 +776,20 @@ class PgnImportProgress {
   double get fraction => total == 0 ? 0 : (completed / total).clamp(0, 1);
 }
 
+/// A selected game could not be read or converted; [id] names it.
+class PgnExportGameFailed implements Exception {
+  const PgnExportGameFailed(this.id, [this.cause]);
+  final String id;
+  final Object? cause;
+  @override
+  String toString() => 'PgnExportGameFailed($id): $cause';
+}
+
+/// Cancel was pressed while the export files were being built.
+class PgnExportCanceled implements Exception {
+  const PgnExportCanceled();
+}
+
 class PgnExportGameTooLarge implements Exception {
   const PgnExportGameTooLarge();
 }
@@ -713,9 +797,14 @@ class PgnExportGameTooLarge implements Exception {
 /// Bounded PGN framing shared by archive validation and lazy analysis listing.
 /// Comments and variations cannot create game boundaries.
 class PgnCollection {
-  PgnCollection._(this.games, this.headers);
+  PgnCollection._(this.games, this.headers, [this.skipped = 0]);
   final List<String> games;
   final List<Map<String, String>> headers;
+
+  /// Games left out because they can't be read (another variant, an illegal
+  /// move, too deep or too long). Lichess's import screen also lists the
+  /// rest and fails only the bad game.
+  final int skipped;
 
   static Future<PgnCollection> parse(
     String source, {
@@ -746,6 +835,7 @@ class PgnCollection {
     SendPort? progress,
     bool validateMoves,
   ) {
+    source = _pgnText(source);
     if (source.codeUnits.any(
       (c) => (c < 32 && c != 9 && c != 10 && c != 13) || (c >= 127 && c <= 159),
     )) {
@@ -753,6 +843,13 @@ class PgnCollection {
     }
     final games = <String>[];
     final headers = <Map<String, String>>[];
+    var skipped = 0;
+    Object? firstError;
+    void skip(Object error) {
+      skipped++;
+      firstError ??= error;
+    }
+
     final reports = Stopwatch()..start();
     void report(int end, {bool force = false}) {
       if (progress != null && (force || reports.elapsedMilliseconds >= 40)) {
@@ -769,19 +866,33 @@ class PgnCollection {
         // Ignore non-game footers, but retain real headered empty/FEN games.
         if (!parsed.hasContent) return;
         if (validateMoves) {
-          NativeTree._fromParsedPgn(parsed.game);
+          try {
+            NativeTree._fromParsedPgn(parsed.game);
+          } on Exception catch (error) {
+            skip(error);
+            return;
+          } on ArgumentError catch (error) {
+            skip(error);
+            return;
+          }
         }
         games.add(parsed.raw);
         headers.add(Map.unmodifiable(parsed.game.headers));
         report(parsed.endOffset, force: games.length == 1);
       },
       onProgress: report,
+      onSkip: skip,
     );
-    if (games.isEmpty) throw const FormatException('The PGN contains no game.');
+    if (games.isEmpty) {
+      // Nothing usable: report why, as before.
+      if (firstError case final error?) throw error;
+      throw const FormatException('The PGN contains no game.');
+    }
     report(source.length, force: true);
     return PgnCollection._(
       List.unmodifiable(games),
       List.unmodifiable(headers),
+      skipped,
     );
   }
 }
@@ -793,13 +904,22 @@ class PgnCollection {
 class RecentGamesPgn {
   static const maxBytes = AnalysisSession.maxPgnBytes;
 
+  static const _gamesPerBatch = 100;
+  static const _batchBytes = 1 << 20;
+
   /// Yields the selection as complete PGN files in [orderedIds] order. A file
   /// ends before the game that would take it past [maxBytes]; a game that is
-  /// too large on its own throws [PgnExportGameTooLarge].
+  /// too large on its own throws [PgnExportGameTooLarge], and one that can't
+  /// be read or converted throws [PgnExportGameFailed]. Games are converted
+  /// off the main isolate in batches (up to 100 games or about 1 MiB).
+  /// [onProgress] gets the games done; [isCanceled] is checked per game and
+  /// throws [PgnExportCanceled].
   static Stream<String> exportParts(
     List<String> orderedIds,
     Future<String?> Function(String id) readPgn, {
     bool includeAnalysis = true,
+    void Function(int done, int total)? onProgress,
+    bool Function()? isCanceled,
   }) async* {
     if (orderedIds.isEmpty || orderedIds.toSet().length != orderedIds.length) {
       throw const FormatException(
@@ -807,33 +927,71 @@ class RecentGamesPgn {
       );
     }
     final output = StringBuffer();
-    var bytes = 0;
-    for (final id in orderedIds) {
-      final source = await readPgn(id);
-      if (source == null || source.trim().isEmpty) {
-        throw const FormatException(
-          'A selected game is missing or unreadable.',
-        );
+    var bytes = 0, done = 0;
+    onProgress?.call(0, orderedIds.length);
+    for (var at = 0; at < orderedIds.length;) {
+      final ids = <String>[], sources = <String>[];
+      var batchBytes = 0;
+      while (at < orderedIds.length &&
+          ids.length < _gamesPerBatch &&
+          (ids.isEmpty || batchBytes < _batchBytes)) {
+        if (isCanceled?.call() ?? false) throw const PgnExportCanceled();
+        final id = orderedIds[at++];
+        final String? source;
+        try {
+          source = await readPgn(id);
+        } on PgnExportGameTooLarge {
+          rethrow;
+        } on Object catch (error) {
+          throw PgnExportGameFailed(id, error);
+        }
+        if (source == null || source.trim().isEmpty) {
+          throw PgnExportGameFailed(id);
+        }
+        if (source.length > AnalysisSession.maxPgnBytes ||
+            utf8.encode(source).length > AnalysisSession.maxPgnBytes) {
+          throw const PgnExportGameTooLarge();
+        }
+        ids.add(id);
+        sources.add(source);
+        batchBytes += source.length;
       }
-      if (source.length > AnalysisSession.maxPgnBytes ||
-          utf8.encode(source).length > AnalysisSession.maxPgnBytes) {
-        throw const PgnExportGameTooLarge();
+      final games = await _convertOffMain(sources, includeAnalysis);
+      if (isCanceled?.call() ?? false) throw const PgnExportCanceled();
+      for (final (i, game) in games.indexed) {
+        if (game == null) throw PgnExportGameFailed(ids[i]);
+        final gameBytes = utf8.encode(game).length;
+        if (gameBytes > maxBytes) throw const PgnExportGameTooLarge();
+        if (bytes + gameBytes > maxBytes) {
+          yield output.toString();
+          output.clear();
+          bytes = 0;
+        }
+        output.write(game);
+        bytes += gameBytes;
       }
-      final game = await Isolate.run(
-        () => _singleGame(source, includeAnalysis: includeAnalysis),
-      );
-      final gameBytes = utf8.encode(game).length;
-      if (gameBytes > maxBytes) throw const PgnExportGameTooLarge();
-      if (bytes + gameBytes > maxBytes) {
-        yield output.toString();
-        output.clear();
-        bytes = 0;
-      }
-      output.write(game);
-      bytes += gameBytes;
+      done += ids.length;
+      onProgress?.call(done, orderedIds.length);
     }
     yield output.toString();
   }
+
+  static Future<List<String?>> _convertOffMain(
+    List<String> sources,
+    bool includeAnalysis,
+  ) => Isolate.run(() => _convert(sources, includeAnalysis));
+
+  /// Each game as export text, or null when it can't be converted.
+  static List<String?> _convert(List<String> sources, bool includeAnalysis) => [
+    for (final source in sources)
+      () {
+        try {
+          return _singleGame(source, includeAnalysis: includeAnalysis);
+        } on Object {
+          return null;
+        }
+      }(),
+  ];
 
   static String _singleGame(String source, {bool includeAnalysis = true}) {
     final text = source.trim();

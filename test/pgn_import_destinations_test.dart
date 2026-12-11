@@ -134,7 +134,7 @@ void main() {
   );
 
   testWidgets(
-    'Recent games cancellation and invalid collections leave existing games intact',
+    'Recent games: a file with no usable game leaves existing games intact',
     (tester) async {
       await tester.runAsync(
         () async => store.importCollection(await PgnCollection.parse(first)),
@@ -150,7 +150,7 @@ void main() {
             .enabled,
       );
       expect(await tester.runAsync(store.recent), hasLength(1));
-      picked = '$second\n\n$invalid';
+      picked = invalid;
       await tester.tapAndSettle(
         find.byKey(const ValueKey('recent-games-menu')),
       );

@@ -984,6 +984,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudieron actualizar algunas partidas guardadas. Están a salvo y se volverá a intentar la próxima vez.';
 
   @override
+  String get savedGamesSetAside =>
+      'No se pudieron actualizar algunas partidas guardadas. Sus archivos se conservan.';
+
+  @override
   String recentWinResult(String result) {
     return 'Victoria ($result)';
   }
@@ -1546,6 +1550,11 @@ class AppLocalizationsEs extends AppLocalizations {
       'Una partida seleccionada supera el límite de 5 MB por partida.';
 
   @override
+  String recentExportGameFailed(String game, String date) {
+    return 'No se pudo exportar «$game» ($date). Las partidas guardadas no han cambiado.';
+  }
+
+  @override
   String get recentExportFailed =>
       'No se pudieron exportar las partidas seleccionadas. Las partidas guardadas no han cambiado.';
 
@@ -1570,6 +1579,17 @@ class AppLocalizationsEs extends AppLocalizations {
       one: '$duplicates duplicado omitido',
     );
     return '$_temp0 · $_temp1';
+  }
+
+  @override
+  String pgnCollectionSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'No se pudieron importar $count partidas',
+      one: 'No se pudo importar $count partida',
+    );
+    return '$_temp0';
   }
 
   @override

@@ -967,6 +967,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Some saved games couldn\'t be updated. They\'re safe and will be tried again next time.';
 
   @override
+  String get savedGamesSetAside =>
+      'Some saved games couldn\'t be updated. Their files are kept.';
+
+  @override
   String recentWinResult(String result) {
     return 'Win ($result)';
   }
@@ -1523,6 +1527,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'A selected game exceeds the 5 MB limit per game.';
 
   @override
+  String recentExportGameFailed(String game, String date) {
+    return 'Could not export “$game” ($date). Saved games were not changed.';
+  }
+
+  @override
   String get recentExportFailed =>
       'Could not export the selected games. Saved games were not changed.';
 
@@ -1547,6 +1556,17 @@ class AppLocalizationsEn extends AppLocalizations {
       one: '$duplicates duplicate skipped',
     );
     return '$_temp0 · $_temp1';
+  }
+
+  @override
+  String pgnCollectionSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count games couldn’t be imported',
+      one: '$count game couldn’t be imported',
+    );
+    return '$_temp0';
   }
 
   @override

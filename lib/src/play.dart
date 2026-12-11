@@ -1828,12 +1828,9 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
 
   Future<void> _resign() async {
     if (_controller._startingGame) return;
-    if (!_controller._started ||
-        _controller.finished ||
-        _controller._thinking ||
-        _controller.drawOfferEvaluating) {
-      return;
-    }
+    // Lichess offline_computer_game_screen.dart: resign whenever the game
+    // is on, even while Maia thinks; resign() drops Maia's pending move.
+    if (!_controller._started || _controller.finished) return;
     final generation = _controller._generation;
     final confirmed = await showDialog<bool>(
       context: context,
@@ -2025,16 +2022,10 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
                   onTap: () => Navigator.pop(context, 'draw'),
                 ),
               ListTile(
-                enabled:
-                    !_controller.finished &&
-                    !_controller._thinking &&
-                    !_controller.drawOfferEvaluating,
+                enabled: !_controller.finished,
                 leading: const Icon(Icons.flag_outlined),
                 title: Text(l10n(context).resign),
-                onTap:
-                    !_controller.finished &&
-                        !_controller._thinking &&
-                        !_controller.drawOfferEvaluating
+                onTap: !_controller.finished
                     ? () => Navigator.pop(context, 'resign')
                     : null,
               ),
@@ -3554,12 +3545,7 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
       ),
       IconButton(
         key: const ValueKey('quick-resign-button'),
-        onPressed:
-            !_controller.finished &&
-                !_controller._thinking &&
-                !_controller.drawOfferEvaluating
-            ? _resign
-            : null,
+        onPressed: !_controller.finished ? _resign : null,
         icon: const Icon(CupertinoIcons.flag),
         tooltip: l10n(context).resign,
       ),

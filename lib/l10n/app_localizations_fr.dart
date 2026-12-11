@@ -972,6 +972,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Certaines parties sauvegardées n’ont pas pu être mises à jour. Elles sont en sécurité et une nouvelle tentative aura lieu la prochaine fois.';
 
   @override
+  String get savedGamesSetAside =>
+      'Certaines parties sauvegardées n’ont pas pu être mises à jour. Leurs fichiers sont conservés.';
+
+  @override
   String recentWinResult(String result) {
     return 'Victoire ($result)';
   }
@@ -1538,6 +1542,11 @@ class AppLocalizationsFr extends AppLocalizations {
       'Une partie sélectionnée dépasse la limite de 5 Mo par partie.';
 
   @override
+  String recentExportGameFailed(String game, String date) {
+    return 'Impossible d’exporter « $game » ($date). Les parties enregistrées n’ont pas été modifiées.';
+  }
+
+  @override
   String get recentExportFailed =>
       'Impossible d’exporter les parties sélectionnées. Les parties enregistrées n’ont pas été modifiées.';
 
@@ -1562,6 +1571,17 @@ class AppLocalizationsFr extends AppLocalizations {
       one: '$duplicates doublon ignoré',
     );
     return '$_temp0 · $_temp1';
+  }
+
+  @override
+  String pgnCollectionSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count parties n’ont pas pu être importées',
+      one: '$count partie n’a pas pu être importée',
+    );
+    return '$_temp0';
   }
 
   @override

@@ -981,6 +981,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Einige gespeicherte Partien konnten nicht aktualisiert werden. Sie sind sicher, und beim nächsten Start wird es erneut versucht.';
 
   @override
+  String get savedGamesSetAside =>
+      'Einige gespeicherte Partien konnten nicht aktualisiert werden. Ihre Dateien bleiben erhalten.';
+
+  @override
   String recentWinResult(String result) {
     return 'Sieg ($result)';
   }
@@ -1544,6 +1548,11 @@ class AppLocalizationsDe extends AppLocalizations {
       'Eine ausgewählte Partie überschreitet das Limit von 5 MB pro Partie.';
 
   @override
+  String recentExportGameFailed(String game, String date) {
+    return '„$game“ ($date) konnte nicht exportiert werden. Gespeicherte Partien wurden nicht verändert.';
+  }
+
+  @override
   String get recentExportFailed =>
       'Die ausgewählten Partien konnten nicht exportiert werden. Gespeicherte Partien wurden nicht verändert.';
 
@@ -1568,6 +1577,17 @@ class AppLocalizationsDe extends AppLocalizations {
       one: '$duplicates Duplikat übersprungen',
     );
     return '$_temp0 · $_temp1';
+  }
+
+  @override
+  String pgnCollectionSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Partien konnten nicht importiert werden',
+      one: '$count Partie konnte nicht importiert werden',
+    );
+    return '$_temp0';
   }
 
   @override

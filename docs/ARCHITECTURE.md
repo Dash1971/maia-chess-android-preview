@@ -49,16 +49,21 @@ uses saved clock readings without charging closed-app time. Saved games are
 rows in one SQLite table and the live game is one JSON file, as in Lichess's
 [`game_storage.dart`](https://github.com/lichess-org/mobile/blob/main/lib/src/model/game/game_storage.dart)
 and [`offline_computer_game_storage.dart`](https://github.com/lichess-org/mobile/blob/main/lib/src/model/offline_computer/offline_computer_game_storage.dart).
+The endgame drill checkpoint is one more file, in `endgame-drills/`, with no
+database, like Lichess's offline game; a finished drill goes to Recent.
 On the first 2.8 launch, games saved as files by older versions move into the
-database. Each game's old files are deleted once its database row reads back;
-files that cannot be moved stay for a retry at the next launch. A
+database, 100 at a time; each batch is committed on its own, so a move that is
+stopped keeps what it finished. Each game's old files are deleted once its id
+is in the table; a write that fails leaves the files for a retry at the next
+launch. An old file that can't be read is moved to `set-aside/` (kept, noted
+once, not scanned again). A
 saved game that can't be read is skipped and left in place, with a notice;
 known legacy conversion occurs when the item is selected. Export important
 games as PGN.
 
 Collection imports skip individual PGNs over 450,000 UTF-8 bytes, leaving room
 for JSON quote escaping and the two PGN copies stored after an annotation save.
-The move from old files leaves any game whose row would pass 900,000 bytes in
-its old file, out of Recent, so no row can exceed Android's read limit.
+The move from old files sets aside any game whose row would pass 900,000 bytes
+in `set-aside/`, out of Recent, so no row can exceed Android's read limit.
 
 Source attribution and legal terms are in [third-party notices](../THIRD_PARTY_NOTICES.md).

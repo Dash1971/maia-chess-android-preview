@@ -1680,6 +1680,12 @@ abstract class AppLocalizations {
   /// **'Some saved games couldn\'t be updated. They\'re safe and will be tried again next time.'**
   String get savedGamesUpdateFailed;
 
+  /// Shown once after the update from 2.7: some old saved-game files could not be read (or were too large to store) and were moved aside instead of into Recent. The files are kept on the device; they are not retried.
+  ///
+  /// In en, this message translates to:
+  /// **'Some saved games couldn\'t be updated. Their files are kept.'**
+  String get savedGamesSetAside;
+
   /// Screen-reader description of a saved game result, from the human player's perspective. Only spoken; visible text remains standard chess result notation.
   ///
   /// In en, this message translates to:
@@ -2628,6 +2634,12 @@ abstract class AppLocalizations {
   /// **'A selected game exceeds the 5 MB limit per game.'**
   String get recentExportGameTooLarge;
 
+  /// Recent Games export error naming the one selected game that could not be read or converted: game is its title as shown in the list (players), date the day it was played. Nothing is saved or shared and stored games are not modified.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not export “{game}” ({date}). Saved games were not changed.'**
+  String recentExportGameFailed(String game, String date);
+
   /// Recent Games multi-game export error: one selected record could not be read/validated, or Android save/share failed. No selected game is silently omitted and stored games are not modified.
   ///
   /// In en, this message translates to:
@@ -2651,6 +2663,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{imported, plural, one{{imported} game imported} other{{imported} games imported}} · {duplicates, plural, one{{duplicates} duplicate skipped} other{{duplicates} duplicates skipped}}'**
   String pgnCollectionImportSummary(int imported, int duplicates);
+
+  /// Second line of the import summary: games left out because they couldn't be read (another variant, an illegal move, too long) or were too large to save. The rest of the file is imported.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} game couldn’t be imported} other{{count} games couldn’t be imported}}'**
+  String pgnCollectionSkipped(int count);
 
   /// Checkbox inside existing PGN Save/Share/Copy menus. Include saved evaluation comments and the six !/? move-quality symbols. Ordinary comments, clocks and variations remain in either export.
   ///

@@ -15,15 +15,19 @@ class BoardEditorDraft {
   void load(String value) {
     final fields = value.trim().split(RegExp(r'\s+'));
     if (value.length > 512 ||
-        ![1, 6].contains(fields.length) ||
         !RegExp(r'^[pnbrqkPNBRQK1-8/]+$').hasMatch(fields.first)) {
       throw const FormatException('Expected a standard-chess FEN');
     }
     final setup = dc.Setup.parseFen(value.trim());
     final next = cg.readFen(fields.first);
-    if (fields.length == 6) {
-      if (!RegExp(r'^(-|K?Q?k?q?)$').hasMatch(fields[2]) ||
-          !RegExp(r'^(-|[a-h][36])$').hasMatch(fields[3]) ||
+    // Lichess board_editor_controller.dart loadFen: placement alone keeps
+    // the rest; otherwise take whatever Setup.parseFen read, with its
+    // defaults for missing fields (4-field EPD) and castling in any order.
+    if (fields.length > 1) {
+      final ep = setup.epSquare;
+      if ((ep != null &&
+              ep.rank != dc.Rank.third &&
+              ep.rank != dc.Rank.sixth) ||
           setup.fullmoves < 1) {
         throw const FormatException('Invalid FEN metadata');
       }
@@ -38,7 +42,7 @@ class BoardEditorDraft {
         if (castles.rookOf(dc.Side.black, dc.CastlingSide.king) != null) 'k',
         if (castles.rookOf(dc.Side.black, dc.CastlingSide.queen) != null) 'q',
       };
-      enPassant = fields[3];
+      enPassant = ep?.name ?? '-';
       halfmoves = setup.halfmoves;
       fullmoves = setup.fullmoves;
     }

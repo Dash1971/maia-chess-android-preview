@@ -42,12 +42,12 @@ void main() {
   });
 
   test(
-    'invalid later game reports no completion and publishes no files',
+    'a file with no usable game reports no completion and publishes no files',
     () async {
       final updates = <double>[];
       await expectLater(
         PgnCollection.parse(
-          '$incomplete\n\n[Event "Invalid"]\n\n1. e5 *',
+          '[Event "Invalid"]\n\n1. e5 *\n\n[Variant "Atomic"]\n\n1. e4 *',
           onProgress: (p) => updates.add(p.fraction),
         ),
         throwsFormatException,

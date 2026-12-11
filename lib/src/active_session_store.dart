@@ -10,12 +10,17 @@ class ActiveSessionStore {
 
   static Future<void> showUnreadableNotice(BuildContext context) async {
     final updateFailed = (await repository).takeUpdateFailedNotice();
+    final setAside = (await repository).takeSetAsideNotice();
     final unreadable = await takeUnreadableNotice();
     if (!context.mounted) return;
-    if (updateFailed) {
+    if (updateFailed || setAside) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(l10n(context).savedGamesUpdateFailed),
+          content: Text(
+            updateFailed
+                ? l10n(context).savedGamesUpdateFailed
+                : l10n(context).savedGamesSetAside,
+          ),
           showCloseIcon: true,
         ),
       );
@@ -99,6 +104,23 @@ class ActiveSessionStore {
   static Future<List<RecentSession>> recent() async =>
       (await repository).recent();
 
+  static Future<RecentPage> recentPage({
+    RecentCursor? after,
+    RecentFilter filter = const RecentFilter(),
+    int max = 20,
+  }) async =>
+      (await repository).recentPage(after: after, filter: filter, max: max);
+
+  static Future<List<String>> recentIds({
+    RecentFilter filter = const RecentFilter(),
+  }) async => (await repository).recentIds(filter: filter);
+
+  static Future<RecentSession?> recentGame(String id) async =>
+      (await repository).recentGame(id);
+
+  static Future<List<String>> sortRecentIds(Iterable<String> ids) async =>
+      (await repository).sortRecentIds(ids);
+
   static Future<void> prepareHome() async {
     await (await repository).prepareHome();
   }
@@ -127,8 +149,14 @@ class ActiveSessionStore {
   static Future<PgnImportResult> importCollection(
     PgnCollection collection, {
     void Function(PgnImportProgress)? onProgress,
-  }) async =>
-      (await repository).importCollection(collection, onProgress: onProgress);
+    bool Function()? isCanceled,
+    VoidCallback? onWriting,
+  }) async => (await repository).importCollection(
+    collection,
+    onProgress: onProgress,
+    isCanceled: isCanceled,
+    onWriting: onWriting,
+  );
 
   static Future<void> save(Map<String, Object?> value) async {
     await (await repository).save({'schema': 1, ...value});

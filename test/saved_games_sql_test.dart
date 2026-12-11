@@ -70,7 +70,7 @@ void main() {
       expect(result.imported, 1);
       expect(result.duplicates, 3);
       final db = await store.databaseForTesting;
-      expect(await db.getVersion(), 2);
+      expect(await db.getVersion(), 3);
       expect(await db.query('game', where: 'fingerprint IS NULL'), isEmpty);
       expect(await db.query('game'), hasLength(4));
     },
@@ -92,7 +92,7 @@ void main() {
     );
     await reopened.close();
     expect((await store.importCollection(await games(2))).imported, 2);
-    expect(await (await store.databaseForTesting).getVersion(), 2);
+    expect(await (await store.databaseForTesting).getVersion(), 3);
   });
 
   test('a saved game is checked again at the next import', () async {
@@ -217,7 +217,7 @@ void main() {
       expect(Directory('${directory.path}/games').existsSync(), isFalse);
       await store.importCollection(await games(1));
       expect(store.recoveredOnOpenForTesting, isTrue);
-      expect(await (await store.databaseForTesting).getVersion(), 2);
+      expect(await (await store.databaseForTesting).getVersion(), 3);
       final reopened = SessionRepository(directory);
       await reopened.importCollection(await games(1));
       expect(reopened.recoveredOnOpenForTesting, isFalse);

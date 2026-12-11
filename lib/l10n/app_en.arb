@@ -1221,6 +1221,10 @@
   "@savedGamesUpdateFailed": {
     "description": "Shown once when some saved games could not be moved into the new storage. The old copies are kept and the move is retried at the next launch."
   },
+  "savedGamesSetAside": "Some saved games couldn't be updated. Their files are kept.",
+  "@savedGamesSetAside": {
+    "description": "Shown once after the update from 2.7: some old saved-game files could not be read (or were too large to store) and were moved aside instead of into Recent. The files are kept on the device; they are not retried."
+  },
   "@savedGameVersionUnsupported": {
     "description": "Notice once per item per process when unsupported saved data is skipped without changing its path or bytes. Other games and new saves remain usable. Do not imply the unreadable item was converted or deleted."
   },
@@ -1942,6 +1946,18 @@
   "@recentExportFailed": {
     "description": "Recent Games multi-game export error: one selected record could not be read/validated, or Android save/share failed. No selected game is silently omitted and stored games are not modified."
   },
+  "recentExportGameFailed": "Could not export “{game}” ({date}). Saved games were not changed.",
+  "@recentExportGameFailed": {
+    "description": "Recent Games export error naming the one selected game that could not be read or converted: game is its title as shown in the list (players), date the day it was played. Nothing is saved or shared and stored games are not modified.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "recentExportFailed": "Could not export the selected games. Saved games were not changed.",
   "settingsDiagnostics": "Diagnostics",
   "@settingsDiagnostics": {
@@ -1959,6 +1975,15 @@
         "type": "int"
       },
       "duplicates": {
+        "type": "int"
+      }
+    }
+  },
+  "pgnCollectionSkipped": "{count, plural, one{{count} game couldn’t be imported} other{{count} games couldn’t be imported}}",
+  "@pgnCollectionSkipped": {
+    "description": "Second line of the import summary: games left out because they couldn't be read (another variant, an illegal move, too long) or were too large to save. The rest of the file is imported.",
+    "placeholders": {
+      "count": {
         "type": "int"
       }
     }
