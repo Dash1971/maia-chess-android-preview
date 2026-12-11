@@ -813,24 +813,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get couldNotOpenPgn => '无法打开 PGN。';
 
   @override
-  String temperatureValue(String value) {
-    return '温度：$value';
-  }
+  String get analysisRating => 'Maia 分析等级分';
 
   @override
-  String topPValue(String value) {
-    return 'Top-P：$value';
-  }
-
-  @override
-  String analysisRatingValue(String rating) {
-    return 'Maia 分析等级分：$rating';
-  }
-
-  @override
-  String secondAnalysisRatingValue(String rating) {
-    return '第二个 Maia 的分析等级分：$rating';
-  }
+  String get secondAnalysisRating => '第二个 Maia 的分析等级分';
 
   @override
   String premovesList(String moves) {
@@ -1184,12 +1170,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get samplingArgmaxNotice => '温度或Top-P为0时，Maia可能更强。祝你好运！';
-
-  @override
-  String get topPNotUsed => 'Top-P：不使用';
-
-  @override
-  String get topPNotUsedTitle => '为什么不使用Top-P';
 
   @override
   String get topPNotUsedHelp =>

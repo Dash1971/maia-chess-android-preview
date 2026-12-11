@@ -824,24 +824,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get couldNotOpenPgn => 'PGN을 열 수 없습니다.';
 
   @override
-  String temperatureValue(String value) {
-    return '온도: $value';
-  }
+  String get analysisRating => 'Maia 분석 레이팅';
 
   @override
-  String topPValue(String value) {
-    return 'Top-P: $value';
-  }
-
-  @override
-  String analysisRatingValue(String rating) {
-    return 'Maia 분석 레이팅: $rating';
-  }
-
-  @override
-  String secondAnalysisRatingValue(String rating) {
-    return '두 번째 Maia 분석 레이팅: $rating';
-  }
+  String get secondAnalysisRating => '두 번째 Maia 분석 레이팅';
 
   @override
   String premovesList(String moves) {
@@ -1203,12 +1189,6 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get samplingArgmaxNotice =>
       '온도 또는 Top-P가 0이면 Maia가 더 강해질 수 있습니다. 행운을 빕니다!';
-
-  @override
-  String get topPNotUsed => 'Top-P: 사용 안 함';
-
-  @override
-  String get topPNotUsedTitle => 'Top-P를 사용하지 않는 이유';
 
   @override
   String get topPNotUsedHelp =>

@@ -1130,45 +1130,13 @@
   "@couldNotOpenPgn": {
     "description": "Play help, about or error message: Could not open PGN."
   },
-  "temperatureValue": "Temperature: {value}",
-  "@temperatureValue": {
-    "description": "Localized play label with numeric display values or canonical chess moves.",
-    "placeholders": {
-      "value": {
-        "type": "String",
-        "example": "1"
-      }
-    }
+  "analysisRating": "Maia analysis rating",
+  "@analysisRating": {
+    "description": "Settings slider label; the rating is shown at the right of the row, as in Lichess's SliderSettingsTile."
   },
-  "topPValue": "Top-P: {value}",
-  "@topPValue": {
-    "description": "Localized play label with numeric display values or canonical chess moves.",
-    "placeholders": {
-      "value": {
-        "type": "String",
-        "example": "1"
-      }
-    }
-  },
-  "analysisRatingValue": "Maia analysis rating: {rating}",
-  "@analysisRatingValue": {
-    "description": "Localized play label with numeric display values or canonical chess moves.",
-    "placeholders": {
-      "rating": {
-        "type": "String",
-        "example": "1600"
-      }
-    }
-  },
-  "secondAnalysisRatingValue": "Second Maia analysis rating: {rating}",
-  "@secondAnalysisRatingValue": {
-    "description": "Localized play label with numeric display values or canonical chess moves.",
-    "placeholders": {
-      "rating": {
-        "type": "String",
-        "example": "1600"
-      }
-    }
+  "secondAnalysisRating": "Second Maia analysis rating",
+  "@secondAnalysisRating": {
+    "description": "Settings slider label; the rating is shown at the right of the row, as in Lichess's SliderSettingsTile."
   },
   "premovesList": "Premoves: {moves}",
   "@premovesList": {
@@ -1673,14 +1641,6 @@
   "samplingArgmaxNotice": "Maia may play stronger with Temperature or Top-P at 0. Good luck!",
   "@samplingArgmaxNotice": {
     "description": "Strength notice when Temperature or Top-P is zero, with or without opening variety. Includes Good luck. The opening override timing is explained in the help, not this short notice. Maia-specific, no Lichess equivalent."
-  },
-  "topPNotUsed": "Top-P: Not used",
-  "@topPNotUsed": {
-    "description": "Maia-specific sampling guidance for the 2.5 default proposal. Preserve probability mass versus individual move probability, the five-full-move boundary and conditional direct-match strength claims. Not a Lichess equivalent. Explanation selector changes prose only."
-  },
-  "topPNotUsedTitle": "Why Top-P is not used",
-  "@topPNotUsedTitle": {
-    "description": "Maia-specific sampling guidance for the 2.5 default proposal. Preserve probability mass versus individual move probability, the five-full-move boundary and conditional direct-match strength claims. Not a Lichess equivalent. Explanation selector changes prose only."
   },
   "topPNotUsedHelp": "At Temperature 0, Maia always chooses a most likely move, so Top-P has no effect. Your Top-P value is kept and becomes available again when you raise Temperature. If Max variety in opening is on, the first five moves by each side still use 1.0 / 1.0.",
   "@topPNotUsedHelp": {

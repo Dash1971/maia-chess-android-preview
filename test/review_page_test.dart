@@ -645,14 +645,9 @@ void main() {
       expect(warningText.style?.color, theme.colorScheme.onSurfaceVariant);
       expect(warningText.style?.fontSize, theme.textTheme.bodySmall?.fontSize);
 
-      final slider = tester.widget<Slider>(
-        find.descendant(
-          of: find.byKey(ValueKey(setting.$2)),
-          matching: find.byType(Slider),
-        ),
-      );
-      slider.onChanged!(1.0);
-      slider.onChangeEnd!(1.0);
+      SliderSettingsTile slider() =>
+          tester.widget<SliderSettingsTile>(find.byKey(ValueKey(setting.$2)));
+      slider().onChangeEnd!(1.0);
       await tester.pumpAndSettle();
       expect(
         tester.widget<Text>(warning).data,
@@ -662,8 +657,7 @@ void main() {
       expect(preferences.getDouble('temperatureV2'), 1.0);
       expect(preferences.getDouble('topPV2'), 1.0);
 
-      slider.onChanged!(0.6);
-      slider.onChangeEnd!(0.6);
+      slider().onChangeEnd!(0.6);
       await tester.pumpAndSettle();
       expect(warning, findsOneWidget);
       expect(preferences.getDouble(setting.$1), 0.6);
@@ -685,8 +679,22 @@ void main() {
     );
     await reviewTap(tester, find.byKey(const ValueKey('home-settings-button')));
 
-    expect(find.text('Temperature: 0.50'), findsOneWidget);
-    expect(find.text('Top-P: 0.90'), findsOneWidget);
+    expect(
+      tester
+          .widget<SliderSettingsTile>(
+            find.byKey(const ValueKey('temperature-setting')),
+          )
+          .value,
+      0.5,
+    );
+    expect(
+      tester
+          .widget<SliderSettingsTile>(
+            find.byKey(const ValueKey('top-p-setting')),
+          )
+          .value,
+      0.9,
+    );
     expect(
       find.byKey(const ValueKey('sampling-recommendation-warning')),
       findsOneWidget,
@@ -701,8 +709,22 @@ void main() {
       MaiaChessApp(preferences: await SharedPreferences.getInstance()),
     );
     await reviewTap(tester, find.byKey(const ValueKey('home-settings-button')));
-    expect(find.text('Temperature: 0.50'), findsOneWidget);
-    expect(find.text('Top-P: 0.90'), findsOneWidget);
+    expect(
+      tester
+          .widget<SliderSettingsTile>(
+            find.byKey(const ValueKey('temperature-setting')),
+          )
+          .value,
+      0.5,
+    );
+    expect(
+      tester
+          .widget<SliderSettingsTile>(
+            find.byKey(const ValueKey('top-p-setting')),
+          )
+          .value,
+      0.9,
+    );
     final reset = find.text('Reset settings to default');
     await tester.ensureVisible(reset);
     await reviewTap(tester, reset);
@@ -711,8 +733,22 @@ void main() {
       find.byKey(const ValueKey('confirm-reset-settings')),
     );
 
-    expect(find.text('Temperature: 1.00'), findsOneWidget);
-    expect(find.text('Top-P: 0.95'), findsOneWidget);
+    expect(
+      tester
+          .widget<SliderSettingsTile>(
+            find.byKey(const ValueKey('temperature-setting')),
+          )
+          .value,
+      1.0,
+    );
+    expect(
+      tester
+          .widget<SliderSettingsTile>(
+            find.byKey(const ValueKey('top-p-setting')),
+          )
+          .value,
+      0.95,
+    );
     expect(
       find.byKey(const ValueKey('sampling-recommendation-warning')),
       findsNothing,
@@ -857,14 +893,17 @@ void main() {
       tester,
       find.descendant(of: toggle, matching: find.byType(Switch)),
     );
-    expect(find.text('Second Maia analysis rating: 2600'), findsOneWidget);
+    expect(
+      tester
+          .widget<SliderSettingsTile>(
+            find.byKey(const ValueKey('second-maia-rating-setting')),
+          )
+          .value,
+      2600,
+    );
 
     final ratingTile = find.byKey(const ValueKey('second-maia-rating-setting'));
-    final rating = tester.widget<Slider>(
-      find.descendant(of: ratingTile, matching: find.byType(Slider)),
-    );
-    rating.onChanged!(2200);
-    rating.onChangeEnd!(2200);
+    tester.widget<SliderSettingsTile>(ratingTile).onChangeEnd!(2200);
     await tester.pumpAndSettle();
     final preferences = await SharedPreferences.getInstance();
     expect(preferences.getBool(secondMaiaEnabledPreferenceKey), isTrue);
@@ -879,7 +918,14 @@ void main() {
     await reviewTap(tester, find.byKey(const ValueKey('home-settings-button')));
     await tester.ensureVisible(toggle);
     expect(tester.widget<SwitchSettingTile>(toggle).value, isTrue);
-    expect(find.text('Second Maia analysis rating: 2200'), findsOneWidget);
+    expect(
+      tester
+          .widget<SliderSettingsTile>(
+            find.byKey(const ValueKey('second-maia-rating-setting')),
+          )
+          .value,
+      2200,
+    );
   });
 
   final invalidEnginePreferences = <String, Object>{

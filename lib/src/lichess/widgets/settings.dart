@@ -7,8 +7,9 @@
 // header (widgets/list.dart), Android only: no Cupertino branches, no loading
 // skeleton, the subtitle shade from Styles.subtitleOpacity inlined, and the
 // row's tap kept in its semantics. SliderSettingsTile adds a key, follows a
-// value changed from outside (Reset settings), and the Material Switch and
-// Slider stand in for the adaptive ones.
+// value changed from outside (Reset settings), shows a value between steps at
+// the nearest one, and is locked when onChangeEnd is null; the Material Switch
+// and Slider stand in for the adaptive ones.
 import 'package:flutter/material.dart';
 
 import '../../../l10n/app_localizations.dart';
@@ -156,7 +157,7 @@ class SliderSettingsTile extends StatefulWidget {
 
   /// The optional explanation of the settings.
   final String? explanation;
-  final void Function(double value) onChangeEnd;
+  final void Function(double value)? onChangeEnd;
   final String Function(double)? labelBuilder;
 
   @override
@@ -164,13 +165,23 @@ class SliderSettingsTile extends StatefulWidget {
 }
 
 class _SliderSettingsTileState extends State<SliderSettingsTile> {
-  late int _index = widget.values.indexOf(widget.value);
+  late int _index = _nearest(widget.value);
+
+  int _nearest(double value) {
+    var best = 0;
+    for (var i = 1; i < widget.values.length; i++) {
+      if ((widget.values[i] - value).abs() < (widget.values[best] - value).abs()) {
+        best = i;
+      }
+    }
+    return best;
+  }
 
   @override
   void didUpdateWidget(SliderSettingsTile oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.value != oldWidget.value) {
-      _index = widget.values.indexOf(widget.value);
+      _index = _nearest(widget.value);
     }
   }
 
@@ -182,14 +193,16 @@ class _SliderSettingsTileState extends State<SliderSettingsTile> {
       max: widget.values.length.toDouble() - 1,
       divisions: widget.values.length - 1,
       label: widget.labelBuilder?.call(widget.values[_index]) ?? widget.values[_index].toString(),
-      onChanged: (value) {
-        final newIndex = value.toInt();
-        setState(() {
-          _index = newIndex;
-        });
-      },
+      onChanged: widget.onChangeEnd == null
+          ? null
+          : (value) {
+              final newIndex = value.toInt();
+              setState(() {
+                _index = newIndex;
+              });
+            },
       onChangeEnd: (value) {
-        widget.onChangeEnd(widget.values[_index]);
+        widget.onChangeEnd?.call(widget.values[_index]);
       },
     );
 

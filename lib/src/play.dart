@@ -3173,87 +3173,46 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
           icon: const Icon(Icons.info_outline),
         ),
         children: [
-          ListTile(
+          SliderSettingsTile(
             key: const ValueKey('temperature-setting'),
-            title: Text(
-              l10n(context).temperatureValue(
-                displayNumber(
-                  context,
-                  _controller.temperature,
-                  decimalDigits: 2,
-                ),
-              ),
-            ),
-            subtitle: Slider(
-              min: 0.00,
-              max: 1.00,
-              divisions: 20,
-              value: _controller.temperature,
-              label: displayNumber(
-                context,
-                _controller.temperature,
-                decimalDigits: 2,
-              ),
-              onChanged: (value) => setState(() {
+            title: Text(l10n(context).temperature),
+            value: _controller.temperature,
+            values: _samplingSteps,
+            labelBuilder: (value) =>
+                displayNumber(context, value, decimalDigits: 2),
+            onChangeEnd: (value) {
+              setState(() {
                 _controller.temperature = value;
                 if (_controller.temperature == 1.0 && _controller.topP == 1.0) {
                   _controller.maxOpeningVariety = false;
                 }
-              }),
-              onChangeEnd: (_) => unawaited(_saveEnginePreferences()),
-            ),
+              });
+              unawaited(_saveEnginePreferences());
+            },
           ),
-          ListTile(
+          SliderSettingsTile(
             key: const ValueKey('top-p-setting'),
-            title: Text(
-              _controller.temperature == 0
-                  ? l10n(context).topPNotUsed
-                  : l10n(context).topPValue(
-                      displayNumber(
-                        context,
-                        _controller.topP,
-                        decimalDigits: 2,
-                      ),
-                    ),
-            ),
-            trailing: _controller.temperature == 0
-                ? IconButton(
-                    key: const ValueKey('top-p-unused-help'),
-                    tooltip: l10n(context).topPNotUsedTitle,
-                    icon: const Icon(Icons.info_outline),
-                    onPressed: () => showDialog<void>(
-                      context: context,
-                      builder: (context) => AlertDialog(
-                        scrollable: true,
-                        title: Text(l10n(context).topPNotUsedTitle),
-                        content: Text(l10n(context).topPNotUsedHelp),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.of(context).pop(),
-                            child: Text(l10n(context).close),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
+            title: Text(l10n(context).topP),
+            // At Temperature 0 Top-P has no effect: say why and lock it.
+            explanation: _controller.temperature == 0
+                ? l10n(context).topPNotUsedHelp
                 : null,
-            subtitle: Slider(
-              min: 0.00,
-              max: 1.00,
-              divisions: 20,
-              value: _controller.topP,
-              label: displayNumber(context, _controller.topP, decimalDigits: 2),
-              onChanged: _controller.temperature == 0
-                  ? null
-                  : (value) => setState(() {
+            value: _controller.topP,
+            values: _samplingSteps,
+            labelBuilder: (value) =>
+                displayNumber(context, value, decimalDigits: 2),
+            onChangeEnd: _controller.temperature == 0
+                ? null
+                : (value) {
+                    setState(() {
                       _controller.topP = value;
                       if (_controller.temperature == 1.0 &&
                           _controller.topP == 1.0) {
                         _controller.maxOpeningVariety = false;
                       }
-                    }),
-              onChangeEnd: (_) => unawaited(_saveEnginePreferences()),
-            ),
+                    });
+                    unawaited(_saveEnginePreferences());
+                  },
           ),
           if (samplingSettingsNotices(
             l10n(context),
@@ -3308,22 +3267,16 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
         title: l10n(context).analysisSettings,
         icon: Icons.analytics_outlined,
         children: [
-          ListTile(
+          SliderSettingsTile(
             key: const ValueKey('analysis-rating-setting'),
-            title: Text(
-              l10n(context)
-                  .analysisRatingValue(displayNumber(context, _analysisElo)),
-            ),
-            subtitle: Slider(
-              min: maiaMinimumRating.toDouble(),
-              max: maiaMaximumRating.toDouble(),
-              divisions: maiaRatingDivisions,
-              value: _analysisElo.toDouble(),
-              label: displayNumber(context, _analysisElo),
-              onChanged: (value) =>
-                  setState(() => _analysisElo = value.round()),
-              onChangeEnd: (_) => unawaited(_saveEnginePreferences()),
-            ),
+            title: Text(l10n(context).analysisRating),
+            value: _analysisElo.toDouble(),
+            values: _maiaRatingSteps,
+            labelBuilder: (value) => displayNumber(context, value.round()),
+            onChangeEnd: (value) {
+              setState(() => _analysisElo = value.round());
+              unawaited(_saveEnginePreferences());
+            },
           ),
           SwitchSettingTile(
             key: const ValueKey('second-maia-engine-setting'),
@@ -3338,23 +3291,16 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
             },
           ),
           if (_secondMaiaEnabled)
-            ListTile(
+            SliderSettingsTile(
               key: const ValueKey('second-maia-rating-setting'),
-              title: Text(
-                l10n(context).secondAnalysisRatingValue(
-                  displayNumber(context, _secondMaiaElo),
-                ),
-              ),
-              subtitle: Slider(
-                min: maiaMinimumRating.toDouble(),
-                max: maiaMaximumRating.toDouble(),
-                divisions: maiaRatingDivisions,
-                value: _secondMaiaElo.toDouble(),
-                label: displayNumber(context, _secondMaiaElo),
-                onChanged: (value) =>
-                    setState(() => _secondMaiaElo = value.round()),
-                onChangeEnd: (_) => unawaited(_saveEnginePreferences()),
-              ),
+              title: Text(l10n(context).secondAnalysisRating),
+              value: _secondMaiaElo.toDouble(),
+              values: _maiaRatingSteps,
+              labelBuilder: (value) => displayNumber(context, value.round()),
+              onChangeEnd: (value) {
+                setState(() => _secondMaiaElo = value.round());
+                unawaited(_saveEnginePreferences());
+              },
             ),
           const MaiaScoreSetting(),
           SettingsListTile(

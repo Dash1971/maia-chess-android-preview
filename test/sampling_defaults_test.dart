@@ -63,9 +63,30 @@ void main() {
     await tester.pumpWidgetAndSettle(settingsApp());
     expect(find.text('Maia rating · 1500'), findsOneWidget);
     await openSettings(tester);
-    expect(find.text('Temperature: 1.00'), findsOneWidget);
-    expect(find.text('Top-P: 0.95'), findsOneWidget);
-    expect(find.text('Maia analysis rating: 1500'), findsOneWidget);
+    expect(
+      tester
+          .widget<SliderSettingsTile>(
+            find.byKey(const ValueKey('temperature-setting')),
+          )
+          .value,
+      1.0,
+    );
+    expect(
+      tester
+          .widget<SliderSettingsTile>(
+            find.byKey(const ValueKey('top-p-setting')),
+          )
+          .value,
+      0.95,
+    );
+    expect(
+      tester
+          .widget<SliderSettingsTile>(
+            find.byKey(const ValueKey('analysis-rating-setting')),
+          )
+          .value,
+      1500,
+    );
     expect(
       tester.widget<SettingsInfoSwitch>(key('opening-variety-setting')).value,
       isTrue,
@@ -76,7 +97,14 @@ void main() {
     await tester.tapAndSettle(
       find.descendant(of: second, matching: find.byType(Switch)),
     );
-    expect(find.text('Second Maia analysis rating: 2600'), findsOneWidget);
+    expect(
+      tester
+          .widget<SliderSettingsTile>(
+            find.byKey(const ValueKey('second-maia-rating-setting')),
+          )
+          .value,
+      2600,
+    );
     expect(key('sampling-recommendation-warning'), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.pumpWidgetAndSettle(const SizedBox.shrink());
@@ -145,23 +173,21 @@ void main() {
         final s = await AppLocalizations.delegate.load(locale);
         await tester.pumpWidget(settingsApp(locale: locale, scale: 2));
         await openSettings(tester);
-        Slider slider(String id) => tester.widget<Slider>(
+        SliderSettingsTile slider(String id) =>
+            tester.widget<SliderSettingsTile>(key(id));
+        Slider track(String id) => tester.widget<Slider>(
           find.descendant(of: key(id), matching: find.byType(Slider)),
         );
-        expect(slider('top-p-setting').onChanged, isNull);
+        expect(track('top-p-setting').onChanged, isNull);
         expect(slider('top-p-setting').value, 0.85);
-        expect(find.text(s.topPNotUsed), findsOneWidget);
-        await tester.ensureVisible(key('top-p-unused-help'));
-        await tester.tapAndSettle(key('top-p-unused-help'));
-        expect(find.text(s.topPNotUsedHelp), findsOneWidget);
+        await tester.ensureVisible(find.text(s.topPNotUsedHelp));
+        expect(find.text(s.topPNotUsedHelp).hitTestable(), findsOneWidget);
         expect(tester.takeException(), isNull);
-        await tester.tapAndSettle(find.text(s.close));
-        final temperature = slider('temperature-setting');
-        temperature.onChanged!(0.5);
-        temperature.onChangeEnd!(0.5);
+        slider('temperature-setting').onChangeEnd!(0.5);
         await tester.pumpAndSettle();
-        expect(slider('top-p-setting').onChanged, isNotNull);
+        expect(track('top-p-setting').onChanged, isNotNull);
         expect(slider('top-p-setting').value, 0.85);
+        expect(find.text(s.topPNotUsedHelp), findsNothing);
         final prefs = await SharedPreferences.getInstance();
         expect(prefs.getDouble('topPV2'), 0.85);
         expect(prefs.getInt('analysisElo'), 1700);

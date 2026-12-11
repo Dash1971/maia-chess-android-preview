@@ -822,24 +822,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get couldNotOpenPgn => 'PGNを開けませんでした。';
 
   @override
-  String temperatureValue(String value) {
-    return '温度：$value';
-  }
+  String get analysisRating => '解析用Maiaのレーティング';
 
   @override
-  String topPValue(String value) {
-    return 'Top-P：$value';
-  }
-
-  @override
-  String analysisRatingValue(String rating) {
-    return '解析用Maiaのレーティング：$rating';
-  }
-
-  @override
-  String secondAnalysisRatingValue(String rating) {
-    return '2つ目の解析用Maiaのレーティング：$rating';
-  }
+  String get secondAnalysisRating => '2つ目の解析用Maiaのレーティング';
 
   @override
   String premovesList(String moves) {
@@ -1198,12 +1184,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get samplingArgmaxNotice => '温度またはTop-Pが0の場合、Maiaがより強くなる可能性があります。幸運を！';
-
-  @override
-  String get topPNotUsed => 'Top-P：使用しません';
-
-  @override
-  String get topPNotUsedTitle => 'Top-Pを使用しない理由';
 
   @override
   String get topPNotUsedHelp =>
