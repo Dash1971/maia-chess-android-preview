@@ -570,7 +570,9 @@ View licenses includes the existing GPL/AGPL texts and the bundled scanner model
 and training-source disclosures. These visible credits do not change component
 licenses or Mobile Maia’s combined AGPL-3.0-only license.
 
-## Book review — Preview 2.8 draft
+<a id="book-review--preview-28-draft"></a>
+
+## Book review
 
 Book boundary/display behavior and the book outline are adapted from the
 AGPL-3.0 Lila fork in [Dash1971/lila PR #19](https://github.com/Dash1971/lila/pull/19),
@@ -583,7 +585,7 @@ font, runtime or opening dataset is packaged. The combined app remains AGPL-3.0-
 ## Lichess platform plugins
 
 - [sound_effect 0.2.0](https://pub.dev/packages/sound_effect/versions/0.2.0): GPL-3.0; [Lichess source](https://github.com/lichess-org/flutter-sound-effect).
-- [file_picker 13.5.0](https://pub.dev/packages/file_picker/versions/13.5.0): MIT; copyright 2018 Miguel Ruivo.
+- [file_picker 13.6.0](https://pub.dev/packages/file_picker/versions/13.6.0): MIT; copyright 2018 Miguel Ruivo.
 - [share_plus 13.3.1](https://pub.dev/packages/share_plus/versions/13.3.1): BSD-3-Clause; copyright 2017 Flutter project authors.
 - [url_launcher 6.3.3](https://pub.dev/packages/url_launcher/versions/6.3.3): BSD-3-Clause; copyright 2013 Flutter Authors.
 - [wakelock_plus 1.8.2](https://pub.dev/packages/wakelock_plus/versions/1.8.2): BSD-3-Clause; copyright 2020–2023 creativecreatorormaybenot.

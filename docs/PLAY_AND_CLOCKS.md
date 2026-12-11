@@ -42,13 +42,17 @@ waits for the next move before starting again.
 ## Draws
 
 The game can offer a draw claim when a reached position qualifies for threefold
-repetition or the fifty-move rule. The claim dialog keeps the clock running.
+repetition or the fifty-move rule. While the claim dialog is open, the clock
+and Maia wait for your answer. Yes claims the draw; No resumes play. Settings
+offers **Claim draw on threefold repetition automatically**, off by default.
+When enabled, a third repetition ends the game without asking; a fifty-move
+claim still asks.
 Fivefold repetition and the seventy-five-move rule end the game automatically,
 with checkmate taking precedence. Draw offers to Maia use its endgame assessment.
 Electronic-board repetition handling is described in the board guide.
 
 Maia-specific choices: [premoves](LICHESS_DIFFERENCES.md#d04),
-[draw offers](LICHESS_DIFFERENCES.md#d21), [draw claims](LICHESS_DIFFERENCES.md#d47),
+[draw offers](LICHESS_DIFFERENCES.md#d21), [draw claims](LICHESS_DIFFERENCES.md#d47), [claim choices](LICHESS_DIFFERENCES.md#d86),
 [saved clocks](LICHESS_DIFFERENCES.md#d60), [leaving a game](LICHESS_DIFFERENCES.md#d61)
 and [focus/clock handling](LICHESS_DIFFERENCES.md#d62).
 Implementation ownership: [Architecture](ARCHITECTURE.md#game-ownership-and-lifecycle).

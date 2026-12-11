@@ -15,7 +15,10 @@ Opening names come from the bundled offline opening table.
 Playing a legal board move in Analysis creates or follows a variation. Long-
 press a move for the available variation actions. Game Review protects the
 actual played line while allowing analysis variations to be edited. The editor
-can load FEN or change pieces/metadata; **Continue from here** starts a new game
+can load FEN or change pieces/metadata. Analysis Board’s **Load a position from
+FEN** accepts the same input as the editor, including a four-field EPD or piece
+placement alone. Placement alone keeps the shown side to move, applicable
+castling rights and move counters. **Continue from here** starts a new game
 from the selected position after confirmation, keeping the source game separate.
 
 ## Engines and computer analysis

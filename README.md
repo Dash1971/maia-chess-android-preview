@@ -42,7 +42,8 @@ The 2.8 Preview cycle focuses on [saved-game Review and analysis](docs/ANALYSIS_
 Test signed upgrades that preserve games/settings, paging and filtering large
 Recent libraries, and returning to the same list position. Exercise mixed-validity
 PGN imports, export progress and cancellation, saved drills, and settings after
-restart. Check resignation while Maia thinks, Review analysis and the board
+restart. Check the draw-claim pause and automatic-threefold setting, loading FEN/EPD,
+and the speed icons in Recent. Check resignation while Maia thinks, Review analysis and the board
 editor in portrait, landscape and larger text, and [report reproducible issues](https://github.com/Dash1971/maia-chess-android-preview/issues).
 Preview work does not authorize a Stable release. See the
 [latest release notes](https://github.com/Dash1971/maia-chess-android-preview/releases)
