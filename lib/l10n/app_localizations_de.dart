@@ -2041,4 +2041,8 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get recentFinished => 'Beendet';
+
+  @override
+  String get claimDrawOnThreefoldRepetitionAutomatically =>
+      'Reklamiere automatisch Remis bei dreifacher Stellungswiederholung';
 }

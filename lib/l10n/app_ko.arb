@@ -554,5 +554,6 @@
   "games": "대국",
   "noGameFound": "대국을 찾을 수 없습니다",
   "results": "결과",
-  "recentFinished": "종료됨"
+  "recentFinished": "종료됨",
+  "claimDrawOnThreefoldRepetitionAutomatically": "3회 동형반복 시 자동으로 무승부 요청"
 }

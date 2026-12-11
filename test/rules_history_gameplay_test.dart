@@ -151,7 +151,8 @@ void main() {
     await queueMove(tester, 'a1b1');
     await tester.pumpAndSettle();
     expect(find.byKey(claimKey), findsOneWidget);
-    expect(maia.requests, hasLength(previous + 1));
+    // Maia waits for the answer to the claim (D86).
+    expect(maia.requests, hasLength(previous));
     final saved = (await loadActiveSession())!;
     expect(savedGamePositions(saved)[1], contains(' w - d6 '));
     expect(savedGameMoves(saved), hasLength(10));

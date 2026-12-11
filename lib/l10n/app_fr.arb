@@ -554,5 +554,6 @@
   "games": "Parties",
   "noGameFound": "Aucune partie trouvée",
   "results": "Résultats",
-  "recentFinished": "Terminées"
+  "recentFinished": "Terminées",
+  "claimDrawOnThreefoldRepetitionAutomatically": "Déclarer la nulle par répétition automatiquement"
 }

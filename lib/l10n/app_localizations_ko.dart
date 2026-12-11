@@ -1874,4 +1874,8 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get recentFinished => '종료됨';
+
+  @override
+  String get claimDrawOnThreefoldRepetitionAutomatically =>
+      '3회 동형반복 시 자동으로 무승부 요청';
 }

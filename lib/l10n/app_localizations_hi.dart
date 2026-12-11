@@ -2032,4 +2032,8 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get recentFinished => 'समाप्त';
+
+  @override
+  String get claimDrawOnThreefoldRepetitionAutomatically =>
+      'दावा तीन बार दोहराव पर स्वचालित रूप से ड्रा';
 }

@@ -529,6 +529,11 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
       'premovePenalty',
       fallback: false,
     );
+    _controller._autoClaimThreefold = _readValidatedPreference<bool>(
+      preferences,
+      'autoClaimThreefold',
+      fallback: false,
+    );
     _controller._multiplePremoves = _readValidatedPreference<bool>(
       preferences,
       'multiplePremoves',
@@ -647,6 +652,10 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
       preferences.setBool('premovePenalty', _controller._premovePenalty),
       preferences.setBool('multiplePremoves', _controller._multiplePremoves),
       preferences.setBool(
+        'autoClaimThreefold',
+        _controller._autoClaimThreefold,
+      ),
+      preferences.setBool(
         'maiaUseMoveHistoryV1',
         _controller.useMoveHistoryPreference,
       ),
@@ -739,6 +748,7 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
       _controller._premovesEnabled = true;
       _controller._premovePenalty = false;
       _controller._multiplePremoves = false;
+      _controller._autoClaimThreefold = false;
       _controller.temperature = defaultMaiaTemperature;
       _controller.topP = defaultMaiaTopP;
       _controller.maxOpeningVariety = defaultMaxOpeningVariety;
@@ -3159,6 +3169,17 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
                     }
                   : null,
             ),
+          ),
+          SwitchSettingTile(
+            key: const ValueKey('auto-threefold-setting'),
+            title: Text(
+              l10n(context).claimDrawOnThreefoldRepetitionAutomatically,
+            ),
+            value: _controller._autoClaimThreefold,
+            onChanged: (value) {
+              setState(() => _controller._autoClaimThreefold = value);
+              unawaited(_saveEnginePreferences());
+            },
           ),
           SwitchSettingTile(
             key: const ValueKey('human-timing-setting'),
