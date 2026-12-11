@@ -1164,7 +1164,8 @@ class GameAccuracy {
       return const GameAccuracy(white: null, black: null);
     }
     final winPercents = scores.map((score) => score.whiteWinPercent).toList();
-    final windowSize = (scores.length ~/ 10).clamp(2, 8);
+    // lila AccuracyPercent.gameAccuracy: ((positions - 1) / 10) in 2..8.
+    final windowSize = ((scores.length - 1) ~/ 10).clamp(2, 8);
     final windows = <List<double>>[
       ...List.generate(
         min(windowSize, winPercents.length) - 2,
@@ -1217,10 +1218,11 @@ class GameAccuracy {
     final weighted =
         moves.fold<double>(0, (total, move) => total + move.$1 * move.$2) /
         totalWeight;
-    final harmonic = moves.any((move) => move.$1 == 0)
-        ? 0.0
-        : moves.length /
-              moves.fold<double>(0, (total, move) => total + 1 / move.$1);
+    // lila scalalib Maths.harmonicMean: each move counts as at least 1%, so
+    // one 0% move can't zero the side's accuracy.
+    final harmonic =
+        moves.length /
+        moves.fold<double>(0, (total, move) => total + 1 / max(1, move.$1));
     return (weighted + harmonic) / 2;
   }
 }
