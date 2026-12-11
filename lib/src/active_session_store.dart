@@ -99,6 +99,20 @@ class ActiveSessionStore {
   static Future<List<RecentSession>> recent() async =>
       (await repository).recent();
 
+  static Future<RecentPage> recentPage({
+    RecentCursor? after,
+    RecentFilter filter = const RecentFilter(),
+    int max = 20,
+  }) async =>
+      (await repository).recentPage(after: after, filter: filter, max: max);
+
+  static Future<List<String>> recentIds({
+    RecentFilter filter = const RecentFilter(),
+  }) async => (await repository).recentIds(filter: filter);
+
+  static Future<List<String>> sortRecentIds(Iterable<String> ids) async =>
+      (await repository).sortRecentIds(ids);
+
   static Future<void> prepareHome() async {
     await (await repository).prepareHome();
   }
