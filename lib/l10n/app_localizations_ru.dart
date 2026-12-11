@@ -2075,4 +2075,8 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get recentFinished => 'Завершённые';
+
+  @override
+  String get claimDrawOnThreefoldRepetitionAutomatically =>
+      'Автоматически запрашивать ничью при трёхкратном повторении хода';
 }

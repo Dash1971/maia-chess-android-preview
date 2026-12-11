@@ -554,5 +554,6 @@
   "games": "खेल",
   "noGameFound": "कोई गेम नहीं मिला",
   "results": "परिणाम",
-  "recentFinished": "समाप्त"
+  "recentFinished": "समाप्त",
+  "claimDrawOnThreefoldRepetitionAutomatically": "दावा तीन बार दोहराव पर स्वचालित रूप से ड्रा"
 }

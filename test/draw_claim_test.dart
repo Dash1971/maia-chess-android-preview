@@ -25,85 +25,112 @@ void main() {
     await ActiveSessionStore.clear();
   });
 
-  for (final reply in <String?>[null, 'g8h8', 'a7a6']) {
-    final replyBeforeClaim = reply != null;
-    final zeroingReply = reply == 'a7a6';
-    testWidgets(
-      'Maia runs while a claim keeps billing through background return; reply=$reply',
-      (tester) async {
-        final maia = ControlledMaia(), clock = TestClock(0);
-        await ActiveSessionStore.save(
-          gameRecord(
-            pgn: AnalysisSession.fromFen(
-              '7k/p7/8/8/8/3Q4/P7/4K3 ${replyBeforeClaim ? 'b - - 98' : 'w - - 99'} 50',
-            ).pgn,
-          ),
-        );
-        await tester.pumpWidgetAndSettle(
-          MaterialApp(
-            home: GamePage(maiaEvaluator: maia.call, clockFactory: () => clock),
-          ),
-        );
-        await tester.openRecentGame();
-        await queueMove(tester, 'd3e3');
-        if (replyBeforeClaim) maia.reply('h8g8'); // The premove reaches 100.
-        await tester.pumpAndSettle();
-        final requestCount = replyBeforeClaim ? 2 : 1;
-        final humanMillis = replyBeforeClaim ? 7000 : 5000;
-        expect(dialog, findsOneWidget);
-        expect(maia.requests, hasLength(requestCount));
-        final running = (await loadActiveSession())!;
-        expect(running['clockPaused'], isFalse);
-        expect(running['whiteMillis'], humanMillis);
-        expect(running['blackMillis'], 5000);
-        clock.milliseconds = 1200;
-        await tester.pump(const Duration(milliseconds: 100));
-        expect(
-          tester
-              .widget<Clock>(
-                find.descendant(
-                  of: find.byKey(const ValueKey('black-clock')),
-                  matching: find.byType(Clock),
-                ),
-              )
-              .timeLeft,
-          const Duration(milliseconds: 3800),
-        );
-        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-        await tester.pump();
-        tester.binding.handleAppLifecycleStateChanged(
-          AppLifecycleState.resumed,
-        );
-        await tester.pumpAndSettle();
-        expect(dialog, findsOneWidget);
-        expect(maia.requests, hasLength(requestCount + 1));
-        expect(clock.isRunning, true);
-        if (replyBeforeClaim) {
-          maia.reply(reply);
+  for (final premove in [false, true]) {
+    for (final accept in [true, false]) {
+      testWidgets(
+        'the claim popup stops the clock and Maia until answered (D86); premove=$premove accept=$accept',
+        (tester) async {
+          final maia = ControlledMaia(), clock = TestClock(0);
+          await ActiveSessionStore.save(
+            gameRecord(
+              pgn: AnalysisSession.fromFen(
+                '7k/p7/8/8/8/3Q4/P7/4K3 ${premove ? 'b - - 98' : 'w - - 99'} 50',
+              ).pgn,
+            ),
+          );
+          await tester.pumpWidgetAndSettle(
+            MaterialApp(
+              home: GamePage(
+                maiaEvaluator: maia.call,
+                clockFactory: () => clock,
+              ),
+            ),
+          );
+          await tester.openRecentGame();
+          await queueMove(tester, 'd3e3');
+          if (premove) maia.reply('h8g8'); // The premove reaches 100.
           await tester.pumpAndSettle();
-          expect(savedGameMoves((await loadActiveSession())!), [
-            'h8g8',
-            'd3e3',
-            reply,
-          ]);
+          final requestCount = premove ? 1 : 0;
+          final humanMillis = premove ? 7000 : 5000;
           expect(dialog, findsOneWidget);
-        }
-        // A quiet reply retains eligibility; a pawn reply resets the halfmove clock.
-        await choose(tester, 'Yes');
-        final saved = (await loadActiveSession())!;
-        expect(
-          savedGameMoves(saved),
-          replyBeforeClaim ? ['h8g8', 'd3e3', reply] : ['d3e3'],
-        );
-        expect(saved['whiteMillis'], humanMillis);
-        expect(saved['blackMillis'], replyBeforeClaim ? 5800 : 3800);
-        expect(saved['forcedResult'], zeroingReply ? null : '1/2-1/2');
-        expect(clock.isRunning, zeroingReply);
-        expect(maia.requests, hasLength(requestCount + 1));
-        await disposeGame(tester);
-      },
-    );
+          expect(maia.requests, hasLength(requestCount));
+          expect(clock.isRunning, isFalse);
+          final waiting = (await loadActiveSession())!;
+          expect(waiting['whiteMillis'], humanMillis);
+          expect(waiting['blackMillis'], 5000);
+          clock.milliseconds = 1200;
+          await tester.pump(const Duration(milliseconds: 100));
+          expect(
+            tester
+                .widget<Clock>(
+                  find.descendant(
+                    of: find.byKey(const ValueKey('black-clock')),
+                    matching: find.byType(Clock),
+                  ),
+                )
+                .timeLeft,
+            const Duration(milliseconds: 5000),
+          );
+          tester.binding.handleAppLifecycleStateChanged(
+            AppLifecycleState.paused,
+          );
+          await tester.pump();
+          tester.binding.handleAppLifecycleStateChanged(
+            AppLifecycleState.resumed,
+          );
+          await tester.pumpAndSettle();
+          // Coming back leaves the game waiting on the answer.
+          expect(dialog, findsOneWidget);
+          expect(maia.requests, hasLength(requestCount));
+          expect(clock.isRunning, isFalse);
+          await choose(tester, accept ? 'Yes' : 'No');
+          final saved = (await loadActiveSession())!;
+          expect(savedGameMoves(saved), premove ? ['h8g8', 'd3e3'] : ['d3e3']);
+          expect(saved['whiteMillis'], humanMillis);
+          expect(saved['blackMillis'], 5000);
+          if (accept) {
+            expect(saved['forcedResult'], '1/2-1/2');
+            expect(clock.isRunning, isFalse);
+            expect(maia.requests, hasLength(requestCount));
+          } else {
+            // A decline starts the clock again and Maia thinks.
+            expect(saved['forcedResult'], isNull);
+            expect(dialog, findsNothing);
+            expect(clock.isRunning, isTrue);
+            expect(maia.requests, hasLength(requestCount + 1));
+          }
+          await disposeGame(tester);
+        },
+      );
+    }
   }
+
+  testWidgets('a flag settled by the claim pause opens no popup', (
+    tester,
+  ) async {
+    // Stopping the clock charges the time since the last tick. When that
+    // runs Maia's clock out, the game ends on time and the popup must not
+    // open over the finished game (Codex review of #510).
+    final maia = ControlledMaia(), clock = TestClock(60);
+    await ActiveSessionStore.save(
+      gameRecord(
+        pgn: AnalysisSession.fromFen('7k/p7/8/8/8/3Q4/P7/4K3 w - - 99 50').pgn,
+        white: 10000,
+        black: 50,
+      ),
+    );
+    await tester.pumpWidgetAndSettle(
+      MaterialApp(
+        home: GamePage(maiaEvaluator: maia.call, clockFactory: () => clock),
+      ),
+    );
+    await tester.openRecentGame();
+    await queueMove(tester, 'd3e3');
+    await tester.pumpAndSettle();
+    expect(dialog, findsNothing);
+    expect((await loadActiveSession())!['forcedResult'], '1-0');
+    await disposeGame(tester);
+  });
 
   for (final multiple in [false, true]) {
     for (final penalty in [false, true]) {
@@ -328,9 +355,11 @@ void main() {
           AppLifecycleState.resumed,
         );
         await tester.pumpAndSettle();
-        // Returning restarts the canceled request while the claim stays open.
-        expect(maia.requests, hasLength(playerWhite ? 0 : 2));
+        // The popup canceled Maia's restored request, and coming back
+        // does not start another while it is open (D86).
+        expect(maia.requests, hasLength(playerWhite ? 0 : 1));
         await choose(tester, 'No');
+        // A decline lets Maia think again.
         expect(maia.requests, hasLength(playerWhite ? 0 : 2));
         expect(
           boardOf(tester).controller.game.playerSide.name,
@@ -348,6 +377,45 @@ void main() {
           contains('[Termination "Threefold repetition"]'),
         );
         expect(find.text('Threefold repetition • Draw.'), findsWidgets);
+        await disposeGame(tester);
+      },
+    );
+  }
+
+  for (final playerWhite in [true, false]) {
+    testWidgets(
+      'auto-claim ends a threefold game without the popup (D86); humanWhite=$playerWhite',
+      (tester) async {
+        setImmediateMaiaPreferences({'autoClaimThreefold': true});
+        await ActiveSessionStore.save(
+          gameRecord(
+            pgn: '1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 *',
+            preset: 'unlimited',
+            playerWhite: playerWhite,
+          ),
+        );
+        final maia = ControlledMaia();
+        await tester.pumpWidgetAndSettle(
+          MaterialApp(home: GamePage(maiaEvaluator: maia.call)),
+        );
+        await tester.openRecentGame();
+        await tester.pumpAndSettle();
+        // Black's ...Ng8 makes the third occurrence of the start position.
+        if (playerWhite) {
+          maia.reply('f6g8');
+        } else {
+          await queueMove(tester, 'f6g8');
+        }
+        await tester.pumpAndSettle();
+        expect(dialog, findsNothing);
+        final saved = (await loadActiveSession())!;
+        expect(saved['forcedResult'], '1/2-1/2');
+        expect(
+          savedGamePgn(saved),
+          contains('[Termination "Threefold repetition"]'),
+        );
+        // Maia is not asked for a reply after the draw.
+        expect(maia.requests, hasLength(playerWhite ? 1 : 0));
         await disposeGame(tester);
       },
     );

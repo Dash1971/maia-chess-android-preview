@@ -31,6 +31,7 @@ class _Archive extends SessionRepository {
   String? activeId;
   Map<String, dynamic>? active;
   bool failSave = false;
+  var pageReads = 0;
   Completer<void>? heldSave;
 
   @override
@@ -55,6 +56,7 @@ class _Archive extends SessionRepository {
     RecentFilter filter = const RecentFilter(),
     int max = 20,
   }) async {
+    pageReads++;
     final all = _all.where(filter.matches).toList();
     final start = after == null
         ? 0
@@ -292,6 +294,36 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('Back from a game shows the kept list without reading pages', (
+    tester,
+  ) async {
+    await mount(tester);
+    await tester.scrollUntilVisible(row(70), 600);
+    await tester.pumpAndSettle();
+    final offset = position(tester).pixels;
+    final reads = archive.pageReads;
+    await tester.tapAndSettle(row(70));
+    await back(tester); // Dismiss the result first.
+    await back(tester);
+    expect(find.byType(RecentGamesPage), findsOneWidget);
+    // Beta 6 read every shown game again here, which ran a 1.5 GB phone
+    // out of memory at 6,000 games (D41).
+    expect(archive.pageReads, reads);
+    expect(position(tester).pixels, closeTo(offset, 0.1));
+    expect(row(70), findsOneWidget);
+  });
+
+  testWidgets('after a new game, Back opens Recent at the top', (tester) async {
+    await mount(tester);
+    await open(tester, 40);
+    await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Rematch'));
+    expect(find.byType(RecentGamesPage), findsNothing);
+    await back(tester);
+    expect(find.byType(RecentGamesPage), findsOneWidget);
+    expect(position(tester).pixels, 0);
+    expect(row(0), findsOneWidget);
+  });
 
   testWidgets('Home from a saved game discards the return position', (
     tester,

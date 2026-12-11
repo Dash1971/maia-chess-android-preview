@@ -554,5 +554,6 @@
   "games": "对局",
   "noGameFound": "未找到对局",
   "results": "结果",
-  "recentFinished": "已结束"
+  "recentFinished": "已结束",
+  "claimDrawOnThreefoldRepetitionAutomatically": "在三次重复局面时自动提和"
 }

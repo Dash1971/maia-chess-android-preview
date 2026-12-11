@@ -1835,4 +1835,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get recentFinished => '已结束';
+
+  @override
+  String get claimDrawOnThreefoldRepetitionAutomatically => '在三次重复局面时自动提和';
 }

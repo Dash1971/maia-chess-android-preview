@@ -1867,4 +1867,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get recentFinished => '終局';
+
+  @override
+  String get claimDrawOnThreefoldRepetitionAutomatically => '同形三復を自動的にドローにする';
 }

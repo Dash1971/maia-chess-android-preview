@@ -74,6 +74,9 @@ void main() {
               .isNotEmpty) {
             await tester.tapAndSettle(find.text('No'));
           }
+          // The claim popup cancels Maia's restored request and a decline
+          // asks again (D86), so count from here.
+          final requests = maia.requests.length;
           await queueMove(tester, scenario.$4);
           if (multiple) {
             expect(find.byKey(const ValueKey('premove-queue')), findsOneWidget);
@@ -86,7 +89,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(
             maia.requests.length,
-            1,
+            requests,
             reason: 'No inference after a terminal reply',
           );
           expect(find.byKey(const ValueKey('premove-queue')), findsNothing);

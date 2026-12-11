@@ -554,5 +554,6 @@
   "games": "Partien",
   "noGameFound": "Kein Spiel gefunden",
   "results": "Ergebnisse",
-  "recentFinished": "Beendet"
+  "recentFinished": "Beendet",
+  "claimDrawOnThreefoldRepetitionAutomatically": "Reklamiere automatisch Remis bei dreifacher Stellungswiederholung"
 }

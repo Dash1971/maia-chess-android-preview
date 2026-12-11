@@ -2019,4 +2019,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recentFinished => 'Finished';
+
+  @override
+  String get claimDrawOnThreefoldRepetitionAutomatically =>
+      'Claim draw on threefold repetition automatically';
 }

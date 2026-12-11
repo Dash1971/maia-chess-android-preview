@@ -2042,4 +2042,8 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get recentFinished => 'Terminadas';
+
+  @override
+  String get claimDrawOnThreefoldRepetitionAutomatically =>
+      'Reclamar tablas por triple repetición';
 }

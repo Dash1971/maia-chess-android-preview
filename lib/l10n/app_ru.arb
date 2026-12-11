@@ -554,5 +554,6 @@
   "games": "Игры",
   "noGameFound": "Партий не найдено",
   "results": "Результаты",
-  "recentFinished": "Завершённые"
+  "recentFinished": "Завершённые",
+  "claimDrawOnThreefoldRepetitionAutomatically": "Автоматически запрашивать ничью при трёхкратном повторении хода"
 }

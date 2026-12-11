@@ -3443,6 +3443,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Finished'**
   String get recentFinished;
+
+  /// Settings switch, off by default: a threefold repetition ends the game as a draw without the claim popup. Lichess preferencesClaimDrawOnThreefoldRepetitionAutomatically.
+  ///
+  /// In en, this message translates to:
+  /// **'Claim draw on threefold repetition automatically'**
+  String get claimDrawOnThreefoldRepetitionAutomatically;
 }
 
 class _AppLocalizationsDelegate

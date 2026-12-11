@@ -554,5 +554,6 @@
   "games": "Partidas",
   "noGameFound": "Nenhuma partida encontrada",
   "results": "Resultados",
-  "recentFinished": "Terminadas"
+  "recentFinished": "Terminadas",
+  "claimDrawOnThreefoldRepetitionAutomatically": "Reivindicar empate automaticamente após uma repetição tripla"
 }

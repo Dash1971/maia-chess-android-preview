@@ -554,5 +554,6 @@
   "games": "局",
   "noGameFound": "対局が見つかりません",
   "results": "結果",
-  "recentFinished": "終局"
+  "recentFinished": "終局",
+  "claimDrawOnThreefoldRepetitionAutomatically": "同形三復を自動的にドローにする"
 }

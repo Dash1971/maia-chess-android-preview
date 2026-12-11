@@ -2035,4 +2035,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get recentFinished => 'Terminées';
+
+  @override
+  String get claimDrawOnThreefoldRepetitionAutomatically =>
+      'Déclarer la nulle par répétition automatiquement';
 }
