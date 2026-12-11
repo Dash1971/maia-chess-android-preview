@@ -40,7 +40,9 @@ void main() {
   testWidgets('language picker sorts native names like Lichess', (
     tester,
   ) async {
-    await tester.pumpWidget(const MaiaChessApp());
+    await tester.pumpWidget(
+      MaiaChessApp(preferences: await SharedPreferences.getInstance()),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('home-settings-button')));
     await tester.pumpAndSettle();
@@ -99,7 +101,9 @@ void main() {
   testWidgets('Japanese can be selected and is retained on restart', (
     tester,
   ) async {
-    await tester.pumpWidget(const MaiaChessApp());
+    await tester.pumpWidget(
+      MaiaChessApp(preferences: await SharedPreferences.getInstance()),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Play'), findsOneWidget);
 
@@ -116,7 +120,9 @@ void main() {
     expect(find.text('棋譜解析'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpWidget(const MaiaChessApp());
+    await tester.pumpWidget(
+      MaiaChessApp(preferences: await SharedPreferences.getInstance()),
+    );
     await tester.pumpAndSettle();
     expect(find.text('対局'), findsOneWidget);
 
@@ -141,7 +147,9 @@ void main() {
       tester,
     ) async {
       final strings = await AppLocalizations.delegate.load(Locale(code));
-      await tester.pumpWidget(const MaiaChessApp());
+      await tester.pumpWidget(
+        MaiaChessApp(preferences: await SharedPreferences.getInstance()),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('home-settings-button')));
       await tester.pumpAndSettle();
@@ -153,7 +161,9 @@ void main() {
       expect(find.text(strings.play), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pumpWidget(const MaiaChessApp());
+      await tester.pumpWidget(
+        MaiaChessApp(preferences: await SharedPreferences.getInstance()),
+      );
       await tester.pumpAndSettle();
       expect(find.text(strings.play), findsOneWidget);
       expect(

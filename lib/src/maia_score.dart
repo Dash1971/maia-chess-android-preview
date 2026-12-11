@@ -48,23 +48,11 @@ class MaiaInferenceResult {
 const maiaScorePreferenceKey = 'maiaScoreVisibleV1';
 
 class MaiaScoreController extends ChangeNotifier {
-  bool enabled = false, persistenceFailed = false, _disposed = false;
+  /// [stored] is read before the first frame (Lichess bootstrap.dart).
+  MaiaScoreController({Object? stored}) : enabled = stored == true;
+  bool enabled, persistenceFailed = false, _disposed = false;
   int _revision = 0;
   Future<void> _tail = Future<void>.value();
-  Future<void> initialize() async {
-    final revision = _revision;
-    try {
-      final value = (await SharedPreferences.getInstance()).get(
-        maiaScorePreferenceKey,
-      );
-      if (!_disposed && revision == _revision) {
-        enabled = value == true;
-        notifyListeners();
-      }
-    } catch (error, stack) {
-      _failure(revision, error, stack);
-    }
-  }
 
   static Future<void> writePreference(bool value) async {
     if (!await (await SharedPreferences.getInstance()).setBool(

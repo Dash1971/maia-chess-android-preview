@@ -14,7 +14,7 @@ import 'fixtures/widget_actions.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   BoardPreferencesController controller() =>
-      BoardPreferencesController(read: () async => null, write: (_) async {});
+      BoardPreferencesController(write: (_) async {});
   Widget app(
     BoardPreferencesController preferences,
     Widget home, {

@@ -56,7 +56,9 @@ void main() {
     Future<void> mount(WidgetTester tester) async {
       setTestView(tester, const Size(800, 1000));
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-      await tester.pumpWidget(const MaiaChessApp());
+      await tester.pumpWidget(
+        MaiaChessApp(preferences: await SharedPreferences.getInstance()),
+      );
       await tester.pumpAndSettle();
     }
 

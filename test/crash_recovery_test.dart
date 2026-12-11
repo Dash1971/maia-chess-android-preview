@@ -56,7 +56,9 @@ void main() {
               : game,
         );
         for (var launch = 0; launch < 2; launch++) {
-          await tester.pumpWidgetAndSettle(const MaiaChessApp());
+          await tester.pumpWidgetAndSettle(
+            MaiaChessApp(preferences: await SharedPreferences.getInstance()),
+          );
           expect(find.byKey(const ValueKey('home-start-game')), findsOneWidget);
           expect(find.byType(cg.Chessboard), findsNothing);
           expect(engineCalls, isEmpty);
@@ -97,7 +99,9 @@ void main() {
         'currentFen': '$reportedBoard w KQkq - 0 1',
       };
       await ActiveSessionStore.save(saved);
-      await tester.pumpWidgetAndSettle(const MaiaChessApp());
+      await tester.pumpWidgetAndSettle(
+        MaiaChessApp(preferences: await SharedPreferences.getInstance()),
+      );
       expect(find.byKey(const ValueKey('home-start-game')), findsOneWidget);
       expect(find.byType(AnalysisBoardPage), findsNothing);
       expect(await loadActiveSession(), isNull);
@@ -143,7 +147,9 @@ void main() {
         'tree': ?tree,
         'variations': ?variations,
       });
-      await tester.pumpWidgetAndSettle(const MaiaChessApp());
+      await tester.pumpWidgetAndSettle(
+        MaiaChessApp(preferences: await SharedPreferences.getInstance()),
+      );
       expect(await loadActiveSession(), isNull);
       final saved = (await ActiveSessionStore.recent()).single;
       expect(saved.isIncomplete, isTrue);
@@ -163,7 +169,9 @@ void main() {
       ...gameRecord(),
       'startingFen': 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
     });
-    await tester.pumpWidgetAndSettle(const MaiaChessApp());
+    await tester.pumpWidgetAndSettle(
+      MaiaChessApp(preferences: await SharedPreferences.getInstance()),
+    );
     expect(await ActiveSessionStore.recent(), hasLength(1));
     await tester.pumpWidgetAndSettle(const SizedBox.shrink());
   });
@@ -179,7 +187,9 @@ void main() {
       final before = await active.readAsBytes();
       final id = (jsonDecode(await active.readAsString()) as Map)['id'];
       await blockSavedGameWrites(store);
-      await tester.pumpWidgetAndSettle(const MaiaChessApp());
+      await tester.pumpWidgetAndSettle(
+        MaiaChessApp(preferences: await SharedPreferences.getInstance()),
+      );
       expect(
         find.text('Could not access saved-game storage. Please try again.'),
         findsOneWidget,
@@ -192,7 +202,9 @@ void main() {
       ActiveSessionStore.setTestRepository(
         SessionRepository.forTesting(store.directory, inMemory: true),
       );
-      await tester.pumpWidgetAndSettle(const MaiaChessApp());
+      await tester.pumpWidgetAndSettle(
+        MaiaChessApp(preferences: await SharedPreferences.getInstance()),
+      );
       expect(await loadActiveSession(), isNull);
       final game = (await ActiveSessionStore.recent()).single;
       expect(game.id, id);
@@ -214,7 +226,9 @@ void main() {
       'whiteMillis': 'invalid',
     });
     final id = (await ActiveSessionStore.recent()).single.id;
-    await tester.pumpWidgetAndSettle(const MaiaChessApp());
+    await tester.pumpWidgetAndSettle(
+      MaiaChessApp(preferences: await SharedPreferences.getInstance()),
+    );
     await tester.ensureVisible(find.byKey(const ValueKey('home-recent-games')));
     await tester.tapAndSettle(find.byKey(const ValueKey('home-recent-games')));
     await tester.tapAndSettle(find.byKey(ValueKey('recent-game-$id')));

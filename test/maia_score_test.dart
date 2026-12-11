@@ -92,16 +92,22 @@ void main() {
         SharedPreferences.setMockInitialValues({
           maiaScorePreferenceKey: ?value,
         });
-        final controller = MaiaScoreController();
-        await controller.initialize();
+        final controller = MaiaScoreController(
+          stored: (await SharedPreferences.getInstance()).get(
+            maiaScorePreferenceKey,
+          ),
+        );
         expect(controller.enabled, isFalse);
         controller.dispose();
       }
       final controller = MaiaScoreController();
       await controller.select(true);
       controller.dispose();
-      final restarted = MaiaScoreController();
-      await restarted.initialize();
+      final restarted = MaiaScoreController(
+        stored: (await SharedPreferences.getInstance()).get(
+          maiaScorePreferenceKey,
+        ),
+      );
       expect(restarted.enabled, isTrue);
       await restarted.select(false);
       expect(

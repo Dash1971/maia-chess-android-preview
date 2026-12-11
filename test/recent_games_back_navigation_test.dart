@@ -93,7 +93,9 @@ void main() {
       tester.platformDispatcher.textScaleFactorTestValue = 2;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     }
-    await tester.pumpWidgetAndSettle(const MaiaChessApp());
+    await tester.pumpWidgetAndSettle(
+      MaiaChessApp(preferences: await SharedPreferences.getInstance()),
+    );
     await tester.ensureVisible(find.text('Recent games'));
     await tester.tapAndSettle(find.text('Recent games'));
   }

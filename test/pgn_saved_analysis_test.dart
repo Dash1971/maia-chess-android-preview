@@ -550,7 +550,9 @@ void main() {
           Future<Map<String, dynamic>> stored() async => imported
               ? (await repo.recent()).single.data
               : (await repo.load())!;
-          await tester.pumpWidgetAndSettle(const MaiaChessApp());
+          await tester.pumpWidgetAndSettle(
+            MaiaChessApp(preferences: await SharedPreferences.getInstance()),
+          );
           await tester.openRecentGame();
           if (!imported) {
             await tester.tapAndSettle(

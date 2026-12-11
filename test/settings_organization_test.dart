@@ -145,9 +145,10 @@ void main() {
       );
       SharedPreferences.setMockInitialValues(before);
       await seedDrillCheckpoint(drillBefore);
-      final language = AppLanguageController();
+      final language = AppLanguageController(
+        stored: before[appLanguagePreferenceKey],
+      );
       addTearDown(language.dispose);
-      await language.initialize();
       await tester.pumpWidget(settingsApp(language: language));
       await openSettings(tester);
       final prefs = await SharedPreferences.getInstance();
