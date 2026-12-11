@@ -209,7 +209,12 @@ class _ReviewPageState extends State<ReviewPage>
   Future<void> _loadReviewOpenings() async {
     try {
       await OpeningNames.load();
-      if (mounted) setState(_refreshBookReview);
+      if (mounted) {
+        setState(() {
+          _opening = null; // Looked up before the table had loaded.
+          _refreshBookReview();
+        });
+      }
     } catch (_) {
       // Optional metadata must never prevent saved/fresh ordinary review.
     }
@@ -406,6 +411,7 @@ class _ReviewPageState extends State<ReviewPage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _stockfish.retain();
     _flipped = widget.initialFlipped;
     final source = widget.source;
     final initialPath = widget.initialPath == null
@@ -470,6 +476,8 @@ class _ReviewPageState extends State<ReviewPage>
             oldWidget.stockfishAnalyzer ?? StockfishAnalyzer.instance;
         previous.cancel(_stockfishScope);
         previous.cancel(_batchScope);
+        previous.release();
+        _stockfish.retain();
       }
       _cancelSelectedWork();
       _variationReviewCache.clear();
@@ -479,6 +487,7 @@ class _ReviewPageState extends State<ReviewPage>
       if (sourceChanged) {
         _contentChanged = false;
         _tree = widget.source.copy();
+        _opening = null; // A path in the old game names nothing here.
         _collapsedVariationKeys.clear();
         _positionActionOpen = false;
         _reviewExitAdmitted = false;
@@ -525,6 +534,7 @@ class _ReviewPageState extends State<ReviewPage>
     _refinementTimer?.cancel();
     _stockfish.cancel(_stockfishScope);
     _stockfish.cancel(_batchScope);
+    _stockfish.release();
     _cancelClassificationJob();
     _maiaInferenceScope.invalidate();
     _secondMaiaInferenceScope.invalidate();
@@ -3320,13 +3330,30 @@ class _ReviewPageState extends State<ReviewPage>
     );
   }
 
+  /// Lichess opening_explorer_mixin.dart looks up openings only to ply 30
+  /// and keeps the answer on the node; here only the plies the openings list
+  /// reaches are read, and the name is kept until the path, the game or the
+  /// openings table changes.
+  (UciPath, String?)? _opening;
+  String? _openingNameAt(UciPath path) {
+    if (_opening case (final cached, final name) when cached == path) {
+      return name;
+    }
+    final name = OpeningNames.identifyPositions(
+      _tree.root
+          .nodesOn(path)
+          .take(OpeningNames.maxPlies + 1)
+          .map((node) => node.position.fen),
+    );
+    _opening = (path, name);
+    return name;
+  }
+
   @override
   Widget build(BuildContext context) {
     final evaluation = _variationReview?.evaluation;
     final mate = _variationReview?.mate;
-    final openingName = OpeningNames.identifyPositions(
-      _tree.root.nodesOn(_selectedPath).map((node) => node.position.fen),
-    );
+    final openingName = _openingNameAt(_selectedPath);
     final boardOrientation = _flipped
         ? (widget.playerIsWhite ? dc.Side.black : dc.Side.white)
         : (widget.playerIsWhite ? dc.Side.white : dc.Side.black);
