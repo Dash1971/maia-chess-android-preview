@@ -3324,13 +3324,29 @@ class _ReviewPageState extends State<ReviewPage>
     );
   }
 
+  /// Lichess opening_explorer_mixin.dart looks up openings only to ply 30
+  /// and keeps the answer on the node; here only the plies the openings list
+  /// reaches are read, and the name is kept until the path changes.
+  (UciPath, String?)? _opening;
+  String? _openingNameAt(UciPath path) {
+    if (_opening case (final cached, final name) when cached == path) {
+      return name;
+    }
+    final name = OpeningNames.identifyPositions(
+      _tree.root
+          .nodesOn(path)
+          .take(OpeningNames.maxPlies + 1)
+          .map((node) => node.position.fen),
+    );
+    _opening = (path, name);
+    return name;
+  }
+
   @override
   Widget build(BuildContext context) {
     final evaluation = _variationReview?.evaluation;
     final mate = _variationReview?.mate;
-    final openingName = OpeningNames.identifyPositions(
-      _tree.root.nodesOn(_selectedPath).map((node) => node.position.fen),
-    );
+    final openingName = _openingNameAt(_selectedPath);
     final boardOrientation = _flipped
         ? (widget.playerIsWhite ? dc.Side.black : dc.Side.white)
         : (widget.playerIsWhite ? dc.Side.white : dc.Side.black);
