@@ -202,6 +202,67 @@ void main() {
     });
   }
 
+  testWidgets('each row shows its speed with Lichess\'s icon', (tester) async {
+    // Lichess's LichessIcons glyphs and Speed.fromTimeIncrement: base
+    // seconds + 40 × increment.
+    const bullet = 0xe804, blitz = 0xe802, rapid = 0xe805, classical = 0xe803;
+    final cases = <(Map<String, dynamic>, int)>[
+      ({'timePreset': 'unlimited'}, classical),
+      ({}, classical),
+      ({'timePreset': 'bullet'}, bullet), // 1 + 0
+      ({'timePreset': 'bulletTwo'}, bullet), // 2 + 1
+      ({'timePreset': 'blitzThree'}, blitz), // 3 + 0
+      ({'timePreset': 'blitz'}, blitz), // 3 + 2
+      ({'timePreset': 'blitzFiveZero'}, blitz), // 5 + 0
+      ({'timePreset': 'blitzFive'}, blitz), // 5 + 3
+      ({'timePreset': 'rapid'}, rapid), // 10 + 0
+      ({'timePreset': 'rapidFive'}, rapid), // 10 + 5
+      ({'timePreset': 'classical'}, rapid), // 15 + 10: 21 minutes
+      ({'timePreset': 'classicalThirty'}, classical), // 30 + 0
+      ({'timePreset': 'classicalThirtyTwenty'}, classical), // 30 + 20
+      (
+        {'timePreset': 'custom', 'customMinutes': 0, 'customIncrement': 0},
+        classical,
+      ),
+      (
+        {'timePreset': 'custom', 'customMinutes': 0, 'customIncrement': 1},
+        bullet,
+      ),
+      (
+        {'timePreset': 'custom', 'customMinutes': 7, 'customIncrement': 2},
+        rapid,
+      ),
+      (
+        {'timePreset': 'custom', 'customMinutes': 2, 'customIncrement': 0},
+        bullet,
+      ),
+    ];
+    await show(
+      tester,
+      games: [
+        for (final (i, (clock, _)) in cases.indexed)
+          RecentSession('speed-$i', DateTime.utc(2030), {
+            'type': 'game',
+            'recentState': 'completed',
+            'elo': 1500,
+            'playerIsWhite': true,
+            'pgn': '1. e4 e5 1-0',
+            ...clock,
+          }),
+      ],
+    );
+    for (final (i, (_, glyph)) in cases.indexed) {
+      final finder = find.byKey(ValueKey('recent-game-speed-$i'));
+      await tester.scrollUntilVisible(finder, 200);
+      final icon = (tester.widget<ListTile>(finder).leading! as Icon).icon!;
+      expect(
+        (icon.fontFamily, icon.codePoint),
+        ('LichessIcons', glyph),
+        reason: '${cases[i].$1}',
+      );
+    }
+  });
+
   testWidgets('rows follow Lichess: icon, title, date and colored result', (
     tester,
   ) async {
@@ -216,7 +277,11 @@ void main() {
     );
 
     expect(find.byKey(const ValueKey('recent-table-header')), findsNothing);
-    expect((tile('row-0').leading! as Icon).icon, Icons.schedule);
+    // No clock counts as classical, as in Lichess's offline computer games.
+    expect(
+      (tile('row-0').leading! as Icon).icon,
+      const IconData(0xe803, fontFamily: 'LichessIcons'),
+    );
     // The result box shows your side.
     expect((tile('row-0').title! as Text).data, 'vs Maia 1600');
     for (final (row, side) in [

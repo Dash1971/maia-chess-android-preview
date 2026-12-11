@@ -2185,7 +2185,22 @@ Widget _recentGameIcon(BuildContext context, RecentSession game) {
       semanticLabel: strings.recentImported,
     );
   }
-  return Icon(Icons.schedule, color: color);
+  return Icon(_recentSpeed(game.data).icon, color: color);
+}
+
+/// The game's speed as Lichess's offline computer games give it: no clock
+/// counts as classical, otherwise Lichess's estimated-duration rule.
+Speed _recentSpeed(Map<String, dynamic> data) {
+  final preset = TimePreset.values.asNameMap()[data['timePreset']];
+  final (minutes, increment) = preset == TimePreset.custom
+      ? (
+          data['customMinutes'] as int? ?? 0,
+          data['customIncrement'] as int? ?? 0,
+        )
+      : (preset?.minutes ?? 0, preset?.increment ?? 0);
+  return minutes == 0 && increment == 0
+      ? Speed.classical
+      : Speed.fromTimeIncrement(minutes * 60, increment);
 }
 
 /// An outline bullseye for drills: three rings, as in the approved mockup.
