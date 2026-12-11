@@ -158,6 +158,50 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('every row has one height: scale $scale', (tester) async {
+      // Back to a row thousands down jumps straight there only when every
+      // row has one height; a 1.5 GB phone ran out of memory laying out
+      // 9,000 rows otherwise. Long names keep one line, as in Lichess.
+      final long = 'Maximilian Alexander Vachier-Lagrave-Nepomniachtchi';
+      await show(
+        tester,
+        width: 360,
+        scale: scale,
+        games: [
+          RecentSession('long', DateTime.utc(2030), {
+            'type': 'game',
+            'importedPgn': true,
+            'importedWhite': long,
+            'importedBlack': long,
+            'importedResult': '1-0',
+            'recentState': 'completed',
+            'pgn': '[Opening "$long $long"]\n\n1. e4 1-0',
+          }),
+          ..._showcase,
+        ],
+      );
+      final heights = {
+        for (final element
+            in find
+                .byWidgetPredicate(
+                  (w) =>
+                      w is ListTile &&
+                      w.key is ValueKey<String> &&
+                      (w.key! as ValueKey<String>).value.startsWith(
+                        'recent-game-',
+                      ),
+                )
+                .evaluate())
+          tester.getSize(find.byWidget(element.widget)).height,
+      };
+      expect(find.byKey(const ValueKey('recent-game-long')), findsOneWidget);
+      expect(find.byKey(const ValueKey('recent-game-a')), findsOneWidget);
+      expect(heights, hasLength(1));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('rows follow Lichess: icon, title, date and colored result', (
     tester,
   ) async {

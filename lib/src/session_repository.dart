@@ -2241,7 +2241,11 @@ Widget _recentGameSubtitleLines(BuildContext context, RecentSession game) =>
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(_recentGameSubtitle(context, game)),
+        Text(
+          _recentGameSubtitle(context, game),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         Text(
           game.openingName ?? '',
           key: const ValueKey('recent-opening'),
@@ -3181,20 +3185,83 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
             );
           }
           // Lichess game_list_tile.dart: icon, title, date and a colored result.
-          return ListView.separated(
+          // A row and the line under it, as ListView.separated drew them.
+          Widget row(RecentSession game, {bool sample = false}) {
+            final selected = _selected.contains(game.id);
+            final text = Theme.of(context).textTheme;
+            final onSurface = Theme.of(context).colorScheme.onSurface;
+            final tile = ListTile(
+              key: sample ? null : ValueKey('recent-game-${game.id}'),
+              selected: selected,
+              visualDensity: VisualDensity.compact,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+              minVerticalPadding: 10,
+              // Lichess's game list keeps the default 16 dp between icon and
+              // text; compact density takes 4 dp off the gap, so add it back.
+              horizontalTitleGap: 20,
+              // Names stand out; the date is small and gray underneath.
+              titleTextStyle: text.bodyLarge?.copyWith(
+                color: onSurface,
+                fontWeight: FontWeight.w600,
+              ),
+              subtitleTextStyle: text.bodySmall?.copyWith(
+                fontSize: 13,
+                color: onSurface.withValues(alpha: 0.6),
+              ),
+              leading: _selecting
+                  ? Checkbox(
+                      value: selected,
+                      onChanged: (_) => _toggleSelection(game.id),
+                    )
+                  : _recentGameIcon(context, game),
+              // One line each, as Lichess's title, so every row has one
+              // height (see prototypeItem).
+              title: Text(
+                game.localizedTitle(context),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              subtitle: _recentGameSubtitleLines(context, game),
+              isThreeLine: true,
+              // Three-line tiles pin leading and trailing to the top in
+              // Material 3; keep them centered as in two-line rows.
+              titleAlignment: ListTileTitleAlignment.center,
+              trailing: _recentGameResult(context, game),
+              onTap: () {
+                if (_busy) return;
+                if (_selecting) {
+                  _toggleSelection(game.id);
+                  return;
+                }
+                unawaited(_openGame(game));
+              },
+              onLongPress: () => _toggleSelection(game.id),
+            );
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [tile, const Divider(height: 1)],
+            );
+          }
+
+          return ListView.builder(
             key: const PageStorageKey('recent-games-list'),
             controller: _scroll,
+            // Every row has one height (one line each, the opening line kept
+            // even when empty), so the list jumps straight back to a row
+            // thousands down on Back instead of laying out every row above it.
+            // That layout ran a 1.5 GB phone out of memory at 9,000 games.
+            prototypeItem: games.isEmpty
+                ? null
+                : row(games.first, sample: true),
             // Lichess game_history_screen.dart: a last row while more load.
             itemCount: games.length + (_next == null ? 0 : 1),
-            separatorBuilder: (_, _) => const Divider(height: 1),
             itemBuilder: (context, index) {
               if (index == games.length) {
                 if (_moreFailed && !_loadingMore) {
                   // Tap to try again, as well as scrolling.
                   return InkWell(
                     onTap: () => unawaited(_loadMore()),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 32.0),
+                    child: Center(
                       child: Text(
                         l10n(context).recentLoadFailed,
                         textAlign: TextAlign.center,
@@ -3202,56 +3269,9 @@ class _RecentGamesPageState extends State<RecentGamesPage> {
                     ),
                   );
                 }
-                return const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 32.0),
-                  child: Center(child: CircularProgressIndicator()),
-                );
+                return const Center(child: CircularProgressIndicator());
               }
-              final game = games[index];
-              final selected = _selected.contains(game.id);
-              final text = Theme.of(context).textTheme;
-              final onSurface = Theme.of(context).colorScheme.onSurface;
-              return ListTile(
-                key: ValueKey('recent-game-${game.id}'),
-                selected: selected,
-                visualDensity: VisualDensity.compact,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-                minVerticalPadding: 10,
-                // Lichess's game list keeps the default 16 dp between icon and
-                // text; compact density takes 4 dp off the gap, so add it back.
-                horizontalTitleGap: 20,
-                // Names stand out; the date is small and gray underneath.
-                titleTextStyle: text.bodyLarge?.copyWith(
-                  color: onSurface,
-                  fontWeight: FontWeight.w600,
-                ),
-                subtitleTextStyle: text.bodySmall?.copyWith(
-                  fontSize: 13,
-                  color: onSurface.withValues(alpha: 0.6),
-                ),
-                leading: _selecting
-                    ? Checkbox(
-                        value: selected,
-                        onChanged: (_) => _toggleSelection(game.id),
-                      )
-                    : _recentGameIcon(context, game),
-                title: Text(game.localizedTitle(context)),
-                subtitle: _recentGameSubtitleLines(context, game),
-                isThreeLine: true,
-                // Three-line tiles pin leading and trailing to the top in
-                // Material 3; keep them centered as in two-line rows.
-                titleAlignment: ListTileTitleAlignment.center,
-                trailing: _recentGameResult(context, game),
-                onTap: () {
-                  if (_busy) return;
-                  if (_selecting) {
-                    _toggleSelection(game.id);
-                    return;
-                  }
-                  unawaited(_openGame(game));
-                },
-                onLongPress: () => _toggleSelection(game.id),
-              );
+              return row(games[index]);
             },
           );
         },
