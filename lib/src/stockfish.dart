@@ -200,7 +200,10 @@ class StockfishAnalyzer {
         },
       );
       try {
-        engine.stdin = 'setoption name Threads value 2';
+        // One thread, Lichess's default (evaluation_preferences.dart
+        // numEngineCores: 1). Two made a full analysis about 70% slower in
+        // 2.8.0-beta.6 (D83).
+        engine.stdin = 'setoption name Threads value 1';
         engine.stdin = 'setoption name Hash value 64';
         engine.stdin = 'setoption name MultiPV value 2';
         engine.stdin = 'isready';
