@@ -92,13 +92,13 @@ Keep automatic deletion of merged branches enabled; preserve release tags.
 
 ## Android dependency cache
 
-The `Android dependency cache` workflow resolves release Maven artifacts on
-`main` after dependency/toolchain changes, without compiling an APK or fetching
-model files. Release and audit jobs restore that cache read-only with the same
-fingerprint; PR runs validate resolution without writing disposable caches.
-GitHub lets future branches read default-branch caches, but not sibling release
-branches' caches. Only the warmer writes this new cache generation, so a metadata-only
-audit cannot fill its immutable key before artifact downloads finish.
+Checks calls the reusable `Android dependency cache` workflow before release
+Maven auditing or APK building. One warmer resolves the complete release
+artifacts, then saves the cache only on success. Consumers restore it read-only
+and wait for warming to finish. PR caches are scoped by GitHub to that PR's
+merge ref; main has its own reusable cache, which future branches can read.
+A green read-only PR warmup previously discarded its downloads; this writer
+and explicit job ordering prevent that repeated cold-download race.
 
 The fingerprint covers Android build scripts, Gradle properties/wrapper, the Pub
 lockfile, Flutter pin and shared warming script. Cache eviction or a new

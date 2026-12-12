@@ -14,12 +14,16 @@ on:
 permissions:
   contents: read
 jobs:
+  dependency-cache:
+    uses: ./.github/workflows/android-dependency-cache.yml
   app-tests:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Test wrapper security and native reproducibility guards
         run: python3 -m unittest discover -s tool -p 'verify_*_test.py'
+      - name: Test dependency cache ordering and scope
+        run: python3 -m unittest discover -s tool -p 'ci_dependency_cache_test.py'
       - name: Install pinned Flutter
         run: |
           git clone --depth 1 --branch 3.47.8 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
@@ -34,7 +38,8 @@ jobs:
       - run: flutter analyze
       - run: flutter test --reporter expanded
   android:
-    if: github.event_name == 'workflow_dispatch' && inputs.build_android
+    needs: dependency-cache
+    if: github.event_name == 'workflow_dispatch' && inputs.build_android && needs.dependency-cache.result == 'success'
     runs-on: ubuntu-24.04
     steps:
       - name: Check Android job disk budget
