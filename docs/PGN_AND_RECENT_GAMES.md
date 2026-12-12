@@ -45,6 +45,7 @@ Launch opens Home and puts an interrupted ordinary game in Recent as Unfinished.
 Opening it resumes the saved state; it does not deduct closed-app wall time.
 See [Play and clocks](PLAY_AND_CLOCKS.md). Unreadable future-format items can be
 skipped and preserved while other games remain usable; follow the displayed notice.
+If opening a saved game fails, retrying preserves the current game's identity.
 
 ## Import games
 
