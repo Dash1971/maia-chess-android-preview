@@ -1,0 +1,27 @@
+name: Publish qualified channel
+on:
+  workflow_dispatch:
+    inputs:
+      release_id:
+        description: Existing qualified draft prerelease ID in this repository
+        required: true
+        type: string
+      source_sha:
+        description: Full reviewed canonical preview source commit
+        required: true
+        type: string
+      qualification_sha256:
+        description: SHA-256 of the locally verified CHANNEL_QUALIFICATION.json
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  release:
+    permissions:
+      contents: write
+    uses: Dash1971/maia-chess-android/.github/workflows/publish-qualified-channel.yml@b63959ad1f7dc21dc2cba32d78b22d233f793522
+    with:
+      release_id: ${{ inputs.release_id }}
+      source_sha: ${{ inputs.source_sha }}
+      qualification_sha256: ${{ inputs.qualification_sha256 }}

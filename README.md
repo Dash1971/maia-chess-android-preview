@@ -88,6 +88,12 @@ for ordinary phone play.
 
 ## Build
 
+For new releases from canonical source, follow
+[Preview/Dev publication](https://github.com/Dash1971/maia-chess-android/blob/preview/docs/PREVIEW_RELEASING.md).
+The **Publish qualified channel** workflow finalizes an already qualified draft
+using this release repository's own short-lived token. Signing stays on the
+existing signing host; no signing key or cross-repository PAT is stored in Actions.
+
 For current development, use the canonical repository's
 [`preview` branch](https://github.com/Dash1971/maia-chess-android/tree/preview)
 and [contributor instructions](https://github.com/Dash1971/maia-chess-android/blob/preview/CONTRIBUTING.md).
