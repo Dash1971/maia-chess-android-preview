@@ -27,7 +27,16 @@ Preview download/Obtainium URLs, package ID, gold icon, signer and separate data
 stay the same. The [migration tracker](https://github.com/Dash1971/maia-chess-android/issues/139)
 records the branch/build/publication setup and validation. A branch name alone
 does not select Preview packaging: the canonical unflavored build still uses
-Stable's identity until the channel-build changes are reviewed and qualified.
+Stable's identity unless explicit channel inputs are supplied. Channel builds
+and the first canonical-source Preview are now qualified.
+
+## Current Preview: 2.9.0-beta.1
+
+[Preview 2.9.0-beta.1 / code 2901](https://github.com/Dash1971/maia-chess-android-preview/releases/tag/v2.9.0-beta.1) is published from canonical source
+`9c609b9049142afca71f1b53f7118b5db9afe9ca`. It begins the 2.9 cycle with
+clearer PGN filenames, ONNX Runtime 1.25.1 and Chessground 11.1.1. The public
+APK and original signer/model are verified; release verification describes
+actual checks and remaining hardware/test-harness coverage. Stable stays 2.8.0.
 
 ## Install and update
 
