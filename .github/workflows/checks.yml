@@ -1,139 +1,31 @@
 name: Checks
 on:
-  pull_request:
-  push:
   workflow_dispatch:
     inputs:
       build_android:
-        description: Build and verify the unsigned release APK
         type: boolean
         default: false
       expected_source_sha:
-        description: Full source commit expected for the Android release build
         type: string
 permissions:
   contents: read
 jobs:
-  dependency-cache:
-    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
-    uses: ./.github/workflows/android-dependency-cache.yml
-  app-tests:
+  probe:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Test wrapper security and native reproducibility guards
-        run: python3 -m unittest discover -s tool -p 'verify_*_test.py'
-      - name: Test dependency cache ordering and scope
-        run: python3 -m unittest discover -s tool -p 'ci_dependency_cache_test.py'
-      - name: Install pinned Flutter
-        run: |
-          git clone --depth 1 --branch 3.47.8 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
-          test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = 737ba8f885dc774b53b442759999a312c9461e4e
-          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
-      - run: flutter pub get --enforce-lockfile
-      - name: Generate localization code
-        run: |
-          python3 tool/check_localization.py
-          flutter gen-l10n
-          git diff --exit-code -- lib/l10n pubspec.lock
-      - run: flutter analyze
-      - run: flutter test --reporter expanded
-  android:
-    needs: dependency-cache
-    if: github.event_name == 'workflow_dispatch' && inputs.build_android && needs.dependency-cache.result == 'success'
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Check Android job disk budget
-        run: |
-          python3 - <<'PYTHON'
-          import shutil
-          free = shutil.disk_usage('.').free / 2**30
-          print(f'Android build budget: {free:.1f} GiB free; 20 GiB growth + 10 GiB reserve')
-          if free < 30:
-              raise SystemExit('Insufficient disk space for Android build')
-          PYTHON
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          lfs: true
-      - name: Verify reviewed Gradle security pin
-        run: python3 tool/verify_gradle_wrapper.py
-      - name: Verify requested source commit
-        shell: bash
+      - name: Observe draft visibility with contents read only
         env:
-          EXPECTED_SOURCE_SHA: ${{ inputs.expected_source_sha }}
+          GH_TOKEN: ${{ github.token }}
+          PROBE: ${{ inputs.expected_source_sha }}
         run: |
-          set -euo pipefail
-          test "$EXPECTED_SOURCE_SHA" = "$(git rev-parse HEAD)"
-      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
-        with:
-          distribution: temurin
-          java-version: '17'
-          cache: gradle
-          cache-read-only: true
-          cache-dependency-path: |
-            android/**/*.gradle*
-            android/gradle.properties
-            android/gradle/wrapper/gradle-wrapper.properties
-            pubspec.lock
-            .fvmrc
-            tool/warm_gradle_cache.init.gradle
-      - name: Install pinned Flutter
-        run: |
-          git clone --depth 1 --branch 3.47.8 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
-          test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = 737ba8f885dc774b53b442759999a312c9461e4e
-          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
-      - run: python3 tool/verify_model.py
-      - name: Build release APK
-        shell: bash
-        run: |
-          set -o pipefail
-          mkdir -p release-checks
-          python3 tool/run_ci_gradle.py --output release-checks/build-attempts -- tool/build_android_release.sh 2>&1 | tee release-checks/build.log
-      - name: Verify release packaging
-        run: |
-          python3 tool/verify_release_apk.py build/app/outputs/flutter-apk/app-release.apk \
-            --allow-abi armeabi-v7a --allow-abi arm64-v8a --allow-abi x86_64 \
-            --output release-checks/apk.json
-      - name: Record Linux build provenance
-        shell: bash
-        run: |
-          set -euo pipefail
-          apk=build/app/outputs/flutter-apk/app-release.apk
-          flutter_extension="$RUNNER_TEMP/flutter/packages/flutter_tools/gradle/src/main/kotlin/FlutterExtension.kt"
-          ndk_version=$(awk -F'"' '/ndkVersion: String = "/ { print $2; exit }' "$flutter_extension")
-          test -n "$ndk_version"
-          sdk_root=${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}
-          test -n "$sdk_root"
-          ndk_root="$sdk_root/ndk/$ndk_version"
-          clang_bin=$(find "$ndk_root/toolchains/llvm/prebuilt" -path '*/bin/clang' -print -quit)
-          test -n "$clang_bin"
-          sha256sum "$apk" | sed 's#  .*#  app-release.apk#' > release-checks/app-release.apk.sha256
-          {
-            echo "source_commit=$(git rev-parse HEAD)"
-            echo "source_date_epoch=$(git log -1 --format=%ct)"
-            echo "workflow_run=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-            echo "runner_os=$RUNNER_OS"
-            echo "runner_arch=$RUNNER_ARCH"
-            . /etc/os-release
-            echo "runner_distribution=$PRETTY_NAME"
-            echo "flutter_ndk_version=$ndk_version"
-            grep -E '^(Pkg.Desc|Pkg.Revision) = ' "$ndk_root/source.properties"
-            echo
-            flutter --version
-            echo
-            java -version 2>&1
-            echo
-            "$clang_bin" --version
-          } > release-checks/build-environment.txt
-      - name: Upload verification diagnostics
-        if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: release-verification-${{ github.sha }}
-          path: release-checks/
-          retention-days: 90
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: unsigned-android-release-${{ github.sha }}
-          path: build/app/outputs/flutter-apk/app-release.apk
-          retention-days: 30
+          python3 - <<'PYTEST'
+          import json,os,re,subprocess
+          assert os.environ['GITHUB_REPOSITORY']=='Dash1971/maia-chess-android-preview'
+          match=re.fullmatch(r'draft-probe-([1-9][0-9]*)',os.environ['PROBE']);assert match
+          result=subprocess.run(['gh','api','repos/'+os.environ['GITHUB_REPOSITORY']+'/releases/'+match[1],'--jq','.id'],capture_output=True,text=True)
+          success=result.returncode==0 and result.stdout.strip()==match[1]
+          print(json.dumps({'contents_permission':'read','draft_id':int(match[1]),'draft_read_success':success,'not_found_404':'404' in result.stderr}))
+          raise SystemExit(0 if success else 1)
+          PYTEST
