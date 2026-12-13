@@ -10,10 +10,15 @@ Channels install side by side with separate data. PGN transfers games and
 supported annotations, not preferences, sampling captures or live clock/motor
 checkpoints. Consult the release body for that artifact's features and limits.
 
-Develop features, localization and fixes in Preview, then promote reviewed work
-to Stable through a separate PR. A Stable hotfix needs an explicit owner reason.
-The #428/#433 tooling/docs cleanup goes to Stable in the next promotion; keep its
-USER_GUIDE.md, store metadata, changelogs and channel-specific release gates.
+Source, issues, feature PRs and current documentation now live in
+[the canonical repository](https://github.com/Dash1971/maia-chess-android).
+Develop features, localization and fixes on its `preview` branch; Stable `main`
+receives tested Preview changes after explicit promotion approval. This repository
+retains Preview build releases and historical source/discussions. Existing
+packages, icons, models, signing keys, data separation and update URLs are retained.
+The branch name does not select Android packaging; canonical channel-build and
+publication setup is tracked in
+[#139](https://github.com/Dash1971/maia-chess-android/issues/139).
 Preview/Dev publication does not authorize Stable, F-Droid or Zapstore publication.
 
 [Releasing](RELEASING.md) owns Preview/Dev builds and cleanup. Stable's
