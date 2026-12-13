@@ -1,4 +1,15 @@
-# Mobile Maia development
+# Mobile Maia Preview release repository
+
+Source, issues, app PRs and current documentation live in
+[the canonical repository](https://github.com/Dash1971/maia-chess-android).
+Feature PRs target its `preview` branch. Stable `main` receives tested Preview
+changes only after explicit promotion approval. This repository retains Preview
+build releases and historical source/discussions; do not develop a second app
+patch here. See [migration #139](https://github.com/Dash1971/maia-chess-android/issues/139)
+for branch/build/publication status. Preserve existing tags, artifacts, channel
+identities, signing keys, update feeds and release qualification.
+
+The rules below continue to apply to retained source and release work.
 
 - Follow Lichess's plumbing and complete handoffs with Mobile Maia's own UI; reuse the normal game controller and widgets for play modes.
 - Look at the Lichess implementation first; any difference needs an explicit owner decision, and an existing difference in code is not approval.
@@ -12,7 +23,7 @@
 - Before every Preview release, check upstream security advisories and dependency updates without being asked; a passing lockfile check does not perform that review.
 - Use the light Dev release process in docs/RELEASING.md.
 - A build, CI or release-tooling change needs a linked matching PR in the other repository or a recorded reason for the difference; do not wait for promotion.
-- Develop app changes in Preview first, then promote reviewed changes to Stable separately, preserving channel identities, versions and signing keys.
+- Develop app changes on the canonical repository's `preview` branch, then promote tested changes to Stable `main` only after owner approval; preserve channel identities, versions and signing keys.
 - A Preview or Dev release never authorizes a Stable or app-store release.
 - Keep docs current, tight and useful to newcomers in README → topic doc → ARCHITECTURE order; update affected docs in the same PR as each change and keep release/audit/status history out of source.
 - Attach mockups and screenshots to the PR rather than adding work previews to the repository.

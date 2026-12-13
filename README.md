@@ -9,6 +9,26 @@ Preview is the gold-icon prerelease channel. It installs beside blue Stable and
 red Dev with separate games and settings. See [channel identities](docs/BUILD_CHANNELS.md)
 and [GitHub release notes](https://github.com/Dash1971/maia-chess-android-preview/releases).
 
+## Source and repository roles
+
+[Dash1971/maia-chess-android](https://github.com/Dash1971/maia-chess-android) is now
+the canonical repository for source, issues, pull requests and current
+documentation for every channel. Develop on its
+[`preview` branch](https://github.com/Dash1971/maia-chess-android/tree/preview);
+Stable `main` receives tested Preview changes only after promotion approval.
+
+This repository previously hosted Preview feature development, issues and PRs,
+with reviewed changes promoted to Stable. It now hosts **Preview build releases**
+and retains historical source, releases and discussions. Open issues have moved
+to the canonical repository with redirects; historical PRs link to their draft
+replacements there. Do not open new app-development PRs here.
+
+Preview download/Obtainium URLs, package ID, gold icon, signer and separate data
+stay the same. The [migration tracker](https://github.com/Dash1971/maia-chess-android/issues/139)
+records the branch/build/publication setup and validation. A branch name alone
+does not select Preview packaging: the canonical unflavored build still uses
+Stable's identity until the channel-build changes are reviewed and qualified.
+
 ## Install and update
 
 Download the APK and SHA256SUMS.txt from the
@@ -22,6 +42,12 @@ For Obtainium, add this repository URL and enable prereleases. Stable has its ow
 including F-Droid and Zapstore instructions.
 
 ## Guides
+
+Current development guidance lives in the
+[canonical repository](https://github.com/Dash1971/maia-chess-android/tree/preview/docs).
+The retained local guides below describe this repository's historical source;
+use a release's notes and exact source tag for that APK's behavior and checks.
+
 
 - [Play and clocks](docs/PLAY_AND_CLOCKS.md): start a game, use premoves and game controls, and resume saved clock readings.
 - [Analysis and Review](docs/ANALYSIS_AND_REVIEW.md): compare Maia/Stockfish, explore variations and run computer analysis.
@@ -37,6 +63,11 @@ data, permissions and licensing.
 
 ## Preview roadmap
 
+Development planning now lives in the
+[canonical issue tracker](https://github.com/Dash1971/maia-chess-android/issues).
+The following 2.8 testing context is retained from the historical Preview cycle.
+
+
 The 2.8 Preview cycle focuses on [saved-game Review and analysis](docs/ANALYSIS_AND_REVIEW.md),
 [Recent games and filters](docs/PGN_AND_RECENT_GAMES.md), and [finished-drill saving](docs/DRILLS.md).
 Test signed upgrades that preserve games/settings, paging and filtering large
@@ -44,7 +75,7 @@ Recent libraries, and returning to the same list position. Exercise mixed-validi
 PGN imports, export progress and cancellation, saved drills, and settings after
 restart. Check the draw-claim pause and automatic-threefold setting, loading FEN/EPD,
 and the speed icons in Recent. Check resignation while Maia thinks, Review analysis and the board
-editor in portrait, landscape and larger text, and [report reproducible issues](https://github.com/Dash1971/maia-chess-android-preview/issues).
+editor in portrait, landscape and larger text, and [report reproducible issues](https://github.com/Dash1971/maia-chess-android/issues).
 Preview work does not authorize a Stable release. See the
 [latest release notes](https://github.com/Dash1971/maia-chess-android-preview/releases)
 for published behavior and known limits.
@@ -57,29 +88,23 @@ for ordinary phone play.
 
 ## Build
 
-Use Git LFS, the Flutter version in .fvmrc, JDK 17 and Android SDK 36. Reuse your
-existing SDKs and caches. The 79M model is large; read the
-[disk and cleanup instructions](docs/RELEASING.md#workspace-and-cleanup) first.
+For current development, use the canonical repository's
+[`preview` branch](https://github.com/Dash1971/maia-chess-android/tree/preview)
+and [contributor instructions](https://github.com/Dash1971/maia-chess-android/blob/preview/CONTRIBUTING.md).
+Keep Preview and Stable packaging, signing and release qualification separate;
+the channel-build migration is tracked in
+[#139](https://github.com/Dash1971/maia-chess-android/issues/139).
 
-```sh
-git clone https://github.com/Dash1971/maia-chess-android-preview.git
-cd maia-chess-android-preview
-git lfs install
-git lfs pull
-flutter pub get --enforce-lockfile
-python3 tool/verify_model.py
-tool/build_android_release.sh
-```
-
-The unsigned APK is build/app/outputs/flutter-apk/app-release.apk. Official
-publication requires the independent Linux reproduction and signing procedure
-in [Releasing](docs/RELEASING.md); see [reproducible builds](REPRODUCIBLE_BUILDS.md)
-and [model provenance](MODEL_PROVENANCE.md). For the separate ARM64/5M Dev app,
-use tool/run_android_dev.sh or tool/build_android_snapshot.sh.
+To reproduce an older Preview APK, check out its exact source tag in this
+repository and follow that tag's [release procedure](docs/RELEASING.md),
+[reproducible-build instructions](REPRODUCIBLE_BUILDS.md) and
+[model provenance](MODEL_PROVENANCE.md). Retain the existing shared SDK/cache,
+disk-budget, model, reproduction and cleanup checks. Historical source remains
+available; it is not a second place for new app development.
 
 ## Contribute and get help
 
-[Report a Preview bug](https://github.com/Dash1971/maia-chess-android-preview/issues)
+[Report a Preview bug](https://github.com/Dash1971/maia-chess-android/issues)
 with the version, Android/device details and a minimal PGN/FEN or reproduction.
 [Testing Preview](docs/TESTING_PREVIEW.md) explains channel-specific reports.
 Join the [Mobile Maia forum](https://mutechess.org/forum/mobile-maia) for discussion.
