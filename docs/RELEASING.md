@@ -5,10 +5,11 @@
 Current source, channel builds and the complete operator flow live in the
 [canonical Preview/Dev publication procedure](https://github.com/Dash1971/maia-chess-android/blob/preview/docs/PREVIEW_RELEASING.md).
 Develop and freeze source on its `preview` branch; use this repository only for
-Preview release tags/artifacts and the pinned **Publish qualified channel**
-workflow. Dev uses its own feed. The destination workflow uses its short-lived
-repository token; no signing key or cross-repository PAT is added to Actions.
-Tag/source, signed APK and qualification hashes are checked before publication.
+Preview release tags/artifacts. Dev uses its own feed. Retain the established
+operator-led publication process, existing signing host and every channel check.
+The proposed automatic publisher is deferred; no new workflow permission,
+credential or sealed-report system is introduced. Check the live published
+version floor, exact tag/source and uploaded signed APK before publication.
 Existing release tags and this repository's historical source remain intact.
 
 ## Historical procedure for older tagged source

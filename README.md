@@ -90,9 +90,9 @@ for ordinary phone play.
 
 For new releases from canonical source, follow
 [Preview/Dev publication](https://github.com/Dash1971/maia-chess-android/blob/preview/docs/PREVIEW_RELEASING.md).
-The **Publish qualified channel** workflow finalizes an already qualified draft
-using this release repository's own short-lived token. Signing stays on the
-existing signing host; no signing key or cross-repository PAT is stored in Actions.
+Use the established operator-led release process and existing signing host.
+The proposed automatic publisher is deferred; no new workflow or credential is
+required. Preserve all Preview qualification and download checks.
 
 For current development, use the canonical repository's
 [`preview` branch](https://github.com/Dash1971/maia-chess-android/tree/preview)
