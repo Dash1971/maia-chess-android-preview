@@ -1,5 +1,24 @@
 # Preview and Dev releases
 
+## Current canonical-source releases
+
+Current source, channel builds and the complete operator flow live in the
+[canonical Preview/Dev publication procedure](https://github.com/Dash1971/maia-chess-android/blob/preview/docs/PREVIEW_RELEASING.md).
+Develop and freeze source on its `preview` branch; use this repository only for
+Preview release tags/artifacts. Dev uses its own feed. Retain the established
+operator-led publication process, existing signing host and every channel check.
+The proposed automatic publisher is deferred; no new workflow permission,
+credential or sealed-report system is introduced. Check the live published
+version floor, exact tag/source and uploaded signed APK before publication.
+Existing release tags and this repository's historical source remain intact.
+
+## Historical procedure for older tagged source
+
+The steps below retain the requirements and commands for this repository's
+older source tags. For new canonical source, follow the linked current runbook;
+do not build a second app-development tree here or call the canonical builder
+without explicit Preview inputs. All channel qualification gates remain.
+
 Use the [channel identities](BUILD_CHANNELS.md) and the version/pins in the
 checked-out commit. Stable follows its own
 [release procedure](https://github.com/Dash1971/maia-chess-android/blob/main/docs/RELEASING.md).
